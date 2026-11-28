@@ -1615,3 +1615,11 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 ## v19.8 · one way to set up
 
 36. The old 12-step "Setting up, step by step" checklist is gone from the first page and the main screen. It was a second, longer way to set up, and the chat does setup now. "Set up ours, screen by screen" stays for anyone who wants the old way.
+
+## v20.0 · 28 Nov 2026 — the chat runs on the house's shared engine
+
+- The guided chat is now drawn by `djGuide` (house v89) instead of Family Money's own copy. A fix to the chat in the house is now a fix here too.
+- `gvGuide()` declares the jobs to the house. Each step keeps its own heading line, 🔊 read-aloud and ▶ Why I ask. Family Money still owns its cards, its sort step and what undoing an answer means.
+- What's set aside (`GVLATER`) comes back through the house's list, with ↩ buttons that reopen the right chat step. Payments marked Not sure got a short chat of their own (`unsure`) so that ↩ stays in the chat.
+- Three of Family Money's behaviours are kept by overriding the house's: typed questions go through Family Money's own AI connection; Pause leaves the chat for the dashboard; and Back rebuilds the ticks from the transcript, so no ✓ line is written twice. These have been sent to the house layer as follow-ups.
+- Tested with the walk-through tester: 53 steps, no issues, twice on phone and twice on iPad.

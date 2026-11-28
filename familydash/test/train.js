@@ -16,7 +16,7 @@ fs.mkdirSync(out, { recursive:true });
     const nz = x => (x || '').toLowerCase().replace(/[^a-z0-9’' ]+/g, ' ').replace(/\s+/g, ' ').trim();
     let hit = null;
     if(sel) hit = document.querySelector(sel);
-    else { const sh = document.getElementById('sheet'); const layers = [sh && sh.classList.contains('on') ? document.getElementById('sheetIn') : null, document.querySelector('.gvc'), document.body].filter(Boolean);
+    else { const sh = document.getElementById('sheet'); const layers = [sh && sh.classList.contains('on') ? document.getElementById('sheetIn') : null, document.querySelector('.gdc'), document.body].filter(Boolean);
       for(const L of layers){ const all = [...L.querySelectorAll('button, .tap, a, [onclick]')].filter(vis); hit = all.find(e => nz(e.innerText || e.textContent) === nz(txt)) || all.find(e => nz(e.innerText || e.textContent).startsWith(nz(txt))) || all.find(e => nz(e.innerText || e.textContent).includes(nz(txt))); if(hit) break; } }
     if(!hit) return null; hit.scrollIntoView({ block:'center' }); window.__hit = hit;
     const r = hit.getBoundingClientRect(); return { x:r.left / innerWidth, y:r.top / innerHeight, w:r.width / innerWidth, h:r.height / innerHeight }; }, [txt, sel || '']);
