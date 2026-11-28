@@ -1657,3 +1657,7 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 
 - The chat's top bar has **🏠 Dashboard** beside Pause. It keeps the chat's place, and ▶ Continue brings it back. Jerry: "Can't seem to get to the dashboard."
 - On a phone the top bar drops the "✨ Family Money" title so the pill and both buttons fit on one line.
+
+## v20.6 · 28 Nov 2026
+
+- A typed answer that matches a button on screen now taps that button, with or without the AI. At the levels question, "1"/"level 2"/"simple"/"budget" pick a level, and "Level 4" is told there are only three. Anything else, without the AI, gets "I didn't catch that. Tap one of the answers below." From Jerry's break test.
