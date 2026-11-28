@@ -72,6 +72,19 @@ Each rule says what to do, and in brackets what went wrong without it.
   (Old tests called functions directly and passed while the real app looped.)
 - iPad and phone sizes, two clean runs in a row.
 - Videos are recorded once, at the end, from the walk-through's own screenshots (app only, the pretend family).
+- **Then a person tests it, one step at a time, by screenshot.** This is the standard way to test with Jerry or a tester:
+  - Claude gives one step: which screen, the one thing to do there.
+  - The person does it and sends a screenshot. Claude reads it, because Claude sees things a person skims past.
+  - Then the next step. Never several steps at once.
+- **Every round also tries to break it.** Some steps tell the tester to do the wrong thing on purpose, for example:
+  - tap Next with nothing filled in
+  - type letters into a number box, a negative amount, or a huge one
+  - go Back, then change an answer
+  - Pause in the middle, then Continue
+  - pick the wrong folder or file
+  - tap the same button twice
+  Claude reads the screenshot for what went wrong, so problems are found before a customer finds them. Jerry, 28 Nov:
+  *"try to break things… so we can find problems before they happen."*
 
 ## Still to settle before this is final
 
