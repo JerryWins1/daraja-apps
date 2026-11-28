@@ -28,7 +28,7 @@ Seven hard rules. Check the reply against them before sending it.
    **The box holds the question and nothing else.** Anything he should know — an
    answer, an explanation, what a page was for — goes in the message text above the
    box, not inside it. The box itself is one short question about one thing, and if
-   doing that thing needs a link, the full link is in the question. **A link inside the box cannot be tapped**, so the same link also goes in the message text just above the box, written as a tappable link. Jerry, 28 November: *"Can you please remember to put in an actual active link in so i can go to the page you want me to."* Its options
+   doing that thing needs a link, the full link is in the question. **A link inside the box cannot be tapped, and while the box is open the message text above it is hidden**, so a step that needs Jerry to open a link ends with the tappable link in the message and *no* box. He replies when he has opened it, and the question comes after that. This is the one exception to ending in a box. Jerry, 28 November: *"Can you please remember to put in an actual active link in so i can go to the page you want me to."* Its options
    answer that question and only that question: never an option about something
    else, like "delete the old pages" under a question about a Stripe key. On
    13 November three things were packed into one box — an answer, a step, and
