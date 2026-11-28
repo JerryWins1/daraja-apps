@@ -1634,3 +1634,11 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
   - `redo`: the house rebuilds the ticks, and the app removes the question being re-asked so it isn't shown twice
 - "Payments marked Not sure" uses `run` to open its screen, and the one-step `unsure` job is gone.
 - The walk tester (54 steps) ran clean twice on phone and twice on iPad. Pause/Continue, typed questions and the ↩ Not sure button were each checked separately.
+
+## v20.2 · 28 Nov 2026 — fixes from Jerry's screenshot test and the break test
+
+- Bring in the statements: short lines, no second folder tree. "Pick the files myself" only appears once there are accounts. With none, it used to fall through to the old 19-question setup form.
+- A tap answer that only opens a screen (Show me them, See every statement…) is taken back out of the transcript, so closing the screen doesn't ask the same question twice.
+- Household: Next with nothing chosen is stopped with "Tap who's in the household first".
+- Amount boxes accept only a plain amount. Letters, a minus sign, or an amount over $100,000 a month turn the box red and save nothing. Yearly bill and balance boxes say what to type. "-300" typed in the chat box says amounts can't be below zero. A blank new-category name says to type a name.
+- New `test/break.js`.

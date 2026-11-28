@@ -40,3 +40,16 @@ Any step can also carry `expect` (a regex that must show up), `never` (a regex t
 `train.js` walks `train_family.json` on an iPhone 13 and, before each step that has a `teach` line, saves a screenshot and the tapped button's box (as fractions of the screen) to `<outdir>/steps.json`. The pointer in the training is drawn from those boxes, so it always lands on the real button.
 
     node familydash/test/train.js familydash/test/train_family.json <outdir>   # server on :8731
+
+## Trying to break it
+
+`break.js` does what a careless person would do in the setup chat and saves a screenshot after each. It:
+- taps Next with nothing chosen, or with blank names
+- goes Back, then double-taps a button
+- Pauses and Continues
+- saves a blank or HTML category name
+- types letters, negative numbers and huge numbers into amount boxes
+
+It prints the last lines of each screen and any line shown twice. Read the screenshots too.
+
+    node familydash/test/break.js <outdir>
