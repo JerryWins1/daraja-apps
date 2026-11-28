@@ -1652,3 +1652,8 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 ## v20.4 · 28 Nov 2026
 
 - The version now shows beside the title and in the chat's header pill (e.g. "🧪 Practice · v20.4"). It is read from the footer, so there is still one place to change it. Jerry couldn't see the footer.
+
+## v20.5 · 28 Nov 2026
+
+- The chat's top bar has **🏠 Dashboard** beside Pause. It keeps the chat's place, and ▶ Continue brings it back. Jerry: "Can't seem to get to the dashboard."
+- On a phone the top bar drops the "✨ Family Money" title so the pill and both buttons fit on one line.
