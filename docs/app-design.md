@@ -61,6 +61,8 @@ Each rule says what to do, and in brackets what went wrong without it.
 - Dates already past don't appear in "coming up".
 - A warning is said once per screen, not in two sections.
 - Explain the setup (where files go, what the app does) on the first page, before it's needed, not at the step that needs it.
+- **Instructions are a list, one short item per line, never a paragraph.** Each item is one thing to do or know, with the key word in bold. Numbered when the order matters, bullets when it doesn't. Thoughts get lost in a paragraph, and by the end the reader has forgotten the start. Jerry, 28 Nov: *"clear precise instructions item by item, not in a paragraph… that should be a standard process."*
+- Show only what applies to the person now. For example, the folders to get ready are listed for the level they chose, not all eight.
 
 ## 6 · Testing, before Jerry sees it
 
