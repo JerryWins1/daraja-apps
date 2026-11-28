@@ -262,7 +262,7 @@
   </header>
   <div id="main"></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--brand);font-weight:800">Daraja store</a></div>
-  <p class="foot">Family Money Dashboard v20.0 · 2026-11-28 · Daraja Studio · Free. No account. No bank login. Everything stays on this device. The AI only ever drafts; it never moves money.</p>
+  <p class="foot">Family Money Dashboard v20.1 · 2026-11-28 · Daraja Studio · Free. No account. No bank login. Everything stays on this device. The AI only ever drafts; it never moves money.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -2964,7 +2964,8 @@ function gvIncYes(){ db.incomes = gvFoundInc().map(function(x){ return { id:uid(
    answer in the chat can be tapped: the question it answered is asked again, and the chat carries on from there. */
 function gvLastR(){ var C = gv().chat || []; for(var i = C.length - 1; i >= 0; i--){ if(C[i].w === 'me' && C[i].r) return C[i].r; } return ''; }
 function gvBack(){ var r = gvLastR(); if(r) gvRedo(r); }
-function gvRedo(r){ var G = gv(), i = r.indexOf(':'), kind = r.slice(0, i), id = r.slice(i + 1), c = cat(id), a = acct(id);
+function gvRedo(r, fromHouse){ var G = gv(), i = r.indexOf(':'), kind = r.slice(0, i), id = r.slice(i + 1), c = cat(id), a = acct(id);
+  if(kind === 'ready') delete db.readyOk;
   if(kind === 'lvl'){ if(db.tx.length){ openLevel(); return; } delete db.level; }
   if(kind === 'sq'){ var q = SQ.filter(function(x){ return x.key === id; })[0]; if(q && db.sqDone) delete db.sqDone[q.ask]; G.edit = G.edit || {}; G.edit[id] = 1; }
   else if(kind === 'often'){ if(G.oftOne && c) delete c.timing; else db.cats.forEach(function(x){ delete x.timing; }); if(db.rv) delete db.rv.time; }
@@ -2974,6 +2975,7 @@ function gvRedo(r){ var G = gv(), i = r.indexOf(':'), kind = r.slice(0, i), id =
   else if(kind === 'sort'){ delete db.asked[id]; }
   if(kind !== 'sort' || !GVJOBS[G.job]) G.job = 'setup'; G.step = 0; G.cur = '';
   /* v19.5 · Jerry: Back "piles up" lines. Going back now removes everything from that answer on, as if it had never been given. */
+  if(fromHouse){ while(G.chat.length && G.chat[G.chat.length - 1].w === 'ai' && !/^✓ /.test(G.chat[G.chat.length - 1].h || '')) G.chat.pop(); save(); return; }   /* the house keeps the question that was answered; it is about to be asked again, so it goes */
   var ix = -1; for(var k = G.chat.length - 1; k >= 0; k--){ if(G.chat[k].w === 'me' && G.chat[k].r === r){ ix = k; break; } }
   if(ix >= 0){ var cut = ix; while(cut > 0 && G.chat[cut - 1].w === 'ai' && !/^✓ /.test(G.chat[cut - 1].h || '')) cut--; G.chat = G.chat.slice(0, cut); G.tk = {}; G.chat.forEach(function(m){ var mt = /^✓ (.+?)( — |$)/.exec(m.w === 'ai' ? (m.h || '') : ''); if(mt) G.tk[mt[1]] = 1; }); }
   else G.chat.push({ w:'ai', h:'Okay — let’s change that one.' });
@@ -2986,7 +2988,7 @@ function gvPauseChat(){ var G = gv(); G.held = 1; db.mode = ''; save(); render()
    Family Money keeps its jobs, its cards and what undoing an answer means; the house draws the chat. gvGuide() is the declaration. */
 function gvSpeak(t){ return ' <button class="b small ghost" style="margin:4px 0 0;padding:0 10px;min-height:34px" aria-label="Read it aloud" onclick="gdSay(this)" data-t="' + esc(String(t).replace(/<[^>]+>/g, '')) + '">🔊</button>'; }
 function gvFix(js){ return js === 'gvNext()' ? 'djGuide.next()' : js; }
-var GVLATERGO = { stmts:['month', 0], sort:['sort', 0], unsure:['unsure', 0], xfer:['check', 1], bal:['check', 2], yearly:['budget', 2], worth:['worth', 0] };
+var GVLATERGO = { stmts:['month', 0], sort:['sort', 0], xfer:['check', 1], bal:['check', 2], yearly:['budget', 2], worth:['worth', 0] };
 var GDJOBS = null;
 function gvGuide(){ if(GDJOBS) return; GDJOBS = {};
   Object.keys(GVJOBS).forEach(function(j){ var J = GVJOBS[j];
@@ -2998,13 +3000,13 @@ function gvGuide(){ if(GDJOBS) return; GDJOBS = {};
   djGuide.define({ jobs:GDJOBS, state:gv, save:save, render:render, level:lvl, badge:'✨ Family Money',
     pill:function(){ return SPACE === 'practice' ? '🧪 Practice' : ''; },
     video:function(k){ return watchBtn(k, '1 min').replace('▶ Watch how · 1 min', '▶ Why I ask'); },
-    redo:gvRedo,
+    redo:function(k){ gvRedo(k, 1); },
+    paused:function(){ db.mode = ''; },
+    ask:gvAsk2,
     left:function(){ var G = gv(); Object.keys(G.later || {}).forEach(function(k){ db.gvLater = db.gvLater || {}; if(!db.gvLater[k]) db.gvLater[k] = today(); }); G.later = {};
-      return gvLeft().map(function(x){ var g = GVLATERGO[x.k] || ['', 0]; return { k:x.k, job:g[0], step:g[1], t:x.t.replace(/^\S+\s/, ''), n:x.n }; }); },
+      return gvLeft().map(function(x){ var g = GVLATERGO[x.k] || ['', 0]; return { k:x.k, job:g[0], step:g[1], run:GVLATERGO[x.k] ? '' : x.go, t:x.t.replace(/^\S+\s/, ''), n:x.n }; }); },
     after:function(){ gvEnd(1); } });
-  /* three places Family Money's own behaviour is kept: its own AI connection for typed questions, Pause leaving the chat for the
-     dashboard, and going back rebuilding the ticks from the transcript so none is written twice */
-  djGuide.type = gvType; djGuide.pause = gvPauseChat; djGuide.redo = gvRedo; djGuide.back = gvBack; }
+}
 function gvChat(){ gvGuide(); var G = gv(); G.chat = G.chat || []; var J = GVJOBS[G.job];
   if(!J && !G.paused && !G.last){ var nj = !db.tx.length || !gvHHDone(GVHH) ? ['setup'] : gvNextJob();   /* only on the very first visit: after a job ends, Done means done */
     G.job = nj[0]; G.step = 0; G.ended = ''; G.m = pulseMonth(); if(!G.chat.length) G.chat.push({ w:'ai', h:'Hello! Here’s how this works. Everything comes from your <b>statements</b> — bank, credit cards, PayPal. You keep them in one <b>Family Money</b> folder on this device, with a folder inside for each kind of account; I’ll show you the layout and can make the folders for you. Then I read every statement, sort every line, and ask you only what I can’t work out. One question at a time, with the buttons at the bottom; you can stop and pick up again any time.' }); save(); J = GVJOBS[G.job]; }
@@ -3028,14 +3030,18 @@ function gvType(){ var el = document.getElementById('gdcQ'), v = el ? el.value.t
   doorUse(); ask(o); }
 /* v18.4 · Jerry, 27 Nov: "it says done, and then I hit done and it doesn't go anywhere." Finishing setup now marks the household as set up
    and opens the dashboard; a step answered "later" no longer sends the chat round in a circle. */
+function gvAsk2(prompt, done){ if(!coAI()){ done('I can’t answer typed questions without the AI connection. Use the buttons below to carry on.'); return; }
+  doorUse(); ask({ title:'✨ Ask', want:'text', circle:false, agreed:db.guide && db.guide.aiOk ? 1 : 0, wait:'Thinking…', prompt:prompt + ' Never give tax, legal or investment advice; suggest their CPA or advisor for those.',
+    onResult:function(r, raw){ db.guide = db.guide || { seen:{} }; db.guide.aiOk = 1; done(String(raw || r || '').trim().slice(0, 700)); },
+    onFail:function(){ done('I couldn’t reach the AI just now. Use the buttons below to carry on.'); } }); }
 function gvFinish(){ var G = gv(); db.setup = true; db.sq = SQ.length; db.peek = 1; rebuildPlan(); G.job = ''; G.step = 0; G.last = ''; G.held = 0; G.chat.push({ w:'me', t:'Done' }, { w:'ai', h:'✓ You’re all set up.' }); db.mode = ''; save(); render(); window.scrollTo(0, 0); toast('All set — here’s your dashboard.'); }
 function gvSkip(){ var G = gv(), J = GVJOBS[G.job], st = J && J.steps[G.step]; if(st){ G.done = (G.done || []).concat([st.t + ' · skipped for now']); } G.step++; save(); render(); }
 function gvEnd(fromHouse){ var G = gv(); G.ended = ''; if(fromHouse) G.lastJob = Object.keys(GVJOBS).filter(function(k){ return GVJOBS[k].t === G.last; })[0] || ''; else { G.last = G.job ? GVJOBS[G.job].t : ''; G.lastJob = G.job; } G.job = ''; G.step = 0; G.log = []; G.done = []; if(G.from){ G.from = 0; G.paused = 1; db.mode = ''; toast('✓ ' + (G.last || 'Done')); }   /* v18.7 · started from a Do it myself screen: back there when it's done */
   save(); render(); window.scrollTo(0, 0); }
 /* what comes next, in the order a budget is built and then kept */
-function gvNextJob(){ var S = GVJOBS.setup.steps; if(S.slice(1, 5).some(function(x){ return !x.done(); })) return ['setup', '🧭 Set up our money — I’ll take you through it, step by step'];
+function gvNextJob(){ var S = GVJOBS.setup.steps; if(S.slice(2, 6).some(function(x){ return !x.done(); })) return ['setup', '🧭 Set up our money — I’ll take you through it, step by step'];
   if(queue().length) return ['sort', '❓ Sort the ' + queue().length + ' payment' + (queue().length===1?'':'s') + ' waiting'];
-  if(GVJOBS.setup.steps.slice(5).some(function(x){ return (x.lv || 0) <= lvl() && x.done && !x.done(); })) return ['setup', '🧭 Finish setting up — the yearly bills and balances'];
+  if(GVJOBS.setup.steps.slice(6).some(function(x){ return (x.lv || 0) <= lvl() && x.done && !x.done(); })) return ['setup', '🧭 Finish setting up — the yearly bills and balances'];
   return ['month', '📅 A new month — statements, sorting, the check-up']; }
 /* v18.8 · Jerry, 28 Nov: "if there was a problem in a chat then it didn't go back and make sure that task was done… there are things that you
    will need to get done, so I just want to make sure it doesn't get skipped." Skipping is still allowed, but a skipped step is remembered: it
@@ -3065,7 +3071,7 @@ function levelBtns(fn){ var L = db && db.level; return [1, 2, 3].map(function(n)
 function openLevel(){ openSheet('<h3>How much should the app do?</h3><p class="sub">Tap one. You can change it any time; moving down hides screens and keeps everything you’ve entered.</p><div style="display:grid;gap:8px">' + levelBtns('setLevel') + '</div><div class="stickfoot"><button class="b full" style="margin-top:0" onclick="sheetBack()">Back</button></div>'); }
 function setLevel(n){ var was = lvl(); db.level = n; save(); closeSheet(); toast('✓ ' + LEVELS[n][0]); if(n >= 2 && was < 2 && !db.budgetSet && db.tx.length) gvStart('budget'); else if(n >= 3 && was < 3 && db.tx.length && gvBalTodo().length) gvStart('worth'); else render(); }
 function gvLevel(n){ db.level = n; gvSay(LEVELS[n][0], 'lvl:1'); save(); render(); }
-function gvLoopLevel(){ if(db.level || db.tx.length) return null; return { say:'How much would you like this app to do for you? Tap one to start. You can change it any time.', card:'<div style="display:grid;gap:8px;margin:2px 0 6px">' + levelBtns('gvLevel') + '</div>', html:'' }; }
+function gvLoopLevel(){ if(db.level || db.tx.length) return null; return { say:'How much should the app do? Pick one of three levels, below:<ul style="margin:8px 0;padding-left:1.2em;display:grid;gap:4px"><li><b>Level 1 · Simple</b> — every payment sorted; checking balanced</li><li><b>Level 2 · With a budget</b> — adds a monthly plan and yearly bills</li><li><b>Level 3 · Whole family picture</b> — adds investments, house, cars, net worth</li></ul>Most families start at Level 1. You can move up any time.', card:'<div style="display:grid;gap:8px;margin:2px 0 6px">' + levelBtns('gvLevel') + '</div>', html:'' }; }
 /* v19.5 · Jerry, 28 Nov: the ✨ was "pale yellow on white", too faint to see. Anything the AI chat does is marked with one pill. */
 var AIPILL = '<span class="aipill">✨ AI</span>';
 function aiLbl(t){ return String(t).replace(/^✨\s*/, AIPILL); }
@@ -3080,6 +3086,12 @@ function gvP2Ok(){ return !db.threePart || p2Cats().every(function(c){ return !p
 var GVJOBS = {
   setup:{ t:'Set up our money', steps:[
     { t:'How much the app should do', loop:function(){ return gvLoopLevel(); }, sum:function(){ return LEVELS[lvl()][0]; } },
+    { t:'What to get ready', done:function(){ return db.tx.length > 0 || !!db.readyOk; }, loop:function(){ if(db.tx.length || db.readyOk) return null; var L = lvTree(), n = L.length;
+      var what = { bank:'a year of statements for each', card:'a year of statements for each', pay:'a year from PayPal, Venmo', inv:'latest statement for each', edu:'latest statement for each', loan:'latest statement for each', ins:'the policy papers', other:'taxes, wills, deeds' };
+      return { say:'For ' + esc(LEVELS[lvl()][0]) + ', make one folder called <b>Family Money</b> with these ' + n + ' folders inside:'
+        + '<ol style="margin:8px 0;padding-left:1.4em;display:grid;gap:4px">' + L.map(function(t){ return '<li>' + t[1] + ' <b>' + esc(t[2].replace(/^\d+\s*/, '')) + '</b> — ' + esc(what[t[0]]) + '</li>'; }).join('') + '</ol>'
+        + '<ul style="margin:0;padding-left:1.2em;display:grid;gap:4px"><li>Inside each, one folder per account, named like <i>Chase Checking 9012</i>.</li><li>PDF or CSV files are both fine.</li>' + (lvl() < 3 ? '<li>Level 3 adds 5 more folders later, in the same place.</li>' : '') + '</ul>',
+        html:'<button onclick="fmTemplate()">Make the empty folders for me</button><button class="rec" onclick="db.readyOk=1;gvSay(&quot;I have them ready&quot;,&quot;ready:1&quot;);save();render()">I have them ready</button><button onclick="db.readyOk=1;gvSay(&quot;I’ll get them later&quot;,&quot;ready:1&quot;);save();render()">I’ll get them later — keep going</button>' }; }, sum:function(){ return 'ready'; } },
     { t:'Who’s in the household', done:function(){ return gvHHDone(['ppl']); }, loop:function(){ return gvLoopHH(['ppl']); }, sum:function(){ return db.people || ({ me:'Just me', two:'Me and my spouse', fam:'Our family' })[db.peopleTap] || 'set'; } },
     { t:'Bring in the statements', video:'train', done:function(){ return db.tx.length > 0; }, loop:function(){ if(db.tx.length) return null; var pr = SPACE === 'practice', dir = canFolder();
         var b = function(js, t, rec){ return '<button' + (rec ? ' class="rec"' : '') + ' onclick="gvDo(' + JSON.stringify(js).replace(/"/g, '&quot;') + ',' + JSON.stringify(t).replace(/"/g, '&quot;') + ')">' + esc(t) + '</button>'; };
@@ -3125,9 +3137,6 @@ var GVJOBS = {
       ans:function(){ var B = stmtChecks().filter(function(c){ return !c.ok; }); return [['LASTC=stmtChecks();stmtDiff(LASTC.indexOf(LASTC.filter(function(c){return !c.ok;})[0]))', 'Show me what’s different', 1], ['openBalance()', 'See every statement'], ['gvNext()', 'Leave it for now — next']]; }, sum:function(){ var n = stmtChecks().filter(function(c){ return !c.ok; }).length; return n ? n + ' to look at' : 'all balance'; } },
     { t:'Sort what’s waiting', video:'answer', sort:1, done:function(){ return !queue().length; }, sum:function(){ return 'all sorted'; } },
     { t:'Done', say:function(){ return gvLeft().length ? 'That’s as far as we can go for now.' : 'The books are checked. Nothing is left open.'; }, ans:function(){ return [['gvEnd()', 'Done', 1]]; } } ] },
-  /* v20.0 · the payments marked Not sure get their own short chat, so ↩ from the list of what's waiting stays in the chat */
-  unsure:{ t:'Payments marked Not sure', steps:[
-    { t:'Not sure', say:function(){ var n = GVLATER.unsure.n(); return n ? n + ' payment' + (n===1?' is':'s are') + ' marked Not sure. Open them and pick what each one was, or leave them for now. They stay under Needs you until they’re done.' : 'Nothing is marked Not sure.'; }, ans:function(){ return GVLATER.unsure.n() ? [['openLook()', 'Show me them', 1], ['gvEnd()', 'Leave them for now']] : [['gvEnd()', 'Done', 1]]; } } ] },
   yearly:{ t:'Something that comes once a year', steps:[
     { t:'Which one', say:function(){ return 'Which of these is it?'; }, ans:function(){ return [['openPart2()', 'A bill that comes once or twice a year', 1], ['openAccounts()', 'An account that closed or was replaced'], ['yearPick()', 'Starting a new year'], ['gvEnd()', 'None of these']]; } },
     { t:'Done', say:function(){ return 'All set. Anything else?'; }, ans:function(){ return [['gvEnd()', 'Done', 1]]; } } ] } };

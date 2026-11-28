@@ -1623,3 +1623,14 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 - What's set aside (`GVLATER`) comes back through the house's list, with ↩ buttons that reopen the right chat step. Payments marked Not sure got a short chat of their own (`unsure`) so that ↩ stays in the chat.
 - Three of Family Money's behaviours are kept by overriding the house's: typed questions go through Family Money's own AI connection; Pause leaves the chat for the dashboard; and Back rebuilds the ticks from the transcript, so no ✓ line is written twice. These have been sent to the house layer as follow-ups.
 - Tested with the walk-through tester: 53 steps, no issues, twice on phone and twice on iPad.
+
+## v20.1 · 28 Nov 2026 — get ready first, in short lists
+
+- The chat asks for the level first. The levels question is now three one-line items, followed by "Most families start at Level 1".
+- New step 2, **What to get ready**. It is a numbered list of the folders that level needs (3 for Levels 1–2, 8 for Level 3), one line each, saying what to download for each. Then three short notes: how to name the folders, that PDF or CSV both work, and (Levels 1–2 only) that Level 3 adds 5 more folders. The buttons are Make the empty folders for me / I have them ready / I'll get them later. ‹ Back undoes the answer.
+- The house's new hooks (#785) replace Family Money's three overrides:
+  - `ask` goes through the app's own AI connection
+  - `paused` takes Pause back to the dashboard
+  - `redo`: the house rebuilds the ticks, and the app removes the question being re-asked so it isn't shown twice
+- "Payments marked Not sure" uses `run` to open its screen, and the one-step `unsure` job is gone.
+- The walk tester (54 steps) ran clean twice on phone and twice on iPad. Pause/Continue, typed questions and the ↩ Not sure button were each checked separately.
