@@ -34,3 +34,9 @@ Each step is one of:
 - `{"tap": "...", "until": "regex", "max": 20}`
 
 Any step can also carry `expect` (a regex that must show up), `never` (a regex that must not), and `same: true` (the tap isn't expected to change the screen).
+
+## The screenshot training
+
+`train.js` walks `train_family.json` on an iPhone 13 and, before each step that has a `teach` line, saves a screenshot and the tapped button's box (as fractions of the screen) to `<outdir>/steps.json`. The pointer in the training is drawn from those boxes, so it always lands on the real button.
+
+    node familydash/test/train.js familydash/test/train_family.json <outdir>   # server on :8731
