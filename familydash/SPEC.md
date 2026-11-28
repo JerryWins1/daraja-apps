@@ -1648,3 +1648,7 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 - Going straight from Level 1 to Level 3 sets the budget and then asks for the balances. It used to stop after the budget.
 - ‹ Back inside a job (for example a balance in What we own) stays in that job. It used to jump into Set up our money and finish there.
 - New `test/break2.js`: the monthly check-up, Level 1 to 3, balances with letters, and Back.
+
+## v20.4 · 28 Nov 2026
+
+- The version now shows beside the title and in the chat's header pill (e.g. "🧪 Practice · v20.4"). It is read from the footer, so there is still one place to change it. Jerry couldn't see the footer.
