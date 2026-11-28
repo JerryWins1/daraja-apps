@@ -1642,3 +1642,9 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 - Household: Next with nothing chosen is stopped with "Tap who's in the household first".
 - Amount boxes accept only a plain amount. Letters, a minus sign, or an amount over $100,000 a month turn the box red and save nothing. Yearly bill and balance boxes say what to type. "-300" typed in the chat box says amounts can't be below zero. A blank new-category name says to type a name.
 - New `test/break.js`.
+
+## v20.3 · 28 Nov 2026 — break test, round 2
+
+- Going straight from Level 1 to Level 3 sets the budget and then asks for the balances. It used to stop after the budget.
+- ‹ Back inside a job (for example a balance in What we own) stays in that job. It used to jump into Set up our money and finish there.
+- New `test/break2.js`: the monthly check-up, Level 1 to 3, balances with letters, and Back.

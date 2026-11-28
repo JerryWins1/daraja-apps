@@ -262,7 +262,7 @@
   </header>
   <div id="main"></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--brand);font-weight:800">Daraja store</a></div>
-  <p class="foot">Family Money Dashboard v20.2 · 2026-11-28 · Daraja Studio · Free. No account. No bank login. Everything stays on this device. The AI only ever drafts; it never moves money.</p>
+  <p class="foot">Family Money Dashboard v20.3 · 2026-11-28 · Daraja Studio · Free. No account. No bank login. Everything stays on this device. The AI only ever drafts; it never moves money.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -2978,7 +2978,7 @@ function gvRedo(r, fromHouse){ var G = gv(), i = r.indexOf(':'), kind = r.slice(
   else if(kind === 'yr' && c){ c.yearly = null; delete c.gvSkip; }
   else if(kind === 'bal' && a){ a.balUnknown = true; delete a.gvSkip; }
   else if(kind === 'sort'){ delete db.asked[id]; }
-  if(kind !== 'sort' || !GVJOBS[G.job]) G.job = 'setup'; G.step = 0; G.cur = '';
+  if(!GVJOBS[G.job]) G.job = 'setup';   /* v20.3 · break test: ‹ Back inside What we own jumped into Set up our money and ended there */ G.step = 0; G.cur = '';
   /* v19.5 · Jerry: Back "piles up" lines. Going back now removes everything from that answer on, as if it had never been given. */
   if(fromHouse){ while(G.chat.length && G.chat[G.chat.length - 1].w === 'ai' && !/^✓ /.test(G.chat[G.chat.length - 1].h || '')) G.chat.pop(); save(); return; }   /* the house keeps the question that was answered; it is about to be asked again, so it goes */
   var ix = -1; for(var k = G.chat.length - 1; k >= 0; k--){ if(G.chat[k].w === 'me' && G.chat[k].r === r){ ix = k; break; } }
@@ -3044,7 +3044,8 @@ function gvAsk2(prompt, done){ var q = (/Their question: ([\s\S]*)$/.exec(prompt
     onFail:function(){ done('I couldn’t reach the AI just now. Use the buttons below to carry on.'); } }); }
 function gvFinish(){ var G = gv(); db.setup = true; db.sq = SQ.length; db.peek = 1; rebuildPlan(); G.job = ''; G.step = 0; G.last = ''; G.held = 0; G.chat.push({ w:'me', t:'Done' }, { w:'ai', h:'✓ You’re all set up.' }); db.mode = ''; save(); render(); window.scrollTo(0, 0); toast('All set — here’s your dashboard.'); }
 function gvSkip(){ var G = gv(), J = GVJOBS[G.job], st = J && J.steps[G.step]; if(st){ G.done = (G.done || []).concat([st.t + ' · skipped for now']); } G.step++; save(); render(); }
-function gvEnd(fromHouse){ var G = gv(); G.ended = ''; if(fromHouse) G.lastJob = Object.keys(GVJOBS).filter(function(k){ return GVJOBS[k].t === G.last; })[0] || ''; else { G.last = G.job ? GVJOBS[G.job].t : ''; G.lastJob = G.job; } G.job = ''; G.step = 0; G.log = []; G.done = []; if(G.from){ G.from = 0; G.paused = 1; db.mode = ''; toast('✓ ' + (G.last || 'Done')); }   /* v18.7 · started from a Do it myself screen: back there when it's done */
+function gvEnd(fromHouse){ var G = gv(); G.ended = ''; if(fromHouse) G.lastJob = Object.keys(GVJOBS).filter(function(k){ return GVJOBS[k].t === G.last; })[0] || ''; else { G.last = G.job ? GVJOBS[G.job].t : ''; G.lastJob = G.job; } var nx = G.then; G.then = ''; if(nx && G.lastJob === 'budget'){ save(); gvStart(nx); return; }
+  G.job = ''; G.step = 0; G.log = []; G.done = []; if(G.from){ G.from = 0; G.paused = 1; db.mode = ''; toast('✓ ' + (G.last || 'Done')); }   /* v18.7 · started from a Do it myself screen: back there when it's done */
   save(); render(); window.scrollTo(0, 0); }
 /* what comes next, in the order a budget is built and then kept */
 function gvNextJob(){ var S = GVJOBS.setup.steps; if(S.slice(2, 6).some(function(x){ return !x.done(); })) return ['setup', '🧭 Set up our money — I’ll take you through it, step by step'];
@@ -3077,7 +3078,7 @@ function sqOn(q){ return (SQLV[q.sec] || 1) <= lvl(); }
 function budOn(){ return !!(db && db.budgetSet && lvl() >= 2); }
 function levelBtns(fn){ var L = db && db.level; return [1, 2, 3].map(function(n){ return '<button class="lvb' + (L === n ? ' on' : '') + '" onclick="' + fn + '(' + n + ')"><b>' + LEVELS[n][0] + (L === n ? ' · ✓ your level' : '') + '</b><small>' + LEVELS[n][1] + '</small><span class="go">' + (L === n ? 'Chosen' : 'Tap here to choose ›') + '</span></button>'; }).join(''); }
 function openLevel(){ openSheet('<h3>How much should the app do?</h3><p class="sub">Tap one. You can change it any time; moving down hides screens and keeps everything you’ve entered.</p><div style="display:grid;gap:8px">' + levelBtns('setLevel') + '</div><div class="stickfoot"><button class="b full" style="margin-top:0" onclick="sheetBack()">Back</button></div>'); }
-function setLevel(n){ var was = lvl(); db.level = n; save(); closeSheet(); toast('✓ ' + LEVELS[n][0]); if(n >= 2 && was < 2 && !db.budgetSet && db.tx.length) gvStart('budget'); else if(n >= 3 && was < 3 && db.tx.length && gvBalTodo().length) gvStart('worth'); else render(); }
+function setLevel(n){ var was = lvl(); db.level = n; save(); closeSheet(); toast('✓ ' + LEVELS[n][0]); if(n >= 2 && was < 2 && !db.budgetSet && db.tx.length){ gvStart('budget'); if(n >= 3 && gvBalTodo().length){ gv().then = 'worth'; save(); } }   /* v20.3 · break test: straight from 1 to 3 did the budget and never asked for the balances */ else if(n >= 3 && was < 3 && db.tx.length && gvBalTodo().length) gvStart('worth'); else render(); }
 function gvLevel(n){ db.level = n; gvSay(LEVELS[n][0], 'lvl:1'); save(); render(); }
 function gvLoopLevel(){ if(db.level || db.tx.length) return null; return { say:'How much should the app do? Pick one of three levels, below:<ul style="margin:8px 0;padding-left:1.2em;display:grid;gap:4px"><li><b>Level 1 · Simple</b> — every payment sorted; checking balanced</li><li><b>Level 2 · With a budget</b> — adds a monthly plan and yearly bills</li><li><b>Level 3 · Whole family picture</b> — adds investments, house, cars, net worth</li></ul>Most families start at Level 1. You can move up any time.', card:'<div style="display:grid;gap:8px;margin:2px 0 6px">' + levelBtns('gvLevel') + '</div>', html:'' }; }
 /* v19.5 · Jerry, 28 Nov: the ✨ was "pale yellow on white", too faint to see. Anything the AI chat does is marked with one pill. */
