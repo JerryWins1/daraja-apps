@@ -1412,6 +1412,73 @@ async function guide(b, port){
   ck('a short conversation does not leave a gap down the screen',
      look && look.grow === '0' && look.minH === '0px', JSON.stringify(look));
 
+  /* ── 28 Nov, round two. Family Money went live on djGuide (v20.0) and its walk tester
+     passed 53 steps twice on phone and twice on iPad — and then reported four more things,
+     THREE OF THEM PLACES IT HAD TO OVERRIDE A djGuide METHOD. An app monkey-patching the
+     engine is the engine's API being wrong, not the app's, so all four were taken.
+
+     The duplicate-tick one was a real bug and not just a missing hook, which is why it is
+     measured here: going back once quietly doubled every ✓ already in the transcript, and
+     nothing on screen said why. */
+  await setup();
+  await p.evaluate(() => {
+    const G = window.__g;
+    G.asked = null; G.pausedAt = null; G.ran = null; G.metA = true;
+    djGuide.define({
+      badge: '✨ Test app',
+      jobs: { j: { t: 'A job', steps: [
+        { t: 'Done already', done: () => G.metA, sum: () => 'nothing to do' },
+        { t: 'Answer one', loop: () => G.items.length
+            ? { say: 'Which?', html: '<button onclick="window.__g.items.shift();djGuide.say(\'picked\',\'k:1\');window.__redraw()">Pick</button>' }
+            : null, sum: () => 'all done' },
+        { t: 'The end', say: 'All finished.', ans: () => [['djGuide.end()', 'Finish']] },
+      ] } },
+      later: { odd: { t: 'A loose end', run: 'window.__g.ran="go"', n: () => 1 } },
+      state: () => G.state, save: () => { G.saves++; },
+      render: () => { G.draws++; window.__redraw(); },
+      redo: () => {},
+      ask: (text, done) => { G.asked = text; done('My own AI answered.'); },
+      paused: () => { G.pausedAt = G.draws; },
+    });
+    djGuide.start('j'); window.__redraw();
+  });
+  await p.waitForTimeout(300);
+  await tap('Pick'); await p.waitForTimeout(250);
+
+  const ticksBefore = (await text()).split('✓').length - 1;
+  await tap('Back'); await p.waitForTimeout(300);
+  const ticksAfter = (await text()).split('✓').length - 1;
+  ck('going back does not double the ticks already in the transcript',
+     ticksAfter <= ticksBefore, JSON.stringify({ ticksBefore, ticksAfter, t: (await text()).slice(0, 180) }));
+
+  /* the app's own AI, instead of the house door */
+  await p.evaluate(() => {
+    const i = document.getElementById('gdcQ'); i.value = 'what is a budget'; djGuide.type();
+  });
+  await p.waitForTimeout(400);
+  ck('an app with its own AI connection is the one that gets asked',
+     /what is a budget/.test(await p.evaluate(() => window.__g.asked || '')),
+     String(await p.evaluate(() => window.__g.asked)).slice(0, 80));
+  ck('  and its answer lands in the conversation',
+     /My own AI answered/.test(await text()), (await text()).slice(-140));
+
+  /* Pause must let the app move first, or its own render puts the chat straight back */
+  const drawsAtPause = await p.evaluate(() => window.__g.draws);
+  await p.evaluate(() => djGuide.pause());
+  await p.waitForTimeout(250);
+  ck('Pause lets the app leave the chat before the redraw',
+     (await p.evaluate(() => window.__g.pausedAt)) === drawsAtPause,
+     JSON.stringify({ pausedAt: await p.evaluate(() => window.__g.pausedAt), drawsAtPause }));
+
+  /* a loose end that lives on a screen, not in a chat */
+  await p.evaluate(() => { djGuide.start('j'); djGuide.later('odd'); window.__g.items = []; window.__g.metA = true; window.__redraw(); });
+  await p.waitForTimeout(350);
+  ck('something waiting can point at a screen instead of a chat step',
+     (await chips()).some(c => /A loose end/.test(c)), JSON.stringify(await chips()));
+  await tap('A loose end'); await p.waitForTimeout(250);
+  ck('  and tapping it runs what the app asked for',
+     (await p.evaluate(() => window.__g.ran)) === 'go', String(await p.evaluate(() => window.__g.ran)));
+
   await ctx.close();
 }
 

@@ -3986,7 +3986,10 @@
       if(c){
         var n = 0; try{ n = c.n ? c.n() : 1; }catch(e){ n = 0; }
         if(!n){ delete L[k]; return; }                 /* done another way */
-        out.push({ k:k, job:c.go || '', step:c.step == null ? 0 : c.step, t:c.t || k, n:n });
+        /* `go` is the JOB to reopen and `run` is javascript to run instead — two different
+           things, and they were briefly the same field. Family Money shipped v20.0 using
+           go:'setup', so go keeps its meaning and the javascript gets its own name. */
+        out.push({ k:k, job:c.go || '', run:c.run || '', step:c.step == null ? 0 : c.step, t:c.t || k, n:n });
         return;
       }
       var job, idx = -1;
@@ -4030,6 +4033,14 @@
     if(!A.length) A = [['djGuide.next()', 'Next', 1]];
     return A.map(function(a){ return '<button' + (a[2] ? ' class="rec"' : '') + ' onclick="djGuide.do(' + gdQ(a[0]) + ',' + gdQ(a[1]) + ')">' + esc(a[1]) + '</button>'; }).join(''); }
   function gdQ(s){ return JSON.stringify(String(s == null ? '' : s)).split('"').join('&quot;'); }
+  /* ↩ back into something that was put off. Most of those are a step in a job, but not all:
+     an entry can carry `run`, javascript to use instead of reopening a step, for the ones
+     that live on a screen rather than in a chat. Family Money had invented a one-step job
+     purely to give ↩ somewhere to point, which is a sign the engine was too narrow. */
+  function gdLeftBtn(x){
+    return '<button onclick="' + (x.run ? 'djGuide.do(' + gdQ(x.run) + ',&quot;&quot;)'
+                                        : 'djGuide.back_to(' + gdQ(x.job) + ',' + (x.step || 0) + ')')
+      + '">↩ ' + esc(x.t) + (x.n > 1 ? ' (' + x.n + ')' : '') + '</button>'; }
 
   /* ── the chat itself ────────────────────────────────────────────────── */
   function gdChatHTML(){
@@ -4063,7 +4074,7 @@
       var left = gdLeft();
       if(left.length) G.chat.push({ w:'ai', h:'Still waiting whenever you want it: '
         + left.map(function(x){ return esc(x.t) + (x.n > 1 ? ' (' + x.n + ')' : ''); }).join(' · ') });
-      chips = left.map(function(x){ return '<button onclick="djGuide.back_to(' + gdQ(x.job) + ',' + x.step + ')">↩ ' + esc(x.t) + '</button>'; }).join('')
+      chips = left.map(gdLeftBtn).join('')
             + '<button class="rec" onclick="djGuide.end()">' + (left.length ? 'Done for now' : 'Done') + '</button>';
       gdSave();
     }
@@ -4091,7 +4102,7 @@
           G.chat.push({ w:'ai', h:'Still waiting whenever you want it: '
             + lastLeft.map(function(x){ return esc(x.t) + (x.n > 1 ? ' (' + x.n + ')' : ''); }).join(' · ') });
           body += '<div class="gdcA">' + G.chat[G.chat.length - 1].h + '</div>';
-          chips += lastLeft.map(function(x){ return '<button onclick="djGuide.back_to(' + gdQ(x.job) + ',' + x.step + ')">↩ ' + esc(x.t) + '</button>'; }).join('');
+          chips += lastLeft.map(gdLeftBtn).join('');
           G.chat.pop();   /* shown under this step, not kept in the transcript twice */
         }
       }
@@ -4135,13 +4146,19 @@
     if(el) el.value = '';
     var A = document.getElementById('gdcA'); if(A) A.innerHTML = '<div class="gdcA">Thinking…</div>';
     var J = gdJob(), st = J && J.steps[gdS().step];
-    djAI.ask({ title:'✨ Ask', want:'text', __guide:1,
-      prompt:'You are a warm, patient helper chatting with an older person, walking them through one step at a time. '
-        + (J ? 'Right now you are doing: ' + J.t + (st ? ', at the step: ' + st.t : '') + '. ' : '')
-        + 'Answer in two or three short sentences, plainly, and do not invent anything about their own figures. '
-        + 'Their question: ' + v,
-      onResult:function(ans){ var G2 = gdS(); G2.chat = G2.chat || []; G2.chat.push({ w:'ai', h:esc(String(ans)) }); gdSave(); gdDraw(); }
-    });
+    var prompt = 'You are a warm, patient helper chatting with an older person, walking them through one step at a time. '
+      + (J ? 'Right now you are doing: ' + J.t + (st ? ', at the step: ' + st.t : '') + '. ' : '')
+      + 'Answer in two or three short sentences, plainly, and do not invent anything about their own figures. '
+      + 'Their question: ' + v;
+    var done = function(ans){ var G2 = gdS(); G2.chat = G2.chat || [];
+      G2.chat.push({ w:'ai', h:esc(String(ans == null ? '' : ans)) }); gdSave(); gdDraw(); };
+    /* AN APP WITH ITS OWN AI CONNECTION USES IT. The first version always went through
+       djAI.ask, which is the house's own door — but an app can have its own way through and
+       its own words for when there is none, and hardcoding the door made that unreachable
+       without overriding this function. ask(text, done) is handed the whole prompt and a
+       callback; without one, the house door is still the default. */
+    if(GD && typeof GD.ask === 'function'){ try{ GD.ask(prompt, done); }catch(e){ done('That did not work.'); } return; }
+    djAI.ask({ title:'✨ Ask', want:'text', __guide:1, prompt:prompt, onResult:done });
   }
 
   /* ── what an app calls ──────────────────────────────────────────────── */
@@ -4182,7 +4199,19 @@
     redo: function(key){ if(!gdOn() || !GD.redo) return;
       var G = gdS(), C = G.chat || [];
       for(var i = C.length - 1; i >= 0; i--){ if(C[i].w === 'me' && C[i].r === key){ G.chat = C.slice(0, i); break; } }
-      G.tk = {}; G.cur = ''; G.ended = '';
+      /* REBUILD THE TICKED LIST FROM WHAT IS LEFT, rather than emptying it.
+         Emptying it made every step whose goal is already met tick a SECOND time, so going
+         back once put a duplicate run of ✓ lines in the transcript. The ticks that survived
+         the cut are the truth about what is already done, so they are read back off it.
+         Family Money was doing this by hand on top of the engine; that is the engine's job. */
+      G.tk = {};
+      (G.chat || []).forEach(function(m){
+        if(m.w !== 'ai') return;
+        var h = String(m.h || ''); if(h.indexOf('✓') !== 0) return;
+        var t = h.slice(1).trim().split(' — ')[0];
+        if(t) G.tk[t] = 1;
+      });
+      G.cur = ''; G.ended = '';
       try{ GD.redo(key); }catch(e){}
       gdSave(); gdDraw(); },
 
@@ -4195,7 +4224,12 @@
 
     /* Pause keeps the place and comes back to it. Done clears the job and does not
        start another one by itself — Jerry asked for that specifically. */
-    pause: function(){ var G = gdS(); G.held = 1; G.paused = 1; gdSave(); gdDraw(); try{ djNote('Paused. You can carry on where you left off.'); }catch(e){} },
+    /* paused() runs BEFORE the redraw, like after(). An app that leaves the chat on Pause —
+       Family Money shows its dashboard with "▶ Continue where we left off" — needs to move
+       first, or its own render puts the chat straight back up. */
+    pause: function(){ var G = gdS(); G.held = 1; G.paused = 1; gdSave();
+      if(GD && GD.paused) try{ GD.paused(); }catch(e){}
+      gdDraw(); try{ djNote('Paused. You can carry on where you left off.'); }catch(e){} },
     /* after() runs BEFORE the redraw, not after it. An app that uses it to return to the
        screen the chat was started from was being redrawn first and moved second, which showed
        the wrong screen for a frame. */
