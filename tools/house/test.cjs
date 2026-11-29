@@ -1072,6 +1072,51 @@ async function setup(b, port){
   }
 }
 
+async function tint(b, port){
+  console.log('\nOne colour per app');
+  /* Jerry approved the mock-up (docs/mockups/app-colours-2026-11-29.png): a 20px strip in the
+     app's colour with its name, and a faint wash fading out below it. */
+  const look = async (app) => {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    const r = await p.evaluate(() => {
+      const t = document.getElementById('djTint'), w = document.getElementById('djTintWash');
+      const rc = t ? t.getBoundingClientRect() : null;
+      return { strip: !!t, name: t ? t.textContent : null,
+               top: rc ? Math.round(rc.top) : null, h: rc ? Math.round(rc.height) : null,
+               pad: getComputedStyle(document.body).paddingTop,
+               stripTaps: t ? getComputedStyle(t).pointerEvents : null,
+               washTaps: w ? getComputedStyle(w).pointerEvents : null };
+    });
+    await p.close(); await ctx.close();
+    return r;
+  };
+  const a = await look('ahead-of-it');
+  /* slugOf() strips every non-letter and then aliases, so ahead-of-it is aheadofit. My first
+     table was keyed by folder name and ONLY the apps without a hyphen got a strip. This check
+     is a hyphenated app on purpose. */
+  ck('a hyphenated app still gets its strip', a.strip, a);
+  ck('it carries the app’s name', !!a.name && a.name.length > 1, a.name);
+  ck('it sits at the very top, 20px tall', a.top === 0 && a.h === 20, a);
+  ck('and the page is pushed down by exactly that', a.pad === '20px', a.pad);
+  /* "It should be subtle ... not in your face so it doesn't cloud all the other buttons" */
+  ck('neither the strip nor the wash can take a tap',
+     a.stripTaps === 'none' && a.washTaps === 'none', a);
+
+  const shop = await look('shop');
+  ck('the store is not an app, so it has no strip', !shop.strip, shop);
+
+  /* a colour nobody else has, or "a lavender one" stops meaning anything */
+  const src = fs.readFileSync(path.join(ROOT, 'house', 'house-v89.js'), 'utf8');
+  const tbl = src.slice(src.indexOf('var APP_TINT = {'), src.indexOf('};', src.indexOf('var APP_TINT = {')));
+  const cols = (tbl.match(/#[0-9A-Fa-f]{6}/g) || []).map(c => c.toUpperCase());
+  ck('every app in the table has a colour', cols.length > 30, cols.length);
+  ck('and no two apps share one', new Set(cols).size === cols.length,
+     cols.filter((c, i) => cols.indexOf(c) !== i));
+}
+
 async function same(){
   console.log('\nThe block itself');
   const crypto = require('crypto');
@@ -1703,6 +1748,7 @@ async function guide(b, port){
     if (!only || only === 'guide') await guide(b, s.port);
     if (!only || only === 'fresh') await fresh(b, s.port);
     if (!only || only === 'setup') await setup(b, s.port);
+    if (!only || only === 'tint') await tint(b, s.port);
     if (!only || only === 'same') await same();
     if (!only || only === 'standard') standard();
   } finally { await b.close(); s.stop(); }
