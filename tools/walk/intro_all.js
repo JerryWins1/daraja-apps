@@ -57,7 +57,7 @@ async function run(b, app, size, dev, scheme){
   /* 2 + 3. every card, every link on it */
   if(!await p.$('#djTour')){ out.push('no introduction opened with ?intro=1'); await c.close(); return { out, errs }; }
   let cards = 0;
-  for(let i = 0; i < 25; i++){
+  for(let i = 0; i < 12; i++){   /* the introduction itself is 8-10 cards; the screen-by-screen walk after it is walk_all.js's job */
     const card = p.locator('#djTour');
     if(!await card.count()) break;
     cards++;
