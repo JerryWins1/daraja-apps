@@ -2195,7 +2195,7 @@
        sends, so it is what the AI does and wears the 3px ring. The ring is ADDED to the drop
        shadow this already had rather than replacing it — box-shadow takes a list, and
        overwriting it would have quietly taken the sheet's lift off the page. */
-    box.style.cssText = 'background:#FFFDF8;color:#1F2622;width:100%;max-width:560px;max-height:62vh;overflow:auto;border-radius:20px 20px 16px 16px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));font:16px/1.45 -apple-system,system-ui,sans-serif;box-shadow:var(--glAI,0 0 0 3px #F2B25B), 0 -10px 40px rgba(0,0,0,.35)';
+    box.style.cssText = 'background:#FFFDF8;color:#1F2622;width:100%;max-width:560px;max-height:62%;overflow:auto;border-radius:20px 20px 16px 16px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));font:16px/1.45 -apple-system,system-ui,sans-serif;box-shadow:var(--glAI,0 0 0 3px #F2B25B), 0 -10px 40px rgba(0,0,0,.35)';
     if(!old && !document.getElementById('djDockSheet')){ if(DJ_MARK < 0) DJ_MARK = DJ_BACK.length; }
     djHistOn();
     box.innerHTML = djBackBtn() + html; w.appendChild(box);
@@ -3305,7 +3305,7 @@
     var shade = document.createElement('div'); shade.style.cssText = 'position:absolute;inset:0;background:linear-gradient(180deg,rgba(91,107,122,.93),rgba(62,76,90,.96))';
     var ring = document.createElement('div'); ring.style.cssText = 'position:absolute;display:none;border:3px solid #F2B134;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,20,20,.62);transition:all .35s ease;pointer-events:none';
     var card = document.createElement('div');
-    card.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);width:calc(100% - 20px);max-width:560px;background:#0F2233;border:var(--gl2,2px solid #F2B25B);border-radius:18px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:86vh;overflow:auto;box-sizing:border-box';
+    card.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);width:calc(100% - 20px);max-width:560px;background:#0F2233;border:var(--gl2,2px solid #F2B25B);border-radius:18px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:86%;overflow:auto;box-sizing:border-box';
     wrap.appendChild(shade); wrap.appendChild(ring); wrap.appendChild(card);
     /* v62 (7 Oct deep check): with Aa at "largest" the body is zoomed 1.3×, and a ring placed inside it from
        screen measurements came out 1.3× too big and in the wrong place. The tour now sits on <html>, outside
