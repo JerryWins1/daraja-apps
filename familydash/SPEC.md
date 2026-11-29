@@ -1661,3 +1661,10 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 ## v20.6 · 28 Nov 2026
 
 - A typed answer that matches a button on screen now taps that button, with or without the AI. At the levels question, "1"/"level 2"/"simple"/"budget" pick a level, and "Level 4" is told there are only three. Anything else, without the AI, gets "I didn't catch that. Tap one of the answers below." From Jerry's break test.
+
+## v20.7 · 28 Nov 2026 — from Jerry's test with his own folder
+
+- A PDF put straight into a group folder (e.g. "1 Bank accounts", with no folder for the account) that can't be read without the AI no longer vanishes. It becomes an account named for its group ("Bank account"), shown amber on the map with ✨ Read it with AI, and counted in "PDFs I couldn't read".
+- The folder map shows only the groups the chosen level uses, plus any that already hold something.
+- The map's top box counts every file read and every account. It said "0 folders · 0 files" when the files sat straight in the group folders.
+- The statements step warns that Chrome will ask "Allow this site to view and copy files?", and says to tap Allow.
