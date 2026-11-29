@@ -450,6 +450,15 @@
   .dial .dlight i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--good)}
   .dial .dlight.gold{color:var(--ink)}
   .dial .dlight.gold i{background:var(--gold);animation:blink 1.2s infinite}
+  /* ---- fix your lineup: the problem in a sentence, at the top of the card it belongs to ---- */
+  .fix{border:var(--gl1);border-left:6px solid var(--gold);border-radius:12px;padding:9px 11px;margin:0 0 12px;text-align:left}
+  .fix .fhead{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--label)}
+  .fix .frow{font-size:13px;line-height:1.4;color:var(--dim);margin-top:5px}
+  .fix .frow b{color:var(--ink)}
+  .fix .frow + .frow{border-top:1px solid var(--sep);padding-top:5px}
+  .fix .fnote{font-size:11px;color:var(--dim);margin-top:6px;opacity:.85}
+  .fix.flash{animation:fixFlash 1.6s ease-out 1}
+  @keyframes fixFlash{0%,35%{box-shadow:0 0 0 4px rgba(242,178,91,.75)} 100%{box-shadow:0 0 0 0 rgba(242,178,91,0)}}
   /* ---- what you need to win: a tile inside the card, coloured by how it stands ---- */
   .need{border:var(--gl1);border-radius:12px;padding:9px 11px;margin-top:10px;text-align:left;border-left:6px solid var(--gold)}
   .need.good{border-left-color:var(--good)} .need.bad{border-left-color:var(--bad)} .need.warn{border-left-color:var(--gold)}
@@ -465,7 +474,7 @@
   .need .nrow i em{flex:none;font-style:normal;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
   .need .nrow i.live{border-left-color:var(--live)}
   .tdeal .tradeAsk{box-shadow:var(--glAI);border-color:transparent}
-  @media (prefers-reduced-motion: reduce){ .cpLight i, .dial .dlight i, .copilot .aipill, .card h2 .status.live::before{animation:none !important} }
+  @media (prefers-reduced-motion: reduce){ .fix.flash, .cpLight i, .dial .dlight i, .copilot .aipill, .card h2 .status.live::before{animation:none !important} }
 </style>
 </head>
 <body>
@@ -588,7 +597,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.39 · 2026-11-29</small></div>
+<div class="stamp"><small id="stamp">v4.40 · 2026-11-29</small></div>
 
 <script>
 /* =========================================================================
@@ -2057,10 +2066,10 @@ function cardHTML(cfg, r, err, statusMap, statusMapNext, board){
   const check = teamCheck(r.me);
   const trouble = cfg.platform==="espn" ? waiverTrouble(r.me, statusMap) : [];
   const emptyN = (r.me.starters||[]).filter(x=>x.empty).length;   /* 7 Oct deep check: empty slots are the first warning */
-  const flagged = new Set([...trouble.map(t=>t.name), ...check.swaps.map(s=>s.out.name), ...Array.from({length:emptyN},(_,i)=>"empty"+i)]);
-  const lineupHTML = (emptyN ? `<div class="arow">⚠️ <b>${emptyN} empty starting slot${emptyN>1?"s":""}</b> — put a player in ${emptyN>1?"them":"it"} in Sleeper before kickoff.</div>` : "") + (check.swaps.length
-    ? check.swaps.map(s=>`<div class="arow">Bench <b>${esc(s.in.name)}</b> (proj ${n1(s.in.projPts)}) instead of <b>${esc(s.out.name)}</b> (proj ${n1(s.out.projPts)})</div>`).join("")
-    : `<div class="arow">Nothing to suggest — no bench player projects better at any position right now.</div>`);
+  const problems = lineupProblems(cfg, r, statusMap);
+  const flagged = { size: problems.length };   // the badge on the button counts what the card spells out
+  const lineupHTML = problems.length ? problems.map(q=>`<div class="arow">${q.html}</div>`).join("")
+    : `<div class="arow">Nothing to fix. Nobody in your starting lineup is out, on a bye, or clearly behind a bench player whose game has not started.</div>`;
   let waiverHTML;
   if(cfg.platform!=="espn"){
     waiverHTML = `<div class="arow">Not available for Sleeper teams yet.</div>`;
@@ -2113,6 +2122,7 @@ function cardHTML(cfg, r, err, statusMap, statusMapNext, board){
   return `<div class="card">
     <h2>${platBadge}<span class="t">${title}</span>${status}</h2>
     ${kickAlerts}
+    ${fixHTML(problems, cfg.platform)}
     <div class="vs">
       ${sideHTML(r.me, "me"+(lead==="me"?" lead":""), statusMap, meRosterId)}
       <div class="mid">VS</div>
@@ -2124,6 +2134,63 @@ function cardHTML(cfg, r, err, statusMap, statusMapNext, board){
     ${assistantSec}
   </div>`;
 }
+/* ============================== fix your lineup ==============================
+   Jerry, 29 Nov, looking at a dial that said "1 to fix": "What does that mean. And when I tap it
+   the next screen doesn't make any sense or it is really hard to understand. Can you clear it up
+   or take it out."
+
+   He was right on both counts. The count was made of three loose tests — any injury tag at all,
+   including Questionable on a man who was playing; any bench player projected half a point
+   higher; and it never asked whether the game had already kicked off, so on a Sunday afternoon
+   it counted things nobody could change. And the tap opened the whole Assistant Manager, five
+   sections long, with nothing saying which line was the one.
+
+   So a problem is now only something he can STILL do something about, each one is a sentence,
+   and the sentence is on the card itself:
+     - an empty starting spot;
+     - a starter whose NFL team has no game this week;
+     - a starter who is out, doubtful or on IR — and whose game has not kicked off;
+     - a bench player at the same position projected at least two points higher, when neither
+       man's game has kicked off.
+   Questionable alone is not a problem. If the NFL schedule did not load, nothing that depends on
+   it is guessed at. */
+function lineupProblems(cfg, r, sm){
+  if(!r || !r.me || r.bye || r.final) return [];
+  const starters = r.me.starters||[], bench = (r.me.bench||[]).filter(b=>b && b.name);
+  const known = sm && Object.keys(sm).length > 0;
+  const st = p => playerStatus(p.teamAbbr, sm||{});
+  const bad = p => !!NOT_PLAYING[p.injury] || p.injury==="DOUBTFUL";
+  const fit = p => !bad(p);
+  const altFor = (p, min) => !known ? null : bench.filter(b=>b.pos===p.pos && fit(b) && st(b)==="wait" && (+b.projPts||0) >= min)
+    .sort((a,b)=>(+b.projPts||0)-(+a.projPts||0))[0] || null;
+  const last = n => { const a = String(n||"").trim().split(/\s+/); return a.length > 1 ? a.slice(1).join(" ") : (a[0]||""); };
+  const out = [];
+  starters.forEach(p=>{
+    if(!p) return;
+    if(p.empty){ out.push({ kind:"empty", short:"empty "+(p.pos||"")+" spot", html:`You have an <b>empty ${esc(p.pos||"starting")} spot</b>. Put a player in it before his game starts.` }); return; }
+    if(!known || !p.name) return;
+    const s0 = st(p);
+    if(s0==="bye" && p.teamAbbr){
+      const alt = altFor(p, 0.1);
+      out.push({ kind:"bye", short:last(p.name)+" on bye", html:`<b>${esc(p.name)}</b> (${esc(p.pos)}) has no game this week, and he is in your starting lineup.` + (alt ? ` <b>${esc(alt.name)}</b> on your bench is projected for ${n1(alt.projPts)}.` : "") });
+    } else if(bad(p) && s0==="wait"){
+      const alt = altFor(p, 0.1), tag = p.injury==="OUT" ? "out" : (p.injury==="DOUBTFUL" ? "doubtful" : (INJ_ABBR[p.injury]||p.injury));
+      out.push({ kind:"out", short:last(p.name)+" is "+tag, html:`<b>${esc(p.name)}</b> (${esc(p.pos)}) is <b>${esc(tag)}</b> and is in your starting lineup. His game has not started, so you can still change it.` + (alt ? ` <b>${esc(alt.name)}</b> on your bench is projected for ${n1(alt.projPts)}.` : "") });
+    } else if(s0==="wait"){
+      const alt = altFor(p, (+p.projPts||0) + 2);
+      if(alt) out.push({ kind:"swap", short:"start "+last(alt.name)+"?", html:`<b>${esc(alt.name)}</b> on your bench is projected for <b>${n1(alt.projPts)}</b>. <b>${esc(p.name)}</b>, who you are starting at ${esc(p.pos)}, is projected for ${n1(p.projPts)}. Neither has played yet.` });
+    }
+  });
+  return out;
+}
+function fixHTML(problems, platform){
+  if(!problems.length) return "";
+  const where = platform==="espn" ? "the ESPN app" : platform==="sleeper" ? "the Sleeper app" : "your league's app";
+  return `<div class="fix"><div class="fhead">Fix your lineup · ${problems.length} thing${problems.length>1?"s":""}</div>`
+    + problems.map(q=>`<div class="frow">${q.html}</div>`).join("")
+    + `<div class="fnote">Change it in ${where}. My Scores shows you; it cannot move players for you.</div></div>`;
+}
+
 /* ============================ what you need to win ============================
    Jerry, 29 Nov, asked what would make this a better fantasy app and picked this first. While
    games are on, the score alone does not tell you where you stand — what matters is who each
@@ -2290,13 +2357,7 @@ async function update(){
    model call — they are facts and must not be guessed. The ✨ AI pill is the AI: it hands
    those same facts to the house's AI and asks for a game plan. */
 let COPILOT = [];
-function needsYou(cfg, r, sm){
-  if(!r || !r.me || r.bye || !r.opp) return 0;
-  const check = teamCheck(r.me);
-  const trouble = cfg.platform==="espn" ? waiverTrouble(r.me, sm) : [];
-  const emptyN = (r.me.starters||[]).filter(x=>x.empty).length;
-  return new Set([...trouble.map(t=>t.name), ...check.swaps.map(s=>s.out.name), ...Array.from({length:emptyN},(_,i)=>"empty"+i)]).size;
-}
+function needsYou(cfg, r, sm){ return lineupProblems(cfg, r, sm); }
 function dialHTML(c){
   // Jerry, 29 Nov, on the first version: "I'd like it if we could get the scores in the dial part
   // there so you could at one glance know what both teams are doing." So each dial carries the
@@ -2311,7 +2372,7 @@ function dialHTML(c){
   else if(c.odds!=null){ frac = Math.max(0.03, c.odds); num = Math.round(c.odds*100)+"%"; col = c.odds>=0.6 ? "var(--good)" : c.odds>=0.4 ? "var(--gold)" : "var(--bad)"; cap = "win odds"; }
   else { frac = 0.12; num = "–"; col = "var(--gold)"; cap = c.started ? "live" : "not started"; }
   const scores = c.has ? `<span class="dsc"><span class="${c.diff>0?"lead":""}"><i>You</i><b>${n1(c.mePts)}</b></span><span class="${c.diff<0?"lead":""}"><i>Them</i><b>${n1(c.oppPts)}</b></span></span>` : "";
-  const light = (c.err || !c.has) ? "" : `<span class="dlight${c.needs?" gold":""}"><i></i>${c.needs ? c.needs+" to fix" : "lineup set"}</span>`;
+  const light = (c.err || !c.has) ? "" : `<span class="dlight${c.needs?" gold":""}"><i></i>${c.needs ? esc(c.fixText) : "lineup set"}</span>`;
   return `<button type="button" class="dial" data-grp="${c.i}" data-open="${c.needs?1:0}" aria-label="${esc(c.name)}: ${esc(num)} ${esc(cap)}${c.has ? ", you "+n1(c.mePts)+", them "+n1(c.oppPts) : ""}">
     <span class="dname">${esc(c.name)}</span>
     <span class="dring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="dedge" cx="50" cy="50" r="48"/><circle class="dtrack" cx="50" cy="50" r="${R}"/>
@@ -2324,8 +2385,9 @@ function renderCopilot(results, statusByWeek){
     const sm = (r && statusByWeek && statusByWeek[r.wk]) || {};
     return { i, err:!!x.err, has, bye:!!(r && r.bye), name:(r&&r.leagueName) || x.cfg.leagueName || "League", team:(r&&r.me&&r.me.name)||"",
       final:has && !!r.final, started:has && !!r.started, mePts:has?r.me.pts:0, oppPts:has?r.opp.pts:0, diff:has?r.me.pts-r.opp.pts:0,
-      odds:(has && !r.final && r.winProb!=null) ? +r.winProb : null, needs:has ? needsYou(x.cfg, r, sm) : 0 };
+      odds:(has && !r.final && r.winProb!=null) ? +r.winProb : null, probs:has ? needsYou(x.cfg, r, sm) : [] };
   });
+  list.forEach(c=>{ c.needs = c.probs.length; c.fixText = c.needs===1 ? c.probs[0].short : c.needs+" lineup fixes"; });
   COPILOT = list;
   const live = list.filter(c=>c.has);
   if(!list.length){ $("copilot").hidden = true; $("dials").hidden = true; return; }
@@ -2343,7 +2405,10 @@ function renderCopilot(results, statusByWeek){
     if(pre.length) bits.push(pre.length+" "+plural(pre.length,"matchup has","matchups have")+" not started");
     say = bits.join(", ").replace(/^./, ch=>ch.toUpperCase()) + ".";
     const needs = live.reduce((a,c)=>a+c.needs, 0);
-    say += needs ? " "+needs+" lineup "+plural(needs,"spot needs","spots need")+" you." : " "+plural(live.length,"Lineup","Lineups")+" set.";
+    const one = needs===1 ? live.find(c=>c.needs===1) : null;
+    say += !needs ? " "+plural(live.length,"Lineup","Lineups")+" set."
+         : one ? " One lineup fix"+(live.length>1 ? " in "+one.name : "")+": "+one.probs[0].short+"."
+         : " "+needs+" lineup fixes are waiting.";
   }
   $("cpSay").textContent = say;
   // Up to three teams get a dial each, and the dial carries that team's lineup light, so the strip
@@ -2352,7 +2417,7 @@ function renderCopilot(results, statusByWeek){
   const withDials = list.length <= 3;
   $("cpLights").innerHTML = withDials ? "" : list.slice(0,4).map(c=>{
     const cls = c.err || !c.has ? "off" : c.needs ? "gold" : "";
-    const txt = c.err ? "no data" : !c.has ? (c.bye ? "no game" : "no matchup") : c.needs ? c.needs+" to fix" : "lineup set";
+    const txt = c.err ? "no data" : !c.has ? (c.bye ? "no game" : "no matchup") : c.needs ? c.fixText : "lineup set";
     return `<button type="button" class="cpLight ${cls}" data-grp="${c.i}" data-open="${c.needs?1:0}"><i></i><span><b>${esc(txt)}</b> · ${esc(c.name)}</span></button>`;
   }).join("") + (list.length>4 ? `<span class="cpLight off" style="cursor:default"><span>+${list.length-4} more below</span></span>` : "");
   $("cpLights").hidden = withDials;
@@ -2360,11 +2425,13 @@ function renderCopilot(results, statusByWeek){
   if(withDials){ $("dials").innerHTML = list.map(dialHTML).join(""); $("dials").hidden = false; }
   else $("dials").hidden = true;
 }
-function goGroup(i, openAM){
+function goGroup(i, toFix){
   const g = document.getElementById("grp"+i); if(!g) return;
-  try{ g.scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){ g.scrollIntoView(); }
-  if(openAM){ const box = g.querySelector(".slides"), mine = box ? box.children[+(box.dataset.start||0)] : g;
-    const b = mine && mine.querySelector(".rosterToggle"); if(b && b.nextElementSibling && b.nextElementSibling.hidden) b.click(); }
+  const box = g.querySelector(".slides"), mine = box ? box.children[+(box.dataset.start||0)] : g;
+  const fix = toFix && mine && mine.querySelector(".fix");
+  const el = fix || g;
+  try{ el.scrollIntoView({behavior:"smooth", block: fix ? "center" : "start"}); }catch(e){ el.scrollIntoView(); }
+  if(fix){ fix.classList.remove("flash"); void fix.offsetWidth; fix.classList.add("flash"); }
 }
 document.addEventListener("click", e=>{
   const l = e.target.closest(".cpLight[data-grp]"); if(l){ goGroup(+l.dataset.grp, l.dataset.open==="1"); return; }
@@ -2374,7 +2441,7 @@ document.addEventListener("click", e=>{
     if(!live.length) return;
     const q = "I manage "+live.length+" fantasy football "+(live.length===1?"team":"teams")+". Here is exactly where each one stands right now. "
       + live.map(c=>"In "+c.name+", my team "+(c.team||"")+" has "+n1(c.mePts)+" points against "+n1(c.oppPts)+(c.final?" and the matchup is final":c.started?" with games still going":" and nothing has kicked off yet")
-        + (c.odds!=null ? ", win odds "+Math.round(c.odds*100)+"%" : "") + (c.needs ? ", and "+c.needs+" starting lineup spot"+(c.needs>1?"s":"")+" flagged for a bye, an injury or a better bench option" : ", lineup set")+".").join(" ")
+        + (c.odds!=null ? ", win odds "+Math.round(c.odds*100)+"%" : "") + (c.needs ? ", and "+c.needs+" lineup "+(c.needs>1?"fixes":"fix")+" still open ("+c.probs.map(q=>q.short).join("; ")+")" : ", lineup set")+".").join(" ")
       + " Give me a short, plain game plan: what to watch for, and the one thing to do first. Use only these facts; do not invent players, scores or statistics.";
     try{ if(window.djAI && djAI.ask) djAI.ask(q); }catch(err){}
   }
