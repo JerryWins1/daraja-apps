@@ -994,7 +994,7 @@
       var mi = document.createElement('button'); mi.type = 'button';
       mi.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;cursor:pointer';
       var mp = djProfile();
-      mi.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">\u2728</span><span style="flex:1">Make it mine<br><small style="font-weight:600;color:#55605B">' + (mp.done ? 'how it is set up, and ask for something new' : 'four questions, or ask for something new') + '</small></span>';
+      mi.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">\u2728</span><span style="flex:1">Make it mine<br><small style="font-weight:600;color:#55605B">' + (mp.done ? 'how it is set up, and ask for something new' : 'five questions, or ask for something new') + '</small></span>';
       mi.onclick = function(){ w.remove(); djBackPush(dockSheet); setupSheet(); };
       box.appendChild(mi);
       var rpN = djReports().length;
@@ -2076,7 +2076,7 @@
       h += '<div style="margin:0 0 12px;font-size:15px">' + DJ_SETUP_Q.map(function(q){
         return '<div style="margin-bottom:6px"><span style="color:#55605B">' + esc(q.q) + '</span><br><b>' + esc(p[q.k] || 'not answered') + '</b></div>'; }).join('') + '</div>';
     } else {
-      h += '<p style="margin:0 0 12px;color:#55605B;font-size:15px">Not set up yet. Four questions, all taps.</p>';
+      h += '<p style="margin:0 0 12px;color:#55605B;font-size:15px">Not set up yet. Five questions, all taps.</p>';
     }
     var b = ivSheet(h
       + '<button type="button" id="stGo" style="' + BTNM + ';width:100%;min-height:52px;font-size:17px">' + (p.done ? 'Answer them again' : 'Set it up now') + '</button>'
