@@ -1686,3 +1686,8 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 
 - The chat's 🏠 Dashboard button is filled gold, so it reads as a button. Jerry: it blended in.
 - With the chat paused mid-setup, the main screen shows ▶ Continue where we left off, not the old "Setting up · 5 of 12" checklist as a second way in.
+
+## v21.2 · 29 Nov 2026 — PayPal statements were read twice
+
+- A PayPal PDF holds two statements, "PayPal Account" and then "PayPal Balance Account", and every payment from the balance appears in both. Both were read, so each was counted twice: Jerry's 9 "charged twice". Only the PayPal Account section is read now. Checked on his real January statement: 25 lines before, 16 after, matching the statement. The statement itself is not in the repo.
+- Statements read before this still hold the copies. Read the folder again (or tap "It's a mistake" on each) to clear them.
