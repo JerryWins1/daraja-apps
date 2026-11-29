@@ -1677,3 +1677,7 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 ## v20.9 · 29 Nov 2026
 
 - Income: an amount that isn't a plain number ("lots"), or a line left empty, turns red and isn't saved. It used to be saved as $0. With no income entered, the chat says "Income: not set yet", not "$0 a month".
+
+## v21.0 · 29 Nov 2026
+
+- The sort step always counts every payment waiting. Jerry saw 19, then 27 after opening the list: a one-account filter left over from another screen was still on.
