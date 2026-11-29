@@ -271,7 +271,7 @@
   <button data-go="money"><span class="e">💵</span>Money</button>
   <button data-go="more"><span class="e">⚙️</span>More</button>
 </nav>
-<p class="foot noprint" id="bmVer">Business Manager v2.8.1 · 2026-11-29</p>
+<p class="foot noprint" id="bmVer">Business Manager v2.8.2 · 2026-11-29</p>
 <div id="bmPrint"></div>
 <script>
 /* Business Manager — one simple app for a one-truck trade business.
@@ -297,7 +297,7 @@ var S = null, preview = false;   /* preview: the tour is showing the example bus
 var KE = /\/business-manager-ke(\/|$)/.test(location.pathname) || /[?&]region=ke\b/.test(location.search);
 function L(us, ke){ return KE ? ke : us; }
 var TAXN = L('Sales tax', 'VAT'), CUR = L('$', 'KES'), TRIPMIN = L(300, 5000);
-var VER = 'v2.8.1 · 2026-11-29';
+var VER = 'v2.8.2 · 2026-11-29';
 /* Prices (membership model, Jerry 10 Oct 2026 — matches the business shelf page): quotes only $49 a year, the full
    office $149 a year; the $49 counts toward it, so the upgrade is $100 a year more. Founding members: first year free,
    then half price. Change them here only. No payment gates while testing — nobody pays. */
@@ -2069,11 +2069,11 @@ function pdfParse(lines, name){
       if(MONEY_RE.test(t)){ money.unshift(t); rest.pop(); continue; } break; }
     var desc = rest.join(' ').replace(/\s+/g,' ').trim().replace(/\s+(USD|EUR|GBP|CAD|AUD|MXN)$/, '');   /* a currency column isn't part of the description */
     if(!money.length || !desc || /^(beginning|opening|previous|ending|closing|new) balance|^total|^balance/i.test(desc)){ if(/balance/i.test(desc) && money.length){ var bv = num(money[money.length-1]); if(/beginning|opening|previous/i.test(desc)){ prevBal = bv; if(SB[SEC].open == null) SB[SEC].open = bv; } else { out.bal = Math.abs(bv); SB[SEC].close = bv; } } return; }
-    var A = amt(money[0]), into;
-    if(money.length >= 2){ var bal = num(money[money.length-1].replace(/cr|dr/ig,'')); if(prevBal != null && Math.abs(Math.abs(bal - prevBal) - A.n) < 0.02) into = bal > prevBal; prevBal = bal; out.bal = Math.abs(bal); }
+    var A = amt(money[0]), into, balNow = null;
+    if(money.length >= 2){ var bal = num(money[money.length-1].replace(/cr|dr/ig,'')); balNow = bal; if(prevBal != null && Math.abs(Math.abs(bal - prevBal) - A.n) < 0.02) into = bal > prevBal; prevBal = bal; out.bal = Math.abs(bal); }
     if(into == null) into = card ? (A.minus || A.cr || /payment|pymt|pmt|credit/i.test(desc) && A.minus) : (A.cr || (!A.minus && IN.test(desc)));
     if(!card && A.minus && !A.cr) into = false;
-    if(A.n){ var row = { d:d, desc:desc.slice(0,80), raw: into ? A.n : -A.n }; if(SEC){ row.sub = SEC; row.subName = SB[SEC].name; } out.rows.push(row); last = row; if(/:$/.test(row.desc) || PP_PRE.test(row.desc)) Object.defineProperty(row, 'more', { value:1, writable:true, enumerable:false }); else if(thinDesc(row.desc)) Object.defineProperty(row, 'more', { value:2, writable:true, enumerable:false }); }
+    if(A.n){ var row = { d:d, desc:desc.slice(0,80), raw: into ? A.n : -A.n }; if(balNow != null) row.bal = balNow;   /* BM v2.8.2: the running balance after this line — two alike lines with different balances both really happened */ if(SEC){ row.sub = SEC; row.subName = SB[SEC].name; } out.rows.push(row); last = row; if(/:$/.test(row.desc) || PP_PRE.test(row.desc)) Object.defineProperty(row, 'more', { value:1, writable:true, enumerable:false }); else if(thinDesc(row.desc)) Object.defineProperty(row, 'more', { value:2, writable:true, enumerable:false }); }
   });
   if(endY && endM){ out.asOf = endY + '-' + pad2(endM) + '-' + pad2(new Date(endY, endM, 0).getDate()); }
   if(card){ out.bankText += ' credit card'; }
@@ -2159,7 +2159,7 @@ function pdfStuck(f, why){
       var b = w.querySelector('#pdfAI'); if(b) b.onclick = function(){ closeSheet(); aiReadFile(f); }; });
 }
 function aiReadFile(f){ var r = new FileReader(); r.onload = function(){ var d = String(r.result || ''), k = d.indexOf(','); aiRead({ name:f.name, media_type:'application/pdf', data:k >= 0 ? d.slice(k + 1) : d }); }; r.onerror = function(){ alert('That PDF couldn’t be read from this phone.'); }; r.readAsDataURL(f); }
-function stmtItems(p){ return ((p && p.rows) || []).map(function(r){ return { date:r.d, desc:r.desc, raw:r.raw, tid:r.tid || '' }; }).filter(function(x){ return x.date && x.raw; }); }
+function stmtItems(p){ return ((p && p.rows) || []).map(function(r){ return { date:r.d, desc:r.desc, raw:r.raw, tid:r.tid || '', bal:r.bal == null ? null : r.bal }; }).filter(function(x){ return x.date && x.raw; }); }
 function readFile(inp){ var f = inp.files && inp.files[0]; if(!f) return; try{ inp.value = ''; }catch(e){}
   var nm = f.name.toLowerCase();
   if(/\.pdf$/.test(nm) || f.type === 'application/pdf'){ toast('Reading the PDF…');
@@ -2229,7 +2229,7 @@ function setRows(items, sign){
     var out = sign === 'neg' ? x.raw < 0 : x.raw > 0, amt = Math.abs(x.raw), lc = learnedCat(x.desc), cat = lc || guessCat(x.desc);
     var skip = /payment.*thank|autopay|online payment|transfer|credit card payment|mobile payment|deposit|zelle from|refund/i.test(x.desc);
     var vk = x.date + '|' + amt.toFixed(2) + '|' + cleanVendor(x.desc).toLowerCase().slice(0, 12), ik = x.tid ? 'id:' + x.tid : 'ln:' + vk;
-    var dup = seen[ik] || have[vk] || receiptCovers(x.date, amt), twin = !x.tid && (twinN[vk] = (twinN[vk] || 0) + 1) > 1;
+    var dup = seen[ik + (x.bal != null ? '|' + x.bal : '')] || have[vk] || receiptCovers(x.date, amt), twin = !x.tid && x.bal == null && (twinN[vk] = (twinN[vk] || 0) + 1) > 1;   /* v2.8.2 (Jerry's ten 529 contributions on one day): a line with its own running balance is its own line */
     return { date:x.date, desc:x.desc, vendor:cleanVendor(x.desc), amount:amt, cat:cat, on:out && !skip && !dup && cat !== 'Personal (not business)', out:out, dup:!!dup, twin:twin, ik:ik, learned:!!lc };
   }).filter(function(r){ if(r.out && r.dup) IMP.skipped++; return r.out && !r.dup; });
   if(!IMP.rows.length){ var k = IMP.skipped; IMP = null; render(); toast(k ? 'Everything in that file is already recorded — nothing new.' : 'No charges in that file.'); return; }
@@ -2239,7 +2239,7 @@ function setRows(items, sign){
 function vkey(v){ return String(v || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14); }
 function learnedCat(v){ var k = vkey(cleanVendor(v)), m = S.vendorCats || {}; return k && CATS.indexOf(m[k]) >= 0 ? m[k] : ''; }
 function catFor(v){ return learnedCat(v) || guessCat(v); }
-function cleanVendor(d){ return String(d || '').replace(/^(\s*(EFT|ACH|MASTER FOR FED|METAVANTE|BILL PAY|PAYMENT SYSTEMS|WEB PAYMENT|DEBIT CARD DEBIT|DEBIT CARD|WITHDRAWAL|POS|PURCHASE|CHECKCARD|RECURRING)\b)+/i, '').replace(/^[\s\d#*]+(?=[A-Za-z])/, '').replace(/\s*\S*\d{5,}\S*\s*$/, '').replace(/\s+#?\d{3,}.*$/, '').replace(/\b(pos|debit|purchase|card|visa|mc|recurring)\b/ig, '').replace(/\s{2,}/g, ' ').trim().slice(0, 40) || d; }
+function cleanVendor(d){ var ck = /^\s*CHECK\s*#?\s*(\d{2,6})\b/i.exec(String(d || '')); if(ck) return 'Check ' + ck[1]; return String(d || '').replace(/^(\s*(EFT|ACH|MASTER FOR FED|METAVANTE|BILL PAY|PAYMENT SYSTEMS|WEB PAYMENT|DEBIT CARD DEBIT|DEBIT CARD|WITHDRAWAL|POS|PURCHASE|CHECKCARD|RECURRING)\b)+/i, '').replace(/^[\s\d#*]+(?=[A-Za-z])/, '').replace(/\s*\S*\d{5,}\S*\s*$/, '').replace(/\s+#?\d{3,}.*$/, '').replace(/\b(pos|debit|purchase|card|visa|mc|recurring)\b/ig, '').replace(/\s{2,}/g, ' ').trim().slice(0, 40) || d; }
 /* v2.5 · Family Money's “Worth a look”: from the whole statement (business or not), the things worth fixing — a bank fee, interest
    charged, the same charge twice within three days, and a charge that has started coming every month. Nothing is changed; it only says. */
 function stmtFlags(){
@@ -2283,7 +2283,7 @@ function saveImport(){
   IMP.rows.forEach(function(r){ if(r.dup) return; var k = vkey(r.vendor); if(k) vc[k] = r.on ? r.cat : 'Personal (not business)'; });   /* unticked means “not the business” */
   var fl = stmtFlags(); if(fl.length){ var keep = addDays(today(), -60); S.stmtFlags = (S.stmtFlags || []).filter(function(f){ return f.saved >= keep; });
     fl.forEach(function(f){ if(!S.stmtFlags.some(function(g){ return g.key === f.key; })) S.stmtFlags.push({ key:f.key, em:f.em, t:f.t, saved:today() }); }); }
-  var sn = S.importSeen = S.importSeen || {}, cut = addDays(today(), -400); IMP.rows.forEach(function(r){ if(r.ik && !r.twin) sn[r.ik] = r.date; }); Object.keys(sn).forEach(function(k){ if(sn[k] < cut) delete sn[k]; });
+  var sn = S.importSeen = S.importSeen || {}, cut = addDays(today(), -400); IMP.rows.forEach(function(r){ if(r.ik && !r.twin) sn[r.ik + (r.bal != null ? '|' + r.bal : '')] = r.date; }); Object.keys(sn).forEach(function(k){ if(sn[k] < cut) delete sn[k]; });
   var n = 0; IMP.rows.forEach(function(r){ if(!r.on) return; S.expenses.push({ id:uid(), date:r.date, vendor:r.vendor, amount:r2(r.amount), cat:r.cat, jobId:'', note:r.desc, source:'import' }); n++; });
   IMP = null; save(); toast('Saved ' + n + ' expenses'); go('expenses/all');
 }
