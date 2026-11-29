@@ -220,6 +220,16 @@
   :root{ --goodSolid:#1F8A5C; }
   .card.upsell{ background:#12324C !important; border-color:var(--cyan) !important; }
   .banner.short{ background:#4A1F19 !important; border-color:var(--bad) !important; }
+  /* v2.7 · docs/app-design.md §3, the line rule — three weights of gold and nothing else (Family Money v22.3's --gl1/--gl2/--glAI):
+     1px inside a box, 2px for a box that stands on its own on the page, a 3px glowing ring only for what the AI does. */
+  :root{ --gl1:1px solid rgba(242,178,91,.85); --gl2:2px solid #F2B25B; --glAI:0 0 0 3px #F2B25B, 0 0 22px rgba(242,178,91,.45); }
+  .card, .stat, .alerts, .banner, .clockbar, .opt, .vopt, .bubble, .live .live1{ border:var(--gl2) !important; }
+  .card .card, .card .banner, .sheet .banner, .card .opt, .card .vopt{ border:var(--gl1) !important; }
+  .btn, .chip, .tier, .pill, input.i, select.i, textarea.i, .sheet .x{ border:var(--gl1) !important; }
+  main > .btn, main > .btns > .btn, main > .talkbtn, main > .daytexts > .btn, .sheet > .btn.main.full{ border:var(--gl2) !important; }
+  nav.tabs{ border-top:var(--gl2) !important; } .sheet{ border-top:var(--gl2) !important; } header.top{ border-bottom:var(--gl2) !important; }
+  .stat{ border-top-width:2px !important; } .brief, .alerts{ border-top-width:2px !important; }
+  .aiBtn{ border:0 !important; box-shadow:var(--glAI) !important; }
   /* paper stays paper: the invoice, estimate and receipt previews, the signature pad */
   .bmdoc{ --ink:#1C2630; --soft:#566370; --line:#DCD6CA; --brand:#1E3A4C; --brand2:#2C5670; --good:#1F7A4D; --bad:#B3361F; --warn:#8A5A00; color:#111; }
   .bmdoc b, .bmdoc h3{ color:inherit; }
@@ -237,7 +247,7 @@
   <button data-go="money"><span class="e">💵</span>Money</button>
   <button data-go="more"><span class="e">⚙️</span>More</button>
 </nav>
-<p class="foot noprint" id="bmVer">Business Manager v2.6 · 2026-11-29</p>
+<p class="foot noprint" id="bmVer">Business Manager v2.7 · 2026-11-29</p>
 <div id="bmPrint"></div>
 <script>
 /* Business Manager — one simple app for a one-truck trade business.
@@ -263,7 +273,7 @@ var S = null, preview = false;   /* preview: the tour is showing the example bus
 var KE = /\/business-manager-ke(\/|$)/.test(location.pathname) || /[?&]region=ke\b/.test(location.search);
 function L(us, ke){ return KE ? ke : us; }
 var TAXN = L('Sales tax', 'VAT'), CUR = L('$', 'KES'), TRIPMIN = L(300, 5000);
-var VER = 'v2.6 · 2026-11-29';
+var VER = 'v2.7 · 2026-11-29';
 /* Prices (membership model, Jerry 10 Oct 2026 — matches the business shelf page): quotes only $49 a year, the full
    office $149 a year; the $49 counts toward it, so the upgrade is $100 a year more. Founding members: first year free,
    then half price. Change them here only. No payment gates while testing — nobody pays. */
@@ -958,6 +968,10 @@ function micBegin(tries){
 var IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
 var SAFARI_TIP = 'This page is open inside another app, where the microphone can’t be used. Tap the compass at the bottom right (or ⋯ → Open in Safari) and try again there.';
 /* v2.2: the app no longer listens itself. Every phone's keyboard has its own 🎤, and it works on all of them, so the talk box just puts the cursor in place and says where that 🎤 is. */
+/* the line rule's third weight belongs to the AI alone: any button that starts with ✨ gets the glowing ring */
+(function(){ function tag(root){ (root.querySelectorAll ? root.querySelectorAll('button, .btn') : []).forEach(function(b){ if(/^\s*✨/.test(b.textContent || '')) b.classList.add('aiBtn'); }); }
+  try{ new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(function(n){ if(n.nodeType === 1){ tag(n); if(n.matches && n.matches('button, .btn')) tag(n.parentNode || n); } }); }); }).observe(document.documentElement, { childList:true, subtree:true }); }catch(e){}
+  document.addEventListener('DOMContentLoaded', function(){ tag(document); }); })();
 var KBMIC = true, TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 var KBTIP = !TOUCH ? 'Type it in the box, or click the 🎤 beside it.' : /Android/i.test(navigator.userAgent || '') ? 'Tap the 🎤 on your keyboard and talk. Tap ✓ or the down arrow when you’re done.' : 'Tap the 🎤 at the bottom of your keyboard and talk. Tap Done when you’re finished.';
 function kbTalk(){
@@ -1908,7 +1922,7 @@ function pdfParse(lines, name){
   var txt = lines.map(function(l){ return l.map(function(c){ return c.s; }).join(' '); }), all = txt.join('\n');
   var out = { name:name, rows:[], bal:null, asOf:null, pdf:true, hasDesc:true, bankText:txt.slice(0, 25).join(' ') };
   out.acctNo = last4Of(all) || (/(?:\*{2,}|x{2,}|ending in\s*)(\d{4})\b/i.exec(all) || [])[1] || last4Name(name) || null;
-  var card = /credit limit|minimum payment|card ending|new balance|billing cycle|credit card/i.test(all.replace(/(general )?credit card deposit|paypal/ig, ''));   /* PayPal's "General Credit Card Deposit" lines don't make it a card statement */
+  var card = /credit limit|minimum payment|card ending|new balance|billing cycle|credit card/i.test(all.replace(/(general )?credit card deposit|paypal/ig, '')) && !/\b(checking|savings|money market|share draft)\b[^\n]{0,40}acct\s*#/i.test(all);   /* BM v2.7 (not in Family Money's copy): a credit-union statement says NEW BALANCE under every checking and savings section — that alone doesn't make it a card (Jerry's Jan 2026 statement read its debits as deposits) */   /* PayPal's "General Credit Card Deposit" lines don't make it a card statement */
   /* the statement's last date sets the year: "Period 10/01/2026 - 10/31/2026", "Sep 28, 2026 - Oct 27, 2026", "October 31, 2026" */
   var endY = null, endM = null, m, re = /(\d{1,2})\/(\d{1,2})\/(\d{2,4})|([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})/g;
   while((m = re.exec(all))){ var y = m[3] ? +m[3] : +m[6], mo = m[1] ? +m[1] : MON3[(m[4]||'').slice(0,4).toLowerCase()] || MON3[(m[4]||'').slice(0,3).toLowerCase()]; if(y < 100) y += 2000; if(!mo || y < 2000 || y > 2100) continue; if(!endY || y * 100 + mo > endY * 100 + endM){ endY = y; endM = mo; } }
@@ -1966,7 +1980,7 @@ function parseOFX(text, name){
   var lb = /<LEDGERBAL>([\s\S]*?)(<\/LEDGERBAL>|<AVAILBAL>|$)/i.exec(text); if(lb){ out.bal = num(tag(lb[1],'BALAMT')); out.asOf = parseDate(tag(lb[1],'DTASOF')); }
   return out;
 }
-return { readPDF:readPDF, parseOFX:parseOFX };
+return { readPDF:readPDF, parseOFX:parseOFX, pdfParse:pdfParse, pdfLib:pdfLib };
 })();
 VIEWS.import = function(){
   setHead('Import a statement');
@@ -1979,8 +1993,52 @@ VIEWS.import = function(){
 };
 var XLSX_URL = './lib/xlsx.full.min.js';   /* the same SheetJS Family Money uses */
 function loadXLSX(cb){ if(window.XLSX) return cb(true); var sc = document.createElement('script'); sc.src = XLSX_URL; sc.onload = function(){ cb(!!window.XLSX); }; sc.onerror = function(){ cb(false); }; document.head.appendChild(sc); }
+/* v2.7 · Jerry's own statement (29 Nov) is pictures of pages — only his name and address are words — so nothing could be read.
+   Now a PDF with no charges in its words is read the way receipt photos are: each page drawn by pdf.js, read by the same
+   Tesseract the receipts use, then handed to the same statement reader. All of it on this phone; nothing is sent. The words
+   come back with picture mistakes (JANO2 for JAN02, 6,O76.77), so a date or an amount gets its O's and l's turned back into
+   digits, and a shop name printed on the line under a card purchase is put back with its charge. */
+var OCR_MON = 'JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC';
+function ocrFix(t){ return String(t).replace(/[OoQD]/g, '0').replace(/[Il|]/g, '1'); }
+function ocrStmtLines(text){
+  var out = [], money = /^-?\$?[0-9OoIl|,]+\.[0-9OoIl|]{2}-?$/, dated = new RegExp('^(' + OCR_MON + ')([0-9OoQDIl|]{2})([A-Z]?)\\b', 'i');
+  String(text || '').split('\n').forEach(function(l){ l = l.replace(/\s+/g, ' ').trim(); if(!l) return;
+    l = l.replace(dated, function(m, a, b, c){ return a.toUpperCase() + ocrFix(b) + c; });
+    var tok = l.split(' ').map(function(t){ return /\d/.test(t) && money.test(t) ? ocrFix(t) : t; });
+    var prev = out[out.length - 1], isDated = dated.test(tok[0] || '') || /^\d{1,2}\/\d{1,2}/.test(tok[0] || '');
+    /* "JAN01E DEBIT CARD DEBIT -500.00 6,076.77" then "######## Sendwave Boston MA 01-01-26": the shop goes in before the money */
+    if(!isDated && prev && prev.thin && !tok.some(function(t){ return money.test(t); })){
+      var name = tok.join(' ').replace(/^(POS\s+)?([\d#*]+\s+)+/i, '').replace(/\s+\d{2}-\d{2}-\d{2,4}$/, '').trim();
+      if(name && /[a-z]{3}/i.test(name)){ var p = prev.tok, k = p.length; while(k > 1 && money.test(p[k - 1])) k--; p.splice(k, 0, name); }
+      prev.thin = false; return; }
+    out.push({ tok:tok, thin:isDated && /\b(DEBIT CARD|WITHDRAWAL|POS|PURCHASE|CHECKCARD)\b/i.test(l) });
+  });
+  return out.map(function(o){ return [{ x:0, s:o.tok.join(' ') }]; });
+}
+async function pdfOCR(f, say){
+  var L = await new Promise(function(res){ STMT.pdfLib(res); }); if(!L) throw new Error('reader');
+  var doc = await L.getDocument({ data:new Uint8Array(await f.arrayBuffer()) }).promise, n = Math.min(doc.numPages, 12), text = '';
+  say('Getting the reader ready (first time takes a moment)…'); await loadScript(OCR_JS);
+  var pg = 0, w = await Tesseract.createWorker('eng', 1, Object.assign({ logger:function(m){ if(m.status === 'recognizing text') say('Reading page ' + pg + ' of ' + n + '… ' + Math.round(m.progress * 100) + '%'); } }, OCR_OPT));
+  try{ await w.setParameters({ preserve_interword_spaces:'1' }); }catch(e){}
+  try{ for(pg = 1; pg <= n; pg++){ var page = await doc.getPage(pg), v0 = page.getViewport({ scale:1 }), v = page.getViewport({ scale:Math.min(3, 1900 / v0.width) });
+      var c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height); var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext:x, viewport:v }).promise; say('Reading page ' + pg + ' of ' + n + '…');
+      var r = await w.recognize(c); text += (r.data.text || '') + '\n'; c.width = c.height = 1; } }
+  finally{ try{ await w.terminate(); }catch(e){} }
+  var p = STMT.pdfParse(ocrStmtLines(text), f.name); p.ocr = true; return p;
+}
 /* v2.5.1 · when this phone can't read a PDF itself — a scanned picture, a layout it doesn't know, or the reader won't start —
    it says so plainly and, where an AI is set up, offers to send the PDF to it (the house shows what is sent first). */
+function pdfPictures(f){
+  var w = sheet('<h3>📄 ' + esc(f.name) + '</h3><p>This statement is pictures of the pages, so I’m reading the pictures — it takes a minute or two, and stays on this phone.</p><p class="hint" id="ocrSay">Starting…</p>', null, true);
+  var say = function(t){ var e = $('ocrSay'); if(e) e.textContent = t; }, gone = false, dog = setTimeout(function(){ gone = true; closeSheet(); pdfStuck(f, 'slow'); }, 240000);
+  pdfOCR(f, say).then(function(p){ if(gone) return; clearTimeout(dog); closeSheet(); var it = stmtItems(p);
+    if(!it.length){ pdfStuck(f, 'empty'); return; }
+    var bad = (p.stmts || []).filter(function(x){ return x.n && x.open != null && x.close != null && Math.abs(x.open + x.sum - x.close) > 0.02; });
+    setRows(it, 'neg'); if(IMP){ IMP.ocr = true; IMP.off = bad.map(function(x){ return { name:x.name, by:r2(x.close - (x.open + x.sum)) }; }); render(); } },
+    function(){ if(gone) return; clearTimeout(dog); closeSheet(); pdfStuck(f, 'open'); });
+}
 function pdfStuck(f, why){
   var msg = why === 'empty' ? 'I opened the PDF but couldn’t find the charges in it. It may be a scanned picture, or a layout I don’t know yet.'
     : why === 'slow' ? 'Reading that PDF is taking too long on this phone.' : 'That PDF wouldn’t open on this phone.';
@@ -1990,13 +2048,13 @@ function pdfStuck(f, why){
       var b = w.querySelector('#pdfAI'); if(b) b.onclick = function(){ closeSheet(); aiReadFile(f); }; });
 }
 function aiReadFile(f){ var r = new FileReader(); r.onload = function(){ var d = String(r.result || ''), k = d.indexOf(','); aiRead({ name:f.name, media_type:'application/pdf', data:k >= 0 ? d.slice(k + 1) : d }); }; r.onerror = function(){ alert('That PDF couldn’t be read from this phone.'); }; r.readAsDataURL(f); }
-function stmtItems(p){ return ((p && p.rows) || []).map(function(r){ return { date:r.d, desc:r.desc, raw:r.raw }; }).filter(function(x){ return x.date && x.raw; }); }
+function stmtItems(p){ return ((p && p.rows) || []).map(function(r){ return { date:r.d, desc:r.desc, raw:r.raw, tid:r.tid || '' }; }).filter(function(x){ return x.date && x.raw; }); }
 function readFile(inp){ var f = inp.files && inp.files[0]; if(!f) return; try{ inp.value = ''; }catch(e){}
   var nm = f.name.toLowerCase();
   if(/\.pdf$/.test(nm) || f.type === 'application/pdf'){ toast('Reading the PDF…');
     var done = false, dog = setTimeout(function(){ if(done) return; done = true; pdfStuck(f, 'slow'); }, 25000);
     try{ STMT.readPDF(f, function(p){ if(done) return; done = true; clearTimeout(dog); var it = stmtItems(p);
-      if(!it.length){ pdfStuck(f, p ? 'empty' : 'open'); return; }
+      if(!it.length){ pdfPictures(f); return; }   /* no words at all, or words but no charges: read the pictures */
       setRows(it, 'neg'); }); }catch(e){ if(!done){ done = true; clearTimeout(dog); pdfStuck(f, 'open'); } }
     return; }
   if(/\.xlsx?$/.test(nm)){ toast('Opening the spreadsheet…');
@@ -2051,20 +2109,26 @@ function setRows(items, sign){
   /* bank accounts show money out as negative; most card statements show charges as positive */
   if(!sign){ var neg = items.filter(function(x){ return x.raw < 0; }).length; sign = neg > items.length / 2 ? 'neg' : 'pos'; }
   var have = {}; S.expenses.forEach(function(e){ have[e.date + '|' + num(e.amount).toFixed(2) + '|' + (e.vendor || '').toLowerCase().slice(0, 12)] = 1; });
-  IMP = { sign:sign, all:items, rows:null };
+  /* v2.7 · docs/app-design.md §5, “every record is recorded once”: a line whose own ID is already recorded, or that is already in the
+     book (an expense, a receipt, or a line looked at in an earlier import), is left out without a word; identical lines with no ID
+     are both kept, and the review asks once, with one tap to drop the copy. */
+  var seen = S.importSeen || {}, twinN = {};
+  IMP = { sign:sign, all:items, rows:null, skipped:0 };
   IMP.rows = items.map(function(x){
     var out = sign === 'neg' ? x.raw < 0 : x.raw > 0, amt = Math.abs(x.raw), lc = learnedCat(x.desc), cat = lc || guessCat(x.desc);
     var skip = /payment.*thank|autopay|online payment|transfer|credit card payment|mobile payment|deposit|zelle from|refund/i.test(x.desc);
-    var dup = have[x.date + '|' + amt.toFixed(2) + '|' + cleanVendor(x.desc).toLowerCase().slice(0, 12)] || receiptCovers(x.date, amt);
-    return { date:x.date, desc:x.desc, vendor:cleanVendor(x.desc), amount:amt, cat:cat, on:out && !skip && !dup && cat !== 'Personal (not business)', out:out, dup:!!dup, learned:!!lc };
-  }).filter(function(r){ return r.out; });
+    var vk = x.date + '|' + amt.toFixed(2) + '|' + cleanVendor(x.desc).toLowerCase().slice(0, 12), ik = x.tid ? 'id:' + x.tid : 'ln:' + vk;
+    var dup = seen[ik] || have[vk] || receiptCovers(x.date, amt), twin = !x.tid && (twinN[vk] = (twinN[vk] || 0) + 1) > 1;
+    return { date:x.date, desc:x.desc, vendor:cleanVendor(x.desc), amount:amt, cat:cat, on:out && !skip && !dup && cat !== 'Personal (not business)', out:out, dup:!!dup, twin:twin, ik:ik, learned:!!lc };
+  }).filter(function(r){ if(r.out && r.dup) IMP.skipped++; return r.out && !r.dup; });
+  if(!IMP.rows.length){ var k = IMP.skipped; IMP = null; render(); toast(k ? 'Everything in that file is already recorded — nothing new.' : 'No charges in that file.'); return; }
   render();
 }
 /* v2.5 · Family Money's “each answer teaches the app”: the category a person gives a shop is kept, and that shop sorts itself next time */
 function vkey(v){ return String(v || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14); }
 function learnedCat(v){ var k = vkey(cleanVendor(v)), m = S.vendorCats || {}; return k && CATS.indexOf(m[k]) >= 0 ? m[k] : ''; }
 function catFor(v){ return learnedCat(v) || guessCat(v); }
-function cleanVendor(d){ return String(d || '').replace(/\s+#?\d{3,}.*$/, '').replace(/\b(pos|debit|purchase|card|visa|mc|recurring)\b/ig, '').replace(/\s{2,}/g, ' ').trim().slice(0, 40) || d; }
+function cleanVendor(d){ return String(d || '').replace(/^(\s*(EFT|ACH|MASTER FOR FED|METAVANTE|BILL PAY|PAYMENT SYSTEMS|WEB PAYMENT|DEBIT CARD DEBIT|DEBIT CARD|WITHDRAWAL|POS|PURCHASE|CHECKCARD|RECURRING)\b)+/i, '').replace(/^[\s\d#*]+(?=[A-Za-z])/, '').replace(/\s*\S*\d{5,}\S*\s*$/, '').replace(/\s+#?\d{3,}.*$/, '').replace(/\b(pos|debit|purchase|card|visa|mc|recurring)\b/ig, '').replace(/\s{2,}/g, ' ').trim().slice(0, 40) || d; }
 /* v2.5 · Family Money's “Worth a look”: from the whole statement (business or not), the things worth fixing — a bank fee, interest
    charged, the same charge twice within three days, and a charge that has started coming every month. Nothing is changed; it only says. */
 function stmtFlags(){
@@ -2075,7 +2139,9 @@ function stmtFlags(){
     if(/\b(fees?)\b|overdraft|\bnsf\b|insufficient fund|late charge|service charge|returned item/i.test(x.desc)) add('fee:' + x.date + ':' + x.a, '🧾', 'A bank fee: ' + x.v + ', ' + money(x.a) + ' on ' + fd(x.date) + '. Worth asking the bank what it was for — often it can be stopped.');
     else if(/interest charge|finance charge|purchase interest|interest charged/i.test(x.desc)) add('int:' + x.date + ':' + x.a, '📈', 'Interest charged: ' + money(x.a) + ' on ' + fd(x.date) + '. Paying the card off in full each month stops it.');
   });
-  outs.forEach(function(x, i){ outs.slice(i + 1).forEach(function(y){ if(x.k && x.k === y.k && x.a === y.a && Math.abs(daysBetween(x.date, y.date)) <= 3 && !/fee|interest/i.test(x.desc))
+  /* exactly two alike is a double charge; three or more alike the same week is a plan (a 529 paid in parts, two policies at one price) — v2.7 */
+  function alike(x){ return outs.filter(function(y){ return y.k === x.k && y.a === x.a && Math.abs(daysBetween(x.date, y.date)) <= 3; }).length; }
+  outs.forEach(function(x, i){ outs.slice(i + 1).forEach(function(y){ if(x.k && x.k === y.k && x.a === y.a && Math.abs(daysBetween(x.date, y.date)) <= 3 && !/fee|interest/i.test(x.desc) && alike(x) === 2 && !/prem|contrib|insur|\bcheck\b/i.test(x.desc))
     add('twice:' + x.k + ':' + x.a + ':' + (x.date < y.date ? x.date : y.date), '🔁', x.v + ' charged ' + money(x.a) + ' twice (' + fd(x.date < y.date ? x.date : y.date) + ' and ' + fd(x.date < y.date ? y.date : x.date) + '). Check it wasn’t charged twice by mistake.'); }); });
   var pool = outs.concat(S.expenses.map(function(e){ return { date:e.date, k:vkey(cleanVendor(e.vendor)), a:r2(num(e.amount)) }; }));
   outs.forEach(function(x){ if(!x.k) return;
@@ -2086,7 +2152,10 @@ function stmtFlags(){
 }
 function importReview(){
   var R = IMP.rows, on = R.filter(function(r){ return r.on; }), FL = stmtFlags();
-  var h = (FL.length ? '<div class="card alerts"><b>⚠️ Worth a look</b>' + FL.map(function(f){ return '<p style="margin:6px 0 0">' + f.em + ' ' + esc(f.t) + '</p>'; }).join('') + '<p class="small muted" style="margin:6px 0 0">These stay on 🏠 Today after you save, until you tap Got it.</p></div>' : '') + '<div class="card"><b>' + R.length + ' charges found.</b> Check the ones that were for the business, fix any category, then save.<div class="muted small" style="margin-top:4px">Showing money <b>out</b> as ' + (IMP.sign === 'neg' ? 'negative numbers (bank style)' : 'positive numbers (card style)') + '. <a href="javascript:void 0" onclick="BM.flipSign()">Looks backwards? Flip it</a></div>'
+  var tw = R.filter(function(r){ return r.twin; });
+  var h = (IMP.skipped ? '<p class="small muted" style="margin:0 2px 8px">' + IMP.skipped + ' line' + (IMP.skipped > 1 ? 's' : '') + ' already recorded — left out.</p>' : '')
+    + (tw.length ? '<div class="banner"><b>Exactly alike:</b><ul style="margin:6px 0;padding-left:20px">' + tw.map(function(r){ return '<li>' + esc(r.vendor) + ' · ' + fd(r.date) + ' · ' + money(r.amount) + '</li>'; }).join('') + '</ul>Both can be real — two coffees. If one is a copy:<button class="btn sm full" style="margin-top:8px" onclick="BM.impNoTwins()">🗑 Remove the cop' + (tw.length > 1 ? 'ies' : 'y') + '</button></div>' : '')
+    + (IMP.ocr ? '<div class="banner"><b>📷 Read from pictures of the statement.</b> ' + (IMP.off && IMP.off.length ? '⚠️ ' + IMP.off.map(function(o){ return esc(o.name) + ' doesn’t add up to the statement’s balance (off by ' + money(Math.abs(o.by)) + ')'; }).join('; ') + ' — some amounts were misread. Check each line against the statement before saving.' : 'The amounts add up to the statement’s balance. Still glance over them before saving.') + '</div>' : '') + (FL.length ? '<div class="card alerts"><b>⚠️ Worth a look</b>' + FL.map(function(f){ return '<p style="margin:6px 0 0">' + f.em + ' ' + esc(f.t) + '</p>'; }).join('') + '<p class="small muted" style="margin:6px 0 0">These stay on 🏠 Today after you save, until you tap Got it.</p></div>' : '') + '<div class="card"><b>' + R.length + ' charges found.</b> Check the ones that were for the business, fix any category, then save.<div class="muted small" style="margin-top:4px">Showing money <b>out</b> as ' + (IMP.sign === 'neg' ? 'negative numbers (bank style)' : 'positive numbers (card style)') + '. <a href="javascript:void 0" onclick="BM.flipSign()">Looks backwards? Flip it</a></div>'
     + (hasAI() ? '<button class="btn sm full" style="margin-top:8px" onclick="BM.aiSort()">✨ Let AI sort the categories</button>' : '') + '</div>';
   h += R.map(function(r, i){ return '<div class="card" style="padding:10px 12px;' + (r.on ? '' : 'opacity:.6') + '"><div class="row"><input type="checkbox" style="width:26px;height:26px;flex:none" ' + (r.on ? 'checked' : '') + ' onchange="BM.impOn(' + i + ',this.checked)" aria-label="Include"><div class="grow"><b>' + esc(r.vendor) + '</b><div class="small muted">' + fd(r.date) + (r.dup ? ' · already in your expenses or a receipt' : '') + (r.learned && !r.dup ? ' · sorted like last time' : '') + '</div></div><b>' + money(r.amount) + '</b></div>'
     + '<select class="i" style="min-height:42px;margin-top:6px;font-size:15px" onchange="BM.impCat(' + i + ',this.value)" aria-label="Category">' + CATS.map(function(c){ return '<option' + (c === r.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>'; }).join('');
@@ -2097,11 +2166,13 @@ function impOn(i, v){ IMP.rows[i].on = v; render(); }
 function impCat(i, v){ IMP.rows[i].cat = v; if(v === 'Personal (not business)') IMP.rows[i].on = false; render(); }
 function flipSign(){ setRows(IMP.all, IMP.sign === 'neg' ? 'pos' : 'neg'); }
 function cancelImport(){ IMP = null; go('money'); }
+function impNoTwins(){ if(!IMP) return; IMP.rows = IMP.rows.filter(function(r){ return !r.twin; }); render(); toast('Copies removed'); }
 function saveImport(){
   var vc = S.vendorCats = S.vendorCats || {};
   IMP.rows.forEach(function(r){ if(r.dup) return; var k = vkey(r.vendor); if(k) vc[k] = r.on ? r.cat : 'Personal (not business)'; });   /* unticked means “not the business” */
   var fl = stmtFlags(); if(fl.length){ var keep = addDays(today(), -60); S.stmtFlags = (S.stmtFlags || []).filter(function(f){ return f.saved >= keep; });
     fl.forEach(function(f){ if(!S.stmtFlags.some(function(g){ return g.key === f.key; })) S.stmtFlags.push({ key:f.key, em:f.em, t:f.t, saved:today() }); }); }
+  var sn = S.importSeen = S.importSeen || {}, cut = addDays(today(), -400); IMP.rows.forEach(function(r){ if(r.ik && !r.twin) sn[r.ik] = r.date; }); Object.keys(sn).forEach(function(k){ if(sn[k] < cut) delete sn[k]; });
   var n = 0; IMP.rows.forEach(function(r){ if(!r.on) return; S.expenses.push({ id:uid(), date:r.date, vendor:r.vendor, amount:r2(r.amount), cat:r.cat, jobId:'', note:r.desc, source:'import' }); n++; });
   IMP = null; save(); toast('Saved ' + n + ' expenses'); go('expenses/all');
 }
@@ -3554,7 +3625,7 @@ document.getElementById('backBtn').addEventListener('click', back);
 /* everything the buttons call */
 window.BM = {
   go:go, back:back, closeSheet:closeSheet, relist:relist, guessCat:guessCat, _q:'', _cq:'',
-  talkSave:talkSave, talkAI:talkAI, talkJob:talkJob, talkKind:talkKind, talkAmbPick:talkAmbPick, talkSplit:talkSplit, talkField:talkField, talkMic:talkMic, talkStart:talkStart, talkPhoto:talkPhoto, talkPlan:talkPlan, talkOpen:talkOpen,
+  talkSave:talkSave, talkAI:talkAI, talkJob:talkJob, talkKind:talkKind, impNoTwins:impNoTwins, talkAmbPick:talkAmbPick, talkSplit:talkSplit, talkField:talkField, talkMic:talkMic, talkStart:talkStart, talkPhoto:talkPhoto, talkPlan:talkPlan, talkOpen:talkOpen,
   briefShow:briefShow, briefRead:briefRead, dayText:dayText, dtMin:dtMin, dtGo:dtGo,
   keepDemo:keepDemo, fresh:fresh, tourShow:tourShow, redoSetup:redoSetup,
   suPick:suPick, suMulti:suMulti, suForm:suForm, suSkip:suSkip, suBack:suBack, suAll:suAll, suDone:suDone,
