@@ -2954,6 +2954,8 @@
     djHistOn();
     var w = document.createElement('div'); w.id = 'djShowSheet'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Show me how it works');
     w.style.cssText = 'position:fixed;inset:0;z-index:2147482600;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 -apple-system,system-ui,sans-serif';
+    /* 29 Nov, Jerry: a video tapped on the welcome tour's last card "did nothing" -- it opened UNDER the tour (2147483000). Over the tour, the sheet goes above it; closing it returns to the tour. */
+    try{ if(document.getElementById('djTour')) w.style.zIndex = '2147483200'; }catch(e){}
     var box = document.createElement('div');
     /* §1.2, same weight as the ❓ menu: this sheet stands on its own too. */
     /* 29 Nov, found by the My Scores chat and reproduced here to the pixel. Jerry, on his
