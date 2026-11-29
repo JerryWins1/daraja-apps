@@ -3690,14 +3690,19 @@
     if(!force){ try{ if(localStorage.getItem(TOUR_DONE(T.slug))) return; }catch(e){ return; } var isNew = true; if(T.isNew){ try{ isNew = !!(new Function('return (' + T.isNew + ')'))(); }catch(e){} } if(!isNew){ try{ localStorage.setItem(TOUR_DONE(T.slug), 'returning'); }catch(e){} return; } }
     if(document.getElementById('djTour')) return;
     DJ_TOURED = 1;   /* the setup offer waits for another visit */
-    var INK = '#1F2622', SOFT = '#55605B', BR = '#23504F';
+    /* 29 Nov. Jerry: "the 3 or 4 screens before that are just blank, just white. So maybe
+       dress them up a little bit." The intro is the first thing anyone sees of an app, so it
+       now wears the app standard instead of being a white pop-up over it: the cockpit's deep
+       navy box on a slate backdrop, light text, the cyan section label, the blue main button,
+       and the 2px gold edge of a box that stands on its own (docs/app-design.md section 1). */
+    var INK = '#EAF2F8', SOFT = '#A9BDCC', BR = '#2E8FD6';
     var BIG = 'font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:10px 16px;border-radius:14px;cursor:pointer;';
     var wrap = document.createElement('div'); wrap.id = 'djTour'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-label','Welcome tour');
     wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;font:17px/1.45 -apple-system,system-ui,sans-serif;color:' + INK;
-    var shade = document.createElement('div'); shade.style.cssText = 'position:absolute;inset:0;background:rgba(10,20,20,.72)';
+    var shade = document.createElement('div'); shade.style.cssText = 'position:absolute;inset:0;background:linear-gradient(180deg,rgba(91,107,122,.93),rgba(62,76,90,.96))';
     var ring = document.createElement('div'); ring.style.cssText = 'position:absolute;display:none;border:3px solid #F2B134;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,20,20,.62);transition:all .35s ease;pointer-events:none';
     var card = document.createElement('div');
-    card.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);width:calc(100% - 20px);max-width:560px;background:#FFFDF8;border-radius:20px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:86vh;overflow:auto;box-sizing:border-box';
+    card.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);width:calc(100% - 20px);max-width:560px;background:#0F2233;border:var(--gl2,2px solid #F2B25B);border-radius:18px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:86vh;overflow:auto;box-sizing:border-box';
     wrap.appendChild(shade); wrap.appendChild(ring); wrap.appendChild(card);
     /* v62 (7 Oct deep check): with Aa at "largest" the body is zoomed 1.3×, and a ring placed inside it from
        screen measurements came out 1.3× too big and in the wrong place. The tour now sits on <html>, outside
@@ -3755,17 +3760,17 @@
     function dots(){
       if(T.introOnly){
         return '<div style="display:flex;gap:6px;margin-bottom:10px">' + steps.map(function(_, k){
-          return '<span style="flex:1;height:5px;border-radius:9px;background:' + (k <= i ? '#F2B134' : '#E2DCCF') + '"></span>'; }).join('')
-          + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#B5832A;margin-bottom:4px">'
+          return '<span style="flex:1;height:5px;border-radius:9px;background:' + (k <= i ? '#F2B134' : 'rgba(255,255,255,.18)') + '"></span>'; }).join('')
+          + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7FD3FF;margin-bottom:4px">'
           + esc(T.name) + ' \u00b7 ' + (i + 1) + ' of ' + steps.length + '</div>';
       }
       var here = steps.filter(function(x){ return x.part === steps[i].part; });
       var nth = 0; for(var k = 0; k <= i; k++) if(steps[k].part === steps[i].part) nth++;
       var within = here.length > 1 ? ' \u00b7 ' + nth + ' of ' + here.length : '';
       return dotsBase(within); }
-    function dotsBase(within){ var parts = ['What it does','See it work','Every screen','Your turn']; return '<div style="display:flex;gap:6px;margin-bottom:10px">' + parts.map(function(p){ var on = p === steps[i].part; return '<span style="flex:1;height:5px;border-radius:9px;background:' + (on ? '#F2B134' : '#E2DCCF') + '"></span>'; }).join('') + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#B5832A;margin-bottom:4px">' + esc(T.name) + ' · ' + esc(steps[i].part) + (within || '') + '</div>'; }
+    function dotsBase(within){ var parts = ['What it does','See it work','Every screen','Your turn']; return '<div style="display:flex;gap:6px;margin-bottom:10px">' + parts.map(function(p){ var on = p === steps[i].part; return '<span style="flex:1;height:5px;border-radius:9px;background:' + (on ? '#F2B134' : 'rgba(255,255,255,.18)') + '"></span>'; }).join('') + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7FD3FF;margin-bottom:4px">' + esc(T.name) + ' · ' + esc(steps[i].part) + (within || '') + '</div>'; }
     function quietBtn(){ var q = false; try{ q = localStorage.getItem('dj_tour_quiet') !== '0'; }catch(e){} return '<button type="button" id="djTourQ" style="font:inherit;font-size:13px;background:none;border:0;color:' + SOFT + ';text-decoration:underline;min-height:36px;cursor:pointer">' + (q ? '🔈 Turn the voice on' : '🔊 Voice is on (tap to turn off)') + '</button>'; }
-    function nav(nextLabel){ return '<div class="djTourNav" style="position:sticky;bottom:-2px;background:#FFFDF8;padding:2px 0 2px;margin:0 -2px"><div style="display:flex;gap:8px;margin-top:12px">' + (i > 0 ? '<button type="button" id="djTourB" style="' + BIG + 'background:#fff;border:1.5px solid #C9C1AE;color:' + INK + '">‹</button>' : '') + '<button type="button" id="djTourN" style="' + BIG + 'flex:1;background:' + BR + ';border:0;color:#fff">' + nextLabel + '</button></div><div style="display:flex;justify-content:space-between;margin-top:6px">' + quietBtn() + '<button type="button" id="djTourS" style="font:inherit;font-size:13px;background:none;border:0;color:' + SOFT + ';text-decoration:underline;min-height:44px;cursor:pointer">skip the tour</button></div></div>'; }
+    function nav(nextLabel){ return '<div class="djTourNav" style="position:sticky;bottom:-2px;background:#0F2233;padding:2px 0 2px;margin:0 -2px"><div style="display:flex;gap:8px;margin-top:12px">' + (i > 0 ? '<button type="button" id="djTourB" style="' + BIG + 'background:rgba(255,255,255,.06);border:var(--gl1,1px solid rgba(242,178,91,.85));color:' + INK + '">‹</button>' : '') + '<button type="button" id="djTourN" style="' + BIG + 'flex:1;background:' + BR + ';border:0;color:#fff">' + nextLabel + '</button></div><div style="display:flex;justify-content:space-between;margin-top:6px">' + quietBtn() + '<button type="button" id="djTourS" style="font:inherit;font-size:13px;background:none;border:0;color:' + SOFT + ';text-decoration:underline;min-height:44px;cursor:pointer">' + (T.introOnly ? 'skip' : 'skip the tour') + '</button></div></div>'; }
     /* v59: the box stays in ONE place — the bottom of what the person can actually see — and the page scrolls
        so the gold ring sits above it. Jerry: "can you just stay one spot"; in Every Day the box went off the top
        and he was stuck. Inside a frame (Feedback Studio) the visible band is worked out from the parent. */
@@ -3814,7 +3819,7 @@
       card.style.transform = 'translateX(-50%)';
       if(st.kind === 'ask'){
         place(null);
-        card.innerHTML = dots() + '<div style="font-weight:900;font-size:22px;margin-bottom:6px">' + st.h + '</div><p style="margin:0 0 12px;color:' + SOFT + '">' + st.p + '</p><button type="button" id="djTourY" style="' + BIG + 'width:100%;background:' + BR + ';border:0;color:#fff;margin-bottom:8px">' + st.yes + '</button><button type="button" id="djTourNo" style="' + BIG + 'width:100%;background:#fff;border:1.5px solid #C9C1AE;color:' + INK + '">' + st.no + '</button>';
+        card.innerHTML = dots() + '<div style="font-weight:900;font-size:22px;margin-bottom:6px">' + st.h + '</div><p style="margin:0 0 12px;color:' + SOFT + '">' + st.p + '</p><button type="button" id="djTourY" style="' + BIG + 'width:100%;background:' + BR + ';border:0;color:#fff;margin-bottom:8px">' + st.yes + '</button><button type="button" id="djTourNo" style="' + BIG + 'width:100%;background:rgba(255,255,255,.06);border:var(--gl1,1px solid rgba(242,178,91,.85));color:' + INK + '">' + st.no + '</button>';
         card.querySelector('#djTourY').onclick = function(){ i++; show(); };
         card.querySelector('#djTourNo').onclick = function(){ jump(st.onNo); };
         tourSpeak(st.h + '. ' + st.p); return;
