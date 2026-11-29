@@ -607,7 +607,7 @@ async function mine(b, port){
   /* null-safe on purpose: when the check above it fails, djSetup is not there, and a bare
      .innerText killed the whole run -- every group after `mine` never ran at all. The check
      still fails when the words are missing; it just reports instead of dying. */
-  ck('it says how long it takes before asking anything', /Four questions, all taps/.test(await p.evaluate(() => { const d = document.getElementById('djSetup'); return d ? d.innerText : ''; })));
+  ck('it says how long it takes before asking anything', /Five questions, all taps/.test(await p.evaluate(() => { const d = document.getElementById('djSetup'); return d ? d.innerText : ''; })));
   await p.evaluate(() => (document.querySelector('#djSetup button[data-go]')||{click(){}}).click());
   for (let i = 0; i < 4; i++) { await p.evaluate(() => (document.querySelector('#djSetup button[data-a]')||{click(){}}).click()); await p.waitForTimeout(150); }
   await p.waitForTimeout(400);
@@ -1115,6 +1115,37 @@ async function tint(b, port){
   ck('every app in the table has a colour', cols.length > 30, cols.length);
   ck('and no two apps share one', new Set(cols).size === cols.length,
      cols.filter((c, i) => cols.indexOf(c) !== i));
+}
+
+async function look(b, port){
+  console.log('\nTwo looks, and only two');
+  const read = p => p.evaluate(() => { const cs = getComputedStyle(document.body);
+    return { cls: (document.body.className.match(/dj-(light|dark)/) || [null])[0],
+             box: cs.getPropertyValue('--dj-box').trim(), ink: cs.getPropertyValue('--dj-ink').trim(),
+             api: window.djLook ? window.djLook.get() : null,
+             chosen: window.djLook ? window.djLook.chosen() : null }; });
+  const open = async (app, colorScheme, init) => {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme });
+    const p = await ctx.newPage(); if (init) await p.addInitScript(init);
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2600);
+    const r = await read(p); await p.close(); await ctx.close(); return r;
+  };
+  /* nobody should have to answer a question before they have seen anything */
+  const d = await open('jarbyjar', 'dark', null);
+  ck('with nothing chosen it follows the phone (dark)', d.cls === 'dj-dark' && d.chosen === null, d);
+  const l = await open('jarbyjar', 'light', null);
+  ck('and follows it the other way (light)', l.cls === 'dj-light' && l.chosen === null, l);
+  /* the person's own choice beats the phone */
+  const c = await open('jarbyjar', 'dark', () => localStorage.setItem('dj_look', 'light'));
+  ck('their own choice beats the phone', c.cls === 'dj-light' && c.chosen === 'light', c);
+  /* "one setting for all the apps, like dj_voice" */
+  const o = await open('duka', 'dark', () => localStorage.setItem('dj_look', 'light'));
+  ck('and every other app follows the same one', o.cls === 'dj-light', o);
+  /* the two looks must really differ, or there is only one look */
+  ck('the two looks are actually different', d.box !== l.box && d.ink !== l.ink, { dark: d.box, light: l.box });
+  ck('the dark look is the slate cockpit, not black', d.box === '#0F2233' && d.ink === '#EAF2F8', d);
+  ck('the light look is cream with white boxes', l.box === '#FFFFFF' && l.ink === '#1F2622', l);
 }
 
 async function same(){
@@ -1749,6 +1780,7 @@ async function guide(b, port){
     if (!only || only === 'fresh') await fresh(b, s.port);
     if (!only || only === 'setup') await setup(b, s.port);
     if (!only || only === 'tint') await tint(b, s.port);
+    if (!only || only === 'look') await look(b, s.port);
     if (!only || only === 'same') await same();
     if (!only || only === 'standard') standard();
   } finally { await b.close(); s.stop(); }

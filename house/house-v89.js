@@ -1058,6 +1058,15 @@
       tr.onclick = function(){ djHouseClose(); djTour.start(); };
       box.appendChild(tr);
     }
+    /* 29 Nov: changeable any time, as Jerry asked -- "have it in the set up be toggle",
+       and the set-up questions only come up on a fresh app, so it needs a way back. */
+    var lr = document.createElement('button'); lr.type = 'button';
+    lr.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;cursor:pointer';
+    (function(){ var cur = lookNow();
+      lr.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">' + (cur === 'light' ? '☀️' : '🌙') + '</span>'
+        + '<span style="flex:1">Light or dark — now ' + cur + ', for every Daraja app</span>'; })();
+    lr.onclick = function(){ setLook(lookNow() === 'light' ? 'dark' : 'light'); djHouseClose(); };
+    box.appendChild(lr);
     if(location.pathname.indexOf('/circle/') < 0 && !kidsPage()){
       var cr = document.createElement('a'); cr.href = djCircle.url;
       cr.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-decoration:none;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;box-sizing:border-box';
@@ -1879,7 +1888,9 @@
     { k: 'use',   q: 'What will you mostly use this for?',  a: ['My family', 'My home', 'My work or business', 'My church or group', 'Just me'] },
     { k: 'who',   q: 'Who else is in it with you?',          a: ['Nobody, just me', 'One other person', 'A few of us', 'A whole group'] },
     { k: 'first', q: 'When you open it, what do you want first?', a: ['What is due now', 'The whole picture', 'Somewhere to add something', 'Whatever changed'] },
-    { k: 'style', q: 'How do you like answers?',             a: ['Short and plain', 'With a bit of explanation', 'As much detail as there is'] }
+    { k: 'style', q: 'How do you like answers?',             a: ['Short and plain', 'With a bit of explanation', 'As much detail as there is'] },
+    /* the one question whose answer is kept for EVERY Daraja app, not just this one */
+    { k: 'look',  q: 'Which do you like?',                a: ['Light', 'Dark'] }
   ];
   /* 22 Nov, from The Church App chat after they used the DJ_MINE switch, and measured: the fix
      for the stacking moved the interruption rather than removing it. On church-hq the moment a
@@ -2012,7 +2023,7 @@
     function draw(){
       if(at < 0){
         card.innerHTML = '<div style="font-weight:900;font-size:24px;line-height:1.25;margin-bottom:8px">Shall I set this up for you?</div>'
-          + '<p style="margin:0 0 20px;color:#55605B;font-size:16px">Four questions, all taps, about ten seconds. It changes what you see first and how much the app says.</p>'
+          + '<p style="margin:0 0 20px;color:#55605B;font-size:16px">Five questions, all taps, about ten seconds. It changes what you see first and how much the app says.</p>'
           + '<button type="button" data-go="1" style="font:inherit;font-weight:800;font-size:18px;min-height:56px;padding:12px 18px;border-radius:14px;border:0;background:#2F6E52;color:#fff;cursor:pointer;width:100%">Yes, ask me</button>'
           + '<div style="text-align:center;margin-top:10px"><button type="button" data-skip="1" style="' + LNK + '">No thanks, just open it</button></div>';
         return;
@@ -2029,6 +2040,7 @@
       if(b.getAttribute('data-go')){ at = 0; draw(); return; }
       var a = b.getAttribute('data-a'); if(a == null) return;
       got[DJ_SETUP_Q[at].k] = a;
+      if(DJ_SETUP_Q[at].k === 'look') setLook(a === 'Light' ? 'light' : 'dark');
       at++;
       if(at < DJ_SETUP_Q.length){ draw(); return; }
       got.done = 1; got.when = djYMD();
@@ -4059,7 +4071,63 @@
     }catch(e){}
   }
 
-  function seniorsPass(){ try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); try{ showMeLater(); }catch(e){} try{ purposeLater(); }catch(e){} setTimeout(homeScreenGuide, 2500); setTimeout(function(){ try{ dailyHello(); }catch(e){} try{ weeklyNote(); }catch(e){} try{ openPing(); }catch(e){} }, 1200); }
+
+  /* ── 18 · Two looks, and only two ─────────────────────────────────────────
+     Jerry, 29 Nov, after seeing One Thing's four looks: "different people are gonna like
+     different things so I think we should pick two versions of lighter in the darker. Can you
+     have it part of the set up asking which version they like, and let them choose ... this a
+     lot to maintain ... let's decide on the two top UI versions and then have it in the set up
+     be toggle."
+
+     So: two looks, the same layout, the same gold line rule, only the colours swapped.
+     DARK is the cockpit from docs/app-design.md section 1 -- SLATE, never black, which Jerry
+     settled separately on the same day. LIGHT is the same cockpit in cream with white boxes.
+
+     ONE SETTING FOR ALL THE APPS, like dj_voice: choose it once and every Daraja app follows.
+     Until the person chooses, it follows the phone's own light/dark mode, so nobody has to
+     answer a question before they have seen anything. */
+  var LOOK_KEY = 'dj_look';
+  function lookPicked(){ try{ var v = localStorage.getItem(LOOK_KEY); return (v === 'light' || v === 'dark') ? v : null; }catch(e){ return null; } }
+  function lookNow(){
+    var p = lookPicked(); if(p) return p;
+    try{ return (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; }catch(e){ return 'dark'; }
+  }
+  function lookCSS(){
+    if(document.getElementById('djLookCSS') || !document.head) return;
+    var st = document.createElement('style'); st.id = 'djLookCSS';
+    /* The gold is the same in both looks on purpose: the line rule means the same thing
+       whichever look you are in, and three weights of gold is the whole of it. */
+    st.textContent =
+      'body.dj-dark{--dj-bg:linear-gradient(180deg,#5B6B7A,#3E4C5A);--dj-bg-flat:#4A5866;'
+      + '--dj-box:#0F2233;--dj-ink:#EAF2F8;--dj-soft:#A9BDCC;--dj-label:#7FD3FF;'
+      + '--dj-track:rgba(255,255,255,.18);--dj-btn:#2E8FD6;--dj-btn-ink:#fff}'
+      + 'body.dj-light{--dj-bg:linear-gradient(180deg,#F7F4EC,#EFEADE);--dj-bg-flat:#F7F4EC;'
+      + '--dj-box:#FFFFFF;--dj-ink:#1F2622;--dj-soft:#55605B;--dj-label:#1F6391;'
+      + '--dj-track:rgba(31,38,34,.14);--dj-btn:#2E8FD6;--dj-btn-ink:#fff}';
+    document.head.insertBefore(st, document.head.firstChild);
+  }
+  function applyLook(){
+    try{
+      lookCSS();
+      if(!document.body) return;
+      var l = lookNow();
+      document.body.classList.remove('dj-light', 'dj-dark');
+      document.body.classList.add('dj-' + l);
+      document.documentElement.style.colorScheme = l;
+    }catch(e){}
+  }
+  function setLook(l){
+    if(l !== 'light' && l !== 'dark') return;
+    try{ localStorage.setItem(LOOK_KEY, l); }catch(e){}
+    applyLook();
+  }
+  window.djLook = { get: lookNow, set: setLook, chosen: lookPicked };
+  /* follow the phone until the person has chosen for themselves */
+  try{ if(window.matchMedia){ var mq = matchMedia('(prefers-color-scheme: light)');
+        var onMQ = function(){ if(!lookPicked()) applyLook(); };
+        if(mq.addEventListener) mq.addEventListener('change', onMQ); else if(mq.addListener) mq.addListener(onMQ); } }catch(e){}
+
+  function seniorsPass(){ try{ applyLook(); }catch(e){} try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); try{ showMeLater(); }catch(e){} try{ purposeLater(); }catch(e){} setTimeout(homeScreenGuide, 2500); setTimeout(function(){ try{ dailyHello(); }catch(e){} try{ weeklyNote(); }catch(e){} try{ openPing(); }catch(e){} }, 1200); }
 
   /* Inside Feedback Studio the app runs in a window within a page that already has
      its own help button and its own microphone. Running ours too put a second "?"

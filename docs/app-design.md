@@ -29,6 +29,28 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
 - **Your tiles:** under the app's own tiles, **＋ Add a tile** lets people pin anything already in the menus, or a question
   for the AI, as a named tile; a small × takes it off. Choices only from what the app already has — nothing to build.
 - **Motion:** status lights blink, the ✨ pulses. All of it stops when the phone is set to reduce motion.
+- **Two looks, and only two.** Jerry, 29 November: *"different people are gonna like different things ... let's
+  decide on the two top UI versions and then have it in the set up be toggle."* Same layout, same gold line rule,
+  only the colours swapped. Dark is the cockpit above. Light is the same cockpit in cream with white boxes.
+  The house provides the setting, the question and the body class; an app only has to use the tokens.
+
+  | token | `body.dj-dark` | `body.dj-light` |
+  | --- | --- | --- |
+  | `--dj-bg` | `#5B6B7A` to `#3E4C5A` | `#F7F4EC` to `#EFEADE` |
+  | `--dj-box` | `#0F2233` | `#FFFFFF` |
+  | `--dj-ink` | `#EAF2F8` | `#1F2622` |
+  | `--dj-soft` | `#A9BDCC` | `#55605B` |
+  | `--dj-label` | `#7FD3FF` | `#1F6391` |
+  | `--dj-track` | `rgba(255,255,255,.18)` | `rgba(31,38,34,.14)` |
+  | `--dj-btn` | `#2E8FD6` | `#2E8FD6` |
+
+  **The gold is the same in both.** The line rule means the same thing whichever look you are in, and three
+  weights of gold is the whole of it. The blue main button is the same in both for the same reason.
+
+  It is **one setting for every Daraja app**, like the voice: `window.djLook.get()` / `.set('light'|'dark')`,
+  stored as `dj_look`. Until the person chooses, it follows the phone's own light/dark mode, so nobody has to
+  answer a question before they have seen anything. It is asked once as the fifth set-up question, and changed
+  any time from the **?** menu. Older extra looks are retired: two, and only two.
 - Keep text big and contrast high. If a look and readability disagree, readability wins.
 
 ## 2 · Levels: start simple
