@@ -326,7 +326,7 @@ input, textarea, select{ background:var(--surface-2); }
 <div id="splash" style="position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .45s">
   <div style="font-size:64px">🎯</div>
   <div style="font-size:26px;font-weight:800;line-height:1.15">One <span style="color:var(--now)">Thing</span></div>
-  <div style="font-size:13px;color:var(--faint);font-weight:700" id="splashVer">v7.35 · 2026-11-26</div>
+  <div style="font-size:13px;color:var(--faint);font-weight:700" id="splashVer">v7.36 · 2026-11-29</div>
 </div>
 <script>(function(){
   var first=false; try{ first=!localStorage.getItem('fs_coach_nownext') && !localStorage.getItem('now_next_v1') && !localStorage.getItem('now_next_profiles_v1') && !localStorage.getItem('nn_code_v1'); }catch(e){}
@@ -480,7 +480,7 @@ input, textarea, select{ background:var(--surface-2); }
       <input type="tel" id="setPhone" inputmode="tel" placeholder="e.g. 5551234567" onchange="phoneSel()" style="width:100%;font:inherit;font-size:15px;padding:9px 11px;border:1px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--ink)" autocomplete="tel">
     </div>
     <div class="card"><h3>For grown-ups</h3><p class="small">Stars are for finishing, not for being perfect. Praise the start ("you began!") as much as the finish. If a task keeps not getting done, it's too big — split it. Backup: <button class="small" style="border:1px solid var(--line-strong);background:var(--surface-2);border-radius:8px;padding:2px 8px;cursor:pointer" onclick="exportAll()">save</button> · <label class="small" style="cursor:pointer;text-decoration:underline">restore<input type="file" accept="application/json" style="display:none" onchange="importAll(event)"></label></p></div>
-    <p class="foot">One Thing v7.35 River · 2026-11-26 · by Daraja Studio · built for kids (and grown-ups) whose brains run fast · not medical advice — a tool, not a treatment</p>
+    <p class="foot">One Thing v7.36 River · 2026-11-29 · by Daraja Studio · built for kids (and grown-ups) whose brains run fast · not medical advice — a tool, not a treatment</p>
   </section>
 </main>
 <nav>
@@ -1258,23 +1258,16 @@ window.__fsState=()=>({profiles:profiles().list.length, doneOne:db.tasks.some(t=
     var bk = window.djBack ? djBack.button() : '';
     var box = document.getElementById('nnHelpBox'); box.innerHTML = bk + html; box.scrollTop = 0;
     var bb = box.querySelector('.djBackB'); if(bb) bb.onclick = function(){ djBack.go(); };
-    if(aiOut) setTimeout(function(){ aiOut = false; }, 0);
     return box;
   }
   /* 20 Nov (v7.30): Back. Every screen that leads to another pushes a way to reopen itself onto the house
      back-stack (djBack, house v68), so the ← Back chip and the phone's own Back step through these screens. */
   function fwd(reopen){ if(window.djBack) djBack.push(reopen); }
-  /* aiOut: one of these screens handed over to the house's AI sheet. The phone's Back then belongs to the
-     house, whose listener runs first and reopens our screen; ours must not step back a second time. */
-  var aiOut = false;
-  function toAI(){ aiOut = true; hide(); }
-  function fresh(){ aiOut = false; if(window.djBack) djBack.clear(); try{ history.pushState({ nnHelp:1 }, ''); }catch(e){} }
-  window.addEventListener('popstate', function(){
-    if(aiOut || document.getElementById('djAISheet') || document.getElementById('djDockSheet')) return;   /* the house handles its own sheets */
-    var w = document.getElementById('nnHelp'); if(!w || w.style.display === 'none') return;
-    if(window.djBack && djBack.depth()){ djBack.go(); try{ history.pushState({ nnHelp:1 }, ''); }catch(e){} }
-    else { close(); try{ render(); }catch(e){} }
-  });
+  /* Since house v70 the house owns the phone's Back for an app's own trail too: djBack.push adds the
+     history entry and its popstate listener steps back. A second listener here (v7.30 had one) ran after
+     the house's own history.back() and closed the sheet, so there is none now. */
+  /* While the house's AI sheet is up, this sheet stays underneath it, so its cancel lands back here. */
+  function fresh(){ if(window.djBack) djBack.clear(); }
   function hide(){ var w = document.getElementById('nnHelp'); if(w) w.style.display = 'none'; }
   function close(){ var w = document.getElementById('nnHelp'); if(w) w.remove(); if(window.djBack) djBack.clear(); }
   function head(t, sub){ return '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div style="font-weight:900;font-size:20px">' + t + '</div><button type="button" data-x aria-label="Close" style="' + LINK + ';text-decoration:none;font-size:22px">✕</button></div>' + (sub ? '<p style="margin:2px 0 12px;color:var(--soft);font-size:14.5px">' + sub + '</p>' : ''); }
@@ -1332,12 +1325,12 @@ window.__fsState=()=>({profiles:profiles().list.length, doneOne:db.tasks.some(t=
       if(t.length < 8){ say.textContent = 'That is very short. Paste the whole message.'; return; }
       if(t.length > MAX){ t = t.slice(0, MAX); }
       if(!window.djAI){ say.textContent = 'The AI helper did not load. Refresh the page and try again.'; return; }
-      fwd(function(){ msgOpen(); }); toAI();
+      
       djAI.ask({ title:'Find the tasks in this message', want:'json', circle:false, prompt:msgPrompt(t),
         onResult:function(v){
           var items = tidyItems(v);
-          if(!items){ if(!(window.djBack && djBack.go())) msgOpen(); var s = document.getElementById('nnMsgSay'); if(s) s.textContent = 'That answer did not fit, so nothing was added. Try “Find the tasks” again.'; return; }
-          found = items; msgReview();
+          if(!items){ msgOpen(); var s = document.getElementById('nnMsgSay'); if(s) s.textContent = 'That answer did not fit, so nothing was added. Try “Find the tasks” again.'; return; }
+          found = items; fwd(function(){ msgOpen(); }); msgReview();
         } });
     };
     if(!pre) setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 250);
@@ -1477,15 +1470,15 @@ window.__fsState=()=>({profiles:profiles().list.length, doneOne:db.tasks.some(t=
         var aib = box.querySelector('#nnSunAI');
         if(aib) aib.onclick = function(){
           var list = ids.map(function(id, i){ var x = db.tasks.find(function(y){ return y.id === id; }); return (i+1) + '. ' + (x ? x.text : ''); }).join('\n');
-          T.asked = true; fwd(here()); toAI();
+          T.asked = true;
           djAI.ask({ title:'Which could I drop?', want:'json', circle:false,
             prompt:'These things are still on my to-do list from last week. Gently suggest which ones, if any, I could drop this week because they no longer matter or are not realistic. Most should stay. Answer with JSON only, like {"drop":[2],"why":"one short kind sentence"}. Use the numbers below; an empty list is fine.\n\n' + list,
             onResult:function(v){
               var nums = (v && Array.isArray(v.drop)) ? v.drop : null;
-              if(!nums){ if(!(window.djBack && djBack.go())) talk(); var s = document.getElementById('nnSunSay'); if(s) s.textContent = 'That answer did not fit, so nothing is marked. Decide as you like.'; return; }
+              if(!nums){ talk(); var s = document.getElementById('nnSunSay'); if(s) s.textContent = 'That answer did not fit, so nothing is marked. Decide as you like.'; return; }
               T.aiDrop = {}; nums.forEach(function(k){ k = parseInt(k, 10); if(k >= 1 && k <= ids.length) T.aiDrop[ids[k-1]] = 1; });
               T.aiWhy = String(v.why || '').slice(0, 160);
-              if(!(window.djBack && djBack.go())) talk(); var s2 = document.getElementById('nnSunSay');
+              talk(); var s2 = document.getElementById('nnSunSay');
               if(s2 && !Object.keys(T.aiDrop).length) s2.textContent = 'Your AI thinks they are all worth keeping.';
             } });
         };
@@ -3857,4 +3850,21 @@ function giftIfDonate(){ storePhase(function(ph){ if(ph!=='donate') return;
 </script>
 <style id="framedLite"></style>
 <script>try{ if(window.self!==window.top){ document.getElementById('framedLite').textContent='*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important} body.river .card,body.river .now,body.river .next{background:rgba(22,25,34,.85)!important}'; } }catch(e){}</script>
+<style id="nn-lines-v1">
+/* 29 Nov 2026 — the line rule (docs/app-design.md §3), relayed from Jerry: every box outlined in gold, and the
+   weight says what the box is. 1px = something inside a box. 2px = a box standing on its own on the page.
+   3px glowing ring = only what the AI does. Tokens match Family Money v22.3.
+   Every rule starts "body:not(#nnZ)" so it outranks the River look's own "body.river …" lines. */
+:root{ --gl1:1px solid rgba(242,178,91,.85); --gl2:2px solid #F2B25B; --glAI:0 0 0 3px #F2B25B, 0 0 22px rgba(242,178,91,.45); }
+/* 2px: the page's own boxes */
+body:not(#nnZ) .card, body:not(#nnZ) #warmDoor, body:not(#nnZ) #nnGuide, body:not(#nnZ) #weekOne > div, body:not(#nnZ) #sunCard > div, body:not(#nnZ) #nowCard, body:not(#nnZ) #nextCard, body:not(#nnZ) #nnHelpBox, body:not(#nnZ) #djFreshBtn, body:not(#nnZ) #nnLevel, body:not(#nnZ) #dayline, body:not(#nnZ) #r7Tip{ border:var(--gl2) !important; }
+body:not(#nnZ) nav{ border-top:var(--gl2) !important; }
+/* 1px: everything inside a box */
+body:not(#nnZ) .card button, body:not(#nnZ) .card input, body:not(#nnZ) .card select, body:not(#nnZ) .card textarea, body:not(#nnZ) .card summary, body:not(#nnZ) .card .task-row, body:not(#nnZ) .card .reg, body:not(#nnZ) #nowCard button, body:not(#nnZ) #nextCard button, body:not(#nnZ) #nnGuide button, body:not(#nnZ) #weekOne button, body:not(#nnZ) #sunCard button, body:not(#nnZ) #warmDoor button, body:not(#nnZ) #nnHelpBox button:not([data-x]), body:not(#nnZ) #nnHelpBox input:not([type=checkbox]), body:not(#nnZ) #nnHelpBox select, body:not(#nnZ) #nnHelpBox textarea, body:not(#nnZ) #nnHelpBox div[style*="border:1.5px"], body:not(#nnZ) #r7Pills button, body:not(#nnZ) #r7Tip button, body:not(#nnZ) header .whoami, body:not(#nnZ) header a.fs, body:not(#nnZ) header #helpBtn{ border:var(--gl1) !important; }
+/* a text link that only looks like a link stays a link: no box */
+body:not(#nnZ) #v-today button[style*="underline"], body:not(#nnZ) #nnGuide button.again, body:not(#nnZ) #nnHelpBox button[style*="underline"]{ border:0 !important; }
+/* the AI: a glowing ring, and no ordinary line */
+body:not(#nnZ) #msgBtn, body:not(#nnZ) #nnMsgGo, body:not(#nnZ) #nnHelpBox #nnSunAI{ border:0 !important; box-shadow:var(--glAI) !important; }
+body:not(#nnZ) #nnHelpBox #nnSunAI{ border-radius:10px; padding:4px 10px !important; text-decoration:none !important; }
+</style>
 <script id="dj-menu-v1">window.DJ_MENU = {"slug": "nownext", "name": "One Thing", "em": "🎯", "items": [{"id": "next", "em": "🎯", "t": "Do my next thing", "sub": "One thing, a timer, and Done", "go": "go('today')"}, {"id": "plan", "em": "📝", "t": "Plan my day", "sub": "Add what needs doing today", "go": "go('today'); setTimeout(function(){ var n=document.getElementById('newTask'); if(n){ n.scrollIntoView({block:'center'}); n.focus(); } },350)"}, {"id": "routines", "em": "🔁", "t": "My routines", "sub": "Morning, bedtime and the regulars", "go": "go('routines')", "show": "(function(){ var e=document.querySelector(\"#n-routines\"); return !!(e && e.offsetParent!==null); })()"}, {"id": "dump", "em": "🧠", "t": "Get a thought out of my head", "sub": "Park it now, deal with it later", "go": "go('dump')", "show": "(function(){ var e=document.querySelector(\"#n-dump\"); return !!(e && e.offsetParent!==null); })()"}, {"id": "videos", "em": "🎬", "t": "Watch how it works", "sub": "2-minute video · Explain it to me · Step by step", "go": "location.href='https://jerrywins1.github.io/daraja-apps/shop/watch.html?app=nownext'"}]};</script>
