@@ -220,6 +220,16 @@
   :root{ --goodSolid:#1F8A5C; }
   .card.upsell{ background:#12324C !important; border-color:var(--cyan) !important; }
   .banner.short{ background:#4A1F19 !important; border-color:var(--bad) !important; }
+  /* v2.7 · docs/app-design.md §3, the line rule — three weights of gold and nothing else (Family Money v22.3's --gl1/--gl2/--glAI):
+     1px inside a box, 2px for a box that stands on its own on the page, a 3px glowing ring only for what the AI does. */
+  :root{ --gl1:1px solid rgba(242,178,91,.85); --gl2:2px solid #F2B25B; --glAI:0 0 0 3px #F2B25B, 0 0 22px rgba(242,178,91,.45); }
+  .card, .stat, .alerts, .banner, .clockbar, .opt, .vopt, .bubble, .live .live1{ border:var(--gl2) !important; }
+  .card .card, .card .banner, .sheet .banner, .card .opt, .card .vopt{ border:var(--gl1) !important; }
+  .btn, .chip, .tier, .pill, input.i, select.i, textarea.i, .sheet .x{ border:var(--gl1) !important; }
+  main > .btn, main > .btns > .btn, main > .talkbtn, main > .daytexts > .btn, .sheet > .btn.main.full{ border:var(--gl2) !important; }
+  nav.tabs{ border-top:var(--gl2) !important; } .sheet{ border-top:var(--gl2) !important; } header.top{ border-bottom:var(--gl2) !important; }
+  .stat{ border-top-width:2px !important; } .brief, .alerts{ border-top-width:2px !important; }
+  .aiBtn{ border:0 !important; box-shadow:var(--glAI) !important; }
   /* paper stays paper: the invoice, estimate and receipt previews, the signature pad */
   .bmdoc{ --ink:#1C2630; --soft:#566370; --line:#DCD6CA; --brand:#1E3A4C; --brand2:#2C5670; --good:#1F7A4D; --bad:#B3361F; --warn:#8A5A00; color:#111; }
   .bmdoc b, .bmdoc h3{ color:inherit; }
@@ -958,6 +968,10 @@ function micBegin(tries){
 var IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
 var SAFARI_TIP = 'This page is open inside another app, where the microphone can’t be used. Tap the compass at the bottom right (or ⋯ → Open in Safari) and try again there.';
 /* v2.2: the app no longer listens itself. Every phone's keyboard has its own 🎤, and it works on all of them, so the talk box just puts the cursor in place and says where that 🎤 is. */
+/* the line rule's third weight belongs to the AI alone: any button that starts with ✨ gets the glowing ring */
+(function(){ function tag(root){ (root.querySelectorAll ? root.querySelectorAll('button, .btn') : []).forEach(function(b){ if(/^\s*✨/.test(b.textContent || '')) b.classList.add('aiBtn'); }); }
+  try{ new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(function(n){ if(n.nodeType === 1){ tag(n); if(n.matches && n.matches('button, .btn')) tag(n.parentNode || n); } }); }); }).observe(document.documentElement, { childList:true, subtree:true }); }catch(e){}
+  document.addEventListener('DOMContentLoaded', function(){ tag(document); }); })();
 var KBMIC = true, TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 var KBTIP = !TOUCH ? 'Type it in the box, or click the 🎤 beside it.' : /Android/i.test(navigator.userAgent || '') ? 'Tap the 🎤 on your keyboard and talk. Tap ✓ or the down arrow when you’re done.' : 'Tap the 🎤 at the bottom of your keyboard and talk. Tap Done when you’re finished.';
 function kbTalk(){
@@ -2034,13 +2048,13 @@ function pdfStuck(f, why){
       var b = w.querySelector('#pdfAI'); if(b) b.onclick = function(){ closeSheet(); aiReadFile(f); }; });
 }
 function aiReadFile(f){ var r = new FileReader(); r.onload = function(){ var d = String(r.result || ''), k = d.indexOf(','); aiRead({ name:f.name, media_type:'application/pdf', data:k >= 0 ? d.slice(k + 1) : d }); }; r.onerror = function(){ alert('That PDF couldn’t be read from this phone.'); }; r.readAsDataURL(f); }
-function stmtItems(p){ return ((p && p.rows) || []).map(function(r){ return { date:r.d, desc:r.desc, raw:r.raw }; }).filter(function(x){ return x.date && x.raw; }); }
+function stmtItems(p){ return ((p && p.rows) || []).map(function(r){ return { date:r.d, desc:r.desc, raw:r.raw, tid:r.tid || '' }; }).filter(function(x){ return x.date && x.raw; }); }
 function readFile(inp){ var f = inp.files && inp.files[0]; if(!f) return; try{ inp.value = ''; }catch(e){}
   var nm = f.name.toLowerCase();
   if(/\.pdf$/.test(nm) || f.type === 'application/pdf'){ toast('Reading the PDF…');
     var done = false, dog = setTimeout(function(){ if(done) return; done = true; pdfStuck(f, 'slow'); }, 25000);
     try{ STMT.readPDF(f, function(p){ if(done) return; done = true; clearTimeout(dog); var it = stmtItems(p);
-      if(!it.length){ if(!p){ pdfStuck(f, 'open'); return; } pdfPictures(f); return; }
+      if(!it.length){ pdfPictures(f); return; }   /* no words at all, or words but no charges: read the pictures */
       setRows(it, 'neg'); }); }catch(e){ if(!done){ done = true; clearTimeout(dog); pdfStuck(f, 'open'); } }
     return; }
   if(/\.xlsx?$/.test(nm)){ toast('Opening the spreadsheet…');
@@ -2095,13 +2109,19 @@ function setRows(items, sign){
   /* bank accounts show money out as negative; most card statements show charges as positive */
   if(!sign){ var neg = items.filter(function(x){ return x.raw < 0; }).length; sign = neg > items.length / 2 ? 'neg' : 'pos'; }
   var have = {}; S.expenses.forEach(function(e){ have[e.date + '|' + num(e.amount).toFixed(2) + '|' + (e.vendor || '').toLowerCase().slice(0, 12)] = 1; });
-  IMP = { sign:sign, all:items, rows:null };
+  /* v2.7 · docs/app-design.md §5, “every record is recorded once”: a line whose own ID is already recorded, or that is already in the
+     book (an expense, a receipt, or a line looked at in an earlier import), is left out without a word; identical lines with no ID
+     are both kept, and the review asks once, with one tap to drop the copy. */
+  var seen = S.importSeen || {}, twinN = {};
+  IMP = { sign:sign, all:items, rows:null, skipped:0 };
   IMP.rows = items.map(function(x){
     var out = sign === 'neg' ? x.raw < 0 : x.raw > 0, amt = Math.abs(x.raw), lc = learnedCat(x.desc), cat = lc || guessCat(x.desc);
     var skip = /payment.*thank|autopay|online payment|transfer|credit card payment|mobile payment|deposit|zelle from|refund/i.test(x.desc);
-    var dup = have[x.date + '|' + amt.toFixed(2) + '|' + cleanVendor(x.desc).toLowerCase().slice(0, 12)] || receiptCovers(x.date, amt);
-    return { date:x.date, desc:x.desc, vendor:cleanVendor(x.desc), amount:amt, cat:cat, on:out && !skip && !dup && cat !== 'Personal (not business)', out:out, dup:!!dup, learned:!!lc };
-  }).filter(function(r){ return r.out; });
+    var vk = x.date + '|' + amt.toFixed(2) + '|' + cleanVendor(x.desc).toLowerCase().slice(0, 12), ik = x.tid ? 'id:' + x.tid : 'ln:' + vk;
+    var dup = seen[ik] || have[vk] || receiptCovers(x.date, amt), twin = !x.tid && (twinN[vk] = (twinN[vk] || 0) + 1) > 1;
+    return { date:x.date, desc:x.desc, vendor:cleanVendor(x.desc), amount:amt, cat:cat, on:out && !skip && !dup && cat !== 'Personal (not business)', out:out, dup:!!dup, twin:twin, ik:ik, learned:!!lc };
+  }).filter(function(r){ if(r.out && r.dup) IMP.skipped++; return r.out && !r.dup; });
+  if(!IMP.rows.length){ var k = IMP.skipped; IMP = null; render(); toast(k ? 'Everything in that file is already recorded — nothing new.' : 'No charges in that file.'); return; }
   render();
 }
 /* v2.5 · Family Money's “each answer teaches the app”: the category a person gives a shop is kept, and that shop sorts itself next time */
@@ -2132,7 +2152,10 @@ function stmtFlags(){
 }
 function importReview(){
   var R = IMP.rows, on = R.filter(function(r){ return r.on; }), FL = stmtFlags();
-  var h = (IMP.ocr ? '<div class="banner"><b>📷 Read from pictures of the statement.</b> ' + (IMP.off && IMP.off.length ? '⚠️ ' + IMP.off.map(function(o){ return esc(o.name) + ' doesn’t add up to the statement’s balance (off by ' + money(Math.abs(o.by)) + ')'; }).join('; ') + ' — some amounts were misread. Check each line against the statement before saving.' : 'The amounts add up to the statement’s balance. Still glance over them before saving.') + '</div>' : '') + (FL.length ? '<div class="card alerts"><b>⚠️ Worth a look</b>' + FL.map(function(f){ return '<p style="margin:6px 0 0">' + f.em + ' ' + esc(f.t) + '</p>'; }).join('') + '<p class="small muted" style="margin:6px 0 0">These stay on 🏠 Today after you save, until you tap Got it.</p></div>' : '') + '<div class="card"><b>' + R.length + ' charges found.</b> Check the ones that were for the business, fix any category, then save.<div class="muted small" style="margin-top:4px">Showing money <b>out</b> as ' + (IMP.sign === 'neg' ? 'negative numbers (bank style)' : 'positive numbers (card style)') + '. <a href="javascript:void 0" onclick="BM.flipSign()">Looks backwards? Flip it</a></div>'
+  var tw = R.filter(function(r){ return r.twin; });
+  var h = (IMP.skipped ? '<p class="small muted" style="margin:0 2px 8px">' + IMP.skipped + ' line' + (IMP.skipped > 1 ? 's' : '') + ' already recorded — left out.</p>' : '')
+    + (tw.length ? '<div class="banner"><b>Exactly alike:</b><ul style="margin:6px 0;padding-left:20px">' + tw.map(function(r){ return '<li>' + esc(r.vendor) + ' · ' + fd(r.date) + ' · ' + money(r.amount) + '</li>'; }).join('') + '</ul>Both can be real — two coffees. If one is a copy:<button class="btn sm full" style="margin-top:8px" onclick="BM.impNoTwins()">🗑 Remove the cop' + (tw.length > 1 ? 'ies' : 'y') + '</button></div>' : '')
+    + (IMP.ocr ? '<div class="banner"><b>📷 Read from pictures of the statement.</b> ' + (IMP.off && IMP.off.length ? '⚠️ ' + IMP.off.map(function(o){ return esc(o.name) + ' doesn’t add up to the statement’s balance (off by ' + money(Math.abs(o.by)) + ')'; }).join('; ') + ' — some amounts were misread. Check each line against the statement before saving.' : 'The amounts add up to the statement’s balance. Still glance over them before saving.') + '</div>' : '') + (FL.length ? '<div class="card alerts"><b>⚠️ Worth a look</b>' + FL.map(function(f){ return '<p style="margin:6px 0 0">' + f.em + ' ' + esc(f.t) + '</p>'; }).join('') + '<p class="small muted" style="margin:6px 0 0">These stay on 🏠 Today after you save, until you tap Got it.</p></div>' : '') + '<div class="card"><b>' + R.length + ' charges found.</b> Check the ones that were for the business, fix any category, then save.<div class="muted small" style="margin-top:4px">Showing money <b>out</b> as ' + (IMP.sign === 'neg' ? 'negative numbers (bank style)' : 'positive numbers (card style)') + '. <a href="javascript:void 0" onclick="BM.flipSign()">Looks backwards? Flip it</a></div>'
     + (hasAI() ? '<button class="btn sm full" style="margin-top:8px" onclick="BM.aiSort()">✨ Let AI sort the categories</button>' : '') + '</div>';
   h += R.map(function(r, i){ return '<div class="card" style="padding:10px 12px;' + (r.on ? '' : 'opacity:.6') + '"><div class="row"><input type="checkbox" style="width:26px;height:26px;flex:none" ' + (r.on ? 'checked' : '') + ' onchange="BM.impOn(' + i + ',this.checked)" aria-label="Include"><div class="grow"><b>' + esc(r.vendor) + '</b><div class="small muted">' + fd(r.date) + (r.dup ? ' · already in your expenses or a receipt' : '') + (r.learned && !r.dup ? ' · sorted like last time' : '') + '</div></div><b>' + money(r.amount) + '</b></div>'
     + '<select class="i" style="min-height:42px;margin-top:6px;font-size:15px" onchange="BM.impCat(' + i + ',this.value)" aria-label="Category">' + CATS.map(function(c){ return '<option' + (c === r.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>'; }).join('');
@@ -2143,11 +2166,13 @@ function impOn(i, v){ IMP.rows[i].on = v; render(); }
 function impCat(i, v){ IMP.rows[i].cat = v; if(v === 'Personal (not business)') IMP.rows[i].on = false; render(); }
 function flipSign(){ setRows(IMP.all, IMP.sign === 'neg' ? 'pos' : 'neg'); }
 function cancelImport(){ IMP = null; go('money'); }
+function impNoTwins(){ if(!IMP) return; IMP.rows = IMP.rows.filter(function(r){ return !r.twin; }); render(); toast('Copies removed'); }
 function saveImport(){
   var vc = S.vendorCats = S.vendorCats || {};
   IMP.rows.forEach(function(r){ if(r.dup) return; var k = vkey(r.vendor); if(k) vc[k] = r.on ? r.cat : 'Personal (not business)'; });   /* unticked means “not the business” */
   var fl = stmtFlags(); if(fl.length){ var keep = addDays(today(), -60); S.stmtFlags = (S.stmtFlags || []).filter(function(f){ return f.saved >= keep; });
     fl.forEach(function(f){ if(!S.stmtFlags.some(function(g){ return g.key === f.key; })) S.stmtFlags.push({ key:f.key, em:f.em, t:f.t, saved:today() }); }); }
+  var sn = S.importSeen = S.importSeen || {}, cut = addDays(today(), -400); IMP.rows.forEach(function(r){ if(r.ik && !r.twin) sn[r.ik] = r.date; }); Object.keys(sn).forEach(function(k){ if(sn[k] < cut) delete sn[k]; });
   var n = 0; IMP.rows.forEach(function(r){ if(!r.on) return; S.expenses.push({ id:uid(), date:r.date, vendor:r.vendor, amount:r2(r.amount), cat:r.cat, jobId:'', note:r.desc, source:'import' }); n++; });
   IMP = null; save(); toast('Saved ' + n + ' expenses'); go('expenses/all');
 }
@@ -3600,7 +3625,7 @@ document.getElementById('backBtn').addEventListener('click', back);
 /* everything the buttons call */
 window.BM = {
   go:go, back:back, closeSheet:closeSheet, relist:relist, guessCat:guessCat, _q:'', _cq:'',
-  talkSave:talkSave, talkAI:talkAI, talkJob:talkJob, talkKind:talkKind, talkAmbPick:talkAmbPick, talkSplit:talkSplit, talkField:talkField, talkMic:talkMic, talkStart:talkStart, talkPhoto:talkPhoto, talkPlan:talkPlan, talkOpen:talkOpen,
+  talkSave:talkSave, talkAI:talkAI, talkJob:talkJob, talkKind:talkKind, impNoTwins:impNoTwins, talkAmbPick:talkAmbPick, talkSplit:talkSplit, talkField:talkField, talkMic:talkMic, talkStart:talkStart, talkPhoto:talkPhoto, talkPlan:talkPlan, talkOpen:talkOpen,
   briefShow:briefShow, briefRead:briefRead, dayText:dayText, dtMin:dtMin, dtGo:dtGo,
   keepDemo:keepDemo, fresh:fresh, tourShow:tourShow, redoSetup:redoSetup,
   suPick:suPick, suMulti:suMulti, suForm:suForm, suSkip:suSkip, suBack:suBack, suAll:suAll, suDone:suDone,
