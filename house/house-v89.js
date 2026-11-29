@@ -3991,7 +3991,75 @@
     }, tries ? 1000 : 1300);
   }
 
-  function seniorsPass(){ try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); try{ showMeLater(); }catch(e){} try{ purposeLater(); }catch(e){} setTimeout(homeScreenGuide, 2500); setTimeout(function(){ try{ dailyHello(); }catch(e){} try{ weeklyNote(); }catch(e){} try{ openPing(); }catch(e){} }, 1200); }
+
+  /* ── 17 · One colour per app ──────────────────────────────────────────────
+     Jerry, 29 Nov, on a mock-up he approved ("Yes, like this."):
+     "different color schemes, so they know if they're on a lavender one, it's ahead of it.
+      If they're on a green one, they're on a money one ... It should be subtle, light, and
+      not in your face so it doesn't cloud all the other buttons."
+     Mock-up: docs/mockups/app-colours-2026-11-29.png (#843).
+
+     A 20px strip across the very top in the app's colour, its name centred in small capitals,
+     and a faint wash of the same colour fading out over 170px below it.
+
+     THE TABLE IS BY HAND, NOT A HASH OF THE SLUG. Jerry asked for the money apps to stay in
+     the greens and the church apps in one family, and for neighbours to be distinct -- all
+     judgements a hash cannot make, and a hash can also land on an alarming colour for a calm
+     app. An app that is not in this table gets NO strip, which is why the store, the front
+     door and the other house pages stay plain: they are not apps. */
+  /* KEYED BY slugOf(), NOT BY FOLDER NAME. slugOf() strips every non-letter and then applies
+     its own aliases, so "ahead-of-it" is aheadofit, "np-receipts" is receipts, "church-serve"
+     is serve and "f1" is pitwall. My first table used the folder names and only the apps
+     without a hyphen in them got a strip at all -- caught by measuring on a page, not by
+     reading the code. */
+  var APP_TINT = {
+    /* the four Jerry saw and approved */
+    'aheadofit':'#B6A3EC', 'familydash':'#74C79B', 'ourtable':'#F2A672', 'safety':'#E9A3B6',
+    /* money and work: the greens, so "a green one" means a money one */
+    'breakeven':'#8FD3A8', 'businessmanager':'#6FBF9A', 'businessmanagerke':'#7FC9A4',
+    'duka':'#86CBA0', 'quickquote':'#93D2AC', 'receipts':'#9BD6B4', 'nextstep':'#78C59E',
+    'flipkit':'#A2DABB', 'jarbyjar':'#8ACBA6',
+    /* church: one family, the soft blues */
+    'churchkey':'#9FC4E8', 'serve':'#AACDEE', 'drive':'#B4D4F1', 'gameday':'#93BCE4',
+    'clubhouse':'#A4C8EB', 'churchhq':'#8CB6E0', 'churchdemo':'#BCDAF4',
+    /* home and the day: the warm ones */
+    'everyday':'#F3B98A', 'tripstab':'#EEC08A', 'thekey':'#E9B27C', 'circle':'#F0C49B',
+    'keepsake':'#E7BE96', 'storykeeper':'#EFCBA6', 'whoscoming':'#F2C09A', 'rafiki':'#F0B9A0',
+    /* planning and learning: the lavenders, with Ahead of It */
+    'compass':'#C0B0F0', 'nownext':'#AC98E8', 'academy':'#C7B8F3', 'drumbeat':'#B9A8EE',
+    'advent':'#C9A9D8',
+    /* the rest, each kept clear of its neighbours */
+    'pitwall':'#9FB8D4', 'ff':'#A8C3D9', 'feedback':'#BFC9D6', 'porchlight':'#A9C6C0',
+    'builtonfaith':'#CBB89A', 'zuri':'#A7D0CC', 'occ':'#B3C4D8'
+  };
+  function appTint(){ try{ return APP_TINT[slugOf()] || null; }catch(e){ return null; } }
+  function tintBar(){
+    try{
+      if(embedded || document.getElementById('djTint') || !document.body) return;
+      var c = appTint(); if(!c) return;
+      var name = (document.title || '').split(/\s+[—·|]\s+/)[0].trim();
+      if(!name) return;
+      var bar = document.createElement('div'); bar.id = 'djTint';
+      /* under the house's own sheets and the dock, over the app */
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:20px;z-index:2147479000;'
+        + 'background:' + c + ';color:#1F2622;font:700 11px/20px -apple-system,system-ui,sans-serif;'
+        + 'letter-spacing:.08em;text-transform:uppercase;text-align:center;pointer-events:none;'
+        + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px;box-sizing:border-box';
+      bar.textContent = name;
+      /* the wash: it never takes a tap, so every button works exactly as before */
+      var wash = document.createElement('div'); wash.id = 'djTintWash';
+      wash.style.cssText = 'position:fixed;top:20px;left:0;right:0;height:170px;z-index:2147478999;'
+        + 'pointer-events:none;background:linear-gradient(180deg,' + c + '2E,' + c + '00)';
+      document.body.appendChild(wash); document.body.appendChild(bar);
+      /* push the page down by the strip's own height, once */
+      var st = document.getElementById('djTintCSS');
+      if(!st){ st = document.createElement('style'); st.id = 'djTintCSS';
+        st.textContent = 'body{padding-top:20px !important}';
+        document.head.appendChild(st); }
+    }catch(e){}
+  }
+
+  function seniorsPass(){ try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); try{ showMeLater(); }catch(e){} try{ purposeLater(); }catch(e){} setTimeout(homeScreenGuide, 2500); setTimeout(function(){ try{ dailyHello(); }catch(e){} try{ weeklyNote(); }catch(e){} try{ openPing(); }catch(e){} }, 1200); }
 
   /* Inside Feedback Studio the app runs in a window within a page that already has
      its own help button and its own microphone. Running ours too put a second "?"
