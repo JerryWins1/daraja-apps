@@ -3668,6 +3668,18 @@
     /* so the front door can send Jerry a link that shows the intro even though he has
        opened the app before (which is exactly how he met the problem) */
     try{ if(/[?&]intro=1(&|$)/.test(location.search)) force = true; }catch(e){}
+    /* 29 Nov. The house suite caught this on Duka: the fallback intro opened ON TOP of the
+       app's own welcome card, and on FlipKit the tour's noStartCard() went further and
+       REMOVED their djStart to show a generic card in its place. An app that already
+       introduces itself does not need the house to do it, so the fallback stands down --
+       permanently, by writing the done key, or the hello card would be held back for ever
+       waiting on an intro that never comes. A hand-written DJ_TOUR is exempt: that app's own
+       chat chose to have the tour replace its welcome card. */
+    if(T.introOnly && !force && cardOpen()){
+      try{ localStorage.setItem(TOUR_DONE(T.slug), 'their own welcome'); }catch(e){}
+      return;
+    }
+
     try{ if(window.top !== window.self){ var pp = parent.location.pathname; if(/\/shop\/watch|\/inspect\//.test(pp) || parent.document.getElementById('djTour')) return; } }catch(e){}
     if(!force && /[?&]dj_go=/.test(location.search)) return;   /* v61: they came for one job (Start my day) — the tour waits for a normal visit */
     if(!force && guestVisit()) return;   /* v62: a guest answering a reply link */
