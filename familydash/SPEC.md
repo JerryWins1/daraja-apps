@@ -1668,3 +1668,8 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 - The folder map shows only the groups the chosen level uses, plus any that already hold something.
 - The map's top box counts every file read and every account. It said "0 folders · 0 files" when the files sat straight in the group folders.
 - The statements step warns that Chrome will ask "Allow this site to view and copy files?", and says to tap Allow.
+
+## v20.8 · 29 Nov 2026
+
+- Cars: "Let me name them" then Next with nothing typed was saved as No cars, though the statements show car costs. It now says to type a name and tap ＋ Add, or go Back and tap No cars.
+- The car costs found read like a person wrote them ("Tesla Subscription", not "TESLA SUBSCRIPTION US PALO ALTO CA").
