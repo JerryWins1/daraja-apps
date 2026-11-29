@@ -3289,7 +3289,13 @@
     try{ var tt3_ = tourT(); tourPending = !!(tt3_ && !localStorage.getItem('dj_tour_' + tt3_.slug)); }catch(e){}
     var setupFirst = false;
     try{ setupFirst = setupPending(); }catch(e){}
-    if(djHold() || document.getElementById('djTour') || tourPending || setupFirst || document.getElementById('djSetup')){
+    /* 29 Nov, found by the Who's Coming chat: this waited for the tour and the setup offer
+       but NOT for an app's own welcome card, so on any app that has one the greeting came up
+       underneath it. They had to mark dj_hello_whoscoming from their own welcome to stop it.
+       cardOpen() already knows what an app's own welcome looks like, so it belongs here with
+       the rest -- and then no app has to do that by hand. */
+    var ownCard = false; try{ ownCard = cardOpen(); }catch(e){}
+    if(djHold() || document.getElementById('djTour') || tourPending || setupFirst || ownCard || document.getElementById('djSetup')){
       if((tries || 0) < 20) setTimeout(function(){ try{ dailyHello((tries || 0) + 1); }catch(e){} }, 1500);
       return;
     }
