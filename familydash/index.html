@@ -264,7 +264,7 @@
   </header>
   <div id="main"></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--brand);font-weight:800">Daraja store</a></div>
-  <p class="foot">Family Money Dashboard v20.6 · 2026-11-28 · Daraja Studio · Free. No account. No bank login. Everything stays on this device. The AI only ever drafts; it never moves money.</p>
+  <p class="foot">Family Money Dashboard v20.7 · 2026-11-28 · Daraja Studio · Free. No account. No bank login. Everything stays on this device. The AI only ever drafts; it never moves money.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -757,6 +757,12 @@ function groupAndGo(list, skip){
   order.forEach(function(k){ var g = G[k], max = {};   /* overlapping statements: keep each line as many times as the most any one file has it */
     g.files.forEach(function(p){ var c = {}; p.rows.forEach(function(r){ var x = r.d + '|' + r.raw + '|' + r.desc; c[x] = (c[x]||0) + 1; if(c[x] > (max[x]||0)){ max[x] = c[x]; if(!r.path) r.path = p.path; g.rows.push(r); } }); }); });
   pending = order.map(function(k){ return G[k]; }); IMP.skip = skip; IMP.files = list.length; IMP.per = {};
+  /* v20.7 · Jerry's own folder, 28 Nov: a bank PDF put straight into "1 Bank accounts" (no folder for the account) couldn't be read
+     without the AI, and it vanished: the map said "none yet" and nothing said why. It now becomes an account named for its group,
+     marked as needing the AI, so the map shows it amber with ✨ Read it with AI. */
+  if(STRUCT) (skip.pdf || []).forEach(function(path){ var st = structOf(path); if(!st || st.acct || !/^(bank|card|pay|inv|edu|loan)$/.test(st.g) || !PDFF[path]) return;
+    var nm = { bank:'Bank account', card:'Credit card', pay:'Payment app', inv:'Investment', edu:'Education fund', loan:'Loan' }[st.g], a = structAcct(st.g, nm, null, 'loose:' + st.g);
+    var k = st.g + '|' + a.srel; FMF[k] = FMF[k] || []; if(FMF[k].indexOf(path) < 0) FMF[k].push(path); FMR[path] = 0; });
   if(STRUCT){ var sk2 = STRUCTSK || {}; skip.loose = sk2.loose || 0; skip.docs = Object.assign(skip.docs || {}, sk2.docs || {}); IMP.skip = skip; STRUCTSK = null; if(!pending.length){ afterImport(); return; } nextFile(); return; }
   if(MAPA){ var a0 = acct(MAPA), fp = String(((list[0]||{}).path)||'').split('/'); if(a0 && fp.length >= 2 && !a0.folder) a0.folder = fp[fp.length-2]; pending.forEach(function(g){ g.forceA = MAPA; }); if(!pending.length){ afterImport(); return; } nextFile(); return; }
   if(ROUTE){ IMP.unrouted = 0; pending.forEach(function(g){ var r = routeOf(g.files[0]); if(r) g.forceA = r; }); if(!pending.length){ afterImport(); return; } nextFile(); return; }
@@ -3132,6 +3138,7 @@ var GVJOBS = {
         var li = function(x){ return '<li>' + x + '</li>'; };
         return { say:'Now bring in your statements:<ul style="margin:8px 0 0;padding-left:1.2em;display:grid;gap:4px">'
             + li(dir ? 'Folder ready? Tap <b>My folder is ready — pick it</b> and choose the <b>Family Money</b> folder.' : 'Folder ready? In the Files app, press and hold <b>Family Money</b>, tap <b>Compress</b>, then come back and tap <b>Pick Family Money.zip</b>.')
+            + (dir ? li('Chrome then asks <b>“Allow this site to view and copy files?”</b> Tap <b>Allow</b>. The files are read on this device, and nothing is uploaded.') : '')
             + li('I’ll read <b>' + esc(db.hfSet ? winLabel() : 'January to December ' + new Date().getFullYear()) + '</b>. You can change that in Settings.')
             + (pr ? li('This is the practice copy, so you can try it with the <b>example statements</b>.') : '') + '</ul>',
           html:(pr || !db.accts.length ? b('gvExample()', 'Use the example statements', pr) : '') + b('gvPickFolder()', dir ? 'My folder is ready — pick it' : 'Pick Family Money.zip', !pr, 1) + b('fmTemplate()', 'Make the empty folders for me', 0, 1)
@@ -4948,13 +4955,15 @@ function fmDone(SK){ if(!FMAUTO && !FAI && aiAuto() && db.accts.some(function(a)
      file was read, amber when PDFs still need AI, red when nothing could be read. On a phone it runs top to bottom. */
   ONESK = SK; var nBad = 0, nFiles = 0, nFold = 0; db.accts.forEach(function(a){ nBad += fmBadPdfs(a).length; });
   Object.keys(FMF).forEach(function(k){ nFold++; nFiles += FMF[k].length; });
+  if(window.FMLIST) nFiles = Math.max(nFiles, FMLIST.filter(function(it){ return !it.dir && !/(^|\/)\./.test(String(it.path || '')) && !/read me\.txt$/i.test(String(it.path || '')); }).length);   /* v20.7 · files straight in a group folder were counted as none */
+  nFold = db.accts.filter(function(a){ return a.mapG; }).length || nFold;
   function years(a){ var L = FMF[(a.mapG || mapOf(a)) + '|' + (a.srel || a.sfolder)] || [], Y = {}; L.forEach(function(p){ String(p).split('/').forEach(function(seg){ if(/^(19|20)\d\d$/.test(seg)) Y[seg] = 1; }); }); return Object.keys(Y).sort(); }
   function accNode(a){ var L = FMF[(a.mapG || mapOf(a)) + '|' + (a.srel || a.sfolder)] || [], bad = fmBadPdfs(a), n = db.tx.filter(function(x){ return x.a === a.id; }).length, Y = years(a);
     var st = (tracksLines(a) ? !n && !bad.length : a.balUnknown && !bad.length) ? 'bad' : bad.length ? 'amb' : 'ok';
     var sub = !L.length ? (st === 'bad' ? 'empty for now — put its statements in' : (tracksLines(a) ? n.toLocaleString('en-US') + ' lines' : 'total ' + money(a.bal||0,1))) : (Y.length ? Y.join(' · ') + ' · ' : L.length + ' file' + (L.length===1?'':'s') + ' · ') + (tracksLines(a) ? (n ? n.toLocaleString('en-US') + ' line' + (n===1?'':'s') : 'no lines yet') : (a.balUnknown ? 'total not read yet' : 'total ' + money(a.bal||0,1) + (a.asOf ? ' · ' + shortDate(a.asOf) : ''))) + (bad.length ? ' · ' + bad.length + ' not read yet' : st === 'ok' ? ' · all read' : '');
     return '<div class="fmn acc ' + st + '" data-fm="a' + a.id + '" onclick="mapAdd(\'' + (a.mapG || mapOf(a)) + '\',\'' + a.id + '\')"><b><i class="dot"></i>' + esc(acctLabel(a)) + (a.closed ? ' <span class="pill">closed</span>' : '') + '</b><small>📁 ' + sub + '</small>'
       + (bad.length ? '<button class="fmchip" onclick="event.stopPropagation();fmAI(\'' + a.id + '\')">✨ Read ' + (bad.length===1 ? 'it' : bad.length) + ' with AI</button>' : '') + '</div>'; }
-  var groups = TREE.map(function(t){ var kids = '';
+  var groups = TREE.filter(function(t, i){ return i < lvTree().length || db.accts.some(function(a){ return (a.mapG || mapOf(a)) === t[0]; }) || (t[0] === 'ins' && (db.policies || []).length); }).map(function(t){ var kids = '';   /* v20.7 · only this level's groups */
     if(t[0] === 'ins') kids = (db.policies||[]).map(function(p){ return '<div class="fmn acc ok" data-fm="p' + p.id + '" onclick="mapPolicy(\'' + p.id + '\')"><b><i class="dot"></i>' + esc(p.name) + '</b><small>📁 ' + esc(p.company || '') + (p.premium ? ' · ' + money(p.premium) + ' a ' + p.every : ' · premium from payments next') + '</small></div>'; }).join('');
     else if(t[0] === 'other') kids = Object.keys((SK && SK.docs) || {}).filter(function(f){ return !/^Insurance · /.test(f); }).map(function(f, i){ return '<div class="fmn acc ok" data-fm="d' + i + '"><b><i class="dot"></i>' + esc(f) + '</b><small>📁 ' + SK.docs[f] + ' paper' + (SK.docs[f]===1?'':'s') + ' · listed, not read</small></div>'; }).join('');
     else kids = db.accts.filter(function(a){ return (a.mapG || mapOf(a)) === t[0]; }).map(accNode).join('');
@@ -4963,7 +4972,7 @@ function fmDone(SK){ if(!FMAUTO && !FAI && aiAuto() && db.accts.some(function(a)
   var loose = Object.keys(FML).map(function(f){ return '<div class="fmn loose">📂 ' + esc(f) + '<small>' + FML[f] + ' file' + (FML[f]===1?'':'s') + ' · not in a group — move it into one</small></div>'; }).join('');
   openSheet('<div class="stepno">Setting up · step 3 of 3</div><h3>Your folder, connected</h3>' + flagLine() + '<p class="sub">Each line runs from a folder on your computer to the account it became. <b>Tap a group</b> to say which folders belong in it; tap an account to rename it.</p>'
     + (nBad ? '<div class="line warn" style="font-weight:700;font-size:14.5px">📄 ' + nBad + ' PDF' + (nBad===1?'':'s') + ' I couldn’t read myself. ' + ((db.prof||{}).send === 'no' ? 'You chose not to send statements to AI — download CSV files for ' + (nBad===1?'that month':'those months') + ' from the bank instead, or <a href="#" onclick="db.prof.send=\'ask\';save();fmAIall();return false" style="color:var(--brand);font-weight:800">read ' + (nBad===1?'it':'them') + ' with AI this once</a>.' : '<button class="b primary small" style="margin-left:6px" onclick="fmAIall()">✨ Read ' + (nBad===1?'it':'them all') + ' with AI</button>') + '</div>' : '')
-    + '<div class="fmcanvas" id="fmCanvas"><svg id="fmSvg" aria-hidden="true"></svg><div class="fmroot"><div class="fmn root" data-fm="root">📁 Family Money<small>' + nFold + ' folder' + (nFold===1?'':'s') + ' · ' + nFiles + ' file' + (nFiles===1?'':'s') + '</small></div>' + (loose ? '<div class="fmloose">' + loose + '</div>' : '') + '</div><div class="fmgroups">' + groups + '</div></div>'
+    + '<div class="fmcanvas" id="fmCanvas"><svg id="fmSvg" aria-hidden="true"></svg><div class="fmroot"><div class="fmn root" data-fm="root">📁 Family Money<small>' + nFiles + ' file' + (nFiles===1?'':'s') + ' · ' + nFold + ' account' + (nFold===1?'':'s') + '</small></div>' + (loose ? '<div class="fmloose">' + loose + '</div>' : '') + '</div><div class="fmgroups">' + groups + '</div></div>'
     + '<div class="fmlegend"><span style="--c:var(--ok)">all read</span><span style="--c:#E3A23B">some PDFs need AI</span><span style="--c:var(--red)">nothing to read</span>' + (loose ? '<span style="--c:#B9B2A6">outside the groups</span>' : '') + '</div>'
     + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="fmOn()">Looks right — next</button><button class="b full" onclick="openAudit()">🔎 What\u2019s missing in my folders?</button></div>');
   if(FM_AFTER){ var ga = FM_AFTER; FM_AFTER = null; setTimeout(function(){ fmAssign(ga); }, 50); return; }
