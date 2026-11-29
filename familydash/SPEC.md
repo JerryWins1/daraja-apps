@@ -1691,3 +1691,9 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 
 - A PayPal PDF holds two statements, "PayPal Account" and then "PayPal Balance Account", and every payment from the balance appears in both. Both were read, so each was counted twice: Jerry's 9 "charged twice". Only the PayPal Account section is read now. Checked on his real January statement: 25 lines before, 16 after, matching the statement. The statement itself is not in the repo.
 - Statements read before this still hold the copies. Read the folder again (or tap "It's a mistake" on each) to clear them.
+
+## v21.3 · 29 Nov 2026 — transaction IDs
+
+- Each line keeps the bank's own ID when the statement has one: PayPal's "ID:" under each payment in a PDF (not "Ref ID", which points at another payment), a Transaction ID column in a CSV, or FITID in OFX/QFX.
+- A line whose ID is already recorded on that account is the same payment, so it's skipped without asking. Lines with no ID follow the old rule: identical lines in one statement can be real, so they're flagged, not dropped.
+- Checked on Jerry's real January PayPal statement (run locally, not committed): all 16 payments carry their own IDs.

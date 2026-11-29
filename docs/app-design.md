@@ -64,6 +64,13 @@ Each rule says what to do, and in brackets what went wrong without it.
 - **Instructions are a list, one short item per line, never a paragraph.** Each item is one thing to do or know, with the key word in bold. Numbered when the order matters, bullets when it doesn't. Thoughts get lost in a paragraph, and by the end the reader has forgotten the start. Jerry, 28 Nov: *"clear precise instructions item by item, not in a paragraph… that should be a standard process."*
 - Show only what applies to the person now. For example, the folders to get ready are listed for the level they chose, not all eight.
 
+- **Reading files: every record is recorded once.** For any app that reads statements or exports:
+  1. **Same ID:** a line whose own ID (transaction ID, FITID, confirmation number) is already recorded is the same item. Skip it silently.
+  2. **Already recorded:** a line already recorded from another file, or from an overlapping period, is skipped silently.
+  3. **Identical, no ID:** identical lines with no ID can both be real (two coffees), so keep both and ask the user once, with one tap to remove the copy.
+
+  Also watch for one file that holds two views of the same activity (PayPal's PDF repeats every balance payment in a second section). Read one view only. Jerry, 29 Nov: *"a standard procedure in reading any file is to ensure that every time you record one that's unique."*
+
 ## 6 · Testing, before Jerry sees it
 
 - Test the way a person does. The walk-through tester (`familydash/test/walk.js`) starts on the real first page and

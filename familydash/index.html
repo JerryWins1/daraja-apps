@@ -265,7 +265,7 @@
   </header>
   <div id="main"></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--brand);font-weight:800">Daraja store</a></div>
-  <p class="foot">Family Money Dashboard v21.2 · 2026-11-29 · Daraja Studio · Free. No account. No bank login. Everything stays on this device. The AI only ever drafts; it never moves money.</p>
+  <p class="foot">Family Money Dashboard v21.3 · 2026-11-29 · Daraja Studio · Free. No account. No bank login. Everything stays on this device. The AI only ever drafts; it never moves money.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -825,7 +825,7 @@ function parseCSV(text, name){
     di = col(/trans.*date|^date$|posted|post date|^date/); if(di < 0) di = col(/date/);
     ds = col(/description/, /date|amount|category/); if(ds < 0) ds = col(/payee|merchant|^name$|narrative|memo|transaction$|details/, /date|amount|type|category/); if(ds < 0) ds = col(/desc|name|memo/);
     am = col(/^amount|amount$|^amt/, /balance/); dr = col(/debit|withdraw|money out|paid out/); cr = col(/credit|deposit|money in|paid in/, /card/);
-    ca = col(/category|type of spend/); cn = col(/card no|card number|account number|acct no|account #|^account$/);
+    ca = col(/category|type of spend/); cn = col(/card no|card number|account number|acct no|account #|^account$/); var ti = col(/transaction id|^txn id|^trans(action)? ?#|fitid|confirmation (no|number|#)/, /reference txn|ref/);   /* v21.3 · a bank's own ID for each payment */
     out.hasDesc = col(/description/) >= 0 || col(/payee|merchant|narrative/) >= 0; out.postCol = col(/post|transaction date|trans\. date/) >= 0; out.bankText += ' ' + H.join(',');
   } else { di = 0; ds = 1; am = 2; dr = cr = -1; hi = -1; }
   for(var j=hi+1;j<R.length;j++){ var r = R[j];
@@ -834,7 +834,7 @@ function parseCSV(text, name){
     var a = 0; if(am >= 0 && String(r[am]||'').trim() !== '') a = parseAmt(r[am]); else a = (cr >= 0 ? parseAmt(r[cr]) : 0) - (dr >= 0 ? Math.abs(parseAmt(r[dr])) : 0);
     var desc = String(r[ds] != null ? r[ds] : '').replace(/\s+/g,' ').trim() || 'No description';
     if(cn >= 0 && !out.acctNo){ var l4 = String(r[cn]||'').replace(/\D/g,''); if(l4.length >= 4) out.acctNo = l4.slice(-4); }
-    if(a) out.rows.push({ d:d, desc:desc.slice(0,80), raw:r2(a), bcat: ca >= 0 ? String(r[ca]||'').trim().slice(0,40) : '' }); }
+    if(a){ var rw = { d:d, desc:desc.slice(0,80), raw:r2(a), bcat: ca >= 0 ? String(r[ca]||'').trim().slice(0,40) : '' }; if(typeof ti !== 'undefined' && ti >= 0 && String(r[ti]||'').trim()) rw.tid = String(r[ti]).trim().slice(0,40); out.rows.push(rw); } }
   return out;
 }
 function parseAmt(s){ s = String(s||'').trim(); var neg = /^\(.*\)$/.test(s) || /-/.test(s) || /\bdr\b/i.test(s); var n = Math.abs(num(s.replace(/[()]/g,''))); return neg ? -n : n; }
@@ -842,7 +842,7 @@ function parseOFX(text, name){
   var out = { name:name, rows:[], bal:null, asOf:null }, re = /<STMTTRN>([\s\S]*?)(<\/STMTTRN>|(?=<STMTTRN>)|(?=<\/BANKTRANLIST>))/gi, m;
   function tag(b, t){ var x = new RegExp('<' + t + '>([^<\\r\\n]*)', 'i').exec(b); return x ? x[1].trim() : ''; }
   while((m = re.exec(text))){ var b = m[1], d = parseDate(tag(b,'DTPOSTED')), a = num(tag(b,'TRNAMT')), nm = tag(b,'NAME') || tag(b,'PAYEE'), memo = tag(b,'MEMO');
-    if(d && a) out.rows.push({ d:d, desc:(nm + (memo && memo !== nm && nm.length < 18 ? ' ' + memo : '')).replace(/&amp;/g,'&').replace(/\s+/g,' ').trim().slice(0,80) || 'No description', raw:r2(a) }); }
+    if(d && a) out.rows.push({ d:d, desc:(nm + (memo && memo !== nm && nm.length < 18 ? ' ' + memo : '')).replace(/&amp;/g,'&').replace(/\s+/g,' ').trim().slice(0,80) || 'No description', raw:r2(a), tid:tag(b,'FITID').slice(0,40) || undefined }); }
   var org = /<ORG>\s*([^<\r\n]+)/i.exec(text); out.bankText = org ? org[1] : ''; out.ofx = true; var an = /<ACCTID>\s*([^<\s]+)/i.exec(text); if(an) out.acctNo = an[1].replace(/\D/g,'').slice(-4) || null;
   var lb = /<LEDGERBAL>([\s\S]*?)(<\/LEDGERBAL>|<AVAILBAL>|$)/i.exec(text); if(lb){ out.bal = num(tag(lb[1],'BALAMT')); out.asOf = parseDate(tag(lb[1],'DTASOF')); }
   return out;
@@ -923,13 +923,18 @@ function takeFile(){
     if(old){ old.a = ra; old.movedSub = 1; if(!db.asked[old.id] || old.byRole){ old.cat = guessCat(old.desc, old.amt, acct(ra), old.bcat); delete db.asked[old.id]; delete old.byRole; } IMP.moved = (IMP.moved || 0) + 1; } });
   var have = {}, kd = function(desc){ return CUR.aiCSV ? '' : desc; }; db.tx.forEach(function(t){ if(t.splitOf) return; var hk = t.a + '|' + t.d + '|' + t.amt + '|' + kd(t.desc); have[hk] = (have[hk]||0) + 1; });
   Object.keys(db.splitKeys || {}).forEach(function(k){ have[k] = (have[k]||0) + db.splitKeys[k]; });   /* a charge that was split counts as already here */
-  var seenNow = {};
-  CUR.rows.forEach(function(r){ var ra = subOf(r), amt = r2(CUR.flip ? -r.raw : r.raw), k = ra + '|' + r.d + '|' + amt + '|' + kd(r.desc); seenNow[k] = (seenNow[k]||0) + 1;
+  var seenNow = {}, haveTid = {}; db.tx.forEach(function(t){ if(t.tid) haveTid[t.a + '|' + t.tid] = 1; });
+  /* v21.3 · Jerry, 29 Nov: "Why wouldn't you normally just know that that's a duplicate if the transaction numbers … match?" A line whose
+     transaction ID is already recorded on that account is the same payment: skipped, never asked about. Lines with no ID keep the old
+     rule (identical lines in one statement can be real, so they are flagged, not dropped). */
+  CUR.rows.forEach(function(r){ var ra = subOf(r), amt = r2(CUR.flip ? -r.raw : r.raw), k = ra + '|' + r.d + '|' + amt + '|' + kd(r.desc);
+    if(r.tid){ if(haveTid[ra + '|' + r.tid]){ IMP.skipped++; IMP.sameId = (IMP.sameId || 0) + 1; return; } haveTid[ra + '|' + r.tid] = 1; }
+    seenNow[k] = (seenNow[k]||0) + 1;
     if((have[k]||0) >= seenNow[k]){ IMP.skipped++; return; }
     /* v11.2 · reading a statement again after a fix: a line already here under its cut-short words ("…Payment: USD") gets its full words, not a twin */
     var old = db.tx.filter(function(t){ return t.a === ra && t.d === r.d && Math.abs(t.amt - amt) < 0.005 && t.desc !== r.desc && (/:( [A-Z]{3})?$/.test(t.desc) || thinDesc(t.desc)) && r.desc.length > t.desc.length && r.desc.indexOf(t.desc.replace(/: [A-Z]{3}$/, ':')) === 0 && !t.fixedDesc; })[0];
     if(old){ old.desc = r.desc; old.fixedDesc = 1; if(!db.asked[old.id]){ old.cat = guessCat(r.desc, amt, a, r.bcat); delete old.sug; } IMP.fixed = (IMP.fixed || 0) + 1; return; }
-    var nt = { id:uid(), a:ra, d:r.d, desc:r.desc, amt:amt, bcat:r.bcat || '', cat:guessCat(r.desc, amt, acct(ra) || a, r.bcat) }; if(r.path) nt.f = String(r.path).slice(0, 300); db.tx.push(nt); IMP.added++; (IMP.newIds = IMP.newIds || []).push(nt.id); });
+    var nt = { id:uid(), a:ra, d:r.d, desc:r.desc, amt:amt, bcat:r.bcat || '', cat:guessCat(r.desc, amt, acct(ra) || a, r.bcat) }; if(r.tid) nt.tid = r.tid; if(r.path) nt.f = String(r.path).slice(0, 300); db.tx.push(nt); IMP.added++; (IMP.newIds = IMP.newIds || []).push(nt.id); });
   try{ FLAGNEW += flagSuspicious(IMP.newIds || []); IMP.newIds = []; }catch(e){}
   var hasSub = CUR.rows.some(function(r){ return r.sub; });
   if(!hasSub && CUR.bal != null && isFinite(CUR.bal) && (!a.asOf || a.balUnknown || (CUR.asOf || today()) >= a.asOf)){ if(a.balUnknown){ a.hist = []; delete a.balUnknown; } setBal(a, Math.abs(CUR.bal), CUR.asOf || today()); }
@@ -4769,6 +4774,7 @@ function pdfParse(lines, name){
       if(MON3[(tok[2]||'').replace('.','').toLowerCase()] && /^\d{1,2},?$/.test(tok[3]||'')) k = 4; }
     /* v11.2 · PayPal prints who was paid on the line under "PreApproved Payment Bill User Payment:" (Jerry's July statement, 24 Nov).
        A line with no date right after such a row finishes its description; "ID:" lines and the wrapped year digit are skipped. */
+    if(!d && out.rows.length){ var idm = /^id\s*:\s*([A-Z0-9]{8,})\b/i.exec(c.join(' ').trim()); if(idm && !out.rows[out.rows.length - 1].tid) out.rows[out.rows.length - 1].tid = idm[1]; }   /* v21.3 · the payment's own ID */
     if(!d && last && last.more){ if(/^(ref\s*)?id\s*:/i.test(c.join(' '))){ last.more = 0; last = null; return; } var more = c.join(' ').replace(/^\d\s+/, '').replace(/^\d$/, '').replace(/\s*PayPal Balance\b.*$/i, '').trim(); if(last.more === 2 && (/\d\.\d{2}\b/.test(more) || /balance|total|page \d|^date\b|description|thru/i.test(more))) more = ''; if(more && !MONEY_RE.test(more) && !/^(date|description|currency|amount|fees|total)/i.test(more)){ last.desc = (last.desc + ' ' + more).slice(0, 80); if(last.more === 2){ last.more = 0; last = null; } return; } last = null; }
     if(d) last = null;
     if(!d) { var bm = /(ending|closing|new) balance[^\d$-]*(-?\$?[\d,]+\.\d{2})/i.exec(c.join(' ')); if(bm){ out.bal = Math.abs(num(bm[2])); SB[SEC].close = num(bm[2]); } var sb = /(beginning|opening|previous) balance[^\d$-]*(-?\$?[\d,]+\.\d{2})/i.exec(c.join(' ')); if(sb && prevBal == null){ prevBal = num(sb[2]); if(SB[SEC].open == null) SB[SEC].open = prevBal; } return; }
