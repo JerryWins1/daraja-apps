@@ -774,7 +774,7 @@ async function mine(b, port){
   await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
   await p.waitForTimeout(400);
   ck('the ? menu carries a Make it mine row', await p.evaluate(() => Array.from(document.querySelectorAll('#djDockSheet button')).some(x => /Make it mine/.test(x.innerText))));
-  await p.evaluate(() => { Array.from(document.querySelectorAll('#djDockSheet button')).find(x => /Make it mine/.test(x.innerText)).click(); });
+  await p.evaluate(() => { { const _e = Array.from(document.querySelectorAll('#djDockSheet button')).find(x => /Make it mine/.test(x.innerText)); if (_e) _e.click(); } });
   await p.waitForTimeout(300);
   await p.evaluate(() => (document.getElementById('stMine')||{click(){}}).click());
   await p.waitForTimeout(300);
