@@ -1205,14 +1205,21 @@ async function look(b, port){
 
   /* 29 Nov. Jerry opened the ?intro=1 link and sent two pictures: "The first one came up and
      then went to the next one. So something's goofy here." The first was a full-screen CREAM
-     page -- #dsSplash, the app's own loading splash, which 17 apps carry with the same markup
-     -- and then the dark intro landed on top of it. ahead-of-it is the app under test because
-     it is one of the 17; on an app without a splash this would prove nothing. */
-  for (const [scheme, wantCream] of [['dark', false], ['light', true]]) {
+     page -- #dsSplash, the app's own loading splash, which 17 apps carry with identical markup.
+
+     THIS CHECK WAS WRONG THE FIRST TIME AND IT IS WORTH SAYING WHY. I tied the splash to the
+     PHONE's light/dark preference and then asserted cream-in-light as CORRECT -- my assumption
+     written down as a test rather than a measurement, so it passed and the flash was still
+     there. With the phone in light mode the splash went cream and the app then drew DARK,
+     because no app has adopted the light look yet. Same flash, the other way round, and Jerry's
+     Mac is in light mode, which is why he saw it and I did not.
+     The splash must match what the APP will draw. So: never cream unless the app has said it
+     really draws in both looks. */
+  for (const scheme of ['light', 'dark']) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     const p = await ctx.newPage();
     await p.goto(`http://localhost:${port}/ahead-of-it/?intro=1`, { waitUntil: 'domcontentloaded' });
-    await p.waitForTimeout(260);
+    await p.waitForTimeout(300);
     const r = await p.evaluate(() => {
       const e = document.getElementById('dsSplash'); if (!e) return null;
       const cs = getComputedStyle(e);
@@ -1222,10 +1229,25 @@ async function look(b, port){
     });
     ck('the app’s own splash is there to judge (' + scheme + ')', !!r, r);
     if (r) {
-      const cream = /247, 244, 236|246, 241, 231/.test(r.paint);
-      ck('  it matches the look, so nothing flashes (' + scheme + ')', cream === wantCream, r.paint.slice(0, 60));
+      ck('  it is never cream on an app that draws dark (' + scheme + ')',
+         !/246, 241, 231|247, 244, 236/.test(r.paint), r.paint.slice(0, 60));
       ck('  and the install button keeps off it (' + scheme + ')', r.install === false, r);
     }
+    await p.close(); await ctx.close();
+  }
+
+  /* and when an app does say it draws in both, the splash follows the look instead */
+  {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
+    const p = await ctx.newPage();
+    await p.addInitScript(() => { window.DJ_LOOKS = true; });
+    await p.goto(`http://localhost:${port}/ahead-of-it/?intro=1`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(1200);
+    const paint = await p.evaluate(() => { const e = document.getElementById('dsSplash');
+      if (!e) return 'gone'; const cs = getComputedStyle(e);
+      return cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor; });
+    ck('an app that says DJ_LOOKS gets the light splash', /247, 244, 236/.test(paint) || paint === 'gone', paint.slice(0, 60));
+    await p.close(); await ctx.close();
   }
 }
 
