@@ -1697,3 +1697,10 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 - Each line keeps the bank's own ID when the statement has one: PayPal's "ID:" under each payment in a PDF (not "Ref ID", which points at another payment), a Transaction ID column in a CSV, or FITID in OFX/QFX.
 - A line whose ID is already recorded on that account is the same payment, so it's skipped without asking. Lines with no ID follow the old rule: identical lines in one statement can be real, so they're flagged, not dropped.
 - Checked on Jerry's real January PayPal statement (run locally, not committed): all 16 payments carry their own IDs.
+
+## v21.4 · 29 Nov 2026 — the new look
+
+- Jerry: "pretty blah … white on white", then "brighter … outline some boxes … follow our standard coloring." Version C, which he chose.
+- Only Family Money's own colours: --brand navy, --accent orange, --ok green, --gold, --red, on a warmer --bg.
+- The title and "Our money" sit in navy bands. Every box is a white card with a clear outline, a coloured top edge, a soft shadow and space around it. Spending tiles show the amount bold and tint gold or red only when near or over.
+- CSS only: nothing on any screen does anything different. The walk tester ran clean twice on phone and twice on iPad, and the first page, chat, Check sheet and iPad dashboard were checked by eye.
