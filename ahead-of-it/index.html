@@ -185,7 +185,7 @@
 </style>
 </head>
 <body>
-<div id="dsSplash" style="position:fixed;inset:0;z-index:9999;background:#f6f1e7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .45s;color:#2b2620;font-family:-apple-system,sans-serif"><div style="font-size:62px">🧾</div><div style="font-size:28px;font-weight:800">Ahead of It</div><div style="font-size:13px;color:#8a8272;font-weight:700">v3.7 · 2026-11-29</div><div style="font-size:11px;color:#b8ab94;font-weight:700">daraja studio</div></div><script>setTimeout(function(){var s=document.getElementById("dsSplash");if(s){s.style.opacity="0";setTimeout(function(){s.remove();},500);}},1300);</script>
+<div id="dsSplash" style="position:fixed;inset:0;z-index:9999;background:#f6f1e7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .45s;color:#2b2620;font-family:-apple-system,sans-serif"><div style="font-size:62px">🧾</div><div style="font-size:28px;font-weight:800">Ahead of It</div><div style="font-size:13px;color:#8a8272;font-weight:700">v3.8 · 2026-11-29</div><div style="font-size:11px;color:#b8ab94;font-weight:700">daraja studio</div></div><script>setTimeout(function(){var s=document.getElementById("dsSplash");if(s){s.style.opacity="0";setTimeout(function(){s.remove();},500);}},1300);</script>
 
 <button id="pwaInstall">⬇ Install app</button>
 <div id="pwaTip"><button onclick="this.parentNode.classList.remove('show');localStorage.setItem('pwaTipSeen','1')" aria-label="Close this tip" title="Close this tip">×</button><b>Install on iPhone:</b> tap the Share button <span style="font-size:16px">&#x2B06;&#xFE0E;</span>, then <b>“Add to Home Screen”</b>. It becomes an app icon and works offline.</div>
@@ -215,7 +215,7 @@
     <div class="card"><h3>🎯 One Thing</h3><p class="small" style="margin-top:0">Got our One Thing app too? Each item has a <b>🎯 →</b> button that puts it on today's list with its notes. Or let it happen by itself:</p><label class="small" style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="nnAuto" onchange="nnAutoSel()" style="width:18px;height:18px;accent-color:var(--brand)"> Put each reminder step on One Thing the day it's due</label><div class="small" id="nnStatus" style="margin-top:6px"></div></div>
     <div class="card"><h3>What this list is for</h3><p class="modeAsk2">Tap to turn one on or off. Turning a second one on adds its ready-made items beside the ones you already have — nothing you ticked is ever removed.</p><div id="modeSet" class="modeRow"></div></div>
     <div class="card"><h3 id="ownerH">Our organization</h3><div class="field"><label>Whose list is this?</label><input id="owner" placeholder="e.g. Hope Pantry board" onchange="db.owner=this.value;save()"></div><div class="field"><label>Default person to tell</label><input type="text" id="tell" placeholder="e.g. Treasurer" onchange="db.tell=this.value;save()" autocomplete="off"></div></div>
-    <p class="foot">Ahead of It v3.7 · 2026-11-29 · by Daraja Studio · private by design — no account, no cloud, nothing leaves your phone.</p>
+    <p class="foot">Ahead of It v3.8 · 2026-11-29 · by Daraja Studio · private by design — no account, no cloud, nothing leaves your phone.</p>
   </section>
 </main>
 <button aria-label="Add something of your own" class="fab" onclick="openEdit()" title="Add something of your own">＋</button>
@@ -1232,6 +1232,9 @@ return {inext,iprev,isound,start,explore,showme,did,later,open,close,restart,ski
     st.textContent = on ? '#qsBtn,.fab{display:none !important}' : ''; }
   function ahBox(html){ var old = $('ahBox'); if(old) old.remove(); var w = document.createElement('div'); w.id = 'ahBox'; w.className = 'sheet show'; w.innerHTML = '<div class="box">' + html + '</div>'; w.addEventListener('click', function(e){ if(e.target === w){ w.remove(); ahFloatHide(false); } }); ahFloatHide(true); document.body.appendChild(w); }
   window.ahClose = function(){ var b = $('ahBox'); if(b) b.remove(); ahFloatHide(false); };
+  /* 29 Nov: the paper reader opens its panel in this same box, so there is one kind of
+     sheet in this app rather than two, and the Back button already knows about it. */
+  window.ahBox = ahBox;
 
   /* ── 1b · the common fund ──────────────────────────────────────────────────
      Jerry, 18 Nov: an association or a committee holds shared money, and the
@@ -1756,7 +1759,13 @@ try{
     if(t){ if(!armed()){ try{ history.pushState({ ahScreen: 1 }, ''); }catch(e){} } return; }
     if(armed()){ mine = 1; try{ history.back(); }catch(e){ mine = 0; } }
   }
+  /* 29 Nov: 'change' as well as 'click'. A screen that opens from something other than a
+     tap was never armed, and the paper reader is exactly that — it opens on the file
+     input changing, several seconds after the tap that chose the file. One press of Back
+     then closed the reading panel AND the form under it, because only one state had ever
+     been held for the two of them. */
   document.addEventListener('click', function(){ setTimeout(sync, 0); }, true);
+  document.addEventListener('change', function(){ setTimeout(sync, 0); setTimeout(sync, 1200); }, true);
 
   window.addEventListener('popstate', function(){
     if(mine){ mine = 0; return; }
@@ -1970,3 +1979,264 @@ try{
   #ahPapers .pp button { border:var(--gl1) !important; }
 }
 </style>
+
+<script id="dj-ahead-paper-read-v1">
+/* ── Reading the paper you attach · 29 Nov 2026 ──────────────────────────────
+   Jerry picked this on 24 Nov: the app reads the renewal date and the amount off
+   the photo or PDF you attach, FOR YOU TO CONFIRM. Nothing is ever written to the
+   item without a tap — what was read is offered, and the words it was read from
+   are shown underneath, so a wrong reading is obvious before it is accepted.
+
+   It all happens on this phone. A PDF goes through pdf.js and a photo through
+   Tesseract, both fetched on first use and then cached by the browser, the same
+   two readers Family Money and Business Manager already use. No paper, and no
+   text off a paper, is sent anywhere.
+
+   How it picks. A renewal notice is full of dates — printed on, statement date,
+   period covered — and full of numbers. So a date on a line that also says
+   something like "due", "expires" or "pay by" wins; otherwise the soonest date
+   still ahead. An amount on a line that says "amount due" or "total" wins;
+   otherwise the largest. A bare number is not money: it has to carry a currency
+   mark, two decimal places or a thousands comma, or an account number and a
+   phone number would both look like a bill.
+
+   Dates written 03/04 are read month first, because every library in this app is
+   US — the IRS, the DMV, an HOA. The panel shows the date in words, so a date
+   read the wrong way round is visible rather than silent.
+
+   It attaches either way. Reading is an offer on top of attaching, so a paper it
+   cannot read — a scan with no text in it, a blurred photo, a reader that will
+   not load offline — still gets attached and nothing is lost. */
+(function(){
+try{
+  var PDFJS_URL    = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  var PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  var OCR_JS  = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  var OCR_OPT = { workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+                  corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+                  langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int' };
+
+  var DUE = /\b(due|expir\w*|renew\w*|pay(?:able)?\s+(?:by|before|on)|payment\s+due|last\s+day|deadline|valid\s+(?:through|until)|must\s+be\s+(?:paid|received|filed))\b/i;
+  var AMT = /\b(amount\s+due|total\s+due|balance\s+due|amount\s+payable|pay\s+this\s+amount|amount\s+enclosed|total\s+amount|please\s+pay|total)\b/i;
+  var MONTHS = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, oct:10, nov:11, dec:12 };
+
+  function two(n){ return String(n).padStart(2, '0'); }
+  function iso(y, m, d){ return y + '-' + two(m) + '-' + two(d); }
+  function today(){ var n = new Date(); return iso(n.getFullYear(), n.getMonth()+1, n.getDate()); }
+  function real(y, m, d){
+    if(!(m >= 1 && m <= 12) || !(d >= 1 && d <= 31) || !(y >= 1990 && y <= 2100)) return null;
+    var t = new Date(y, m-1, d);
+    return (t.getFullYear() === y && t.getMonth() === m-1 && t.getDate() === d) ? iso(y, m, d) : null;
+  }
+  function yr(v){ v = Number(v); return v < 100 ? (v < 70 ? 2000 + v : 1900 + v) : v; }
+
+  /* every date in one line of text, in the orders a bill is printed in */
+  function datesIn(line){
+    var out = [], m, s = String(line || '');
+    var re1 = /\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/g;                       /* 2027-03-15 */
+    while((m = re1.exec(s))) { var d1 = real(+m[1], +m[2], +m[3]); if(d1) out.push(d1); }
+    var re2 = /\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b/g;                      /* 03/15/2027 */
+    while((m = re2.exec(s))) {
+      var a = +m[1], b = +m[2], y = yr(m[3]);
+      var d2 = a > 12 ? real(y, b, a) : real(y, a, b);   /* month first unless it cannot be */
+      if(d2) out.push(d2);
+    }
+    var re3 = /\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/g;  /* March 15, 2027 */
+    while((m = re3.exec(s))) { var mo = MONTHS[m[1].slice(0,3).toLowerCase()];
+      if(mo){ var d3 = real(+m[3], mo, +m[2]); if(d3) out.push(d3); } }
+    var re4 = /\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})\b/g;  /* 15 March 2027 */
+    while((m = re4.exec(s))) { var mo4 = MONTHS[m[2].slice(0,3).toLowerCase()];
+      if(mo4){ var d4 = real(+m[3], mo4, +m[1]); if(d4) out.push(d4); } }
+    return out;
+  }
+
+  /* a number is only money if it is marked as money: a symbol, cents, or a thousands comma */
+  function amountsIn(line){
+    var out = [], m, s = String(line || '');
+    var re = /(?:(\$|USD|KSh|KES|Ksh)\s*)?(\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d+\.\d{2}|\d+)/g;
+    while((m = re.exec(s))){
+      var mark = !!m[1], raw = m[2];
+      var cents = /\.\d{2}$/.test(raw), grouped = /,/.test(raw);
+      if(!mark && !cents && !grouped) continue;                 /* 2027 and 4155551234 are not money */
+      var v = parseFloat(raw.replace(/,/g, ''));
+      if(!isFinite(v) || v <= 0 || v > 9999999) continue;
+      out.push(v);
+    }
+    return out;
+  }
+
+  function readOff(lines){
+    var now = today(), dates = [], amts = [];
+    lines.forEach(function(ln, i){
+      var near = DUE.test(ln) || (i > 0 && DUE.test(lines[i-1]));
+      datesIn(ln).forEach(function(d){ dates.push({ d:d, said:near, line:ln }); });
+      var saidAmt = AMT.test(ln) || (i > 0 && AMT.test(lines[i-1]));
+      amountsIn(ln).forEach(function(v){ amts.push({ v:v, said:saidAmt, line:ln }); });
+    });
+    var ahead = dates.filter(function(x){ return x.d >= now; });
+    var pick = ahead.filter(function(x){ return x.said; }).sort(function(a,b){ return a.d < b.d ? -1 : 1; })[0]
+            || ahead.sort(function(a,b){ return a.d < b.d ? -1 : 1; })[0]
+            || dates.filter(function(x){ return x.said; }).sort(function(a,b){ return a.d > b.d ? -1 : 1; })[0]
+            || null;
+    var money = amts.filter(function(x){ return x.said; }).sort(function(a,b){ return b.v - a.v; })[0]
+             || amts.slice().sort(function(a,b){ return b.v - a.v; })[0]
+             || null;
+    return { due: pick, amount: money, dates: dates.length, amts: amts.length };
+  }
+
+  /* ── getting the two readers, each on first use ─────────────────────────── */
+  function script(src){ return new Promise(function(ok, no){
+    var s = document.createElement('script'); s.src = src;
+    s.onload = function(){ ok(true); }; s.onerror = function(){ no(new Error('offline')); };
+    document.head.appendChild(s); }); }
+
+  function pdfText(file, say){
+    return script(PDFJS_URL).then(function(){
+      try{ window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; }catch(e){}
+      return file.arrayBuffer();
+    }).then(function(buf){
+      return window.pdfjsLib.getDocument({ data:new Uint8Array(buf) }).promise;
+    }).then(function(doc){
+      var pages = Math.min(doc.numPages, 5), out = [], i = 0;
+      function next(){
+        if(++i > pages) return out;
+        say('Reading page ' + i + ' of ' + pages + '…');
+        return doc.getPage(i).then(function(pg){ return pg.getTextContent(); }).then(function(tc){
+          var rows = {};
+          tc.items.forEach(function(it){ if(!it.str || !it.str.trim()) return;
+            var y = Math.round(it.transform[5] / 3);
+            (rows[y] = rows[y] || []).push({ x: it.transform[4], s: it.str.trim() }); });
+          Object.keys(rows).map(Number).sort(function(a,b){ return b - a; }).forEach(function(y){
+            out.push(rows[y].sort(function(a,b){ return a.x - b.x; }).map(function(c){ return c.s; }).join(' ')); });
+          return next();
+        }, next);
+      }
+      return next();
+    });
+  }
+
+  /* a phone photo is bigger than the reader needs; 1600px wide reads as well and far faster */
+  function smaller(file){
+    return new Promise(function(ok){
+      var u = URL.createObjectURL(file), img = new Image();
+      img.onload = function(){
+        var w = img.naturalWidth, h = img.naturalHeight, max = 1600;
+        if(w <= max && h <= max){ URL.revokeObjectURL(u); return ok(file); }
+        var k = Math.min(max / w, max / h), c = document.createElement('canvas');
+        c.width = Math.round(w * k); c.height = Math.round(h * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u);
+        c.toBlob(function(b){ ok(b || file); }, 'image/jpeg', 0.9);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(u); ok(file); };
+      img.src = u;
+    });
+  }
+
+  function photoText(file, say){
+    say('Getting the reader ready — the first time takes a moment…');
+    var shrunk = null;
+    return script(OCR_JS)
+      .then(function(){ return smaller(file); })
+      .then(function(small){ shrunk = small;
+        return window.Tesseract.createWorker('eng', 1, Object.assign({
+          logger: function(m){ if(m.status === 'recognizing text') say('Reading the paper… ' + Math.round(m.progress * 100) + '%'); }
+        }, OCR_OPT));
+      })
+      .then(function(w){
+        return w.recognize(shrunk).then(function(r){
+          try{ w.terminate(); }catch(e){}
+          return String((r && r.data && r.data.text) || '').split('\n').map(function(x){ return x.trim(); }).filter(Boolean);
+        }, function(e){ try{ w.terminate(); }catch(e2){} throw e; });
+      });
+  }
+
+  /* ── what it shows ──────────────────────────────────────────────────────── */
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+  function nice(k){ try{ var p = String(k).split('-').map(Number);
+    return new Date(p[0], p[1]-1, p[2]).toLocaleDateString('en', { weekday:'short', month:'short', day:'numeric', year:'numeric' });
+  }catch(e){ return k; } }
+  function money(n){ return '$' + (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: (n % 1 ? 2 : 0), maximumFractionDigits: 2 }); }
+  function panel(html){ if(window.ahBox) window.ahBox(html); }
+  function shut(){ if(window.ahClose) window.ahClose(); }
+
+  var FOUND = null;
+  window.ahPaperUse = function(what){
+    try{
+      if(FOUND && FOUND.due && (what === 'both' || what === 'date')){
+        var f = document.getElementById('fDue'); if(f) f.value = FOUND.due.d;
+      }
+      if(FOUND && FOUND.amount && (what === 'both' || what === 'amount')){
+        var a = document.getElementById('fAmt'); if(a) a.value = String(FOUND.amount.v);
+      }
+    }catch(e){}
+    shut();
+    try{ if(window.toast) window.toast('Filled in — check it, then Save'); }catch(e){}
+  };
+
+  function offer(got, name){
+    FOUND = got;
+    if(!got.due && !got.amount){
+      panel('<h2 style="margin:0 0 4px">Nothing to read on it</h2>'
+        + '<p class="sub" style="margin:0 0 10px">' + esc(name) + ' is attached and safe. There was no date or amount on it this app could make out — a scan with no text in it reads as a picture. Type the date in yourself and it is no worse off.</p>'
+        + '<div class="row"><button class="ghost" onclick="ahClose()">Close</button></div>');
+      return;
+    }
+    var h = '<h2 style="margin:0 0 4px">Read off ' + esc(name) + '</h2>'
+      + '<p class="sub" style="margin:0 0 12px">Read on this phone. Nothing was sent anywhere. <b>Check it before you use it</b> — the words it came from are underneath.</p>';
+    if(got.due){
+      h += '<div style="border-top:1px solid var(--line,#E2DCCF);padding:10px 0">'
+        +  '<div style="font-size:13px;color:var(--soft,#55605B);font-weight:800">DUE</div>'
+        +  '<div style="font-size:22px;font-weight:900">' + esc(nice(got.due.d)) + '</div>'
+        +  '<div class="sub1" style="font-size:12.5px;color:var(--soft,#55605B)">from: “' + esc(String(got.due.line).slice(0, 90)) + '”</div></div>';
+    }
+    if(got.amount){
+      h += '<div style="border-top:1px solid var(--line,#E2DCCF);padding:10px 0">'
+        +  '<div style="font-size:13px;color:var(--soft,#55605B);font-weight:800">AMOUNT</div>'
+        +  '<div style="font-size:22px;font-weight:900">' + esc(money(got.amount.v)) + '</div>'
+        +  '<div class="sub1" style="font-size:12.5px;color:var(--soft,#55605B)">from: “' + esc(String(got.amount.line).slice(0, 90)) + '”</div></div>';
+    }
+    h += '<div class="row" style="margin-top:14px">'
+      +  '<button class="primary" style="flex:1" onclick="ahPaperUse(\'both\')">Use ' + (got.due && got.amount ? 'both' : got.due ? 'this date' : 'this amount') + '</button>'
+      +  '<button class="ghost" onclick="ahClose()">No thanks</button></div>';
+    if(got.due && got.amount){
+      h += '<div class="row" style="margin-top:8px">'
+        +  '<button class="ghost" style="flex:1" onclick="ahPaperUse(\'date\')">Date only</button>'
+        +  '<button class="ghost" style="flex:1" onclick="ahPaperUse(\'amount\')">Amount only</button></div>';
+    }
+    panel(h);
+  }
+
+  /* The change listener is in the CAPTURE phase on purpose: the handler that keeps the
+     paper clears the input's files the moment it runs, so this has to take its own hold
+     of the File first. Nothing else about attaching is touched. */
+  document.addEventListener('change', function(ev){
+    var el = ev.target;
+    if(!el || el.id !== 'fPaper' || !el.files || !el.files[0]) return;
+    var file = el.files[0], name = file.name || 'that paper';
+    var isPdf = /pdf/i.test(file.type) || /\.pdf$/i.test(name);
+    var isImg = /^image\//i.test(file.type) || /\.(jpe?g|png|heic|webp)$/i.test(name);
+    if(!isPdf && !isImg) return;
+
+    setTimeout(function(){           /* let it finish being attached first */
+      var alive = true;
+      function say(msg){ if(!alive) return;
+        panel('<h2 style="margin:0 0 4px">Reading ' + esc(name) + '</h2>'
+          + '<p class="sub" style="margin:0 0 12px">' + esc(msg) + '</p>'
+          + '<div class="row"><button class="ghost" onclick="ahClose()">Stop</button></div>'); }
+      say(isPdf ? 'Opening the PDF…' : 'Getting the reader ready…');
+      (isPdf ? pdfText(file, say) : photoText(file, say)).then(function(lines){
+        if(!document.getElementById('ahBox')){ alive = false; return; }   /* they tapped Stop */
+        offer(readOff(lines || []), name);
+      }).catch(function(){
+        if(!document.getElementById('ahBox')) return;
+        panel('<h2 style="margin:0 0 4px">Could not read it</h2>'
+          + '<p class="sub" style="margin:0 0 10px">' + esc(name) + ' is attached and safe — only the reading failed. The reader is fetched the first time it is used, so this needs a connection once; after that it works offline.</p>'
+          + '<div class="row"><button class="ghost" onclick="ahClose()">Close</button></div>');
+      });
+    }, 700);
+  }, true);
+}catch(e){}
+})();
+</script>
