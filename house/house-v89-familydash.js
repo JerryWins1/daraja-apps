@@ -1041,10 +1041,10 @@
       mr.onclick = function(){ djHouseClose(); djMenu.open(); };
       box.appendChild(mr);
     }
-    if(window.DJ_TOUR){
+    if(tourT()){
       var tr = document.createElement('button'); tr.type = 'button';
       tr.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;cursor:pointer';
-      tr.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">🎬</span><span style="flex:1">Take the tour again</span>';
+      tr.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">🎬</span><span style="flex:1">What is this app? \u2014 the introduction again</span>';
       tr.onclick = function(){ djHouseClose(); djTour.start(); };
       box.appendChild(tr);
     }
@@ -1911,7 +1911,7 @@
        not trim the tour anyway: a tour's steps belong to each app's own chat. */
     if(!force){
       var pending = false;
-      try{ pending = !!(window.DJ_TOUR && !localStorage.getItem('dj_tour_' + window.DJ_TOUR.slug)); }catch(e){}
+      try{ var tt2_ = tourT(); pending = !!(tt2_ && !localStorage.getItem('dj_tour_' + tt2_.slug)); }catch(e){}
       /* 22 Nov, same night, from The Church App chat and confirmed here before changing anything:
          on church-hq at a first open this card opened ON TOP of the app's OWN welcome card
          (#djStart, z-index 9000) and swallowed every tap — elementFromPoint at the middle of the
@@ -2816,7 +2816,7 @@
        screen AND for the tour, up to about half a minute, and if it is still covered after that it
        keeps its turn for the next open rather than being spent unseen. */
     var tourPending = false;
-    try{ tourPending = !!(window.DJ_TOUR && !localStorage.getItem('dj_tour_' + window.DJ_TOUR.slug)); }catch(e){}
+    try{ var tt3_ = tourT(); tourPending = !!(tt3_ && !localStorage.getItem('dj_tour_' + tt3_.slug)); }catch(e){}
     var setupFirst = false;
     try{ setupFirst = setupPending(); }catch(e){}
     if(djHold() || document.getElementById('djTour') || tourPending || setupFirst || document.getElementById('djSetup')){
@@ -3130,8 +3130,64 @@
   function tourRun(code){ if(!code) return; try{ (new Function(code))(); }catch(e){} }
   function tourSpeak(t){ try{ if(!window.speechSynthesis || localStorage.getItem('dj_tour_quiet') !== '0') return;   /* 4 Oct: silent unless the person turns the voice on (Jerry: "turn them all off") */ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.rate = 0.95; var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); var pick = vs.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || vs[0]; if(pick) u.voice = pick; speechSynthesis.speak(u); }catch(e){} }
   function tourHush(){ try{ speechSynthesis.cancel(); }catch(e){} }
+  /* 29 Nov. Jerry, after opening Ahead of It from a link: "It took me to a little page. It
+     didn't say anything or I couldn't read it. Can we get a little better introduction to
+     this product? Explain to what it is. Give them some reason to want to use it. It should
+     happen on all these apps."
+
+     Only 21 of the 55 apps have a hand-written DJ_TOUR. The rest DO already have true,
+     approved words about themselves -- their own <title> and <meta name="description">,
+     which their own chats wrote and keep current for the store and for search. So the house
+     reads those rather than inventing a description for an app it does not own. An app chat
+     improves its intro by improving its own description, or by adding a full DJ_TOUR, which
+     always wins. An app with no description gets no intro: a card saying only its name gives
+     nobody a reason to want it, and making one up would risk saying something untrue. */
+  var INTRO_T;
+  function pageIntro(){
+    try{
+      if(/\/control\//.test(location.pathname) || kidsPage() || crisisPage()) return null;
+      var md = document.querySelector('meta[name="description"]');
+      var desc = md ? String(md.getAttribute('content') || '').replace(/\s+/g, ' ').trim() : '';
+      if(desc.length < 25) return null;   /* too short to be an introduction */
+      var title = String(document.title || '').trim();
+      var name = title.split(/\s+[\u2014\u00b7|-]\s+/)[0].trim() || title;
+      if(!name) return null;
+      var slug = (location.pathname.replace(/\/index\.html?$/, '').split('/').filter(Boolean).pop() || 'app').toLowerCase();
+      /* These descriptions were written for the store and for search, so they carry things an
+         introduction should not: the app's own name again at the front (FlipKit's starts
+         "FlipKit - turn your clutter into cash"), and the studio signature, which is a
+         signature and not a reason to want the app. Stripping the name prefix leaves a
+         lower-case opening, so the first letter goes back up. */
+      desc = desc.replace(new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[\u2014\u00b7:-]\\s*', 'i'), '');
+      /* the signature is replaced by a full stop, not by nothing: Feedback Studio's reads
+         "...the builder's to-do list - Daraja Studio. Works on any phone...", and deleting it
+         outright ran two sentences together. */
+      desc = desc.replace(/\s*[\u2014\u00b7-]\s*Daraja(\s+Studio)?\s*\.?/g, '. ').replace(/\s*Daraja(\s+Studio)?\s*\.\s*$/, '').trim();
+      desc = desc.replace(/\.\s*\.+/g, '.').replace(/\.\s*$/, '.').trim();
+      desc = desc.replace(/\s{2,}/g, ' ').trim();
+      if(desc) desc = desc.charAt(0).toUpperCase() + desc.slice(1);
+      if(desc && !/[.!?]$/.test(desc)) desc += '.';
+      if(desc.length < 25) return null;
+      /* one sentence per card, so there is something to read and then a Next -- which is what
+         he asked for: "have a little introduction, let them read it ... then go to the next" */
+      var bits = desc.split('. ').map(function(x){ return x.trim(); }).filter(Boolean)
+                     .map(function(x, k, a){ return k < a.length - 1 && x.slice(-1) !== '.' ? x + '.' : x; });
+      var cards = [{ em:'\ud83d\udc4b', h:name, p:bits[0] }];
+      var rest = bits.slice(1).join(' ');
+      if(rest) cards.push({ em:'\u2728', h:'A bit more', p:rest });
+      cards.push({ em:'\ud83d\udc49', h:'Have a look', p:'Tap below to start using it. This introduction is always under the <b>?</b> button, so you can read it again any time.' });
+      return { slug:slug, name:name, intro:cards, introOnly:1 };
+    }catch(e){ return null; }
+  }
+  function tourT(){ if(window.DJ_TOUR) return window.DJ_TOUR; if(INTRO_T === undefined) INTRO_T = pageIntro() || null; return INTRO_T; }
+  function tourRun(code){ if(!code) return; try{ (new Function(code))(); }catch(e){} }
+  function tourSpeak(t){ try{ if(!window.speechSynthesis || localStorage.getItem('dj_tour_quiet') !== '0') return;   /* 4 Oct: silent unless the person turns the voice on (Jerry: "turn them all off") */ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.rate = 0.95; var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); var pick = vs.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || vs[0]; if(pick) u.voice = pick; speechSynthesis.speak(u); }catch(e){} }
+  function tourHush(){ try{ speechSynthesis.cancel(); }catch(e){} }
   function startTour(force){
-    var T = window.DJ_TOUR; if(!T || !document.body) return;
+    var T = tourT(); if(!T || !document.body) return;
+    /* so the front door can send Jerry a link that shows the intro even though he has
+       opened the app before (which is exactly how he met the problem) */
+    try{ if(/[?&]intro=1(&|$)/.test(location.search)) force = true; }catch(e){}
     try{ if(window.top !== window.self){ var pp = parent.location.pathname; if(/\/shop\/watch|\/inspect\//.test(pp) || parent.document.getElementById('djTour')) return; } }catch(e){}
     if(!force && /[?&]dj_go=/.test(location.search)) return;   /* v61: they came for one job (Start my day) — the tour waits for a normal visit */
     if(!force && guestVisit()) return;   /* v62: a guest answering a reply link */
@@ -3182,6 +3238,13 @@
     }
     function build(){
       steps = [];
+      if(T.introOnly){
+        /* 29 Nov: an app with no hand-written tour still has to say what it is. There is no
+           demo to show and no example database to keep or clear, so none of that is offered
+           -- just the cards, and the last one closes. */
+        (T.intro || []).forEach(function(s, k){ steps.push({ kind:'slide', part:s.h, em:s.em, h:s.h, p:s.p, first:k === 0, last:k === (T.intro || []).length - 1 }); });
+        return;
+      }
       (T.intro || []).forEach(function(s, k){ steps.push({ kind:'slide', part:'What it does', em:s.em, h:s.h, p:s.p, first:k === 0 }); });
       steps.push({ kind:'ask', part:'See it work', h:'Now watch it work', p:T.demoVideo ? 'A short narrated demo of the main things it does — about two minutes, sound on.' : 'I’ll do the main things for you, with example information, so you can see the payoff. You just watch and tap Next.', yes:'▶ Show me', no:'Skip the demo', onNo:'afterDemo' });
       if(T.demoVideo) steps.push({ kind:'video', part:'See it work', url:T.demoVideo, say:'Here is a short narrated demo of ' + T.name + '. Tap play, sound on.' });
@@ -3192,7 +3255,22 @@
       steps.push({ kind:'choose', id:'choose', part:'Your turn' });
     }
     function jump(id){ for(var k = 0; k < steps.length; k++) if(steps[k].id === id){ i = k; show(); return; } }
-    function dots(){ var parts = ['What it does','See it work','Every screen','Your turn']; return '<div style="display:flex;gap:6px;margin-bottom:10px">' + parts.map(function(p){ var on = p === steps[i].part; return '<span style="flex:1;height:5px;border-radius:9px;background:' + (on ? '#F2B134' : '#E2DCCF') + '"></span>'; }).join('') + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#B5832A;margin-bottom:4px">' + esc(T.name) + ' · ' + esc(steps[i].part) + '</div>'; }
+    /* The four bars are the tour's four PARTS, not its cards. The front door read card 2 as
+       stuck because the first bar stays lit and none of them move -- correct, but it looks
+       broken, so the label now counts the cards inside the part. An intro-only run gets one
+       bar per card instead, so it actually fills up. */
+    function dots(){
+      if(T.introOnly){
+        return '<div style="display:flex;gap:6px;margin-bottom:10px">' + steps.map(function(_, k){
+          return '<span style="flex:1;height:5px;border-radius:9px;background:' + (k <= i ? '#F2B134' : '#E2DCCF') + '"></span>'; }).join('')
+          + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#B5832A;margin-bottom:4px">'
+          + esc(T.name) + ' \u00b7 ' + (i + 1) + ' of ' + steps.length + '</div>';
+      }
+      var here = steps.filter(function(x){ return x.part === steps[i].part; });
+      var nth = 0; for(var k = 0; k <= i; k++) if(steps[k].part === steps[i].part) nth++;
+      var within = here.length > 1 ? ' \u00b7 ' + nth + ' of ' + here.length : '';
+      return dotsBase(within); }
+    function dotsBase(within){ var parts = ['What it does','See it work','Every screen','Your turn']; return '<div style="display:flex;gap:6px;margin-bottom:10px">' + parts.map(function(p){ var on = p === steps[i].part; return '<span style="flex:1;height:5px;border-radius:9px;background:' + (on ? '#F2B134' : '#E2DCCF') + '"></span>'; }).join('') + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#B5832A;margin-bottom:4px">' + esc(T.name) + ' · ' + esc(steps[i].part) + (within || '') + '</div>'; }
     function quietBtn(){ var q = false; try{ q = localStorage.getItem('dj_tour_quiet') !== '0'; }catch(e){} return '<button type="button" id="djTourQ" style="font:inherit;font-size:13px;background:none;border:0;color:' + SOFT + ';text-decoration:underline;min-height:36px;cursor:pointer">' + (q ? '🔈 Turn the voice on' : '🔊 Voice is on (tap to turn off)') + '</button>'; }
     function nav(nextLabel){ return '<div class="djTourNav" style="position:sticky;bottom:-2px;background:#FFFDF8;padding:2px 0 2px;margin:0 -2px"><div style="display:flex;gap:8px;margin-top:12px">' + (i > 0 ? '<button type="button" id="djTourB" style="' + BIG + 'background:#fff;border:1.5px solid #C9C1AE;color:' + INK + '">‹</button>' : '') + '<button type="button" id="djTourN" style="' + BIG + 'flex:1;background:' + BR + ';border:0;color:#fff">' + nextLabel + '</button></div><div style="display:flex;justify-content:space-between;margin-top:6px">' + quietBtn() + '<button type="button" id="djTourS" style="font:inherit;font-size:13px;background:none;border:0;color:' + SOFT + ';text-decoration:underline;min-height:44px;cursor:pointer">skip the tour</button></div></div>'; }
     /* v59: the box stays in ONE place — the bottom of what the person can actually see — and the page scrolls
@@ -3220,9 +3298,9 @@
     }
     function wire(){
       var n = card.querySelector('#djTourN'), b = card.querySelector('#djTourB'), s = card.querySelector('#djTourS'), q = card.querySelector('#djTourQ');
-      if(n) n.onclick = function(){ i = Math.min(i + 1, steps.length - 1); show(); };
+      if(n) n.onclick = function(){ if(T.introOnly && i >= steps.length - 1){ finish('intro'); return; } i = Math.min(i + 1, steps.length - 1); show(); };
       if(b) b.onclick = function(){ i = Math.max(i - 1, 0); show(); };
-      if(s) s.onclick = function(){ jump('choose'); };
+      if(s) s.onclick = function(){ if(T.introOnly){ finish('intro'); return; } jump('choose'); };
       if(q) q.onclick = function(){ var quiet = true; try{ quiet = localStorage.getItem('dj_tour_quiet') !== '0'; localStorage.setItem('dj_tour_quiet', quiet ? '0' : '1'); if(quiet) localStorage.setItem('dj_voice', 'on'); }catch(e){} if(!quiet) tourHush(); show(); };   /* v59: turning it on opens the house voice gate too — Jerry tapped 'voice on' and heard nothing */
     }
     function finish(how){
@@ -3235,7 +3313,7 @@
       card.style.cursor = (st.kind === 'slide' || st.kind === 'point') ? 'pointer' : '';
       if(st.kind === 'slide'){
         place(null);
-        card.innerHTML = dots() + '<div style="font-size:54px;line-height:1;margin:4px 0 8px">' + (st.em || '') + '</div><div style="font-weight:900;font-size:24px;line-height:1.2;margin-bottom:8px">' + st.h + '</div><p style="margin:0;color:' + SOFT + ';font-size:17px">' + st.p + '</p>' + nav(st.first ? '▶ Start the tour' : 'Next ›');
+        card.innerHTML = dots() + '<div style="font-size:54px;line-height:1;margin:4px 0 8px">' + (st.em || '') + '</div><div style="font-weight:900;font-size:24px;line-height:1.2;margin-bottom:8px">' + st.h + '</div><p style="margin:0;color:' + SOFT + ';font-size:17px">' + st.p + '</p>' + nav(T.introOnly ? (st.last ? 'Have a look ›' : 'Next ›') : (st.first ? '▶ Start the tour' : 'Next ›'));
         wire(); if(!st.first || i > 0 || st.started) tourSpeak(st.h + '. ' + st.p);
         if(st.first){ var n0 = card.querySelector('#djTourN'); n0.onclick = function(){ st.started = true; i = 1; show(); }; tourSpeak(st.h + '. ' + st.p); }
         return;
