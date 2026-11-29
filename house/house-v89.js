@@ -4101,20 +4101,44 @@
          its words sit below the clock, and the page is pushed down by the whole of it. On a
          phone with no notch env() is 0 and everything is exactly as before. */
       bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:calc(20px + env(safe-area-inset-top,0px));'
-        + 'padding-top:env(safe-area-inset-top,0px);z-index:2147479000;'
+        + 'z-index:2147479000;'
         + 'background:' + c + ';color:#1F2622;font:700 11px/20px -apple-system,system-ui,sans-serif;'
         + 'letter-spacing:.08em;text-transform:uppercase;text-align:center;pointer-events:none;'
-        + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px;box-sizing:border-box';
+        + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;'
+        /* the shorthand FIRST, then the top. 29 Nov: it was the other way round, so
+           padding:0 10px quietly reset the status-bar allowance to 0 and the app's name
+           sat in the first 20px -- under the clock. Jerry's screenshot showed the strip's
+           blue band with nothing in it, and the My Scores chat read the cause straight out
+           of this string. A shorthand after a longhand is one of the oldest ways to lose a
+           value in CSS and it is invisible in a browser with no notch, where both are 0. */
+        + 'padding:0 10px;padding-top:env(safe-area-inset-top,0px)';
       bar.textContent = name;
       /* the wash: it never takes a tap, so every button works exactly as before */
       var wash = document.createElement('div'); wash.id = 'djTintWash';
       wash.style.cssText = 'position:fixed;top:calc(20px + env(safe-area-inset-top,0px));left:0;right:0;height:170px;z-index:2147478999;'
         + 'pointer-events:none;background:linear-gradient(180deg,' + c + '2E,' + c + '00)';
       document.body.appendChild(wash); document.body.appendChild(bar);
+      /* 29 Nov, read off Jerry's screenshot by the My Scores chat: on an iPhone opened from the
+         Home Screen the phone paints the area behind the clock from the page's ROOT background
+         colour, over whatever a fixed element draws there. So a fixed strip can never colour it;
+         html has to. Only set when the app has not set one itself -- an app that paints its own
+         root keeps it, and this is measured rather than assumed, because replacing an app's root
+         colour could tint the whole page if its body is transparent. */
+      try{
+        var rootBg = getComputedStyle(document.documentElement).backgroundColor;
+        if(!rootBg || rootBg === 'transparent' || /rgba\(0,\s*0,\s*0,\s*0\)/.test(rootBg)){
+          document.documentElement.style.backgroundColor = c;
+        }
+      }catch(e){}
       /* push the page down by the strip's own height, once */
       var st = document.getElementById('djTintCSS');
       if(!st){ st = document.createElement('style'); st.id = 'djTintCSS';
-        st.textContent = 'body{padding-top:calc(20px + env(safe-area-inset-top,0px)) !important}';
+        /* ON html, NOT body. Two reasons, both from the My Scores chat: the body carries the
+           text-size zoom, so room made there is stretched with it -- 47 points for the status
+           bar becomes about 61 at the largest size -- and a rule on body with !important
+           threw away the allowance apps had made for themselves, which is what hid the top of
+           every app in the first place. On html it does neither. */
+        st.textContent = 'html{padding-top:calc(20px + env(safe-area-inset-top,0px))}';
         document.head.appendChild(st); }
     }catch(e){}
   }
