@@ -1750,3 +1750,11 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 
 - On opening, the co-pilot strip, the dials on top and Your tiles were missing until something redrew the page (the first draw happens before those lines load). They are now added at once, without a second draw. test/entry.js checks the opening screen stays steady from 0.15s to 3s, fresh and returning.
 - docs/app-design.md §4: "Opening the app: one screen, steady" and "the background is the same on every screen".
+
+## v22.7 · 29 Nov — the co-pilot lights all go somewhere
+
+Jerry tapped each light: Spending and Books threw "openReports is not defined" — they pointed at screens that never existed.
+- **Income** → the income list; if income isn't set, straight to the income question.
+- **Spending** → Reports. **Books** → Check the books. **Statements** → read the folder (unchanged).
+- Reading the folder with nothing new says "Nothing new in the folder" and "Sort the N still waiting", not "0 new lines read · Answer the N new ones".
+- Charged twice? shows the payee without PayPal's "PreApproved Payment Bill User Payment:" in front.
