@@ -88,6 +88,9 @@
   .tsStep .do{ font-size:19px; font-weight:700; margin:2px 0 10px; line-height:1.4; } .tsStep .see{ font-size:17px; margin:2px 0 12px; line-height:1.45; }
   .tsType{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:var(--bg); border:1.5px dashed var(--line); border-radius:12px; padding:6px 10px; margin:-4px 0 12px; } .tsType code{ font:700 17px/1.3 ui-monospace,Menlo,monospace; color:var(--ink); word-break:break-word; } .tsType button{ min-height:40px; padding:6px 12px; font-size:14px; }
   .tsTip{ margin:-6px 0 10px; }
+  .tsGuide{ margin:4px 0 10px; } .tsGuide.open{ background:var(--bg); border:1.5px solid var(--line); border-radius:14px; padding:10px; }
+  .tsGuide textarea{ width:100%; min-height:56px; } .tsGx{ float:right; min-height:30px; padding:2px 10px; font-size:13px; }
+  .gm{ padding:8px 10px; border-radius:12px; margin:6px 0; font-size:16px; line-height:1.45; } .gm.you{ background:var(--surface); border:1px solid var(--line); margin-left:24px; } .gm.ai{ background:rgba(40,120,90,.12); margin-right:24px; } .gm.err{ background:rgba(200,120,0,.14); } .gn{ font-weight:800; margin-top:4px; } .gv{ font-size:18px; }
   .tsAns{ display:grid; grid-template-columns:1fr; gap:8px; } .tsAns button{ min-height:54px; font-size:18px; justify-content:flex-start; padding-left:18px; }
   .tsAns .ok{ background:var(--surface) !important; color:var(--ink) !important; border:2px solid var(--ok) !important; } .tsAns .bad{ border:2px solid var(--red); } .tsAns .meh{ border:2px solid var(--gold); }
   .tsAns button.on{ box-shadow:0 0 0 3px var(--brand) inset; } .tsAns .ok.on{ background:var(--ok) !important; color:#fff !important; } .tsAns .bad.on{ background:var(--red); color:#fff; } .tsAns .meh.on{ background:var(--gold); color:#1F2622; }
@@ -405,6 +408,7 @@ function tsDraw(){
       ${step.type?`<div class="tsType"><span class="small">Type this:</span> <code>${esc(step.type)}</code> <button class="ghost" id="tsCopy">Copy</button></div>`:''}
       <div class="lbl">You should see</div><p class="see">${escLinks(step.see)}</p>
       ${step.tip?`<p class="small tsTip">💡 ${escLinks(step.tip)}</p>`:''}
+      ${tsGuideHTML(step)}
       <div class="row" style="margin:10px 0 2px;align-items:center;gap:8px"><label class="btn ghost" for="tsFull" style="cursor:pointer">📷 ${tsPend[step.id]?'Change the screenshot':'Add a screenshot of what you see'}</label><input type="file" id="tsFull" accept="image/*" hidden>${tsPend[step.id]?`<img src="${tsPend[step.id]}" alt="your screenshot" style="height:56px;border-radius:8px;border:1px solid var(--line)"><span class="small">✓ ready</span>`:'<span class="small">on any step: it helps the person fixing the app</span>'}</div>
       <div id="tsAsk">${tsDraft&&tsDraft.sid===step.id?tsAskHTML(step):`
       <div class="tsAns">
@@ -415,7 +419,7 @@ function tsDraw(){
     </div>
     <div class="row tsNav"><button class="ghost" id="tsPrev" ${i===0?'disabled':''}>‹ Step back</button>${a&&i<N-1?'<button class="ghost" id="tsNext">Next step ›</button>':''}</div>
     <details class="vlist tsList"><summary>All ${N} steps</summary>${s.steps.map((x,j)=>{ const y=st.ans[x.id]; return `<div class="vrow" style="flex-wrap:nowrap"><span style="min-width:30px;font-weight:800">${y?(y.a==='y'?'✅':y.a==='n'?'❌':'🤷'):j+1}</span><span style="flex:1">${esc(x.do)}</span></div>`; }).join('')}</details>`;
-  tsShown=Date.now();
+  tsShown=Date.now(); tsGWire(step);
   { const f=$('tsFull'); if(f) f.onchange=e=>{ const fl=e.target.files&&e.target.files[0]; if(!fl) return; tsShotFull(fl).then(u=>{ if(u){ tsPend[step.id]=u; tsDraw(); } else toast('That picture would not load'); }); }; }
   $('tsBack').onclick=tsStop;
   $('tsOpen').onclick=()=>tsOpenApp(false);
@@ -487,6 +491,68 @@ function tsUploadShot(step,a,note,secs){
     answer:a==='y'?'ok':a==='n'?'fail':'unsure',note:note||null,shot,secs:secs||0,session_secs:0,client_at:new Date().toISOString()};
   tsSendShot(row).then(ok=>{ if(!ok){ tsRetry.push(row); toast('The picture is saved on this phone and will go when there is signal'); } });
 }
+/* 29 Nov: the AI guide. Optional on every step. It reads the step, what the tester says they see (and the screenshot,
+   if one is added), and answers: does that match, what to tap next, and one way to try to break this screen.
+   It is a helper, never a judge: it can suggest ✅/❌/🤷 but the tester taps their own answer, and nothing it says
+   counts towards pay. If the door is off, capped or out of reach, the step works exactly as before. */
+const tsG={}; let tsGCfg=null;
+function tsGState(id){ return tsG[id]||(tsG[id]={msgs:[],busy:false,err:'',draft:'',open:false,last:0}); }
+async function tsGEndpoint(){ if(tsGCfg) return tsGCfg; try{ const r=await fetch('../control/ai.json',{cache:'no-store'}); tsGCfg=await r.json(); }catch(e){ tsGCfg={}; } return tsGCfg; }
+const TS_BREAK={ text:'Leave the box empty and press save. Then type a very long line and save again.', tap:'Tap the same button twice, fast. Then tap it five times.', nav:'Press the phone’s Back button halfway through, then come back. Is your work still there?', net:'Turn on airplane mode for a minute, do the step, turn it off. Does it cope?', rot:'Turn the phone sideways. Does anything get cut off or hidden?', cap:'Type a name with an apostrophe, an accent and an emoji, like Ó’Brién 😀.' };
+function tsBreakIdeas(step){ const t=(step.do+' '+(step.type||'')).toLowerCase(); const a=[];
+  if(/type|name|write|enter|add|amount|note|search/.test(t)) a.push(TS_BREAK.text,TS_BREAK.cap); if(/tap|press|click|button|save|done|next/.test(t)) a.push(TS_BREAK.tap); a.push(TS_BREAK.nav,TS_BREAK.rot,TS_BREAK.net); return a; }
+function tsGPrompt(step,idx,mode,said,hist){
+  const s=TS, st=tsState(TSK), prev=s.steps.slice(Math.max(0,idx-3),idx).map((x,j)=>{ const y=st.ans[x.id]; return `  - ${x.do} → ${y?(y.a==='y'?'worked':y.a==='n'?'did not work':'not sure'):'not done yet'}`; }).join('\n');
+  return `You are Msaidizi, a patient helper inside a paid testing team for the app "${s.name||appName(TSK)}". The tester is an ordinary person in Kenya, reading on a phone; English is their second language. Use short sentences and everyday words. Be warm and brief. No idioms. Never talk down to them.
+Your job is to lead them through ONE step of a test script, check what they tell you against what the script says, and, when they ask, help them try to break the screen the way a careless user would. You never decide whether the app passed: the tester does. Never promise payment or say anything about pay.
+THE STEP (${idx+1} of ${s.steps.length}):
+Do: ${step.do}${step.type?'\nType exactly: '+step.type:''}
+Should see: ${step.see}${step.tip?'\nTip: '+step.tip:''}
+EARLIER STEPS:
+${prev||'  (this is the first step)'}
+${hist?'THE CONVERSATION SO FAR:\n'+hist+'\n':''}MODE: ${mode==='break'?'The tester wants a way to try to BREAK this screen. Give ONE specific, safe thing to try, in one or two short sentences, that a careless person might really do (empty box, double tap, very long text, back button, no signal, sideways phone). Then say what a healthy app would do.':'The tester is stuck or wants to check what they see. Compare what they say (and the screenshot, if there is one) with "Should see". Say plainly whether it matches. If it does not, say what is different and give ONE next thing to tap or look at.'}
+${said?'THE TESTER SAYS: '+said:'THE TESTER SAID NOTHING: they only want help with this step.'}
+Reply with ONLY a JSON object, no other words: {"verdict":"match"|"differs"|"unclear"|"idea","say":"2 to 4 short sentences for the tester","next":"one short action, or empty","suggest":"y"|"n"|"u"|""}. "suggest" is only your guess for which button they might tap; use "" when you are not sure or in break mode.`;
+}
+function tsGParse(t){ try{ let m=String(t||'').match(/\{[\s\S]*\}/); if(m){ const j=JSON.parse(m[0]); if(j&&j.say) return j; } }catch(e){} const s=String(t||'').trim(); return s?{verdict:'unclear',say:s.slice(0,600),next:'',suggest:''}:null; }
+async function tsGAsk(step,mode){
+  const g=tsGState(step.id); if(g.busy||Date.now()-g.last<2500) return; const idx=TS.steps.indexOf(step), said=(g.draft||'').trim();
+  if(mode!=='break'&&!said&&!tsPend[step.id]){ g.err='Tell me in a few words what you see, or add a screenshot. Then I can check it.'; tsDraw(); return; }
+  g.busy=true; g.err=''; g.last=Date.now(); if(mode!=='break'&&said){ g.msgs.push({r:'you',t:said}); g.draft=''; } tsDraw();
+  const hist=g.msgs.slice(-6).map(m=>(m.r==='you'?'Tester: ':'Msaidizi: ')+m.t).join('\n');
+  let out=null, why='';
+  try{
+    const c=await tsGEndpoint(); if(!c.endpoint) throw new Error('the guide is not switched on');
+    const body={prompt:tsGPrompt(step,idx,mode,said,hist),app:'testers',want:'json',code:(localStorage.getItem('dj_tester_code')||''),token:'',web:false};
+    const sh=tsPend[step.id]; if(sh&&/^data:image\/jpeg;base64,/.test(sh)) body.file={name:'screen.jpg',media_type:'image/jpeg',data:sh.split(',')[1]};
+    const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),30000);
+    const r=await fetch(c.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl.signal}); clearTimeout(tm);
+    const j=await r.json(); if(!r.ok||!j||!j.text) throw new Error(j&&j.error||('HTTP '+r.status)); out=tsGParse(j.text);
+  }catch(e){ why=e.name==='AbortError'?'it took too long':(e.message||'no answer'); }
+  g.busy=false;
+  if(out){ g.msgs.push({r:'ai',t:out.say,v:out.verdict,n:out.next||'',s:out.suggest||'',m:mode}); }
+  else{ g.err='The guide could not answer just now ('+why+'). That is fine: carry on with the step. '+(mode==='break'?'Here is one thing to try: ':'')+(mode==='break'?tsBreakIdeas(step)[0]:''); }
+  tsDraw();
+}
+function tsGuideHTML(step){
+  const g=tsGState(step.id), N=g.msgs.length;
+  if(!g.open) return `<div class="tsGuide"><button class="ghost" id="tsGOpen">🤖 Help me with this step <span class="small">(optional)</span></button></div>`;
+  const ico={match:'✅',differs:'👀',unclear:'🤔',idea:'💥'};
+  const thread=g.msgs.map(m=>m.r==='you'?`<div class="gm you">${esc(m.t)}</div>`:`<div class="gm ai"><span class="gv">${ico[m.v]||'🤖'}</span> ${esc(m.t)}${m.n?`<div class="gn">👉 ${esc(m.n)}</div>`:''}${m.s?`<div class="small" style="margin-top:4px">I think you might tap ${m.s==='y'?'✅ It worked':m.s==='n'?'❌ It didn’t':'🤷 Not sure'} — but you decide.</div>`:''}</div>`).join('');
+  return `<div class="tsGuide open"><div class="small" style="font-weight:800;margin-bottom:6px">🤖 Msaidizi, your guide. <button class="ghost tsGx" id="tsGClose">Hide</button></div>${thread}
+    ${g.busy?'<div class="gm ai">Thinking… a few seconds.</div>':''}${g.err?`<div class="gm err">${esc(g.err)}</div>`:''}
+    <textarea id="tsGText" rows="2" placeholder="${N?'Reply or ask something…':'Tell me what you see, or what is stopping you…'}" ${g.busy?'disabled':''}>${esc(g.draft)}</textarea>
+    <div class="row" style="gap:8px;margin-top:6px"><button class="primary" id="tsGSend" ${g.busy?'disabled':''} style="flex:1">Check it</button><button class="ghost" id="tsGBreak" ${g.busy?'disabled':''}>💥 Try to break it</button></div>
+    <p class="small" style="margin:6px 0 0">The guide only helps. You tap your own answer, and nothing it says changes your pay. A screenshot you add below is read too.</p></div>`;
+}
+function tsGWire(step){
+  const g=tsGState(step.id), o=$('tsGOpen'); if(o) o.onclick=()=>{ g.open=true; tsDraw(); setTimeout(()=>{ const t=$('tsGText'); if(t) t.focus(); },50); };
+  const c=$('tsGClose'); if(c) c.onclick=()=>{ g.open=false; tsDraw(); };
+  const t=$('tsGText'); if(t) t.addEventListener('input',()=>{ g.draft=t.value; });
+  const s=$('tsGSend'); if(s) s.onclick=()=>tsGAsk(step,'help');
+  const b=$('tsGBreak'); if(b) b.onclick=()=>tsGAsk(step,'break');
+}
+function tsGNote(step){ const g=tsG[step.id]; if(!g||!g.msgs.length) return ''; const you=g.msgs.filter(m=>m.r==='you').length, ai=g.msgs.filter(m=>m.r==='ai').length; return ` [guide used: ${you} message${you===1?'':'s'}, ${ai} repl${ai===1?'y':'ies'}]`; }
 function tsAnswer(a){
   const st=tsState(TSK), step=TS.steps[Math.min(st.cur,TS.steps.length-1)], secs=Math.round((Date.now()-tsShown)/1000);
   if(secs<6) toast('Take your time — try it in the app first. You can change an answer any time.');
@@ -500,7 +566,7 @@ function tsCommit(step,a,note,shot,secs){
   st.ans[step.id]={a,at:now,secs:secs||0,note:note||'',shot:shot||''}; st.last=now; st.cur=idx+1; tsDraft=null; save();
   tsUploadShot(step,a,note,secs);
   tsQueue({action:'tried',app:('ts:'+TSK+':'+step.id+':'+a+':'+Math.min(secs||0,999)).slice(0,40)});
-  if(a!=='y') tsQueue({action:'report',app:TSK,text:tsProblemText(step,idx,a,note,shot)});
+  if(a!=='y') tsQueue({action:'report',app:TSK,text:tsProblemText(step,idx,a,note,shot)+tsGNote(step)});
   tsDraw(); window.scrollTo({top:0});
 }
 function tsProblemText(step,idx,a,note,shot){
