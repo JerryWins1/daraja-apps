@@ -1745,3 +1745,8 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 - Dials: "not set" shows a short gold arc on the dark track, like the dials Jerry liked, not a full ring.
 - docs/app-design.md rewritten as "The Daraja app standard": the cockpit look, the line rule, levels, the AI chat, getting around, words and numbers, reading files, testing, videos. Old screen-building notes and "still to settle" removed.
 - familydash/VIDEO-SCRIPTS.md: three videos scripted for v22.5, waiting on the format.
+
+## v22.6 · 29 Nov 2026
+
+- On opening, the co-pilot strip, the dials on top and Your tiles were missing until something redrew the page (the first draw happens before those lines load). They are now added at once, without a second draw. test/entry.js checks the opening screen stays steady from 0.15s to 3s, fresh and returning.
+- docs/app-design.md §4: "Opening the app: one screen, steady" and "the background is the same on every screen".
