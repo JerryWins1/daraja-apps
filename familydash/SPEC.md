@@ -1719,3 +1719,7 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 - Jerry: "can they report sit here with the name on it? … I don't wanna make it too complicated." A "Your tiles" row sits under the spending tiles, ending in **＋ Add a tile**.
 - It lists everything already in the four menus (Check the books, Reports, Budget, Household), plus "A question for the AI". Pick one and it becomes a named tile. Tapping it opens that screen or chat, or asks the question in Ask about our money. A small × takes it off; the house's 44px tap area is kept.
 - Pins are stored in db.pins as {name, js} or {name, ask}.
+
+## v22.2 · 29 Nov 2026
+
+- Jerry: "the boxes kind of get lost in the black background … maybe a gray background so the boxes stick out." The page behind is now a lighter slate grey with a faint grid. The boxes are solid deep navy with a brighter edge and a shadow.
