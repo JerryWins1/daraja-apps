@@ -1038,6 +1038,38 @@ async function setup(b, port){
      await offered(() => { localStorage.setItem('duka_sales', '[{"x":1}]'); }));
   ck('the app’s own DJ_SETUP.done() silences it',
      !(await offered(() => { window.DJ_SETUP = { done: function(){ return true; } }; })));
+
+
+  /* From the My Circle chat: the offer opened OVER a guided djGuide chat and caught every tap,
+     so the chat could not be used -- two set-ups on one first visit. A chat is a screen the
+     person is working in, so it counts like any welcome card. */
+  {
+    const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.addInitScript(() => { try { localStorage.setItem('dj_tour_jarbyjar', 'done'); } catch (e) {} });
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(1200);
+    await p.evaluate(() => { const d = document.createElement('div'); d.className = 'gdc';
+      d.style.cssText = 'position:fixed;inset:0;z-index:1000;background:#0F2233'; d.textContent = 'a question';
+      document.body.appendChild(d); });
+    await p.waitForTimeout(7000);
+    ck('it stays off an open guided chat', !(await p.evaluate(() => !!document.getElementById('djSetup'))));
+    await p.close(); await ctx.close();
+  }
+
+  /* An app with its own set-up had to write the house's OWN dj_tour_<slug> key to escape the
+     generic intro. An app reaching into the house's storage is the house missing a switch. */
+  for (const [label, init, want] of [
+        ['the made-up intro opens when nothing says otherwise', () => {}, true],
+        ['window.DJ_INTRO = false turns it off', () => { window.DJ_INTRO = false; }, false]]) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.addInitScript(init);
+    await p.goto(`http://localhost:${port}/tripstab/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2600);
+    ck(label, (await p.evaluate(() => !!document.getElementById('djTour'))) === want);
+    await p.close(); await ctx.close();
+  }
 }
 
 async function same(){

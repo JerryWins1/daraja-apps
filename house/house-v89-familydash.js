@@ -2913,6 +2913,14 @@
   var TIP_FIRST = (function(){ try{ var k='dj_tipseen_'+location.pathname; if(localStorage.getItem(k)) return false; localStorage.setItem(k,'1'); return true; }catch(e){ return false; } })();
   function cardOpen(){
     var ids = ['djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard'], H = window.innerHeight;
+    /* 29 Nov, from the My Circle chat: #djSetup opened OVER a guided djGuide chat and caught
+       every tap, so the chat could not be used at all -- two set-ups on one first visit, which
+       section 4 of the standard forbids. My Circle had to set DJ_MINE = false to escape it, and
+       any app that adopts djGuide and forgets ships a dead first screen. A guided chat is a
+       screen the person is working in, so it counts here like any welcome card. */
+    try{ var gd = document.querySelector('.gdc');
+         if(gd){ var gc = getComputedStyle(gd), gr = gd.getBoundingClientRect();
+                 if(gc.display !== 'none' && gc.visibility !== 'hidden' && +gc.opacity > 0 && gr.height > 40) return true; } }catch(e){}
     for(var i=0;i<ids.length;i++){ var e=document.getElementById(ids[i]); if(!e) continue; var ec=getComputedStyle(e), er=e.getBoundingClientRect(); if(ec.display!=='none' && ec.visibility!=='hidden' && +ec.opacity>0 && er.height>40 && er.bottom>0 && er.top<H) return true; }
     var big = false;
     Array.prototype.forEach.call(document.body.children, function(el){
@@ -3211,7 +3219,12 @@
       return { slug:slug, name:name, intro:cards, introOnly:1 };
     }catch(e){ return null; }
   }
-  function tourT(){ if(window.DJ_TOUR) return window.DJ_TOUR; if(INTRO_T === undefined) INTRO_T = pageIntro() || null; return INTRO_T; }
+  /* 29 Nov, from the My Circle chat: an app with its own set-up got the generic intro ON TOP
+     of it, and the only way out was to write the house's OWN dj_tour_<slug> key -- an app
+     reaching into the house's storage is the house missing a switch. window.DJ_INTRO = false
+     turns the fallback off, and sits next to DJ_MINE. A hand-written DJ_TOUR is unaffected:
+     this only governs the intro the house makes up. */
+  function tourT(){ if(window.DJ_TOUR) return window.DJ_TOUR; if(window.DJ_INTRO === false) return null; if(INTRO_T === undefined) INTRO_T = pageIntro() || null; return INTRO_T; }
   function tourRun(code){ if(!code) return; try{ (new Function(code))(); }catch(e){} }
   function tourSpeak(t){ try{ if(!window.speechSynthesis || localStorage.getItem('dj_tour_quiet') !== '0') return;   /* 4 Oct: silent unless the person turns the voice on (Jerry: "turn them all off") */ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.rate = 0.95; var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); var pick = vs.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || vs[0]; if(pick) u.voice = pick; speechSynthesis.speak(u); }catch(e){} }
   function tourHush(){ try{ speechSynthesis.cancel(); }catch(e){} }
