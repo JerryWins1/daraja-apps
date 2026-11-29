@@ -1764,3 +1764,11 @@ Jerry tapped each light: Spending and Books threw "openReports is not defined" �
 Relayed from My Circle via the front door: Jerry settled the background on slate grey. Family Money looked slate, but its CSS still
 began with the old near-black gradient (#17324A → #07121C), overridden further down, so apps that copied the reference got near-black.
 The near-black is gone: one slate background rule (§1 of docs/app-design.md), `--bg` and the phone's top-bar colour are slate too.
+
+## v22.9 · 29 Nov — the full sweep before Jerry's run and the testers
+
+- **New test, `test/sweep.js`:** 143 taps across three levels. It found one fault, now fixed: reopening the app in the middle of
+  a chat never picked the month on view, so "Everything this month" and "The month" stopped with an error.
+- **The house's general intro card stands down.** House #852 began showing a white "1 of 3" intro over the dashboard. Family
+  Money already introduces itself on its first page, and Show me around is its tour, so that card was a second introduction.
+- Also clean: walk-through (54 steps), break tests, and the opening test (one steady screen, new and returning).
