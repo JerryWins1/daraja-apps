@@ -1723,3 +1723,11 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 ## v22.2 · 29 Nov 2026
 
 - Jerry: "the boxes kind of get lost in the black background … maybe a gray background so the boxes stick out." The page behind is now a lighter slate grey with a faint grid. The boxes are solid deep navy with a brighter edge and a shadow.
+
+## v22.3 · 29 Nov 2026 — the line rule
+
+- Three weights of gold, by what the box is (docs/app-design.md §3):
+  - 1px: inside a box (dials, tiles, buttons, lights, inputs)
+  - 2px: stand-alone (sections, ▶ Continue, Coming up, the bottom bar's top edge)
+  - 3px glowing ring: AI only (co-pilot strip, ✨ AI buttons)
+- Jerry asked for gold round everything, then for one consistent rule.

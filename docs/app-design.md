@@ -41,6 +41,13 @@ Each rule says what to do, and in brackets what went wrong without it.
   faint to see on white.
 - The first page's AI button stands out: the pill, a gold ring, and "recommended".
 
+- **The line rule: three weights of gold, and nothing else.** Every box is outlined, so nothing floats on the background. The weight says what the box is:
+  1. **1px gold:** something *inside* a box, like a dial, a tile, a button, a status light or a typing box.
+  2. **2px gold:** a box that stands on its own on the page, like a section, a stand-alone button such as "▶ Continue", or the edge of the bottom bar.
+  3. **3px glowing gold ring:** only what the AI does, like the ✨ AI buttons and the co-pilot strip.
+
+  A thicker line always means a bigger part of the page, or the AI. Never mix two weights on the same kind of box. Gold is `#F2B25B` (the 1px line at 85%). Family Money v22.3 is the reference: `--gl1`, `--gl2` and `--glAI` in its CSS. Jerry, 29 Nov: *"if it's a separate section it can be thicker, but there should be some pattern … develop a rule and apply it to all."*
+
 ## 4 · Getting around
 
 - **A bar always at the bottom** holds the four or five places used most. In Family Money that is
