@@ -938,7 +938,10 @@
     if(crisisPage()){ try{ var cb = document.getElementById('crisis'); if(cb){ cb.style.setProperty('z-index','2147483647','important'); w.style.setProperty('padding-bottom','104px','important'); } }catch(e){} }   /* v63: the 988 bar is never covered by the ? sheet */
     w.style.cssText = 'position:fixed;inset:0;z-index:2147482400;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 -apple-system,system-ui,sans-serif';
     var box = document.createElement('div');
-    box.style.cssText = 'background:#FAF6EE;color:#1F2622;width:100%;max-width:640px;max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';   /* 26 Nov: on a 360×780 phone the sheet had 14 rows and no scroll, so the top ones (Text size, Ask an AI) were off the screen for good */
+    /* 29 Nov, §1.2: a box standing on its own. #825 put the edge on helpSheet()'s box
+       instead — that is the Help row's own sheet. THIS one is dockSheet(), what the ❓
+       toggle opens, so it is the ❓ menu the relay meant. Both have it now. */
+    box.style.cssText = 'background:#FAF6EE;border-top:var(--gl2,2px solid #F2B25B);color:#1F2622;width:100%;max-width:640px;max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';   /* 26 Nov: on a 360×780 phone the sheet had 14 rows and no scroll, so the top ones (Text size, Ask an AI) were off the screen for good */
     var h = document.createElement('div'); h.style.cssText = 'font-weight:900;font-size:18px;margin:2px 4px 2px'; h.textContent = 'Help and settings'; box.appendChild(h);
     /* Which version am I on? On five apps the stamp sat inside a tab you had to find first,
        so nobody could answer that. It is now always one tap away, in every app. (21 Sep 2026) */
@@ -2591,9 +2594,16 @@
   function askButton(){
     if(document.getElementById('djAIBtn') || !document.body) return;
     if(kidsPage() || crisisPage() || /\/control\//.test(location.pathname)) return;   /* v62: not on a kids' page; not on the private HQ panel (it would copy testers' names into a link); v63: not in the crisis tool */
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'djAIBtn'; b.textContent = '✨';
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'djAIBtn'; b.textContent = '✨ AI';
     b.title = 'Ask an AI about this screen'; b.setAttribute('aria-label', 'Ask an AI about this screen');
-    b.style.cssText = 'width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1.5px solid rgba(128,128,128,.45);background:rgba(250,246,238,.94);color:#25303a;font:800 19px/1 -apple-system,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28)';
+    /* 29 Nov, docs/app-design.md §1.3 and §3: this is an AI button, so it takes the 3px
+       glowing ring, and §3 says the one mark for the AI is a dark-blue pill reading ✨ AI
+       in white — never a bare ✨. The navy is .gdPill's own #1B3A5C, copied rather than
+       invented. It keeps the dock's 44px height and grows sideways instead: the dock is a
+       right-aligned column where each row is its own width, and nothing measures this
+       button's width (the dock's geometry is all heights), so the other circles are
+       undisturbed. djMore and djTell share the old style line and keep it. */
+    b.style.cssText = 'height:44px;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:#1B3A5C;color:#fff;font:800 16px/1 -apple-system,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:var(--glAI,0 0 0 3px #F2B25B), 0 4px 14px rgba(0,0,0,.28)';
     b.onclick = function(){
       var app = (document.title || 'this app').split(/ [—·|-] /)[0].trim();
       var D = window.DJ_AI || {};
@@ -2890,7 +2900,8 @@
     var w = document.createElement('div'); w.id = 'djShowSheet'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Show me how it works');
     w.style.cssText = 'position:fixed;inset:0;z-index:2147482600;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 -apple-system,system-ui,sans-serif';
     var box = document.createElement('div');
-    box.style.cssText = 'background:#FAF6EE;color:#1F2622;width:100%;max-width:640px;height:94vh;height:94dvh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:12px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';
+    /* §1.2, same weight as the ❓ menu: this sheet stands on its own too. */
+    box.style.cssText = 'background:#FAF6EE;border-top:var(--gl2,2px solid #F2B25B);color:#1F2622;width:100%;max-width:640px;height:94vh;height:94dvh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:12px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';
     w.appendChild(box); document.body.appendChild(w);
     w.addEventListener('click', function(e){ if(e.target === w) djHouseClose(); });
     var d = SM_DATA && SM_DATA.vids ? SM_DATA : null;
@@ -3528,7 +3539,7 @@
       + '<p style="margin:0 0 10px;color:#55605B;font-size:14px">' + (djComputer()
           ? 'Click the box, then the 🎤 beside it \u2014 or just type it.'
           : 'Tap the box, then the 🎤 on your keyboard \u2014 or just type it.') + '</p>'
-      + '<input id="djTellIn" aria-label="What to add" placeholder="e.g. remind me to call Mary Tuesday" style="width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid #C9C1AE;background:#fff;color:#1F2622;box-sizing:border-box">'
+      + '<input id="djTellIn" aria-label="What to add" placeholder="e.g. remind me to call Mary Tuesday" style="width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:var(--gl1,1px solid rgba(242,178,91,.85));background:#fff;color:#1F2622;box-sizing:border-box">'
       + '<div id="djTellPlan" style="margin:10px 0;padding:10px 12px;border-radius:12px;background:#F2EEE4;font-size:16px;min-height:24px;color:#55605B">Try: “add milk to the shopping list” · “car insurance due the 15th, $240” · “Mary’s birthday is March 14”</div>'
       + '<div id="djTellTo" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>'
       + '<button type="button" id="djTellGo" style="' + BTNM + ';width:100%;min-height:52px;font-size:17px" disabled>Yes, add it</button>'

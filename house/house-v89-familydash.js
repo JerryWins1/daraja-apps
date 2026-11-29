@@ -2498,9 +2498,16 @@
   function askButton(){
     if(document.getElementById('djAIBtn') || !document.body) return;
     if(kidsPage() || crisisPage() || /\/control\//.test(location.pathname)) return;   /* v62: not on a kids' page; not on the private HQ panel (it would copy testers' names into a link); v63: not in the crisis tool */
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'djAIBtn'; b.textContent = '✨';
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'djAIBtn'; b.textContent = '✨ AI';
     b.title = 'Ask an AI about this screen'; b.setAttribute('aria-label', 'Ask an AI about this screen');
-    b.style.cssText = 'width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1.5px solid rgba(128,128,128,.45);background:rgba(250,246,238,.94);color:#25303a;font:800 19px/1 -apple-system,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28)';
+    /* 29 Nov, docs/app-design.md §1.3 and §3: this is an AI button, so it takes the 3px
+       glowing ring, and §3 says the one mark for the AI is a dark-blue pill reading ✨ AI
+       in white — never a bare ✨. The navy is .gdPill's own #1B3A5C, copied rather than
+       invented. It keeps the dock's 44px height and grows sideways instead: the dock is a
+       right-aligned column where each row is its own width, and nothing measures this
+       button's width (the dock's geometry is all heights), so the other circles are
+       undisturbed. djMore and djTell share the old style line and keep it. */
+    b.style.cssText = 'height:44px;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:#1B3A5C;color:#fff;font:800 16px/1 -apple-system,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:var(--glAI,0 0 0 3px #F2B25B), 0 4px 14px rgba(0,0,0,.28)';
     b.onclick = function(){
       var app = (document.title || 'this app').split(/ [—·|-] /)[0].trim();
       var D = window.DJ_AI || {};
@@ -3049,7 +3056,7 @@
       + '<p style="margin:0 0 10px;color:#55605B;font-size:14px">' + (djComputer()
           ? 'Click the box, then the 🎤 beside it \u2014 or just type it.'
           : 'Tap the box, then the 🎤 on your keyboard \u2014 or just type it.') + '</p>'
-      + '<input id="djTellIn" aria-label="What to add" placeholder="e.g. remind me to call Mary Tuesday" style="width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid #C9C1AE;background:#fff;color:#1F2622;box-sizing:border-box">'
+      + '<input id="djTellIn" aria-label="What to add" placeholder="e.g. remind me to call Mary Tuesday" style="width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:var(--gl1,1px solid rgba(242,178,91,.85));background:#fff;color:#1F2622;box-sizing:border-box">'
       + '<div id="djTellPlan" style="margin:10px 0;padding:10px 12px;border-radius:12px;background:#F2EEE4;font-size:16px;min-height:24px;color:#55605B">Try: “add milk to the shopping list” · “car insurance due the 15th, $240” · “Mary’s birthday is March 14”</div>'
       + '<div id="djTellTo" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>'
       + '<button type="button" id="djTellGo" style="' + BTNM + ';width:100%;min-height:52px;font-size:17px" disabled>Yes, add it</button>'
