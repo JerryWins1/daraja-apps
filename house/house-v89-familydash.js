@@ -3598,20 +3598,31 @@
       if(!name) return;
       var bar = document.createElement('div'); bar.id = 'djTint';
       /* under the house's own sheets and the dock, over the app */
-      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:20px;z-index:2147479000;'
+      /* 29 Nov, from the My Scores chat, about a regression I caused in #873. Jerry, on his
+         iPhone with the app opened from his Home Screen: "The buttons on the top are lost under
+         the banner." Opened that way the page runs up under the clock, and apps allowed for it
+         with their own body padding-top. My strip's rule used !important and threw that
+         allowance away, so the top of the page sat under the status bar in EVERY app that had
+         made room for it. The strip itself was up there too, which is why neither of Jerry's
+         pictures shows it.
+         So the strip now OWNS that space: it is as tall as the status bar plus its own 20px,
+         its words sit below the clock, and the page is pushed down by the whole of it. On a
+         phone with no notch env() is 0 and everything is exactly as before. */
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:calc(20px + env(safe-area-inset-top,0px));'
+        + 'padding-top:env(safe-area-inset-top,0px);z-index:2147479000;'
         + 'background:' + c + ';color:#1F2622;font:700 11px/20px -apple-system,system-ui,sans-serif;'
         + 'letter-spacing:.08em;text-transform:uppercase;text-align:center;pointer-events:none;'
         + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px;box-sizing:border-box';
       bar.textContent = name;
       /* the wash: it never takes a tap, so every button works exactly as before */
       var wash = document.createElement('div'); wash.id = 'djTintWash';
-      wash.style.cssText = 'position:fixed;top:20px;left:0;right:0;height:170px;z-index:2147478999;'
+      wash.style.cssText = 'position:fixed;top:calc(20px + env(safe-area-inset-top,0px));left:0;right:0;height:170px;z-index:2147478999;'
         + 'pointer-events:none;background:linear-gradient(180deg,' + c + '2E,' + c + '00)';
       document.body.appendChild(wash); document.body.appendChild(bar);
       /* push the page down by the strip's own height, once */
       var st = document.getElementById('djTintCSS');
       if(!st){ st = document.createElement('style'); st.id = 'djTintCSS';
-        st.textContent = 'body{padding-top:20px !important}';
+        st.textContent = 'body{padding-top:calc(20px + env(safe-area-inset-top,0px)) !important}';
         document.head.appendChild(st); }
     }catch(e){}
   }

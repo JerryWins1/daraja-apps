@@ -1171,6 +1171,23 @@ async function tint(b, port){
   ck('every app in the table has a colour', cols.length > 30, cols.length);
   ck('and no two apps share one', new Set(cols).size === cols.length,
      cols.filter((c, i) => cols.indexOf(c) !== i));
+
+  /* 29 Nov, from the My Scores chat, about a regression I caused with this strip. Jerry, on his
+     iPhone with the app opened from the Home Screen: "The buttons on the top are lost under the
+     banner." Opened that way the page runs up under the clock, and apps allowed for it in their
+     own body padding-top. My rule used !important and threw that allowance away.
+     A CLOUD BROWSER HAS NO NOTCH, so env(safe-area-inset-top) is 0 here and the real thing can
+     only be judged on Jerry's phone. What CAN be checked is that the house asks for the space at
+     all, and that a phone without a notch is left exactly as it was. */
+  const house = fs.readFileSync(path.join(ROOT, 'house', 'house-v89.js'), 'utf8');
+  for (const [what, re] of [
+        ['the strip', /height:calc\(20px \+ env\(safe-area-inset-top/],
+        ['its words sit below the clock', /padding-top:env\(safe-area-inset-top/],
+        ['the page below it', /body\{padding-top:calc\(20px \+ env\(safe-area-inset-top/],
+        ['and the wash', /top:calc\(20px \+ env\(safe-area-inset-top/]])
+    ck('  allows for the status bar: ' + what, re.test(house));
+  /* and nothing moved on a phone that has no notch */
+  ck('a phone with no notch is exactly as it was', a.top === 0 && a.h === 20 && a.pad === '20px', a);
 }
 
 async function look(b, port){
