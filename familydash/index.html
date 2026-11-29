@@ -335,6 +335,13 @@
   .gtile.cat.near{ background:#A8721A !important; box-shadow:0 0 0 1px rgba(242,178,91,.5), 0 0 16px rgba(242,178,91,.25) !important; }
   .gtile.cat.over{ background:#A8352A !important; box-shadow:0 0 0 1px rgba(255,107,90,.55), 0 0 18px rgba(255,107,90,.3) !important; }
   .gtile.cat .nm{ color:rgba(255,255,255,.88) !important; } .gtile.cat .am{ color:#fff !important; font-size:24px !important; text-shadow:none !important; }
+  .fmPins{ margin:4px 0 16px; } .fmPinH{ color:var(--cyan); text-transform:uppercase; letter-spacing:.08em; font-size:14px; margin:8px 2px; }
+  .fmPin{ position:relative; background:#1F5F96 !important; border:0 !important; border-radius:20px !important; color:#fff !important; padding:14px 44px 14px 14px !important; min-height:64px; justify-content:center; box-shadow:0 0 0 1px rgba(127,211,255,.4), 0 0 16px rgba(46,143,214,.25) !important; cursor:pointer; }
+  .fmPin .nm{ color:#fff !important; font-size:15px !important; white-space:normal !important; text-transform:none !important; letter-spacing:0 !important; }
+  #fmPins .fmPin button.pinx{ position:absolute; top:0; right:0; background:transparent; border:0; padding:0; cursor:pointer; display:grid; place-items:center; }   /* the house keeps a 44px tap area; only a small circle is drawn */
+  #fmPins .pinx span{ width:24px; height:24px; border-radius:50%; background:rgba(0,0,0,.35); color:#fff; font-size:14px; font-weight:900; line-height:24px; text-align:center; }
+  .fmPinAdd{ background:transparent !important; border:2px dashed rgba(127,211,255,.5) !important; border-radius:20px !important; color:var(--cyan) !important; min-height:64px; justify-content:center; }
+  .fmPinAdd .nm{ color:var(--cyan) !important; text-transform:none !important; font-size:15px !important; } .fmPinAdd .am{ color:var(--soft) !important; font-size:12px !important; }
 </style>
 </head>
 <body>
@@ -346,7 +353,7 @@
   </header>
   <div id="main"></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--brand);font-weight:800">Daraja store</a></div>
-  <p class="foot">Family Money Dashboard v22.0 · 2026-11-29 · Daraja Studio · Free. No account. No bank login. Everything stays on this device. The AI only ever drafts; it never moves money.</p>
+  <p class="foot">Family Money Dashboard v22.1 · 2026-11-29 · Daraja Studio · Free. No account. No bank login. Everything stays on this device. The AI only ever drafts; it never moves money.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -5436,6 +5443,30 @@ function fmPilot(){ try{ var main = document.getElementById('main'); if(!main ||
   d.innerHTML = '<div class="say"><span class="ai">✨</span><span>' + esc(say) + '</span></div><div class="lights">' + L.map(function(l){ return '<button class="lt" onclick="' + l[2] + '"><i class="led ' + l[1] + '"></i>' + l[0] + '</button>'; }).join('') + '</div>';
   main.insertBefore(d, main.firstChild); }catch(e){} }
 (function(){ var r = window.render; window.render = function(){ var x = r.apply(this, arguments); fmPilot(); return x; }; })();
+
+/* v22.1 · Jerry, 29 Nov: "what if the user wants to put something else on … can they report sit here with the name on it? … I don't wanna
+   make it too complicated." Your tiles: pin anything already in the four menus (a report, a chat, a screen), or a question for the AI, as a
+   named tile under the spending tiles. Nothing new to learn: you only choose from what the app already has, and × takes it off again. */
+function pinCat(){ var out = []; ['check','reports','budget','home'].forEach(function(k){ try{ toolRows(k).forEach(function(r){ out.push({ k:k, js:r[0], t:r[1] }); }); }catch(e){} }); return out; }
+function pinsHTML(){ var P = db.pins || [];
+  return '<div class="fmPins" id="fmPins"><h3 class="fmPinH">Your tiles</h3><div class="gtiles fmPinGrid">' + P.map(function(p, i){ return '<div class="gtile fmPin" role="button" tabindex="0" onclick="pinGo(' + i + ')"><span class="nm">' + aiLbl(esc(p.name)) + '</span><button class="pinx" aria-label="Remove ' + esc(p.name) + '" onclick="event.stopPropagation();pinDel(' + i + ')"><span>×</span></button></div>'; }).join('')
+    + '<button class="gtile fmPinAdd" onclick="pinAdd()"><span class="nm">＋ Add a tile</span><span class="am">a report, a chat or a question</span></button></div></div>'; }
+function pinGo(i){ var p = (db.pins || [])[i]; if(!p) return;
+  if(p.ask){ var q = document.getElementById('askQ'); if(q){ q.value = p.ask; q.scrollIntoView({ block:'center' }); askMoney(); } return; }
+  try{ (new Function(p.js))(); }catch(e){ toast('That didn’t open.'); } }
+function pinDel(i){ var P = db.pins || [], p = P.splice(i, 1)[0]; save(); render(); toast('Taken off: ' + (p ? p.name : '')); }
+function pinAdd(){ var C = pinCat(), L = { check:'🔎 Check the books', reports:'📝 Reports', budget:'📊 Budget', home:'🏡 Household' };
+  openSheet('<h3>＋ Add a tile</h3><p class="sub">Pick anything you use often. It goes on your dashboard as a tile, and × takes it off.</p>'
+    + ['check','reports','budget','home'].map(function(k){ var R = C.filter(function(x){ return x.k === k; }); if(!R.length) return '';
+        return '<h4 style="margin:14px 0 4px">' + L[k] + '</h4><ul class="list">' + R.map(function(x){ return '<li class="tap" onclick="pinPick(' + C.indexOf(x) + ')"><span class="ds" style="font-weight:800">' + aiLbl(x.t) + '</span></li>'; }).join('') + '</ul>'; }).join('')
+    + '<h4 style="margin:14px 0 4px">✨ A question for the AI</h4><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="pinQ" placeholder="e.g. Are we on track this year?" style="flex:1;min-width:0"><button class="b primary" style="margin:0;flex:0 0 auto" onclick="pinAsk()">Add</button></div>'
+    + '<div class="stickfoot"><button class="b full" style="margin-top:0" onclick="closeSheet()">Close</button></div>'); }
+function pinPick(j){ var x = pinCat()[j]; if(!x) return; db.pins = db.pins || [];
+  if(db.pins.some(function(p){ return p.js === x.js; })){ toast('That one is already a tile.'); return; }
+  db.pins.push({ name:x.t, js:x.js }); save(); closeSheet(); render(); toast('Added to your dashboard.'); }
+function pinAsk(){ var v = String((document.getElementById('pinQ') || {}).value || '').trim(); if(!v){ toast('Type the question first.'); return; }
+  db.pins = db.pins || []; db.pins.push({ name:'✨ ' + v, ask:v }); save(); closeSheet(); render(); toast('Added to your dashboard.'); }
+(function(){ var r = window.render; window.render = function(){ var x = r.apply(this, arguments); try{ var g = document.querySelector('#main .gtiles'); if(g && !document.getElementById('fmPins') && db && db.tx && db.tx.length && !document.querySelector('.gdc')) g.insertAdjacentHTML('afterend', pinsHTML()); }catch(e){} return x; }; })();
 </script>
 </body>
 </html>

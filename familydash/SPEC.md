@@ -1713,3 +1713,9 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 - New co-pilot strip at the top: ✨ says the month in one sentence, with four status lights (Income, Spending, Books, Statements). Green means fine; gold or red blinks. Tap a light to go to it. The lights stop blinking for anyone whose phone is set to reduce motion.
 - The chat's level and household choices are dark to match.
 - The walk tester ran clean twice on phone and twice on iPad. Ten screens were read by eye: first page, chat, setup, dashboard, Check, Reports, Budget, Household, Settings and the budget chat.
+
+## v22.1 · 29 Nov 2026 — Your tiles
+
+- Jerry: "can they report sit here with the name on it? … I don't wanna make it too complicated." A "Your tiles" row sits under the spending tiles, ending in **＋ Add a tile**.
+- It lists everything already in the four menus (Check the books, Reports, Budget, Household), plus "A question for the AI". Pick one and it becomes a named tile. Tapping it opens that screen or chat, or asks the question in Ask about our money. A small × takes it off; the house's 44px tap area is kept.
+- Pins are stored in db.pins as {name, js} or {name, ask}.
