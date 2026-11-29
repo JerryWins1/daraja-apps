@@ -85,6 +85,11 @@
   .tabbar .tb:active{transform:scale(.97)}
   .tabbar .tb[disabled]{opacity:.65}
   #djDock{display:none !important}
+  /* An ✕ at the top of the house's ? menu and Help sheet (see the script: addSheetX). It rides at
+     the top of the list as it scrolls, on the right, so the way out is always on the screen. */
+  #ffSheetX{position:sticky;top:0;z-index:3;display:block;margin:0 0 6px auto;width:46px;height:46px;border-radius:50%;
+    border:2px solid #F2B25B;background:#fff;color:#1F2622;font:800 20px/1 -apple-system,system-ui,sans-serif;cursor:pointer;
+    box-shadow:0 2px 10px rgba(0,0,0,.18);-webkit-tap-highlight-color:transparent}
   header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:4px 2px 0}
   header h1, header .wk, header .link{white-space:nowrap}
   header h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
@@ -481,6 +486,14 @@
   .dial .dlight i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--good);align-self:center}
   .dial .dlight.gold{color:var(--ink)}
   .dial .dlight.gold i{background:var(--gold);animation:blink 1.2s infinite}
+  /* ---- kickoff alerts, on the scores screen: an offer while off, one quiet line once on ---- */
+  .alertsTop{display:flex;align-items:center;gap:10px;background:var(--card);border:var(--gl2);border-radius:14px;padding:9px 11px;margin:0 0 14px;
+    font-size:12.5px;line-height:1.35;color:var(--dim);text-align:left}
+  .alertsTop span{flex:1;min-width:0} .alertsTop b{color:var(--ink)}
+  .alertsTop em{display:block;font-style:normal;color:var(--badink);margin-top:3px}
+  .alertsTop .pushBtn{flex:none;min-height:40px;white-space:nowrap}
+  .alertsTop.on{border:var(--gl1);padding:6px 10px;font-size:11.5px}
+  .alertsTop.on .pushBtn{min-height:34px;padding:5px 10px;font-size:11.5px}
   /* ---- fix your lineup: the problem in a sentence, at the top of the card it belongs to ---- */
   .fix{border:var(--gl1);border-left:6px solid var(--gold);border-radius:12px;padding:9px 11px;margin:0 0 12px;text-align:left}
   .fix .fhead{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--label)}
@@ -522,6 +535,8 @@
     <div class="cpLights" id="cpLights"></div>
   </div>
   <div class="dials" id="dials" hidden></div>
+  <!-- Kickoff alerts, where they can be found. Filled by renderAlertsTop(). -->
+  <div class="alertsTop" id="alertsTop" hidden></div>
   <div id="cards"></div>
   <div class="stamp" style="margin-top:12px">
     <span id="updated">Tap Update to get today's scores</span><br>
@@ -632,7 +647,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.45 · 2026-11-29</small></div>
+<div class="stamp"><small id="stamp">v4.46 · 2026-11-29</small></div>
 
 <script>
 /* =========================================================================
@@ -1315,7 +1330,30 @@ function pushBoxHTML(msg){
     <div class="pushRow"><button class="pushBtn" type="button" data-act="on">🔔 Turn on kickoff alerts</button></div>`;
   return `<div class="infoHead">Kickoff alerts</div><div class="pushBox">${msg?`<div class="arow" style="color:var(--badink)">${esc(msg)}</div>`:""}${body}</div>`;
 }
-function refreshPushBoxes(msg){ document.querySelectorAll(".pushBox").forEach(b=>{ const t=document.createElement("div"); t.innerHTML=pushBoxHTML(msg); const nb=t.querySelector(".pushBox"); if(nb) b.innerHTML=nb.innerHTML; }); }
+/* Jerry, 29 Nov: "Can you send a message to the user. For instance like one hour before kickoff
+   and there is a player not playing, you could send a message to the user."
+   The app has done that since October — the relay below pushes to the phone with the app
+   closed — but the switch for it was the last thing inside Assistant Manager, under four other
+   sections, and he had never found it. So it now has a line of its own on the scores screen:
+   a clear offer while it is off, and one quiet line with a test button once it is on.
+   Shown only where turning it on can actually work: an ESPN team, a browser that can receive
+   a push, and on an iPhone only from the Home Screen icon. */
+function alertsTopHTML(msg){
+  if(!PUSH_RELAY || !pushSupported() || !espnPicks().length) return { html:"", on:false };
+  if(isIOS() && !isStandalone()) return { html:"", on:false };
+  const err = msg ? `<em>${esc(msg)}</em>` : "";
+  if(typeof Notification!=="undefined" && Notification.permission==="denied")
+    return { html:`<span>🔔 Kickoff alerts are blocked for this app. Turn notifications on for it in your phone's Settings.</span>`, on:false };
+  if(pushOn()) return { on:true, html:`<span>🔔 <b>Kickoff alerts are on.</b> Your phone gets a message when a starter is out and his game is about to start.${err}</span><button class="pushBtn alt" type="button" data-act="test">Send me a test</button>` };
+  return { on:false, html:`<span>🔔 <b>Get a message before kickoff</b> when one of your starters is out, even with the app closed.${err}</span><button class="pushBtn" type="button" data-act="on">Turn on alerts</button>` };
+}
+function renderAlertsTop(msg){
+  const el = $("alertsTop"); if(!el) return;
+  const a = alertsTopHTML(msg);
+  el.innerHTML = a.html; el.classList.toggle("on", !!a.on);
+  el.hidden = !a.html || $("main").hidden || !PICKS.length;
+}
+function refreshPushBoxes(msg){ try{ renderAlertsTop(msg); }catch(e){} document.querySelectorAll(".pushBox").forEach(b=>{ const t=document.createElement("div"); t.innerHTML=pushBoxHTML(msg); const nb=t.querySelector(".pushBox"); if(nb) b.innerHTML=nb.innerHTML; }); }
 // "Kickoff soon and somebody in your lineup isn't playing." Looks only at starters whose own game
 // hasn't started and kicks off within the window, and whose status means they won't suit up (OUT,
 // injured reserve, suspended, PUP, non-football injury). Runs whenever the app is open or reopened;
@@ -2479,6 +2517,7 @@ function renderCopilot(results, statusByWeek){
   $("copilot").hidden = false;
   if(withDials){ $("dials").innerHTML = list.map(dialHTML).join(""); $("dials").classList.toggle("n3", list.length===3); $("dials").hidden = false; fitDials(); }
   else $("dials").hidden = true;
+  renderAlertsTop();
 }
 // Three teams across have no room for a line, so they stack the projection under its score.
 function fitDials(){
@@ -2568,7 +2607,7 @@ function show(which){
   $("mgrView").hidden = which!=="mgr";
   // The bar stays on every screen: Help and Show me have to be reachable everywhere, and
   // Scores and Update both simply bring you back here.
-  if(which!=="main"){ $("copilot").hidden = true; $("dials").hidden = true; }
+  if(which!=="main"){ $("copilot").hidden = true; $("dials").hidden = true; $("alertsTop").hidden = true; }
   $("tbScores").classList.toggle("here", which==="main");
   $("tbNfl").classList.toggle("here", which==="nfl");
   $("teamsBtn").hidden = which==="wizard" || which==="nfl" || which==="mgr" || (which==="setupHome" && !PICKS.length);
@@ -3128,11 +3167,38 @@ $("teamsBtn").addEventListener("click", ()=> $("main").hidden ? goMain() : goHom
 $("addBottom").addEventListener("click", goHome);
 $("update").addEventListener("click", ()=>{ if($("main").hidden){ if(PICKS.length) goMain(); } else update(); });
 $("tbScores").addEventListener("click", ()=>{ if($("main").hidden){ if(PICKS.length) goMain(); } else window.scrollTo({top:0, behavior:"smooth"}); });
+// the alerts line on the scores screen: the same three actions as the box inside Assistant Manager
+$("alertsTop").addEventListener("click", async e=>{
+  const pb = e.target.closest(".pushBtn"); if(!pb || pb.disabled) return;
+  const act = pb.dataset.act, old = pb.textContent; pb.disabled = true; pb.textContent = "Working…";
+  try{
+    if(act==="on"){ await enablePush(); refreshPushBoxes(); }
+    else if(act==="test"){ const r = await testPush(); pb.textContent = r.ok ? "Sent — check your phone" : "Couldn't send"; setTimeout(()=>{ pb.disabled = false; pb.textContent = old; }, 4000); }
+  }catch(err){ refreshPushBoxes(err.message); }
+});
 $("tbNfl").addEventListener("click", ()=>{ if($("nflView").hidden) show("nfl"); else window.scrollTo({top:0, behavior:"smooth"}); });
 // The house's own ? menu and its videos, opened from the bar instead of from a button that floats.
 $("tbHelp").addEventListener("click", ()=>{ const t = document.getElementById("djDockToggle"); if(t) t.click(); });
 $("tbShow").addEventListener("click", ()=>{ try{ if(window.djShowMe && window.djShowMe()) return; }catch(e){} const t = document.getElementById("djDockToggle"); if(t) t.click(); });
 try{ $("verTop").textContent = (($("stamp").textContent||"").match(/v[\d.]+/)||[""])[0]; }catch(e){}
+// Jerry, 29 Nov, of the Help screen: "I would put an x on the top of the screen for help. There
+// is a close button but you can" — and the message ends there, which is the point: the house's
+// ? menu is a list about two and a half screens long at his text size, and its Close is the last
+// thing in it. So whenever that sheet (or the Help sheet under it) opens in this app, an ✕ goes
+// at the top. It presses the sheet's own Close, so the house closes it the way it always does.
+// The sheet is the house's; this only adds a way out of it, and the house's chat has been told.
+(function(){
+  const addSheetX = sheet => {
+    if(!sheet || sheet.querySelector("#ffSheetX")) return;
+    const box = sheet.firstElementChild; if(!box) return;
+    const x = document.createElement("button"); x.type = "button"; x.id = "ffSheetX"; x.textContent = "✕"; x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", e=>{ e.stopPropagation();
+      const close = [...sheet.querySelectorAll("button")].reverse().find(b=>b !== x && /^\s*close\s*$/i.test(b.textContent||""));
+      if(close) close.click(); else sheet.remove(); });
+    box.insertBefore(x, box.firstChild);
+  };
+  try{ new MutationObserver(()=>{ const s = document.getElementById("djDockSheet"); if(s) addSheetX(s); }).observe(document.body, { childList:true }); }catch(e){}
+})();
 // html follows the house's look (see the note at the top of the stylesheet), and so does the
 // colour the phone is told to use for its own bars.
 (function(){
