@@ -53,6 +53,11 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
 - **Typed answers work without the AI:** typing a button's words taps that button ("level 2", "simple", "just me").
   Anything else, with no AI connected, gets "I didn't catch that — tap one of the answers below", never an error.
 - A button that only opens a screen is not an answer; closing that screen doesn't repeat the question.
+- **If your app has its own sheets, set `--djg-z` below them.** The chat's default is 1000, which sits above most
+  apps' own sheets (My Circle's are at 50), so an answer that opens one of your screens opens it *behind* the chat.
+- The house keeps the set-up offer, the greeting and the "Show me" pill off an open chat, so you don't have to turn
+  them off yourself. An app that still needs to opt out has `window.DJ_MINE = false` and `window.DJ_INTRO = false`,
+  and an app that knows its own set-up is finished says so with `window.DJ_SETUP = { done: () => true }`.
 
 ## 4 · Getting around
 
@@ -61,7 +66,15 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
   - someone set up → the dashboard, with the co-pilot strip and dials already there
   - someone mid-setup → the first page with ▶ Continue where we left off
 
-  Nothing flashes up and then jumps back, and no welcome or "updated" box opens over it first. Check it by screenshotting
+  Nothing flashes up and then jumps back, and no welcome or "updated" box opens over it first.
+
+  **The greeting is part of a normal opening, not a change of screen.** Settled house-wide on 29 November, because
+  the entry check was reporting a returning visitor as changing, and app chats were starting to suppress the
+  greeting one app at a time - which would have removed it everywhere without anyone deciding to. The house's own
+  small self-dismissing notes (the daily hello, the saved tick) sit at the top, cover nothing and go away by
+  themselves, so they do not count as the screen moving and the entry check should ignore them. A full screen over
+  the app still counts, and still is not allowed.
+ Check it by screenshotting
   at 0.15, 0.4, 0.8, 1.5 and 3 seconds after opening, fresh and returning: all five must show the same screen.
   Jerry, 29 Nov: *"All of them seem to go to a screen, then they go back to the first screen."*
 - **The background is the same on every screen** of an app: the slate page behind, navy boxes on it. No screen falls back

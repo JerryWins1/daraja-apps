@@ -1920,8 +1920,40 @@
       return true;
     }catch(e){ return false; }
   }
+  /* 29 Nov. Jerry, in Who's Coming: the app opened on its dashboard and then flipped to
+     "Shall I set this up for you?" full screen. "Shouldn't it go to the, shall I set it up for
+     you first? Or should you know it's set up? ... this should only show when it's a fresh
+     system or section." And: "Maybe that's what's happening on all of them." It was: the only
+     signals the offer had were its OWN profile and its OWN no-key, so an app the person had
+     finished setting up months ago still looked fresh to it. Two apps had already patched
+     themselves out of it one at a time -- On Guard with DJ_MINE = false (#846), Who's Coming by
+     writing the no-key itself (#849). Those patches can come out now.
+
+     An app says so itself with window.DJ_SETUP = { done: function(){ return true; } }, which is
+     the reliable answer and the one to prefer. Without it, the house looks for the person's own
+     saved work under this app's slug. The slug matters: every Daraja app shares one origin, so
+     another app's keys say nothing about this one, and a bare "is there anything in
+     localStorage" would silence the offer everywhere after the first app was used. */
+  var SETUP_HOUSE = /^dj_(textsize|hello_|tour_|seen_|a2hs_|tipseen_|lastopen|menu_seen_|voice|ai_choice|circle_include|sandbox|level_|glass_|tester_code|idb_wipe|name$|setup_no_|profile_|.*_seen$|.*_tip|.*_intro)/;
+  function appAlreadySet(){
+    var S = window.DJ_SETUP;
+    if(S && typeof S.done === 'function'){ try{ return !!S.done(); }catch(e){} }
+    try{
+      var slug = slugOf(); if(!slug) return false;
+      for(var i = localStorage.length - 1; i >= 0; i--){
+        var k = localStorage.key(i);
+        if(!k || SETUP_HOUSE.test(k) || k.indexOf(slug) < 0) continue;
+        var v = localStorage.getItem(k);
+        /* an app writing an empty shell on its first draw is not the person having used it */
+        if(v && v.length > 2 && v !== '{}' && v !== '[]' && v !== 'null' && v !== 'false' && v !== '""') return true;
+      }
+    }catch(e){}
+    return false;
+  }
   function setupOffer(force, tries){
     if(!force && djMineOff()) return;
+    /* already set up: never offer, and say nothing -- it is not a refusal */
+    if(!force && appAlreadySet()) return;
     if(document.getElementById('djSetup')) return;
     var p = djProfile();
     if(!force && p.done) return;
@@ -2860,7 +2892,7 @@
   function smPill(){
     if(!dockEl || smOff()) return;
     var p = document.getElementById('djShowMe');
-    var busy = document.querySelector('[id^="djTour"],#djStart,#djInstall,#djMenu,#djSetup') || document.getElementById('djShowSheet') || djHouseSheet();   /* never over the welcome tour, the start menu or the install screen */
+    var busy = document.querySelector('[id^="djTour"],#djStart,#djInstall,#djMenu,#djSetup,.gdc') || document.getElementById('djShowSheet') || djHouseSheet();   /* never over the welcome tour, the start menu or the install screen */
     SM_BEST = (SM_DATA && SM_DATA.vids && !busy) ? smMatch(SM_DATA) : null;
     if(!SM_BEST){ if(p) p.style.display = 'none'; return; }
     if(!p){
@@ -3364,6 +3396,14 @@
   var TIP_FIRST = (function(){ try{ var k='dj_tipseen_'+location.pathname; if(localStorage.getItem(k)) return false; localStorage.setItem(k,'1'); return true; }catch(e){ return false; } })();
   function cardOpen(){
     var ids = ['djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard'], H = window.innerHeight;
+    /* 29 Nov, from the My Circle chat: #djSetup opened OVER a guided djGuide chat and caught
+       every tap, so the chat could not be used at all -- two set-ups on one first visit, which
+       section 4 of the standard forbids. My Circle had to set DJ_MINE = false to escape it, and
+       any app that adopts djGuide and forgets ships a dead first screen. A guided chat is a
+       screen the person is working in, so it counts here like any welcome card. */
+    try{ var gd = document.querySelector('.gdc');
+         if(gd){ var gc = getComputedStyle(gd), gr = gd.getBoundingClientRect();
+                 if(gc.display !== 'none' && gc.visibility !== 'hidden' && +gc.opacity > 0 && gr.height > 40) return true; } }catch(e){}
     for(var i=0;i<ids.length;i++){ var e=document.getElementById(ids[i]); if(!e) continue; var ec=getComputedStyle(e), er=e.getBoundingClientRect(); if(ec.display!=='none' && ec.visibility!=='hidden' && +ec.opacity>0 && er.height>40 && er.bottom>0 && er.top<H) return true; }
     var big = false;
     Array.prototype.forEach.call(document.body.children, function(el){
@@ -3659,7 +3699,12 @@
       return { slug:slug, name:name, intro:cards, introOnly:1 };
     }catch(e){ return null; }
   }
-  function tourT(){ if(window.DJ_TOUR) return window.DJ_TOUR; if(INTRO_T === undefined) INTRO_T = pageIntro() || null; return INTRO_T; }
+  /* 29 Nov, from the My Circle chat: an app with its own set-up got the generic intro ON TOP
+     of it, and the only way out was to write the house's OWN dj_tour_<slug> key -- an app
+     reaching into the house's storage is the house missing a switch. window.DJ_INTRO = false
+     turns the fallback off, and sits next to DJ_MINE. A hand-written DJ_TOUR is unaffected:
+     this only governs the intro the house makes up. */
+  function tourT(){ if(window.DJ_TOUR) return window.DJ_TOUR; if(window.DJ_INTRO === false) return null; if(INTRO_T === undefined) INTRO_T = pageIntro() || null; return INTRO_T; }
   function tourRun(code){ if(!code) return; try{ (new Function(code))(); }catch(e){} }
   function tourSpeak(t){ try{ if(!window.speechSynthesis || localStorage.getItem('dj_tour_quiet') !== '0') return;   /* 4 Oct: silent unless the person turns the voice on (Jerry: "turn them all off") */ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.rate = 0.95; var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); var pick = vs.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || vs[0]; if(pick) u.voice = pick; speechSynthesis.speak(u); }catch(e){} }
   function tourHush(){ try{ speechSynthesis.cancel(); }catch(e){} }
@@ -3690,14 +3735,19 @@
     if(!force){ try{ if(localStorage.getItem(TOUR_DONE(T.slug))) return; }catch(e){ return; } var isNew = true; if(T.isNew){ try{ isNew = !!(new Function('return (' + T.isNew + ')'))(); }catch(e){} } if(!isNew){ try{ localStorage.setItem(TOUR_DONE(T.slug), 'returning'); }catch(e){} return; } }
     if(document.getElementById('djTour')) return;
     DJ_TOURED = 1;   /* the setup offer waits for another visit */
-    var INK = '#1F2622', SOFT = '#55605B', BR = '#23504F';
+    /* 29 Nov. Jerry: "the 3 or 4 screens before that are just blank, just white. So maybe
+       dress them up a little bit." The intro is the first thing anyone sees of an app, so it
+       now wears the app standard instead of being a white pop-up over it: the cockpit's deep
+       navy box on a slate backdrop, light text, the cyan section label, the blue main button,
+       and the 2px gold edge of a box that stands on its own (docs/app-design.md section 1). */
+    var INK = '#EAF2F8', SOFT = '#A9BDCC', BR = '#2E8FD6';
     var BIG = 'font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:10px 16px;border-radius:14px;cursor:pointer;';
     var wrap = document.createElement('div'); wrap.id = 'djTour'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-label','Welcome tour');
     wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;font:17px/1.45 -apple-system,system-ui,sans-serif;color:' + INK;
-    var shade = document.createElement('div'); shade.style.cssText = 'position:absolute;inset:0;background:rgba(10,20,20,.72)';
+    var shade = document.createElement('div'); shade.style.cssText = 'position:absolute;inset:0;background:linear-gradient(180deg,rgba(91,107,122,.93),rgba(62,76,90,.96))';
     var ring = document.createElement('div'); ring.style.cssText = 'position:absolute;display:none;border:3px solid #F2B134;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,20,20,.62);transition:all .35s ease;pointer-events:none';
     var card = document.createElement('div');
-    card.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);width:calc(100% - 20px);max-width:560px;background:#FFFDF8;border-radius:20px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:86vh;overflow:auto;box-sizing:border-box';
+    card.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);width:calc(100% - 20px);max-width:560px;background:#0F2233;border:var(--gl2,2px solid #F2B25B);border-radius:18px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:86vh;overflow:auto;box-sizing:border-box';
     wrap.appendChild(shade); wrap.appendChild(ring); wrap.appendChild(card);
     /* v62 (7 Oct deep check): with Aa at "largest" the body is zoomed 1.3×, and a ring placed inside it from
        screen measurements came out 1.3× too big and in the wrong place. The tour now sits on <html>, outside
@@ -3755,17 +3805,17 @@
     function dots(){
       if(T.introOnly){
         return '<div style="display:flex;gap:6px;margin-bottom:10px">' + steps.map(function(_, k){
-          return '<span style="flex:1;height:5px;border-radius:9px;background:' + (k <= i ? '#F2B134' : '#E2DCCF') + '"></span>'; }).join('')
-          + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#B5832A;margin-bottom:4px">'
+          return '<span style="flex:1;height:5px;border-radius:9px;background:' + (k <= i ? '#F2B134' : 'rgba(255,255,255,.18)') + '"></span>'; }).join('')
+          + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7FD3FF;margin-bottom:4px">'
           + esc(T.name) + ' \u00b7 ' + (i + 1) + ' of ' + steps.length + '</div>';
       }
       var here = steps.filter(function(x){ return x.part === steps[i].part; });
       var nth = 0; for(var k = 0; k <= i; k++) if(steps[k].part === steps[i].part) nth++;
       var within = here.length > 1 ? ' \u00b7 ' + nth + ' of ' + here.length : '';
       return dotsBase(within); }
-    function dotsBase(within){ var parts = ['What it does','See it work','Every screen','Your turn']; return '<div style="display:flex;gap:6px;margin-bottom:10px">' + parts.map(function(p){ var on = p === steps[i].part; return '<span style="flex:1;height:5px;border-radius:9px;background:' + (on ? '#F2B134' : '#E2DCCF') + '"></span>'; }).join('') + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#B5832A;margin-bottom:4px">' + esc(T.name) + ' · ' + esc(steps[i].part) + (within || '') + '</div>'; }
+    function dotsBase(within){ var parts = ['What it does','See it work','Every screen','Your turn']; return '<div style="display:flex;gap:6px;margin-bottom:10px">' + parts.map(function(p){ var on = p === steps[i].part; return '<span style="flex:1;height:5px;border-radius:9px;background:' + (on ? '#F2B134' : 'rgba(255,255,255,.18)') + '"></span>'; }).join('') + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7FD3FF;margin-bottom:4px">' + esc(T.name) + ' · ' + esc(steps[i].part) + (within || '') + '</div>'; }
     function quietBtn(){ var q = false; try{ q = localStorage.getItem('dj_tour_quiet') !== '0'; }catch(e){} return '<button type="button" id="djTourQ" style="font:inherit;font-size:13px;background:none;border:0;color:' + SOFT + ';text-decoration:underline;min-height:36px;cursor:pointer">' + (q ? '🔈 Turn the voice on' : '🔊 Voice is on (tap to turn off)') + '</button>'; }
-    function nav(nextLabel){ return '<div class="djTourNav" style="position:sticky;bottom:-2px;background:#FFFDF8;padding:2px 0 2px;margin:0 -2px"><div style="display:flex;gap:8px;margin-top:12px">' + (i > 0 ? '<button type="button" id="djTourB" style="' + BIG + 'background:#fff;border:1.5px solid #C9C1AE;color:' + INK + '">‹</button>' : '') + '<button type="button" id="djTourN" style="' + BIG + 'flex:1;background:' + BR + ';border:0;color:#fff">' + nextLabel + '</button></div><div style="display:flex;justify-content:space-between;margin-top:6px">' + quietBtn() + '<button type="button" id="djTourS" style="font:inherit;font-size:13px;background:none;border:0;color:' + SOFT + ';text-decoration:underline;min-height:44px;cursor:pointer">skip the tour</button></div></div>'; }
+    function nav(nextLabel){ return '<div class="djTourNav" style="position:sticky;bottom:-2px;background:#0F2233;padding:2px 0 2px;margin:0 -2px"><div style="display:flex;gap:8px;margin-top:12px">' + (i > 0 ? '<button type="button" id="djTourB" style="' + BIG + 'background:rgba(255,255,255,.06);border:var(--gl1,1px solid rgba(242,178,91,.85));color:' + INK + '">‹</button>' : '') + '<button type="button" id="djTourN" style="' + BIG + 'flex:1;background:' + BR + ';border:0;color:#fff">' + nextLabel + '</button></div><div style="display:flex;justify-content:space-between;margin-top:6px">' + quietBtn() + '<button type="button" id="djTourS" style="font:inherit;font-size:13px;background:none;border:0;color:' + SOFT + ';text-decoration:underline;min-height:44px;cursor:pointer">' + (T.introOnly ? 'skip' : 'skip the tour') + '</button></div></div>'; }
     /* v59: the box stays in ONE place — the bottom of what the person can actually see — and the page scrolls
        so the gold ring sits above it. Jerry: "can you just stay one spot"; in Every Day the box went off the top
        and he was stuck. Inside a frame (Feedback Studio) the visible band is worked out from the parent. */
@@ -3814,7 +3864,7 @@
       card.style.transform = 'translateX(-50%)';
       if(st.kind === 'ask'){
         place(null);
-        card.innerHTML = dots() + '<div style="font-weight:900;font-size:22px;margin-bottom:6px">' + st.h + '</div><p style="margin:0 0 12px;color:' + SOFT + '">' + st.p + '</p><button type="button" id="djTourY" style="' + BIG + 'width:100%;background:' + BR + ';border:0;color:#fff;margin-bottom:8px">' + st.yes + '</button><button type="button" id="djTourNo" style="' + BIG + 'width:100%;background:#fff;border:1.5px solid #C9C1AE;color:' + INK + '">' + st.no + '</button>';
+        card.innerHTML = dots() + '<div style="font-weight:900;font-size:22px;margin-bottom:6px">' + st.h + '</div><p style="margin:0 0 12px;color:' + SOFT + '">' + st.p + '</p><button type="button" id="djTourY" style="' + BIG + 'width:100%;background:' + BR + ';border:0;color:#fff;margin-bottom:8px">' + st.yes + '</button><button type="button" id="djTourNo" style="' + BIG + 'width:100%;background:rgba(255,255,255,.06);border:var(--gl1,1px solid rgba(242,178,91,.85));color:' + INK + '">' + st.no + '</button>';
         card.querySelector('#djTourY').onclick = function(){ i++; show(); };
         card.querySelector('#djTourNo').onclick = function(){ jump(st.onNo); };
         tourSpeak(st.h + '. ' + st.p); return;
