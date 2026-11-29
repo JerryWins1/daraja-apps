@@ -4131,8 +4131,19 @@
          flash. The inline background is beaten with !important because it is written on the
          element itself. Fixed here rather than in 17 apps' index.html, which belong to their
          own chats. */
-      + 'body.dj-dark #dsSplash{background:linear-gradient(180deg,#5B6B7A,#3E4C5A)!important;color:#EAF2F8!important}'
-      + 'body.dj-light #dsSplash{background:#F7F4EC!important;color:#1F2622!important}'
+      /* CORRECTED 29 Nov, same day, by the front door checking before sending Jerry the link.
+         My first go tied the splash to the PHONE's light/dark preference, and my own check
+         asserted cream-in-light as correct -- which was my assumption written down as a
+         test, not a measurement. With the phone in light mode the splash went cream and
+         then the app drew DARK, because no app has adopted the light look yet. Same flash,
+         the other way round, and Jerry's Mac is almost certainly in light mode, which is
+         why he saw it and I did not.
+         THE SPLASH MUST MATCH WHAT THE APP WILL DRAW, NOT WHAT THE PHONE PREFERS. So it is
+         the slate until an app says it really draws in both looks, with window.DJ_LOOKS =
+         true. Then, and only then, it follows the chosen look. */
+      + '#dsSplash{background:linear-gradient(180deg,#5B6B7A,#3E4C5A)!important;color:#EAF2F8!important}'
+      + 'body.dj-looks.dj-dark #dsSplash{background:linear-gradient(180deg,#5B6B7A,#3E4C5A)!important;color:#EAF2F8!important}'
+      + 'body.dj-looks.dj-light #dsSplash{background:#F7F4EC!important;color:#1F2622!important}'
       /* and the install button must not float over the splash while it is up */
       + 'body.dj-splash #pwaInstall{display:none!important}';
     document.head.insertBefore(st, document.head.firstChild);
@@ -4154,6 +4165,8 @@
       var l = lookNow();
       document.body.classList.remove('dj-light', 'dj-dark');
       document.body.classList.add('dj-' + l);
+      /* an app only joins the light look when it says it really draws in it */
+      document.body.classList.toggle('dj-looks', window.DJ_LOOKS === true);
       document.documentElement.style.colorScheme = l;
     }catch(e){}
   }
