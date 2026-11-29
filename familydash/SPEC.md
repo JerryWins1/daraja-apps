@@ -1772,3 +1772,16 @@ The near-black is gone: one slate background rule (§1 of docs/app-design.md), `
 - **The house's general intro card stands down.** House #852 began showing a white "1 of 3" intro over the dashboard. Family
   Money already introduces itself on its first page, and Show me around is its tour, so that card was a second introduction.
 - Also clean: walk-through (54 steps), break tests, and the opening test (one steady screen, new and returning).
+
+## v23.0 · 29 Nov — every heading said once, and short
+
+Jerry, mid-test: "the box says set up your money, who's in your household. Under that, you got who's in the household … redundant",
+then: "take a look at every heading from that aspect and clean them up, make them simple."
+- **Chat:** the header counts ("Set up our money · Step 3 of 7") instead of repeating the question under it. The ✓ line that
+  repeated the person's own answer is hidden when their answer is right above it. The welcome is a four-line list. The levels
+  are explained once, on their buttons.
+- **Dashboard:** the "Our money" box no longer repeats the co-pilot's sentence; it keeps only the actions. A Heads up about
+  doubles is gone, because Needs you already lists "Charged twice?".
+- **Screens:** stale small labels replaced ("Lists", "Part 5", "Part 3", "Your first summary", "Before anything else"), and
+  eleven paragraphs under titles cut to one line each.
+- Tested: walk-through 54/0, sweep 143/0.
