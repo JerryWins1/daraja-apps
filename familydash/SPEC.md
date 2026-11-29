@@ -1750,3 +1750,25 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 
 - On opening, the co-pilot strip, the dials on top and Your tiles were missing until something redrew the page (the first draw happens before those lines load). They are now added at once, without a second draw. test/entry.js checks the opening screen stays steady from 0.15s to 3s, fresh and returning.
 - docs/app-design.md §4: "Opening the app: one screen, steady" and "the background is the same on every screen".
+
+## v22.7 · 29 Nov — the co-pilot lights all go somewhere
+
+Jerry tapped each light: Spending and Books threw "openReports is not defined" — they pointed at screens that never existed.
+- **Income** → the income list; if income isn't set, straight to the income question.
+- **Spending** → Reports. **Books** → Check the books. **Statements** → read the folder (unchanged).
+- Reading the folder with nothing new says "Nothing new in the folder" and "Sort the N still waiting", not "0 new lines read · Answer the N new ones".
+- Charged twice? shows the payee without PayPal's "PreApproved Payment Bill User Payment:" in front.
+
+## v22.8 · 29 Nov — the reference app's background is only slate
+
+Relayed from My Circle via the front door: Jerry settled the background on slate grey. Family Money looked slate, but its CSS still
+began with the old near-black gradient (#17324A → #07121C), overridden further down, so apps that copied the reference got near-black.
+The near-black is gone: one slate background rule (§1 of docs/app-design.md), `--bg` and the phone's top-bar colour are slate too.
+
+## v22.9 · 29 Nov — the full sweep before Jerry's run and the testers
+
+- **New test, `test/sweep.js`:** 143 taps across three levels. It found one fault, now fixed: reopening the app in the middle of
+  a chat never picked the month on view, so "Everything this month" and "The month" stopped with an error.
+- **The house's general intro card stands down.** House #852 began showing a white "1 of 3" intro over the dashboard. Family
+  Money already introduces itself on its first page, and Show me around is its tour, so that card was a second introduction.
+- Also clean: walk-through (54 steps), break tests, and the opening test (one steady screen, new and returning).

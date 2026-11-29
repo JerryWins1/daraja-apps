@@ -19,7 +19,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<!-- Duka · Electronics Shop · v2.0 · 2026-11-29 — the Daraja app standard (docs/app-design.md): the cockpit look, the version by the title, a co-pilot strip with four status lights, three dials, coloured tiles with ＋ Add a tile, every number box checked, instructions as short lists.
+<!-- Duka · Electronics Shop · v2.2 · 2026-11-29 — each shop chooses how it records a sale: 📝 Simple screen (default) or 🧭 Step by step; asked at set-up, changed in Settings.
+     v2.1 · 2026-11-29 — the guided sale: 🛒 New sale asks one question at a time (house djGuide); the quick screen stays under 🛒 Sell.
+     v2.0.1 · 2026-11-29 — one set-up, first time only: the house's set-up offer no longer opens over Duka (window.DJ_MINE = false).
+     v2.0 · 2026-11-29 — the Daraja app standard (docs/app-design.md): the cockpit look, the version by the title, a co-pilot strip with four status lights, three dials, coloured tiles with ＋ Add a tile, every number box checked, instructions as short lists.
      v1.4 · 2026-11-29 — the line rule: every box outlined in gold, 2px for a box on the page, 1px for what is inside one.
      v1.3 · 2026-11-26 — one plain line at the top of each tab saying what it is for; clearer button names.
      v1.2.1 · 2026-11-21 — a real Home Screen icon: icon-180.png (iPhone needs a PNG), and icon.svg drawn as shapes instead of an emoji.
@@ -220,6 +223,21 @@
   .numerr { color:#FF6B5A; font-size:13px; font-weight:800; margin:4px 0 0; }
   ul.steps { margin:4px 0 0; padding-left:20px; color:var(--ink-soft); font-size:14px; } ul.steps li { margin:2px 0; } ol.steps { margin:4px 0 0; padding-left:22px; color:var(--ink-soft); font-size:14px; }
   @media (prefers-reduced-motion: reduce) { .led, .dkPilot .orb { animation:none !important; } }
+
+  /* v2.1 · the guided sale chat (house djGuide), dressed for the cockpit; under Duka's own windows */
+  :root { --djg-z:30; --djg-me:#1F6FAE; --paper:#0F2233; }
+  .gdc { background:linear-gradient(180deg,#5B6B7A,#3E4C5A) !important; color:var(--ink) !important; }
+  .gdcH { background:linear-gradient(90deg,#123A5A,#0F2233); border-bottom:var(--gl2) !important; color:#fff; }
+  .gdcH button { background:rgba(127,182,222,.12) !important; color:var(--ink) !important; border:var(--gl1) !important; }
+  .gdcA { background:var(--surface) !important; color:var(--ink) !important; border:var(--gl1) !important; }
+  .gdcA .muted { color:var(--ink-soft); }
+  .gdcF { background:rgba(15,34,51,.97) !important; border-top:var(--gl2) !important; }
+  .gdcChips button { background:rgba(16,34,50,.9) !important; color:var(--ink) !important; border:var(--gl1) !important; }
+  .gdcChips button.rec { background:linear-gradient(90deg,#1F6FAE,#2E8FD6) !important; color:#fff !important; }
+  .gdcType input { background:rgba(7,18,28,.7) !important; color:var(--ink) !important; border:var(--gl1) !important; }
+  .gdcType button { background:#1F6FAE !important; }
+  .gdCard { background:var(--surface) !important; color:var(--ink); }
+  .gdCard.gNum { display:flex; gap:8px; align-items:flex-start; } .gdCard.gNum input { flex:1; }
 </style>
 </head>
 <body>
@@ -244,14 +262,18 @@
 </nav>
 
 <div id="sheetHost"></div>
+<div id="guideHost"></div>
 <div class="toast" id="toast" role="status"></div>
 <footer class="ver" id="ver">Duka v1.3 · 2026-11-26 · Daraja Studio</footer>
 
 <script>
 'use strict';
-const VERSION = 'v2.0 · 2026-11-29';
+const VERSION = 'v2.2 · 2026-11-29';
 const KEY = 'dj_duka_v1';
 window.DJ_OWNS = { k:['dj_duka_v1'], p:['dj_duka_'] };
+/* v2.0.1 · 29 Nov — one set-up, first time only: Duka has its own (Karibu → example shop or my own shop), so the
+   house's "Shall I set this up for you?" stays away — it was opening over a returning shop after about 4 seconds. */
+window.DJ_MINE = false;
 
 /* ---------- where the data lives ---------- */
 const QS = new URLSearchParams(location.search);
@@ -513,18 +535,33 @@ function startFresh() {
       <label for="fOwner">Your first name</label><input id="fOwner" placeholder="e.g. Wanjiru" autocomplete="off">
       <label for="fTown">Town</label><input id="fTown" placeholder="e.g. Nakuru" autocomplete="off">
       <label for="fTill">M-Pesa till number (optional)</label><input id="fTill" inputmode="numeric" placeholder="e.g. 512734" autocomplete="off">
-      <div style="height:12px"></div>
+      <label>How do you want to record a sale?</label>${modeButtons(FRESH_MODE, 'pickFreshMode')}
+      <p class="hint">You can change this any time in 💵 Money → ⚙️ Settings.</p>
       <button class="btn block big" id="fGo" onclick="finishFresh()">Open my shop ›</button>
     </div>
     <button class="btn sec block" onclick="welcome()">‹ Back</button>
   </div></div>`;
 }
+
+/* v2.2 · 29 Nov — HOW A SHOP RECORDS A SALE: its own choice. Jerry: "keep the old version … give it a setup option to do
+   one or the other … it might be better just to have a real simple sales entry screen or the AI version."
+   'simple' (the default) = the one-page Sell screen, nothing added to it; 'guided' = 🛒 New sale asks one question at
+   a time. Asked when a shop is set up, changed any time in Settings. */
+const SALE_MODES = [['simple', '📝 Simple screen', 'One page: tap what they bought, how they paid, Save.'], ['guided', '🧭 Step by step', 'Questions one at a time, so nothing is missed.']];
+const saleMode = () => (D && D.shop && D.shop.saleMode === 'guided' && gOn() ? 'guided' : 'simple');
+function newSale() { if (saleMode() === 'guided') guidedSale(); else go('sell'); }
+function modeButtons(cur, fn) {
+  return `<div class="seg" id="saleModeSeg">${SALE_MODES.map(([k, t, d]) => `<button type="button" data-mode="${k}" class="${k === cur ? 'on' : ''}" onclick="${fn}('${k}')" style="display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px"><b>${t}</b><small style="font-weight:500;color:var(--ink-soft)">${d}</small></button>`).join('')}</div>`;
+}
+let FRESH_MODE = 'simple';
+function pickFreshMode(k) { FRESH_MODE = k; document.querySelectorAll('#saleModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === k)); }
+function setSaleMode(k) { D.shop.saleMode = k; save(); route(); toast(k === 'guided' ? '✓ New sale will ask one question at a time.' : '✓ New sale opens the simple screen.'); }
 function finishFresh() {
   if (!numsOK()) return;
   const name = $('fName').value.trim(), owner = $('fOwner').value.trim();
   if (!name) { toast('What is the shop called?'); $('fName').focus(); return; }
   if (!owner) { toast('What is your first name?'); $('fOwner').focus(); return; }
-  D = blank(); Object.assign(D.shop, { name, owner, town: $('fTown').value.trim(), till: $('fTill').value.trim() }); D.staff = [owner];
+  D = blank(); Object.assign(D.shop, { name, owner, town: $('fTown').value.trim(), till: $('fTill').value.trim(), saleMode: FRESH_MODE }); D.staff = [owner];
   save(); $('sheetHost').innerHTML = ''; go('today'); setTimeout(() => toast('Karibu, ' + owner + '! Add your first item under 📦 Stock.'), 300);
 }
 
@@ -559,7 +596,7 @@ VIEWS.today = function (el) {
     ${pilotHTML(nd, ts, tot)}
     ${dialsHTML(ts, tot, prof)}
     ${tilesHTML(e)}
-    <button class="btn block big acc" id="newSaleBtn" onclick="go('sell')">🛒 New sale</button>
+    <button class="btn block big acc" id="newSaleBtn" onclick="newSale()">🛒 New sale</button>
     <h3>Needs you (${nd.length})</h3>
     <div class="card" id="needs">${nd.length ? nd.map((n) => `<div class="need"><span class="em">${n.em}</span><div class="grow">${n.html}</div>${n.act || ''}</div>`).join('') : '<div class="empty">✅ Nothing needs you right now.</div>'}</div>
     <h3>Recent sales</h3>
@@ -652,6 +689,7 @@ VIEWS.sell = function (el) {
   const top = topSellers(6);
   el.innerHTML = `
     <h2>New sale</h2>
+    ${saleMode() === 'guided' ? (GS.job && GS.paused ? `<button class="btn block big" id="gContinue" onclick="gContinue()">▶ Continue the sale where we left off</button>` : `<button class="btn block big" id="gStart" onclick="guidedSale()">🧭 Step by step: one question at a time</button>`) + '<p class="hint" style="margin:6px 0 12px">Or fill it in yourself below.</p>' : ''}
     <div class="card">
       <label for="sSearch">Find an item</label>
       <input id="sSearch" placeholder="Type: spark, charger, TV…" autocomplete="off" value="${esc(SELL.q)}" oninput="SELL.q=this.value;sellResults()">
@@ -771,6 +809,209 @@ function saveSale() {
   if (TAB === 'sell') VIEWS.sell($('view')); else go('sell');
   setTimeout(() => showReceipt(s.id, true), TAB === 'sell' ? 0 : 80);
 }
+
+/* =====================================================================================
+   v2.1 · 29 Nov — THE GUIDED SALE. Jerry: "Rather than have it flat, have this system go through one question
+   after the next, so the store owner make sure they record everything." It runs on the house's djGuide chat
+   (docs/app-design.md §3): what they bought → how many → the price agreed → the customer → offers yes/no →
+   how they paid → the M-Pesa message, cash given or slip → check it over → save, then the usual receipt.
+   It fills the same CART and SELL as the quick screen and saves with the same saveSale(), so the two can
+   never disagree. The quick screen stays under 🛒 Sell for a busy counter.
+   Duka has no AI: a typed answer that matches a button or an item taps it; anything else gets
+   "I didn't catch that", and nothing leaves the phone.
+   ‹ Back: every answer keeps a snapshot of the sale as it was before it, and Back puts that snapshot back.
+   ===================================================================================== */
+let GS = {}, GG = null, GSNAP = {}, GANS = 0, GTAPS = [], GNUM = null;
+function gFresh() { return { pend: null, itemsDone: false, custDone: false, ok: null, pay: '', detailDone: false }; }
+function gOn() { return !!(window.djGuide && djGuide.on && djGuide.on()); }
+function gDraw() {
+  const h = $('guideHost'); if (!h) return;
+  GTAPS = []; GNUM = null;
+  h.innerHTML = gOn() && GS.job && !GS.paused ? djGuide.html() : '';
+}
+/* one tap answer: a snapshot to go back to, the words in the chat, then the change */
+function gAns(label, fn) {
+  const key = 'g' + (++GANS);
+  GSNAP[key] = JSON.stringify({ GG, CART, SELL, step: GS.step || 0 });
+  djGuide.say(label, key);
+  try { fn(); } catch (e) {}
+  gDraw();
+}
+function gRedo(key) {
+  const s = GSNAP[key]; if (!s) return;
+  const o = JSON.parse(s); GG = o.GG; CART = o.CART; SELL = o.SELL; GS.step = o.step;
+}
+function gTap(n) { const t = GTAPS[n]; if (t) gAns(t.label, t.fn); }
+function gChips(A) {
+  return A.map((a) => { GTAPS.push({ label: a.label, fn: a.fn }); return `<button${a.rec ? ' class="rec"' : ''} onclick="gTap(${GTAPS.length - 1})">${esc(a.label)}</button>`; }).join('');
+}
+function gNumBox(ph, fn) {
+  GNUM = fn;
+  return `<div class="gdCard gNum"><input id="gsNum" inputmode="numeric" placeholder="${esc(ph)}" autocomplete="off"><button class="btn" onclick="gNumGo()">OK ›</button></div>`;
+}
+function gNumGo() {
+  const el = $('gsNum'); if (!el || !GNUM) return;
+  const v = el.value.trim();
+  if (!v) { toast('Type a number, or tap one of the answers below.'); el.focus(); return; }
+  if (!numCheck(el)) { el.focus(); return; }
+  const f = GNUM; gAns(N(v).toLocaleString('en-KE'), () => f(N(v)));
+}
+const gList = () => CART.map((l) => (l.qty > 1 ? l.qty + ' × ' : '') + l.name).join(', ');
+
+function gItems() {
+  if (GG.itemsDone) return null;
+  if (GG.pend) {
+    const it = item(GG.pend.iid) || {};
+    if (GG.pend.qty == null) {
+      return { say: `How many <b>${esc(it.name)}</b>?${N(it.qty) <= 3 ? ` <span class="muted">(${N(it.qty)} in stock)</span>` : ''}`,
+        card: gNumBox('Or type how many', (n) => { GG.pend.qty = Math.max(1, Math.round(n)); }),
+        html: gChips([1, 2, 3, 5].map((n, i) => ({ label: String(n), rec: i === 0, fn: () => { GG.pend.qty = n; } }))) };
+    }
+    const done = (p) => {
+      const l = CART.find((x) => x.iid === GG.pend.iid && N(x.price) === N(p));
+      if (l) l.qty += GG.pend.qty; else CART.push({ iid: it.id, name: it.name, qty: GG.pend.qty, price: N(p), cost: it.cost });
+      GG.pend = null;
+    };
+    return { say: `The price for each? It is usually <b>${money(it.price)}</b>.${it.cost ? ` <span class="muted">You paid ${money(it.cost)}.</span>` : ''}`,
+      card: gNumBox('Or type the price you agreed', (p) => {
+        if (it.cost && p < it.cost && !confirm('That is below what you paid (' + money(it.cost) + '). Sell at a loss?')) return;
+        done(p);
+      }),
+      html: gChips([{ label: money(it.price), rec: true, fn: () => done(it.price) }]) };
+  }
+  const top = topSellers(5).filter((i) => !CART.some((l) => l.iid === i.id));
+  const A = (CART.length ? [{ label: 'That’s everything ›', rec: true, fn: () => { GG.itemsDone = true; } }] : [])
+    .concat(top.map((i) => ({ label: i.name, fn: () => { GG.pend = { iid: i.id, qty: null }; } })));
+  return { say: CART.length ? `Got it: <b>${esc(gList())}</b>. Total so far <b>${money(cartTotal())}</b>. Anything else?` : 'What did they buy? Tap it, or type a few letters of its name.',
+    card: `<div class="gdCard"><input id="gsQ" placeholder="Find an item: spark, charger, TV…" autocomplete="off" oninput="gFind(this.value)"><div id="gsHits"></div></div>`,
+    html: gChips(A) };
+}
+function gFind(q) {
+  q = String(q || '').trim().toLowerCase(); const box = $('gsHits'); if (!box) return;
+  if (!q) { box.innerHTML = ''; return; }
+  const hits = D.items.filter((i) => (i.name + ' ' + i.cat).toLowerCase().includes(q)).slice(0, 6);
+  box.innerHTML = hits.length ? hits.map((i) => `<button class="pick" onclick="gPick('${i.id}')"><span><b>${esc(i.name)}</b><br><small>${N(i.qty) > 0 ? i.qty + ' in stock' : 'out of stock'}</small></span><b class="num">${money(i.price)}</b></button>`).join('')
+    : `<p class="hint">Not in your stock. Add it under 📦 Stock first.</p>`;
+}
+function gPick(id) { const it = item(id); if (it) gAns(it.name, () => { GG.pend = { iid: id, qty: null }; }); }
+
+function gCust() {
+  if (GG.custDone) {
+    const known = SELL.cname && D.custs.some((x) => x.name.toLowerCase() === SELL.cname.trim().toLowerCase());
+    if (SELL.cname && !known && SELL.phone && GG.ok == null) {
+      return { say: `Does ${esc(first(SELL.cname))} want offers by WhatsApp or SMS? <span class="muted">Ask first: Kenya’s Data Protection Act says they must agree.</span>`,
+        html: gChips([{ label: 'Yes, they agreed', rec: true, fn: () => { GG.ok = true; SELL.ok = true; } }, { label: 'No offers', fn: () => { GG.ok = false; SELL.ok = false; } }]) };
+    }
+    return null;
+  }
+  const recent = D.custs.slice().sort((a, b) => (lastBuy(b.id) || b.added) - (lastBuy(a.id) || a.added)).slice(0, 3);
+  return { say: 'Who is the customer? Their name and phone put the warranty date on their receipt.',
+    card: `<div class="gdCard"><label for="gsName">Name</label><input id="gsName" list="gsNames" autocomplete="off"><datalist id="gsNames">${D.custs.map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist>
+      <label for="gsPhone">Phone (for a new customer)</label><input id="gsPhone" inputmode="tel" placeholder="07…" autocomplete="off">
+      <div style="height:8px"></div><button class="btn block" onclick="gCustOK()">OK ›</button></div>`,
+    html: gChips([{ label: 'Walk-in, no name', fn: () => { SELL.cname = ''; SELL.phone = ''; GG.custDone = true; } }]
+      .concat(recent.map((c) => ({ label: c.name, fn: () => { SELL.cname = c.name; SELL.phone = c.phone; GG.custDone = true; } })))) };
+}
+function gCustOK() {
+  const n = ($('gsName') || {}).value || '', ph = ($('gsPhone') || {}).value || '';
+  if (!n.trim()) { toast('Type their name, or tap Walk-in.'); const e = $('gsName'); if (e) e.focus(); return; }
+  const c = D.custs.find((x) => x.name.toLowerCase() === n.trim().toLowerCase());
+  gAns(n.trim() + (ph.trim() && !c ? ' · ' + ph.trim() : ''), () => { SELL.cname = n.trim(); SELL.phone = c ? c.phone : ph.trim(); GG.custDone = true; GG.ok = c ? c.ok : (ph.trim() ? null : false); SELL.ok = !!GG.ok; });
+}
+
+function gPay() {
+  if (GG.pay) return null;
+  const P = (label, p, rec) => ({ label, rec, fn: () => { GG.pay = p; SELL.pay = p; SELL.ref = ''; SELL.msgAmt = null; SELL.given = ''; } });
+  return { say: `The total is <b>${money(cartTotal())}</b>. How did they pay?`,
+    html: gChips([P('📲 M-Pesa', 'M-Pesa', true), P('💵 Cash', 'Cash'), P('💳 Card', 'Card'), P('📒 Deni, pay later', 'Deni')]) };
+}
+function gDetail() {
+  if (GG.detailDone) return null;
+  const tot = cartTotal(), hasCust = !!SELL.cname.trim() && !!String(SELL.phone || '').trim();
+  if (GG.pay === 'Deni') {
+    if (hasCust) { GG.detailDone = true; return null; }
+    return { say: 'Deni needs the customer’s name and phone, so you know who owes you.',
+      html: gChips([{ label: 'Add the customer', rec: true, fn: () => { GG.custDone = false; GG.pay = ''; GS.step = 1; } }, { label: 'They paid another way', fn: () => { GG.pay = ''; GS.step = 2; } }]) };
+  }
+  if (GG.pay === 'M-Pesa') {
+    return { say: 'Paste the M-Pesa message. I fill in the code and check the amount.',
+      card: `<div class="gdCard"><textarea id="gsMsg" placeholder="e.g. QJK3XYZ12A Confirmed. Ksh${tot.toLocaleString('en')}.00 received from…"></textarea><div style="height:8px"></div><button class="btn block" onclick="gMsg()">Fill from message ›</button>
+        <label for="gsRef">Or type the M-Pesa code</label><input id="gsRef" placeholder="e.g. QJK3XYZ12A" autocomplete="off"><div style="height:8px"></div><button class="btn sec block" onclick="gRef()">Use this code ›</button></div>`,
+      html: gChips([{ label: 'No message, save without a code', fn: () => { GG.detailDone = true; } }]) };
+  }
+  if (GG.pay === 'Cash') {
+    return { say: 'How much cash did they give you? I work out the change.',
+      card: gNumBox('Cash given', (g) => { SELL.given = String(g); GG.detailDone = true; }),
+      html: gChips([{ label: 'The exact money', rec: true, fn: () => { SELL.given = String(tot); GG.detailDone = true; } }]) };
+  }
+  return { say: 'The card slip number?',
+    card: `<div class="gdCard"><input id="gsRef" placeholder="Slip number" autocomplete="off"><div style="height:8px"></div><button class="btn block" onclick="gRef()">OK ›</button></div>`,
+    html: gChips([{ label: 'No slip number', fn: () => { GG.detailDone = true; } }]) };
+}
+function gMsg() {
+  const m = parseMpesa(($('gsMsg') || {}).value);
+  if (!m) { toast('That does not look like an M-Pesa message.'); return; }
+  gAns('Pasted the M-Pesa message', () => { SELL.ref = m.ref || ''; SELL.msgAmt = m.amt; GG.detailDone = true; });
+}
+function gRef() {
+  const r = (($('gsRef') || {}).value || '').trim().toUpperCase();
+  if (!r) { toast('Type the code, or tap the answer below.'); return; }
+  gAns(r, () => { SELL.ref = r; GG.detailDone = true; });
+}
+function gCheck() {
+  const tot = cartTotal(), L = [];
+  CART.forEach((l) => L.push(`${l.qty} × ${esc(l.name)} — ${money(l.qty * l.price)}`));
+  L.push(`<b>Total ${money(tot)}</b>`);
+  L.push('Customer: ' + (SELL.cname ? esc(SELL.cname) + (SELL.phone ? ' · ' + esc(SELL.phone) : '') : 'walk-in'));
+  let paid = 'Paid by ' + esc(SELL.pay) + (SELL.ref ? ' · ' + esc(SELL.ref) : '');
+  if (SELL.pay === 'Deni') paid = 'Deni: to pay later';
+  if (SELL.pay === 'Cash' && SELL.given) paid += N(SELL.given) >= tot ? ' · change ' + money(N(SELL.given) - tot) : ' · <span style="color:var(--bad)">' + money(tot - N(SELL.given)) + ' short</span>';
+  L.push(paid);
+  if (SELL.pay === 'M-Pesa' && SELL.msgAmt != null) L.push(Math.round(SELL.msgAmt) === Math.round(tot) ? '<span style="color:var(--ok)">✓ The message says ' + money(SELL.msgAmt) + ': it matches.</span>' : '<span style="color:var(--bad)">The message says ' + money(SELL.msgAmt) + ', not ' + money(tot) + '. Check before you save.</span>');
+  return { say: 'Check it over:<br>' + L.join('<br>'),
+    html: gChips([{ label: '✅ Save sale', rec: true, fn: gSave }]) };
+}
+function gSave() {
+  const n0 = D.sales.length;
+  saveSale();
+  if (D.sales.length > n0) { GG = gFresh(); djGuide.end(); }
+}
+const SALE_JOB = { t: '🛒 New sale, one question at a time', steps: [
+  { t: 'What they bought', loop: gItems, sum: () => gList() + ' · ' + money(cartTotal()) },
+  { t: 'The customer', loop: gCust, sum: () => SELL.cname || 'walk-in' },
+  { t: 'Paid by', loop: gPay, sum: () => SELL.pay },
+  { t: 'Payment details', loop: gDetail, sum: () => SELL.ref || (SELL.pay === 'Deni' ? 'to pay later' : SELL.given ? 'cash given ' + money(SELL.given) : 'no code') },
+  { t: 'Check and save', loop: () => (GG.itemsDone ? gCheck() : null) }
+] };
+/* typed answers, with no AI: a button's words tap that button; an item's name picks it */
+function gAsk(prompt, done) {
+  const v = ((String(prompt).match(/Their question: ([\s\S]*)$/) || [])[1] || '').trim();
+  const nm = (s) => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const q = nm(v), C = GS.chat || [];
+  const drop = () => { if (C.length && C[C.length - 1].w === 'me') C.pop(); };
+  let i = GTAPS.findIndex((t) => nm(t.label) === q);
+  if (i < 0 && q.length >= 3) i = GTAPS.findIndex((t) => nm(t.label).startsWith(q) || (q.split(' ').length > 1 && nm(t.label).includes(q)));
+  if (i >= 0) { drop(); gTap(i); return; }
+  if (GS.step === 0 && GG && !GG.itemsDone && !GG.pend && q.length >= 2) {
+    const L = D.items.filter((x) => nm(x.name).includes(q));
+    if (L.length === 1) { drop(); gAns(L[0].name, () => { GG.pend = { iid: L[0].id, qty: null }; }); return; }
+    if (L.length > 1) { done('I found ' + L.length + '. Tap the one they bought.'); setTimeout(() => { const e = $('gsQ'); if (e) { e.value = v; gFind(v); } }, 60); return; }
+  }
+  done('I didn’t catch that. Tap one of the answers below.');
+}
+function guidedSale() {
+  if (!gOn()) { go('sell'); return; }
+  sellReset(); GG = gFresh(); GSNAP = {};
+  if (TAB !== 'sell') go('sell');
+  djGuide.start('sale');
+}
+function gContinue() { if (!gOn() || !GS.job) return; GS.paused = 0; if (!GG) GG = gFresh(); gDraw(); }
+function gDefine() {
+  if (!window.djGuide || !djGuide.define) return;
+  djGuide.define({ jobs: { sale: SALE_JOB }, state: () => GS, save: () => {}, render: gDraw, redo: gRedo, ask: gAsk,
+    badge: '🛒 New sale', paused: () => { if (TAB !== 'sell') go('sell'); else route(); }, after: () => { GS.job = ''; } });
+}
+
 function receiptText(s) {
   const sh = D.shop, c = cust(s.cid);
   const L = [sh.name + (sh.town ? ', ' + sh.town : ''), 'Receipt #' + s.no + ' · ' + fdate(s.at) + ' ' + ftime(s.at), ''];
@@ -1290,6 +1531,8 @@ MONEY.settings = function (b) {
       <label for="stExp">Money-out categories (one per line)</label><textarea id="stExp">${esc(D.expCats.join('\n'))}</textarea>
       <label class="check"><input type="checkbox" id="stStop" ${s.stop ? 'checked' : ''}> Add “Reply STOP if you do not want these messages” to every offer</label>
       <div style="height:10px"></div><button class="btn block" id="stSave" onclick="saveSettings()">Save settings</button></div>
+    <h3>How to record a sale</h3>
+    <div class="card" id="saleModeCard">${modeButtons(saleMode(), 'setSaleMode')}<p class="hint" style="margin-bottom:0">This is what 🛒 New sale on Today opens. Changes straight away.</p></div>
     <h3>Backup</h3>
     <div class="card"><ul class="steps" style="margin:0 0 10px"><li><b>Saved</b> on this phone only.</li><li><b>Once a week</b>: download a backup and send it to yourself on WhatsApp or email.</li><li><b>Phone lost?</b> Restore brings it all back on a new phone.</li></ul>
       <div class="row"><button class="btn sec" id="bkDown" onclick="backup()">⬇ Download backup</button><label class="btn sec" style="margin:0">⬆ Restore<input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label></div></div>
@@ -1322,6 +1565,7 @@ function startOverAsk() {
 /* ---------- start ---------- */
 $('ver').textContent = 'Duka ' + VERSION + ' · Daraja Studio' + (SBX ? ' · 🧪 test copy' : '') + (DEMO ? ' · example (not saved)' : '');
 load();
+gDefine();
 route();
 if ('serviceWorker' in navigator && !DEMO && /^https?:/.test(location.protocol)) { window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }
 </script>

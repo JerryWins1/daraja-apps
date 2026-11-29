@@ -53,3 +53,9 @@ Any step can also carry `expect` (a regex that must show up), `never` (a regex t
 It prints the last lines of each screen and any line shown twice. Read the screenshots too.
 
     node familydash/test/break.js <outdir>
+
+## The sweep (`sweep.js`)
+
+Taps everything there is to tap — every co-pilot light, dial, tile, bottom-bar button, every row in the four menus and every
+Settings question — at levels 1, 2 and 3, with the pretend family. It reports any error and any screen with no way out.
+29 Nov: 143 taps, 0 problems (after fixing the one it found).
