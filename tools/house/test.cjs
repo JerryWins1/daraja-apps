@@ -1275,6 +1275,42 @@ async function look(b, port){
   }
 }
 
+async function reach(b, port){
+  console.log('\nEvery sheet can still be closed at every text size');
+  /* 29 Nov, found by the My Scores chat. Jerry, on his iPhone: "I chose the option on the
+     bottom I think it was show me. It went to that screen and there is no way to get off of
+     it." applyTextSize() puts zoom on the body, so a height in vh -- the REAL viewport --
+     renders zoom times too tall inside it. The sheets are pinned to the bottom, so what goes
+     off is the TOP, where the close button is: measured at y -38 at "larger" and y -129 at
+     "largest" on a 390x664 phone. An iPhone has no Back button, so the only way out was to
+     close the app. THIS IS THE CHECK THAT WOULD HAVE CAUGHT IT: open each sheet at each text
+     size and ask whether its top is still on the screen. */
+  for (const size of ['1', '1.15', '1.3']) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 664 } });
+    const p = await ctx.newPage();
+    await p.addInitScript(sz => { try { localStorage.setItem('dj_textsize', sz);
+      localStorage.setItem('dj_tour_jarbyjar', 'done'); } catch (e) {} }, size);
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    const topOf = async id => p.evaluate(i => { const sh = document.getElementById(i);
+      if (!sh || !sh.firstElementChild) return null;
+      return Math.round(sh.firstElementChild.getBoundingClientRect().top); }, id);
+
+    await p.evaluate(() => { try { if (window.djShowMe) window.djShowMe(); } catch (e) {} });
+    await p.waitForTimeout(900);
+    const show = await topOf('djShowSheet');
+    ck('Show me can be closed at text size ' + size, show !== null && show >= -2, show);
+    await p.evaluate(() => { try { djHouseClose(); } catch (e) {} });
+    await p.waitForTimeout(400);
+
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(700);
+    const menu = await topOf('djDockSheet');
+    ck('  and the ❓ menu too, at ' + size, menu !== null && menu >= -2, menu);
+    await p.close(); await ctx.close();
+  }
+}
+
 async function same(){
   console.log('\nThe block itself');
   const crypto = require('crypto');
@@ -1908,6 +1944,7 @@ async function guide(b, port){
     if (!only || only === 'setup') await setup(b, s.port);
     if (!only || only === 'tint') await tint(b, s.port);
     if (!only || only === 'look') await look(b, s.port);
+    if (!only || only === 'reach') await reach(b, s.port);
     if (!only || only === 'same') await same();
     if (!only || only === 'standard') standard();
   } finally { await b.close(); s.stop(); }

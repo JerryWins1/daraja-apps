@@ -941,7 +941,7 @@
     /* 29 Nov, §1.2: a box standing on its own. #825 put the edge on helpSheet()'s box
        instead — that is the Help row's own sheet. THIS one is dockSheet(), what the ❓
        toggle opens, so it is the ❓ menu the relay meant. Both have it now. */
-    box.style.cssText = 'background:#FAF6EE;border-top:var(--gl2,2px solid #F2B25B);color:#1F2622;width:100%;max-width:640px;max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';   /* 26 Nov: on a 360×780 phone the sheet had 14 rows and no scroll, so the top ones (Text size, Ask an AI) were off the screen for good */
+    box.style.cssText = 'background:#FAF6EE;border-top:var(--gl2,2px solid #F2B25B);color:#1F2622;width:100%;max-width:640px;max-height:92%;max-height:92%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';   /* 26 Nov: on a 360×780 phone the sheet had 14 rows and no scroll, so the top ones (Text size, Ask an AI) were off the screen for good */
     var h = document.createElement('div'); h.style.cssText = 'font-weight:900;font-size:18px;margin:2px 4px 2px'; h.textContent = 'Help and settings'; box.appendChild(h);
     /* Which version am I on? On five apps the stamp sat inside a tab you had to find first,
        so nobody could answer that. It is now always one tap away, in every app. (21 Sep 2026) */
@@ -2224,7 +2224,7 @@
        sends, so it is what the AI does and wears the 3px ring. The ring is ADDED to the
        drop shadow this already had rather than replacing it — box-shadow takes a list, and
        overwriting it would have quietly taken the sheet's lift off the page. */
-    box.style.cssText = 'background:#FFFDF8;color:#1F2622;width:100%;max-width:560px;max-height:62vh;overflow:auto;border-radius:20px 20px 16px 16px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));font:16px/1.45 -apple-system,system-ui,sans-serif;box-shadow:var(--glAI,0 0 0 3px #F2B25B), 0 -10px 40px rgba(0,0,0,.35)';
+    box.style.cssText = 'background:#FFFDF8;color:#1F2622;width:100%;max-width:560px;max-height:62%;overflow:auto;border-radius:20px 20px 16px 16px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));font:16px/1.45 -apple-system,system-ui,sans-serif;box-shadow:var(--glAI,0 0 0 3px #F2B25B), 0 -10px 40px rgba(0,0,0,.35)';
     if(!old && !document.getElementById('djDockSheet')){ if(DJ_MARK < 0) DJ_MARK = DJ_BACK.length; }
     djHistOn();
     box.innerHTML = djBackBtn() + html; w.appendChild(box);
@@ -2956,7 +2956,17 @@
     w.style.cssText = 'position:fixed;inset:0;z-index:2147482600;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 -apple-system,system-ui,sans-serif';
     var box = document.createElement('div');
     /* §1.2, same weight as the ❓ menu: this sheet stands on its own too. */
-    box.style.cssText = 'background:#FAF6EE;border-top:var(--gl2,2px solid #F2B25B);color:#1F2622;width:100%;max-width:640px;height:94vh;height:94dvh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:12px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';
+    /* 29 Nov, found by the My Scores chat and reproduced here to the pixel. Jerry, on his
+       iPhone: "I chose the option on the bottom I think it was show me. It went to that screen
+       and there is no way to get off of it." applyTextSize() puts zoom on the body, so a height
+       in vh -- which is the REAL viewport -- renders zoom times too tall inside it: 108% of the
+       screen at larger, 122% at largest. The sheet is pinned to the bottom, so what goes off is
+       the TOP, where the close button is. Measured on a 390x664 phone: the X sat at y -38 at
+       larger and y -129 at largest. An iPhone has no Back button, so the only way out was to
+       close the app.
+       A percentage is measured against this sheet's own fixed backdrop, which carries the same
+       zoom, so it stays put at every text size. */
+      box.style.cssText = 'background:#FAF6EE;border-top:var(--gl2,2px solid #F2B25B);color:#1F2622;width:100%;max-width:640px;height:94%;height:94%;display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:12px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';
     w.appendChild(box); document.body.appendChild(w);
     w.addEventListener('click', function(e){ if(e.target === w) djHouseClose(); });
     var d = SM_DATA && SM_DATA.vids ? SM_DATA : null;
@@ -3786,7 +3796,7 @@
     var shade = document.createElement('div'); shade.style.cssText = 'position:absolute;inset:0;background:linear-gradient(180deg,rgba(91,107,122,.93),rgba(62,76,90,.96))';
     var ring = document.createElement('div'); ring.style.cssText = 'position:absolute;display:none;border:3px solid #F2B134;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,20,20,.62);transition:all .35s ease;pointer-events:none';
     var card = document.createElement('div');
-    card.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);width:calc(100% - 20px);max-width:560px;background:#0F2233;border:var(--gl2,2px solid #F2B25B);border-radius:18px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:86vh;overflow:auto;box-sizing:border-box';
+    card.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);width:calc(100% - 20px);max-width:560px;background:#0F2233;border:var(--gl2,2px solid #F2B25B);border-radius:18px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:86%;overflow:auto;box-sizing:border-box';
     wrap.appendChild(shade); wrap.appendChild(ring); wrap.appendChild(card);
     /* v62 (7 Oct deep check): with Aa at "largest" the body is zoomed 1.3×, and a ring placed inside it from
        screen measurements came out 1.3× too big and in the wrong place. The tour now sits on <html>, outside
