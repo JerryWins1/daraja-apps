@@ -121,6 +121,7 @@ const TEST_NOW = [
      no tester could reach. Our Table comes out with it: it changed the same day and was
      already marked READY, which hoists it above this order anyway. */
   /* churchdrive on hold 23 Nov (Jerry) */
+  /* 29 Nov 2026, Jerry: Family Money Dashboard (the old Family Financial Dashboard, renamed 14 Nov: one app) was missing from the Testers' List. */ 'familydash',
   /* 13 Nov 2026: Jar by Jar, new — a family budget in jars, built out for the store */ 'jarbyjar',
   /* 18 Nov 2026: Trip Tab, new — one phone keeps the tab for a group trip, built out for the store */ 'tripstab',
   /* changed 6 Nov */ 'businessmanager','whoscoming','everyday',/* drumbeat on hold 23 Nov (Jerry) */'churchserve','ourtable',
