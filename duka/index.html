@@ -19,7 +19,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<!-- Duka · Electronics Shop · v2.2 · 2026-11-29 — each shop chooses how it records a sale: 📝 Simple screen (default) or 🧭 Step by step; asked at set-up, changed in Settings.
+<!-- Duka · Electronics Shop · v2.3 · 2026-11-29 — ✨ Tell the AI: a third way to record a sale, built and SWITCHED OFF (AI_SALE_ON = false; preview with ?ai=1).
+     v2.2 · 2026-11-29 — each shop chooses how it records a sale: 📝 Simple screen (default) or 🧭 Step by step; asked at set-up, changed in Settings.
      v2.1 · 2026-11-29 — the guided sale: 🛒 New sale asks one question at a time (house djGuide); the quick screen stays under 🛒 Sell.
      v2.0.1 · 2026-11-29 — one set-up, first time only: the house's set-up offer no longer opens over Duka (window.DJ_MINE = false).
      v2.0 · 2026-11-29 — the Daraja app standard (docs/app-design.md): the cockpit look, the version by the title, a co-pilot strip with four status lights, three dials, coloured tiles with ＋ Add a tile, every number box checked, instructions as short lists.
@@ -224,6 +225,10 @@
   ul.steps { margin:4px 0 0; padding-left:20px; color:var(--ink-soft); font-size:14px; } ul.steps li { margin:2px 0; } ol.steps { margin:4px 0 0; padding-left:22px; color:var(--ink-soft); font-size:14px; }
   @media (prefers-reduced-motion: reduce) { .led, .dkPilot .orb { animation:none !important; } }
 
+
+  /* v2.3 · the AI mark: a dark-blue pill reading ✨ AI, and the 3px glowing gold ring (docs/app-design.md §1, §3) */
+  .aipill { display:inline-block; background:#1B3A5C; color:#fff; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:800; letter-spacing:.04em; }
+  .card.aiSale { border:0 !important; box-shadow:var(--glAI) !important; }
   /* v2.1 · the guided sale chat (house djGuide), dressed for the cockpit; under Duka's own windows */
   :root { --djg-z:30; --djg-me:#1F6FAE; --paper:#0F2233; }
   .gdc { background:linear-gradient(180deg,#5B6B7A,#3E4C5A) !important; color:var(--ink) !important; }
@@ -268,7 +273,7 @@
 
 <script>
 'use strict';
-const VERSION = 'v2.2 · 2026-11-29';
+const VERSION = 'v2.3 · 2026-11-29';
 const KEY = 'dj_duka_v1';
 window.DJ_OWNS = { k:['dj_duka_v1'], p:['dj_duka_'] };
 /* v2.0.1 · 29 Nov — one set-up, first time only: Duka has its own (Karibu → example shop or my own shop), so the
@@ -547,15 +552,16 @@ function startFresh() {
    one or the other … it might be better just to have a real simple sales entry screen or the AI version."
    'simple' (the default) = the one-page Sell screen, nothing added to it; 'guided' = 🛒 New sale asks one question at
    a time. Asked when a shop is set up, changed any time in Settings. */
-const SALE_MODES = [['simple', '📝 Simple screen', 'One page: tap what they bought, how they paid, Save.'], ['guided', '🧭 Step by step', 'Questions one at a time, so nothing is missed.']];
-const saleMode = () => (D && D.shop && D.shop.saleMode === 'guided' && gOn() ? 'guided' : 'simple');
-function newSale() { if (saleMode() === 'guided') guidedSale(); else go('sell'); }
+const SALE_BASE = [['simple', '📝 Simple screen', 'One page: tap what they bought, how they paid, Save.'], ['guided', '🧭 Step by step', 'Questions one at a time, so nothing is missed.']];
+const saleModes = () => SALE_BASE.concat(aiSaleOn() ? [['ai', '✨ Tell the AI', 'Type or say the whole sale; the AI fills the screen and you check it.']] : []);
+const saleMode = () => { const m = D && D.shop && D.shop.saleMode; return m === 'guided' && gOn() ? 'guided' : m === 'ai' && aiSaleOn() ? 'ai' : 'simple'; };
+function newSale() { if (saleMode() === 'guided') guidedSale(); else { go('sell'); if (saleMode() === 'ai') setTimeout(() => { const t = $('aiSaleText'); if (t) t.focus(); }, 120); } }
 function modeButtons(cur, fn) {
-  return `<div class="seg" id="saleModeSeg">${SALE_MODES.map(([k, t, d]) => `<button type="button" data-mode="${k}" class="${k === cur ? 'on' : ''}" onclick="${fn}('${k}')" style="display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px"><b>${t}</b><small style="font-weight:500;color:var(--ink-soft)">${d}</small></button>`).join('')}</div>`;
+  return `<div class="seg" id="saleModeSeg">${saleModes().map(([k, t, d]) => `<button type="button" data-mode="${k}" class="${k === cur ? 'on' : ''}" onclick="${fn}('${k}')" style="display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px"><b>${t}</b><small style="font-weight:500;color:var(--ink-soft)">${d}</small></button>`).join('')}</div>`;
 }
 let FRESH_MODE = 'simple';
 function pickFreshMode(k) { FRESH_MODE = k; document.querySelectorAll('#saleModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === k)); }
-function setSaleMode(k) { D.shop.saleMode = k; save(); route(); toast(k === 'guided' ? '✓ New sale will ask one question at a time.' : '✓ New sale opens the simple screen.'); }
+function setSaleMode(k) { D.shop.saleMode = k; save(); route(); toast(k === 'guided' ? '✓ New sale will ask one question at a time.' : k === 'ai' ? '✓ New sale opens ✨ Tell the AI.' : '✓ New sale opens the simple screen.'); }
 function finishFresh() {
   if (!numsOK()) return;
   const name = $('fName').value.trim(), owner = $('fOwner').value.trim();
@@ -682,13 +688,85 @@ function saleRow(s) {
 /* =====================================================================================
    SELL
    ===================================================================================== */
+
+/* v2.3 · 29 Nov — ✨ TELL THE AI. Jerry: "Build the AI version too, switched off for now."
+   A third way to record a sale: the owner types (or says, with the phone's own microphone) the whole sale in
+   their own words; the AI fills the one-page Sell screen; the owner checks it and taps ✅ Save sale. The AI never
+   saves anything by itself, and the house's AI door shows the exact words before anything leaves the phone.
+   SWITCHED OFF: AI_SALE_ON is false, so no shop is offered it. Jerry can look at it with ?ai=1 on the address
+   (kept for this tab only). To switch it on for everyone, set AI_SALE_ON = true. */
+const AI_SALE_ON = false;
+let AI_PREVIEW = false;
+try { if (/[?&]ai=1\b/.test(location.search)) sessionStorage.setItem('dj_duka_ai_preview', '1'); AI_PREVIEW = sessionStorage.getItem('dj_duka_ai_preview') === '1'; } catch (e) {}
+const aiSaleOn = () => !!((AI_SALE_ON || AI_PREVIEW) && window.djAI && djAI.ask);
+var AI_NOTE = '', AI_SAID = '';
+function aiSaleCard() {
+  return `<div class="card aiSale" id="aiSaleCard"><div class="row" style="align-items:center;gap:8px;margin-bottom:6px"><span class="aipill">✨ AI</span><b>Tell me the sale</b>${AI_PREVIEW && !AI_SALE_ON ? '<span class="pill warn">preview, switched off</span>' : ''}</div>
+    <ul class="steps" style="margin:0 0 8px"><li><b>Type or say</b> the whole sale in your own words.</li><li><b>Tap ✨ Fill the sale</b>: the screen below fills in.</li><li><b>Check it</b>, then ✅ Save sale.</li></ul>
+    <textarea id="aiSaleText" placeholder="e.g. two fast chargers at 800 and a screen protector, Akinyi 0711 000 111, paid M-Pesa QJK3XYZ12A">${esc(AI_SAID)}</textarea>
+    <div style="height:8px"></div><button class="btn block" id="aiSaleGo" onclick="aiFillSale()">✨ Fill the sale</button>
+    ${AI_NOTE ? `<div class="alert warn" id="aiSaleNote" style="margin-bottom:0">${AI_NOTE}</div>` : ''}</div>`;
+}
+function aiFillSale() {
+  const said = (($('aiSaleText') || {}).value || '').trim();
+  AI_SAID = said;
+  if (!said) { toast('Type or say the sale first.'); const t = $('aiSaleText'); if (t) t.focus(); return; }
+  const stock = D.items.map((i) => `${i.name} — KSh ${Math.round(N(i.price))}`).join('\n');
+  const prompt = 'You fill in one sale for a small phone and electronics shop in Kenya. Prices are in Kenya shillings (KSh).\n'
+    + 'The shop sells these items, with their usual price:\n' + stock + '\n\n'
+    + 'The shopkeeper said: "' + said + '"\n\n'
+    + 'Reply with JSON only, in exactly this shape:\n'
+    + '{"items":[{"name":"the item name exactly as in the list above","qty":1,"price":800}],"customer":"","phone":"","pay":"M-Pesa","code":"","cash_given":null}\n'
+    + 'Rules: use names from the list only; if something is not in the list, put what they said in "name" and it will be checked. '
+    + 'If no price is said, use the usual price. "pay" is one of M-Pesa, Cash, Card, Deni, or "" if not said. '
+    + 'Leave anything not said empty. Never invent a customer, a phone number or a code.';
+  djAI.ask({ title: '✨ Fill this sale', want: 'json', circle: false, prompt, onResult: (v) => aiApply(v, said) });
+}
+function aiMatch(name) {
+  const n = String(name || '').toLowerCase().trim(); if (!n) return null;
+  const exact = D.items.find((i) => i.name.toLowerCase() === n); if (exact) return exact;
+  /* whole words only, plurals folded, and most of what was said must fit: "iPhone 15 Pro" is not a "Screen protector" */
+  const tok = (x) => String(x).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2).map((w) => w.replace(/(es|s)$/, ''));
+  const words = tok(n); if (!words.length) return null;
+  let best = null, score = 0;
+  D.items.forEach((i) => { const t = tok(i.name); const s = words.filter((w) => t.includes(w)).length; if (s > score) { score = s; best = i; } });
+  return score && score >= Math.ceil(words.length / 2) ? best : null;
+}
+function aiApply(v, said) {
+  if (!v || !Array.isArray(v.items)) { AI_NOTE = 'That answer did not look like a sale. Try saying it again, or fill it in below.'; route(); return; }
+  const keep = AI_SAID; sellReset(); AI_SAID = keep; const missing = [];
+  v.items.forEach((x) => {
+    const it = aiMatch(x && x.name); const qty = Math.max(1, Math.round(N(x && x.qty) || 1));
+    if (!it) { if (x && x.name) missing.push(String(x.name)); return; }
+    const price = N(x.price) > 0 ? N(x.price) : N(it.price);
+    const l = CART.find((c) => c.iid === it.id && N(c.price) === price);
+    if (l) l.qty += qty; else CART.push({ iid: it.id, name: it.name, qty, price, cost: it.cost });
+  });
+  const known = v.customer ? D.custs.find((c) => c.name.toLowerCase() === String(v.customer).toLowerCase().trim()) : null;
+  SELL.cname = String(v.customer || '').trim(); SELL.phone = known ? known.phone : String(v.phone || '').trim(); SELL.ok = false;
+  if (['M-Pesa', 'Cash', 'Card', 'Deni'].includes(v.pay)) SELL.pay = v.pay;
+  SELL.ref = String(v.code || '').trim().toUpperCase();
+  if (SELL.pay === 'Cash' && N(v.cash_given) > 0) SELL.given = String(N(v.cash_given));
+  const L = [];
+  if (!CART.length) L.push('I could not find anything from your stock in that. Fill it in below.');
+  if (missing.length) L.push('<b>Not in your stock:</b> ' + missing.map(esc).join(', ') + '. Add it under 📦 Stock, or leave it out.');
+  if (SELL.cname && !known && !SELL.phone) L.push('<b>' + esc(SELL.cname) + '</b> is a new customer: add their phone below if you have it.');
+  if (SELL.cname && !known) L.push('Ask <b>' + esc(first(SELL.cname)) + '</b> before ticking “yes to offers”.');
+  if (!SELL.pay || !v.pay) L.push('<b>How did they pay?</b> Tap it below.');
+  L.push('<b>Check everything</b>, then ✅ Save sale. Nothing is saved until you tap it.');
+  AI_NOTE = L.join('<br>');
+  route();
+  setTimeout(() => { const c = $('cartCard'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+}
+
 let CART = [], SELL = null;
-function sellReset() { CART = []; SELL = { q: '', cname: '', phone: '', ok: true, pay: 'M-Pesa', ref: '', msgAmt: null, given: '' }; }
+function sellReset() { AI_NOTE = ''; AI_SAID = ''; CART = []; SELL = { q: '', cname: '', phone: '', ok: true, pay: 'M-Pesa', ref: '', msgAmt: null, given: '' }; }
 sellReset();
 VIEWS.sell = function (el) {
   const top = topSellers(6);
   el.innerHTML = `
     <h2>New sale</h2>
+    ${saleMode() === 'ai' ? aiSaleCard() : ''}
     ${saleMode() === 'guided' ? (GS.job && GS.paused ? `<button class="btn block big" id="gContinue" onclick="gContinue()">▶ Continue the sale where we left off</button>` : `<button class="btn block big" id="gStart" onclick="guidedSale()">🧭 Step by step: one question at a time</button>`) + '<p class="hint" style="margin:6px 0 12px">Or fill it in yourself below.</p>' : ''}
     <div class="card">
       <label for="sSearch">Find an item</label>
