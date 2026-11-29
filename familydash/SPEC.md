@@ -1673,3 +1673,7 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 
 - Cars: "Let me name them" then Next with nothing typed was saved as No cars, though the statements show car costs. It now says to type a name and tap ＋ Add, or go Back and tap No cars.
 - The car costs found read like a person wrote them ("Tesla Subscription", not "TESLA SUBSCRIPTION US PALO ALTO CA").
+
+## v20.9 · 29 Nov 2026
+
+- Income: an amount that isn't a plain number ("lots"), or a line left empty, turns red and isn't saved. It used to be saved as $0. With no income entered, the chat says "Income: not set yet", not "$0 a month".
