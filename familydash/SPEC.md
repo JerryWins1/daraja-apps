@@ -1704,3 +1704,12 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 - Only Family Money's own colours: --brand navy, --accent orange, --ok green, --gold, --red, on a warmer --bg.
 - The title and "Our money" sit in navy bands. Every box is a white card with a clear outline, a coloured top edge, a soft shadow and space around it. Spending tiles show the amount bold and tint gold or red only when near or over.
 - CSS only: nothing on any screen does anything different. The walk tester ran clean twice on phone and twice on iPad, and the first page, chat, Check sheet and iPad dashboard were checked by eye.
+
+## v22.0 · 29 Nov 2026 — Cockpit
+
+- Jerry chose the Cockpit look (A) with the solid tiles from Widgets (C): "dials and buttons and lights blinking … look like 2030".
+- The page is a night-sky panel with a faint grid. Cards are glass with a soft glow. Labels are uppercase instrument-style. Gauges glow.
+- The spending tiles are solid green, gold or red with big white numbers. The theme colour of the browser bar is dark.
+- New co-pilot strip at the top: ✨ says the month in one sentence, with four status lights (Income, Spending, Books, Statements). Green means fine; gold or red blinks. Tap a light to go to it. The lights stop blinking for anyone whose phone is set to reduce motion.
+- The chat's level and household choices are dark to match.
+- The walk tester ran clean twice on phone and twice on iPad. Ten screens were read by eye: first page, chat, setup, dashboard, Check, Reports, Budget, Household, Settings and the budget chat.
