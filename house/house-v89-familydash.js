@@ -1896,8 +1896,40 @@
       return localStorage.getItem('dj_setup_no_' + djRefKey(slugOf())) !== '1';
     }catch(e){ return false; }
   }
+  /* 29 Nov. Jerry, in Who's Coming: the app opened on its dashboard and then flipped to
+     "Shall I set this up for you?" full screen. "Shouldn't it go to the, shall I set it up for
+     you first? Or should you know it's set up? ... this should only show when it's a fresh
+     system or section." And: "Maybe that's what's happening on all of them." It was: the only
+     signals the offer had were its OWN profile and its OWN no-key, so an app the person had
+     finished setting up months ago still looked fresh to it. Two apps had already patched
+     themselves out of it one at a time -- On Guard with DJ_MINE = false (#846), Who's Coming by
+     writing the no-key itself (#849). Those patches can come out now.
+
+     An app says so itself with window.DJ_SETUP = { done: function(){ return true; } }, which is
+     the reliable answer and the one to prefer. Without it, the house looks for the person's own
+     saved work under this app's slug. The slug matters: every Daraja app shares one origin, so
+     another app's keys say nothing about this one, and a bare "is there anything in
+     localStorage" would silence the offer everywhere after the first app was used. */
+  var SETUP_HOUSE = /^dj_(textsize|hello_|tour_|seen_|a2hs_|tipseen_|lastopen|menu_seen_|voice|ai_choice|circle_include|sandbox|level_|glass_|tester_code|idb_wipe|name$|setup_no_|profile_|.*_seen$|.*_tip|.*_intro)/;
+  function appAlreadySet(){
+    var S = window.DJ_SETUP;
+    if(S && typeof S.done === 'function'){ try{ return !!S.done(); }catch(e){} }
+    try{
+      var slug = slugOf(); if(!slug) return false;
+      for(var i = localStorage.length - 1; i >= 0; i--){
+        var k = localStorage.key(i);
+        if(!k || SETUP_HOUSE.test(k) || k.indexOf(slug) < 0) continue;
+        var v = localStorage.getItem(k);
+        /* an app writing an empty shell on its first draw is not the person having used it */
+        if(v && v.length > 2 && v !== '{}' && v !== '[]' && v !== 'null' && v !== 'false' && v !== '""') return true;
+      }
+    }catch(e){}
+    return false;
+  }
   function setupOffer(force, tries){
     if(!force && djMineOff()) return;
+    /* already set up: never offer, and say nothing -- it is not a refusal */
+    if(!force && appAlreadySet()) return;
     if(document.getElementById('djSetup')) return;
     var p = djProfile();
     if(!force && p.done) return;

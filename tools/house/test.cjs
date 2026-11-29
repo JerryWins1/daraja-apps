@@ -1004,6 +1004,42 @@ function standard(){
   }
 }
 
+async function setup(b, port){
+  console.log('\nThe setup offer — only when the app is genuinely fresh');
+  /* 29 Nov. Jerry met this in Who's Coming and again in On Guard: the app draws its dashboard
+     and then "Shall I set this up for you?" covers it, for someone who set it up long ago.
+     "This should only show when it's a fresh system or section ... Maybe that's what's happening
+     on all of them." Two apps had patched themselves out of it one at a time, which is the shape
+     of a house fault.
+
+     jarbyjar is the app under test because it is one where the offer genuinely appears once the
+     tour is done -- measured, not assumed. Most apps are silent for their own reasons, so a
+     check written against one of those would pass while proving nothing. */
+  const tours = () => { try { for (const s of ['jarbyjar']) localStorage.setItem('dj_tour_' + s, 'done'); } catch (e) {} };
+  const offered = async (extra) => {
+    const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.addInitScript(tours);
+    if (extra) await p.addInitScript(extra);
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(7000);
+    const on = await p.evaluate(() => !!document.getElementById('djSetup'));
+    await p.close(); await ctx.close();
+    return on;
+  };
+  ck('a fresh visitor is still offered it', await offered(null));
+  ck('their own saved work silences it',
+     !(await offered(() => { localStorage.setItem('jarbyjar_jars', '[{"name":"Holiday"}]'); })));
+  ck('an empty shell is not the person having used it',
+     await offered(() => { localStorage.setItem('jarbyjar_jars', '[]'); }));
+  /* every Daraja app shares one origin, so a bare "is there anything saved" would silence the
+     offer on every app once the first one had been used */
+  ck('another app’s data does not silence it',
+     await offered(() => { localStorage.setItem('duka_sales', '[{"x":1}]'); }));
+  ck('the app’s own DJ_SETUP.done() silences it',
+     !(await offered(() => { window.DJ_SETUP = { done: function(){ return true; } }; })));
+}
+
 async function same(){
   console.log('\nThe block itself');
   const crypto = require('crypto');
@@ -1634,6 +1670,7 @@ async function guide(b, port){
     if (!only || only === 'guard') await guard(b, s.port);
     if (!only || only === 'guide') await guide(b, s.port);
     if (!only || only === 'fresh') await fresh(b, s.port);
+    if (!only || only === 'setup') await setup(b, s.port);
     if (!only || only === 'same') await same();
     if (!only || only === 'standard') standard();
   } finally { await b.close(); s.stop(); }
