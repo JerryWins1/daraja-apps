@@ -521,7 +521,12 @@ async function install(b, port){
   await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(4000);
   ids = await seen(p);
-  ck('an ordinary visit still gets the tour and no install screen', ids.includes('djTour') && !ids.includes('djInstall'), ids);
+  /* Who's Coming shows its OWN full-screen welcome first now (v1.32, #847) and turns Make it
+     mine off (v1.34, #857), which Jerry asked for: "all these intro screens need to be first,
+     not after they see the app". So the thing to check is that its own welcome is what arrives,
+     with nothing of the house's stacked under or over it -- not that the house tour comes. */
+  ck('its own welcome comes first, and no install screen', ids.includes('welcome') && !ids.includes('djInstall'), ids);
+  ck('the house does not stack its own over it', !ids.includes('djTour') && !ids.includes('djSetup'), ids);
   ck('and the greeting is not spent underneath it', !ids.includes('djHello'), ids);
   await p.close(); await ctx.close();
 
@@ -558,6 +563,13 @@ async function install(b, port){
    report must DROP it and say so — a figure quietly missing and a figure quietly wrong look the
    same on a page. */
 async function mine(b, port){
+  /* 29 Nov: this group moved off Who's Coming. That app deliberately stopped doing both of the
+     things these checks look for -- v1.32/#847 shows its own full-screen welcome instead of the
+     house tour, and v1.34/#857 sets DJ_MINE = false -- with Jerry's say-so: "all these intro
+     screens need to be first, not after they see the app". So the checks were failing on an app
+     that is behaving correctly. jarbyjar still has the plain house tour and Make it mine on,
+     which is what this group is actually about. Who's Coming is checked for what it NOW does,
+     in the install group, rather than for what it used to. */
   console.log('\nMake it mine — the setup questions, the interview, and the report it builds');
   const devs = require('playwright').devices;
   const sheet = p => p.evaluate(() => { const s = document.getElementById('djAISheet'); return s ? s.innerText.replace(/\s+/g, ' ') : ''; });
@@ -585,7 +597,7 @@ async function mine(b, port){
   let ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
   let p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2500);
   let up = await p.evaluate(() => Array.from(document.querySelectorAll('html > *, body > *'))
     .filter(e => e.id && e.checkVisibility() && (getComputedStyle(e).position === 'fixed' || +getComputedStyle(e).zIndex > 100)).map(e => e.id));
@@ -607,12 +619,14 @@ async function mine(b, port){
   /* null-safe on purpose: when the check above it fails, djSetup is not there, and a bare
      .innerText killed the whole run -- every group after `mine` never ran at all. The check
      still fails when the words are missing; it just reports instead of dying. */
-  ck('it says how long it takes before asking anything', /Four questions, all taps/.test(await p.evaluate(() => { const d = document.getElementById('djSetup'); return d ? d.innerText : ''; })));
+  ck('it says how long it takes before asking anything', /Five questions, all taps/.test(await p.evaluate(() => { const d = document.getElementById('djSetup'); return d ? d.innerText : ''; })));
   await p.evaluate(() => (document.querySelector('#djSetup button[data-go]')||{click(){}}).click());
-  for (let i = 0; i < 4; i++) { await p.evaluate(() => (document.querySelector('#djSetup button[data-a]')||{click(){}}).click()); await p.waitForTimeout(150); }
+  /* five since 29 Nov: the look question was added, so answering four leaves the card open
+     and nothing is saved -- which is what this check is for */
+  for (let i = 0; i < 5; i++) { await p.evaluate(() => (document.querySelector('#djSetup button[data-a]')||{click(){}}).click()); await p.waitForTimeout(150); }
   await p.waitForTimeout(400);
-  const prof = await p.evaluate(() => JSON.parse(localStorage.getItem('dj_profile_whoscoming') || '{}'));
-  ck('four answers are kept, on this phone, for this app', !!(prof.use && prof.who && prof.first && prof.style && prof.done), prof);
+  const prof = await p.evaluate(() => JSON.parse(localStorage.getItem('dj_profile_jarbyjar') || '{}'));
+  ck('five answers are kept, on this phone, for this app', !!(prof.use && prof.who && prof.first && prof.style && prof.done), prof);
   await p.waitForTimeout(3500);
   const after = await p.evaluate(() => Array.from(document.querySelectorAll('html > *, body > *'))
     .filter(e => e.id && e.checkVisibility() && (getComputedStyle(e).position === 'fixed' || +getComputedStyle(e).zIndex > 100)).map(e => e.id));
@@ -635,7 +649,11 @@ async function mine(b, port){
      somebody ever opts flipkit out, that one fails and says so rather than quietly going vacuous. */
   ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
   p = await ctx.newPage();
-  await p.goto(`http://localhost:${port}/duka/`, { waitUntil: 'domcontentloaded' });
+  /* 29 Nov: this was Duka, which has since turned Make it mine off itself (v2.2, #868), so
+     the check that the offer was held back by THEIR card was really being passed by the
+     opt-out. FlipKit has its own djStart welcome and still has Make it mine on, which is
+     what this needs -- and the check below says so out loud for exactly this reason. */
+  await p.goto(`http://localhost:${port}/flipkit/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(7000);
   /* the app's own card by whichever of cardOpen()'s ids it uses, and what you actually touch at
      the middle of the screen — "inside their card", not one hardcoded id, because the id differs
@@ -661,7 +679,7 @@ async function mine(b, port){
   /* 26 Nov 2026 (Jerry: "fewer jumps"): their welcome card counts as this visit's welcome, like the
      tour, so the offer does not follow it on the same visit — and that is not taken as a no. */
   ck('not on the visit that had their card', !(await p.evaluate(() => !!document.getElementById('djSetup'))));
-  ck('  and that is not taken as a no', (await p.evaluate(() => localStorage.getItem('dj_setup_no_duka'))) === null);
+  ck('  and that is not taken as a no', (await p.evaluate(() => localStorage.getItem('dj_setup_no_flipkit'))) === null);
   await p.reload({ waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(900);
   await p.evaluate(() => { for (const i of ['djStart', 'introOv', 'fsIntro', 'djGate', 'hello', 'welcome', 'firstRun', 'djCoachCard']) {
@@ -678,7 +696,7 @@ async function mine(b, port){
   for (const typed of [false, true]) {
     ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
     p = await ctx.newPage();
-    await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
     await p.waitForTimeout(1500);
     await p.evaluate(() => { const t = document.getElementById('djTour'); if (t) t.remove();
       try { localStorage.setItem('dj_tour_' + (window.DJ_TOUR || {}).slug, 'done'); } catch (e) {} });
@@ -689,7 +707,7 @@ async function mine(b, port){
       document.body.appendChild(i); i.value = 'Grace Chapel Nakuru'; i.dispatchEvent(new Event('input', { bubbles: true })); });
     await p.waitForTimeout(6000);
     const shown = await p.evaluate(() => !!document.getElementById('djSetup'));
-    const refused = await p.evaluate(() => localStorage.getItem('dj_setup_no_whoscoming'));
+    const refused = await p.evaluate(() => localStorage.getItem('dj_setup_no_jarbyjar'));
     if (typed) {
       ck('somebody who has started typing is not interrupted', !shown);
       ck('  and that is not taken as a no', refused === null, refused);
@@ -720,8 +738,8 @@ async function mine(b, port){
   await door(ctx, [{ done: true, plan: { title: 'A packet for the board', period: 'all', watch: '',
     items: [{ field: 'apps_here', as: 'number', label: 'Apps with something saved' }] } }], s5);
   p = await ctx.newPage();
-  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_whoscoming', '1'); } catch (e) {} });
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_jarbyjar', '1'); } catch (e) {} });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await openMine(p);
   await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'a packet for the board meeting'; (document.getElementById('mnGo')||{click(){}}).click(); });
@@ -741,8 +759,8 @@ async function mine(b, port){
   ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
   await door(ctx, [{ done: true, plan: { title: 'My bank month', period: 'all', items: [{ field: 'bank_balance', as: 'number', label: 'Balance' }] } }], s6);
   p = await ctx.newPage();
-  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_whoscoming', '1'); } catch (e) {} });
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_jarbyjar', '1'); } catch (e) {} });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await openMine(p);
   await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'everything about my bank account'; (document.getElementById('mnGo')||{click(){}}).click(); });
@@ -766,15 +784,15 @@ async function mine(b, port){
   ], seen);
   p = await ctx.newPage();
   const e2 = []; p.on('pageerror', e => e2.push(e.message));
-  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_whoscoming', '1');
+  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_jarbyjar', '1');
     localStorage.setItem('dj_problems', JSON.stringify([{ t: '9:01', m: 'AI: no answer' }])); } catch (e) {} });
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await p.evaluate(() => { const t = document.getElementById('djTour'); if (t) t.remove(); });
   await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
   await p.waitForTimeout(400);
   ck('the ? menu carries a Make it mine row', await p.evaluate(() => Array.from(document.querySelectorAll('#djDockSheet button')).some(x => /Make it mine/.test(x.innerText))));
-  await p.evaluate(() => { Array.from(document.querySelectorAll('#djDockSheet button')).find(x => /Make it mine/.test(x.innerText)).click(); });
+  await p.evaluate(() => { { const _e = Array.from(document.querySelectorAll('#djDockSheet button')).find(x => /Make it mine/.test(x.innerText)); if (_e) _e.click(); } });
   await p.waitForTimeout(300);
   await p.evaluate(() => (document.getElementById('stMine')||{click(){}}).click());
   await p.waitForTimeout(300);
@@ -800,7 +818,7 @@ async function mine(b, port){
   ck('and every one of them asked for JSON', seen.every(x => x.want === 'json'), seen.map(x => x.want));
   await p.evaluate(() => (document.getElementById('rpKeep')||{click(){}}).click());
   await p.waitForTimeout(500);
-  ck('keeping it saves it on the phone', await p.evaluate(() => (JSON.parse(localStorage.getItem('dj_reports_whoscoming') || '[]')[0] || {}).title) === 'My Daraja month');
+  ck('keeping it saves it on the phone', await p.evaluate(() => (JSON.parse(localStorage.getItem('dj_reports_jarbyjar') || '[]')[0] || {}).title) === 'My Daraja month');
   await p.evaluate(() => (document.getElementById('rpOk')||{click(){}}).click());
   await p.waitForTimeout(300);
   await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
@@ -814,8 +832,8 @@ async function mine(b, port){
   ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
   await door(ctx, [{ status: 422, error: 'the assistant declined that one' }], s3);
   p = await ctx.newPage();
-  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_whoscoming', '1'); } catch (e) {} });
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_jarbyjar', '1'); } catch (e) {} });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await openMine(p);
   await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'a report about my week'; (document.getElementById('mnGo')||{click(){}}).click(); });
@@ -832,8 +850,8 @@ async function mine(b, port){
   ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
   await door(ctx, [{ done: false, question: 'Over what period?', options: ['This week', 'This month'] }], s4);
   p = await ctx.newPage();
-  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_whoscoming', '1'); } catch (e) {} });
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_jarbyjar', '1'); } catch (e) {} });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await openMine(p);
   await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'a report about my week'; (document.getElementById('mnGo')||{click(){}}).click(); });
@@ -855,15 +873,15 @@ async function mine(b, port){
   await p.close();
   p = await ctx.newPage();
   await p.addInitScript(() => { try {
-    localStorage.setItem('dj_profile_whoscoming', '{"done":1}');
-    localStorage.setItem('dj_reports_whoscoming', '[{"id":"r1","title":"x"}]');
+    localStorage.setItem('dj_profile_jarbyjar', '{"done":1}');
+    localStorage.setItem('dj_reports_jarbyjar', '[{"id":"r1","title":"x"}]');
     localStorage.setItem('dj_name', 'Jerry');
   } catch (e) {} });
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   const owned = await p.evaluate(() => (window.djOwnedKeys && window.djOwnedKeys()) || []);
   ck('Start fresh erases the setup answers and the reports with the app',
-     owned.includes('dj_profile_whoscoming') && owned.includes('dj_reports_whoscoming'), owned.filter(k => /profile|reports/.test(k)));
+     owned.includes('dj_profile_jarbyjar') && owned.includes('dj_reports_jarbyjar'), owned.filter(k => /profile|reports/.test(k)));
   ck('and still leaves the names shared across apps alone', !owned.includes('dj_name'), owned.filter(k => k === 'dj_name'));
   await ctx.close();
 }
@@ -1070,6 +1088,44 @@ async function setup(b, port){
     ck(label, (await p.evaluate(() => !!document.getElementById('djTour'))) === want);
     await p.close(); await ctx.close();
   }
+
+  /* From the On Guard chat, measured on a set-up profile: the made-up intro decided only on
+     the house's own dj_tour_ key, so every person ALREADY using an app would have met a
+     three-page "what this app is" over their own dashboard, once, at the rollout. Jerry's ask
+     was the opposite: "You need to know whether they're first time here." */
+  for (const [label, init, want] of [
+        ['a brand new visitor is told what the app is', () => {}, true],
+        ['someone already using it is not', () => { localStorage.setItem('tripstab_trips', '[{"name":"Golf"}]'); }, false]]) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.addInitScript(init);
+    await p.goto(`http://localhost:${port}/tripstab/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2800);
+    ck(label, (await p.evaluate(() => !!document.getElementById('djTour'))) === want);
+    await p.close(); await ctx.close();
+  }
+
+  /* From the Business Manager chat: the Home Screen card arrives about 3 seconds in and STAYS
+     until tapped, so it is a box over the opening screen, which section 4 does not allow. The
+     other house notes go away by themselves; this one does not, so it waits for the person to
+     start using the app. business-manager is the app under test because it is where the card
+     actually appears -- on another app this would pass while proving nothing, which is how my
+     first attempt at it read as a fix that worked. */
+  {
+    const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.addInitScript(() => { try { localStorage.setItem('dj_a2hs_home', '1');
+      localStorage.setItem('dj_tour_businessmanager', 'done'); } catch (e) {} });
+    await p.goto(`http://localhost:${port}/business-manager/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(6000);
+    ck('the Home Screen card does not meet them at the door',
+       !(await p.evaluate(() => !!document.getElementById('djA2HS'))));
+    await p.mouse.click(195, 420);
+    await p.waitForTimeout(3000);
+    ck('  but it does come once they start using it',
+       await p.evaluate(() => !!document.getElementById('djA2HS')));
+    await p.close(); await ctx.close();
+  }
 }
 
 async function tint(b, port){
@@ -1115,6 +1171,62 @@ async function tint(b, port){
   ck('every app in the table has a colour', cols.length > 30, cols.length);
   ck('and no two apps share one', new Set(cols).size === cols.length,
      cols.filter((c, i) => cols.indexOf(c) !== i));
+}
+
+async function look(b, port){
+  console.log('\nTwo looks, and only two');
+  const read = p => p.evaluate(() => { const cs = getComputedStyle(document.body);
+    return { cls: (document.body.className.match(/dj-(light|dark)/) || [null])[0],
+             box: cs.getPropertyValue('--dj-box').trim(), ink: cs.getPropertyValue('--dj-ink').trim(),
+             api: window.djLook ? window.djLook.get() : null,
+             chosen: window.djLook ? window.djLook.chosen() : null }; });
+  const open = async (app, colorScheme, init) => {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme });
+    const p = await ctx.newPage(); if (init) await p.addInitScript(init);
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2600);
+    const r = await read(p); await p.close(); await ctx.close(); return r;
+  };
+  /* nobody should have to answer a question before they have seen anything */
+  const d = await open('jarbyjar', 'dark', null);
+  ck('with nothing chosen it follows the phone (dark)', d.cls === 'dj-dark' && d.chosen === null, d);
+  const l = await open('jarbyjar', 'light', null);
+  ck('and follows it the other way (light)', l.cls === 'dj-light' && l.chosen === null, l);
+  /* the person's own choice beats the phone */
+  const c = await open('jarbyjar', 'dark', () => localStorage.setItem('dj_look', 'light'));
+  ck('their own choice beats the phone', c.cls === 'dj-light' && c.chosen === 'light', c);
+  /* "one setting for all the apps, like dj_voice" */
+  const o = await open('duka', 'dark', () => localStorage.setItem('dj_look', 'light'));
+  ck('and every other app follows the same one', o.cls === 'dj-light', o);
+  /* the two looks must really differ, or there is only one look */
+  ck('the two looks are actually different', d.box !== l.box && d.ink !== l.ink, { dark: d.box, light: l.box });
+  ck('the dark look is the slate cockpit, not black', d.box === '#0F2233' && d.ink === '#EAF2F8', d);
+  ck('the light look is cream with white boxes', l.box === '#FFFFFF' && l.ink === '#1F2622', l);
+
+  /* 29 Nov. Jerry opened the ?intro=1 link and sent two pictures: "The first one came up and
+     then went to the next one. So something's goofy here." The first was a full-screen CREAM
+     page -- #dsSplash, the app's own loading splash, which 17 apps carry with the same markup
+     -- and then the dark intro landed on top of it. ahead-of-it is the app under test because
+     it is one of the 17; on an app without a splash this would prove nothing. */
+  for (const [scheme, wantCream] of [['dark', false], ['light', true]]) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/ahead-of-it/?intro=1`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(260);
+    const r = await p.evaluate(() => {
+      const e = document.getElementById('dsSplash'); if (!e) return null;
+      const cs = getComputedStyle(e);
+      const inst = document.querySelector('#pwaInstall');
+      return { paint: cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor,
+               install: !!inst && getComputedStyle(inst).display !== 'none' };
+    });
+    ck('the app’s own splash is there to judge (' + scheme + ')', !!r, r);
+    if (r) {
+      const cream = /247, 244, 236|246, 241, 231/.test(r.paint);
+      ck('  it matches the look, so nothing flashes (' + scheme + ')', cream === wantCream, r.paint.slice(0, 60));
+      ck('  and the install button keeps off it (' + scheme + ')', r.install === false, r);
+    }
+  }
 }
 
 async function same(){
@@ -1749,6 +1861,7 @@ async function guide(b, port){
     if (!only || only === 'fresh') await fresh(b, s.port);
     if (!only || only === 'setup') await setup(b, s.port);
     if (!only || only === 'tint') await tint(b, s.port);
+    if (!only || only === 'look') await look(b, s.port);
     if (!only || only === 'same') await same();
     if (!only || only === 'standard') standard();
   } finally { await b.close(); s.stop(); }

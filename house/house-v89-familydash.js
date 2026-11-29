@@ -984,7 +984,7 @@
       var mi = document.createElement('button'); mi.type = 'button';
       mi.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;cursor:pointer';
       var mp = djProfile();
-      mi.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">\u2728</span><span style="flex:1">Make it mine<br><small style="font-weight:600;color:#55605B">' + (mp.done ? 'how it is set up, and ask for something new' : 'four questions, or ask for something new') + '</small></span>';
+      mi.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">\u2728</span><span style="flex:1">Make it mine<br><small style="font-weight:600;color:#55605B">' + (mp.done ? 'how it is set up, and ask for something new' : 'five questions, or ask for something new') + '</small></span>';
       mi.onclick = function(){ w.remove(); djBackPush(dockSheet); setupSheet(); };
       box.appendChild(mi);
       var rpN = djReports().length;
@@ -1048,6 +1048,15 @@
       tr.onclick = function(){ djHouseClose(); djTour.start(); };
       box.appendChild(tr);
     }
+    /* 29 Nov: changeable any time, as Jerry asked -- "have it in the set up be toggle",
+       and the set-up questions only come up on a fresh app, so it needs a way back. */
+    var lr = document.createElement('button'); lr.type = 'button';
+    lr.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;cursor:pointer';
+    (function(){ var cur = lookNow();
+      lr.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">' + (cur === 'light' ? '☀️' : '🌙') + '</span>'
+        + '<span style="flex:1">Light or dark — now ' + cur + ', for every Daraja app</span>'; })();
+    lr.onclick = function(){ setLook(lookNow() === 'light' ? 'dark' : 'light'); djHouseClose(); };
+    box.appendChild(lr);
     if(location.pathname.indexOf('/circle/') < 0 && !kidsPage()){
       var cr = document.createElement('a'); cr.href = djCircle.url;
       cr.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-decoration:none;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;box-sizing:border-box';
@@ -1867,7 +1876,9 @@
     { k: 'use',   q: 'What will you mostly use this for?',  a: ['My family', 'My home', 'My work or business', 'My church or group', 'Just me'] },
     { k: 'who',   q: 'Who else is in it with you?',          a: ['Nobody, just me', 'One other person', 'A few of us', 'A whole group'] },
     { k: 'first', q: 'When you open it, what do you want first?', a: ['What is due now', 'The whole picture', 'Somewhere to add something', 'Whatever changed'] },
-    { k: 'style', q: 'How do you like answers?',             a: ['Short and plain', 'With a bit of explanation', 'As much detail as there is'] }
+    { k: 'style', q: 'How do you like answers?',             a: ['Short and plain', 'With a bit of explanation', 'As much detail as there is'] },
+    /* the one question whose answer is kept for EVERY Daraja app, not just this one */
+    { k: 'look',  q: 'Which do you like?',                a: ['Light', 'Dark'] }
   ];
   /* 22 Nov, from The Church App chat after they used the DJ_MINE switch, and measured: the fix
      for the stacking moved the interruption rather than removing it. On church-hq the moment a
@@ -1983,7 +1994,7 @@
     function draw(){
       if(at < 0){
         card.innerHTML = '<div style="font-weight:900;font-size:24px;line-height:1.25;margin-bottom:8px">Shall I set this up for you?</div>'
-          + '<p style="margin:0 0 20px;color:#55605B;font-size:16px">Four questions, all taps, about ten seconds. It changes what you see first and how much the app says.</p>'
+          + '<p style="margin:0 0 20px;color:#55605B;font-size:16px">Five questions, all taps, about ten seconds. It changes what you see first and how much the app says.</p>'
           + '<button type="button" data-go="1" style="font:inherit;font-weight:800;font-size:18px;min-height:56px;padding:12px 18px;border-radius:14px;border:0;background:#2F6E52;color:#fff;cursor:pointer;width:100%">Yes, ask me</button>'
           + '<div style="text-align:center;margin-top:10px"><button type="button" data-skip="1" style="' + LNK + '">No thanks, just open it</button></div>';
         return;
@@ -2000,6 +2011,7 @@
       if(b.getAttribute('data-go')){ at = 0; draw(); return; }
       var a = b.getAttribute('data-a'); if(a == null) return;
       got[DJ_SETUP_Q[at].k] = a;
+      if(DJ_SETUP_Q[at].k === 'look') setLook(a === 'Light' ? 'light' : 'dark');
       at++;
       if(at < DJ_SETUP_Q.length){ draw(); return; }
       got.done = 1; got.when = djYMD();
@@ -2035,7 +2047,7 @@
       h += '<div style="margin:0 0 12px;font-size:15px">' + DJ_SETUP_Q.map(function(q){
         return '<div style="margin-bottom:6px"><span style="color:#55605B">' + esc(q.q) + '</span><br><b>' + esc(p[q.k] || 'not answered') + '</b></div>'; }).join('') + '</div>';
     } else {
-      h += '<p style="margin:0 0 12px;color:#55605B;font-size:15px">Not set up yet. Four questions, all taps.</p>';
+      h += '<p style="margin:0 0 12px;color:#55605B;font-size:15px">Not set up yet. Five questions, all taps.</p>';
     }
     var b = ivSheet(h
       + '<button type="button" id="stGo" style="' + BTNM + ';width:100%;min-height:52px;font-size:17px">' + (p.done ? 'Answer them again' : 'Set it up now') + '</button>'
@@ -2851,7 +2863,13 @@
     try{ var tt3_ = tourT(); tourPending = !!(tt3_ && !localStorage.getItem('dj_tour_' + tt3_.slug)); }catch(e){}
     var setupFirst = false;
     try{ setupFirst = setupPending(); }catch(e){}
-    if(djHold() || document.getElementById('djTour') || tourPending || setupFirst || document.getElementById('djSetup')){
+    /* 29 Nov, found by the Who's Coming chat: this waited for the tour and the setup offer
+       but NOT for an app's own welcome card, so on any app that has one the greeting came up
+       underneath it. They had to mark dj_hello_whoscoming from their own welcome to stop it.
+       cardOpen() already knows what an app's own welcome looks like, so it belongs here with
+       the rest -- and then no app has to do that by hand. */
+    var ownCard = false; try{ ownCard = cardOpen(); }catch(e){}
+    if(djHold() || document.getElementById('djTour') || tourPending || setupFirst || ownCard || document.getElementById('djSetup')){
       if((tries || 0) < 20) setTimeout(function(){ try{ dailyHello((tries || 0) + 1); }catch(e){} }, 1500);
       return;
     }
@@ -3240,6 +3258,16 @@
        permanently, by writing the done key, or the hello card would be held back for ever
        waiting on an intro that never comes. A hand-written DJ_TOUR is exempt: that app's own
        chat chose to have the tour replace its welcome card. */
+    /* 29 Nov, from the On Guard chat, measured on a set-up profile: the made-up intro decided
+       only on the house's own dj_tour_ key, so EVERY person already using an app would have met
+       a three-page "what this app is" laid over their own dashboard, once, at the rollout. That
+       is the opposite of what Jerry asked for -- "You need to know whether they're first time
+       here, and if it is, then you ask these questions. If not, you've already set them up."
+       A hand-written DJ_TOUR is untouched: an app's own chat chose to have one. */
+    if(T.introOnly && !force && appAlreadySet()){
+      try{ localStorage.setItem(TOUR_DONE(T.slug), 'already using it'); }catch(e){}
+      return;
+    }
     if(T.introOnly && !force && cardOpen()){
       try{ localStorage.setItem(TOUR_DONE(T.slug), 'their own welcome'); }catch(e){}
       return;
@@ -3577,7 +3605,98 @@
     }catch(e){}
   }
 
-  function seniorsPass(){ try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); setTimeout(homeScreenGuide, 2500); setTimeout(function(){ try{ dailyHello(); }catch(e){} }, 1200); }
+
+  /* ── 18 · Two looks, and only two ─────────────────────────────────────────
+     Jerry, 29 Nov, after seeing One Thing's four looks: "different people are gonna like
+     different things so I think we should pick two versions of lighter in the darker. Can you
+     have it part of the set up asking which version they like, and let them choose ... this a
+     lot to maintain ... let's decide on the two top UI versions and then have it in the set up
+     be toggle."
+
+     So: two looks, the same layout, the same gold line rule, only the colours swapped.
+     DARK is the cockpit from docs/app-design.md section 1 -- SLATE, never black, which Jerry
+     settled separately on the same day. LIGHT is the same cockpit in cream with white boxes.
+
+     ONE SETTING FOR ALL THE APPS, like dj_voice: choose it once and every Daraja app follows.
+     Until the person chooses, it follows the phone's own light/dark mode, so nobody has to
+     answer a question before they have seen anything. */
+  var LOOK_KEY = 'dj_look';
+  function lookPicked(){ try{ var v = localStorage.getItem(LOOK_KEY); return (v === 'light' || v === 'dark') ? v : null; }catch(e){ return null; } }
+  function lookNow(){
+    var p = lookPicked(); if(p) return p;
+    try{ return (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; }catch(e){ return 'dark'; }
+  }
+  function lookCSS(){
+    if(document.getElementById('djLookCSS') || !document.head) return;
+    var st = document.createElement('style'); st.id = 'djLookCSS';
+    /* The gold is the same in both looks on purpose: the line rule means the same thing
+       whichever look you are in, and three weights of gold is the whole of it. */
+    st.textContent =
+      'body.dj-dark{--dj-bg:linear-gradient(180deg,#5B6B7A,#3E4C5A);--dj-bg-flat:#4A5866;'
+      + '--dj-box:#0F2233;--dj-ink:#EAF2F8;--dj-soft:#A9BDCC;--dj-label:#7FD3FF;'
+      + '--dj-track:rgba(255,255,255,.18);--dj-btn:#2E8FD6;--dj-btn-ink:#fff}'
+      + 'body.dj-light{--dj-bg:linear-gradient(180deg,#F7F4EC,#EFEADE);--dj-bg-flat:#F7F4EC;'
+      + '--dj-box:#FFFFFF;--dj-ink:#1F2622;--dj-soft:#55605B;--dj-label:#1F6391;'
+      + '--dj-track:rgba(31,38,34,.14);--dj-btn:#2E8FD6;--dj-btn-ink:#fff}'
+      /* 29 Nov. Jerry opened the ?intro=1 link and sent two pictures: "The first one came up
+         and then went to the next one. So something's goofy here." The first was a full-screen
+         CREAM page -- #dsSplash, the app's own loading splash, which 17 apps carry with the same
+         markup -- and then the dark intro card landed on top of it. That is the white screen that
+         flashes and then jumps, which section 4 forbids, and it is what he has been calling
+         "3 or 4 screens before that are just blank, just white".
+         It is not removed: it is the app's own splash and it does a job while the page loads.
+         It just stops being a different colour from whatever comes next, so there is nothing to
+         flash. The inline background is beaten with !important because it is written on the
+         element itself. Fixed here rather than in 17 apps' index.html, which belong to their
+         own chats. */
+      + 'body.dj-dark #dsSplash{background:linear-gradient(180deg,#5B6B7A,#3E4C5A)!important;color:#EAF2F8!important}'
+      + 'body.dj-light #dsSplash{background:#F7F4EC!important;color:#1F2622!important}'
+      /* and the install button must not float over the splash while it is up */
+      + 'body.dj-splash #pwaInstall{display:none!important}';
+    document.head.insertBefore(st, document.head.firstChild);
+  }
+  function applyLook(){
+    try{
+      lookCSS();
+      if(!document.body) return;
+      /* while the app's own splash is up, mark the body so the install button keeps off it */
+      try{
+        var sp = document.getElementById('dsSplash');
+        var mark = function(){ var e = document.getElementById('dsSplash');
+          var up = !!e && getComputedStyle(e).display !== 'none' && +getComputedStyle(e).opacity > 0.02;
+          document.body.classList.toggle('dj-splash', up); };
+        mark();
+        if(sp){ var t = setInterval(function(){ mark(); if(!document.getElementById('dsSplash')) clearInterval(t); }, 400);
+                setTimeout(function(){ clearInterval(t); document.body.classList.remove('dj-splash'); }, 12000); }
+      }catch(e){}
+      var l = lookNow();
+      document.body.classList.remove('dj-light', 'dj-dark');
+      document.body.classList.add('dj-' + l);
+      document.documentElement.style.colorScheme = l;
+    }catch(e){}
+  }
+  function setLook(l){
+    if(l !== 'light' && l !== 'dark') return;
+    try{ localStorage.setItem(LOOK_KEY, l); }catch(e){}
+    applyLook();
+  }
+  window.djLook = { get: lookNow, set: setLook, chosen: lookPicked };
+  /* follow the phone until the person has chosen for themselves */
+  try{ if(window.matchMedia){ var mq = matchMedia('(prefers-color-scheme: light)');
+        var onMQ = function(){ if(!lookPicked()) applyLook(); };
+        if(mq.addEventListener) mq.addEventListener('change', onMQ); else if(mq.addListener) mq.addListener(onMQ); } }catch(e){}
+
+  function seniorsPass(){ try{ applyLook(); }catch(e){} try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); (function(){
+      /* 29 Nov, from the Business Manager chat: this card arrives about 3 seconds in on a second
+         visit and STAYS until it is tapped, so it is a box sitting over the opening screen, which
+         section 4 does not allow. The other house notes go away by themselves; this one does not,
+         so it waits for the person to actually start using the app instead of meeting them at the
+         door. If they never touch it, the ? menu still has the row. */
+      var done = false;
+      var go = function(){ if(done) return; done = true; setTimeout(homeScreenGuide, 1200); };
+      ['pointerdown','keydown'].forEach(function(ev){
+        document.addEventListener(ev, go, { once: true, passive: true, capture: true }); });
+    })(); setTimeout(function(){ try{ dailyHello(); }catch(e){} }, 1200); }
 
   /* Inside Feedback Studio the app runs in a window within a page that already has
      its own help button and its own microphone. Running ours too put a second "?"
