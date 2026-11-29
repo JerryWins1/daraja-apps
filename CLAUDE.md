@@ -280,7 +280,16 @@ Wall's calendar); and `script.google.com`, where every mailbox lives. So:
 - **Pit Wall's two videos cannot pass `shop/checkvideos.js` from a cloud chat, ever:** the app sits
   on "Loading the 2026 calendar…", so `pitwall-overview` steps 3 and 6 and `pitwall-firsttime` steps
   10, 14 and 15 fail. That is the container, not the app. Treat those five as expected failures.
-- **A cloud chat cannot read or write a mailbox.** Never report a mailbox's state as checked; ask Jerry.
+- **The two script CDNs are blocked, so an on-phone reader cannot be tested here.**
+Measured 29 November: `cdnjs.cloudflare.com` and `cdn.jsdelivr.net` both refuse the
+connection outright. That is where pdf.js and Tesseract are fetched from, so any app
+that reads a PDF or a photo on the phone — Family Money, Business Manager, Ahead of It —
+takes its "could not load the reader" path in a cloud chat, every time. That path is worth
+testing and is easy to mistake for a fault in the app. To test the rest, route the library's
+URL in Playwright to a stub that answers in the same shape; everything downstream of the
+library then runs for real. Whether the real library reads a real paper is Jerry's phone.
+
+**A cloud chat cannot read or write a mailbox.** Never report a mailbox's state as checked; ask Jerry.
 - Claude cannot read his fantasy leagues, open a link he pastes, or fill in a web form. Pasting page
   text into chat is the way to get page content to Claude.
 - A chat running through Remote Control on the Mac is archived when that host exits. Anything
