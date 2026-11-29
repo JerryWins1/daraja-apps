@@ -1739,3 +1739,9 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
   - Income in: gold ring "Set · tap to set" until income is set
   - Spent: against what came in when there's no budget, otherwise full orange
   - Left over: green or red, by how far over or under
+
+## v22.5 · 29 Nov 2026 (overnight)
+
+- Dials: "not set" shows a short gold arc on the dark track, like the dials Jerry liked, not a full ring.
+- docs/app-design.md rewritten as "The Daraja app standard": the cockpit look, the line rule, levels, the AI chat, getting around, words and numbers, reading files, testing, videos. Old screen-building notes and "still to settle" removed.
+- familydash/VIDEO-SCRIPTS.md: three videos scripted for v22.5, waiting on the format.
