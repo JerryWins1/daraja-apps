@@ -1,7 +1,7 @@
 # The Daraja app standard
 
 How every Daraja app looks, talks, and is tested. Agreed with Jerry on Family Money Dashboard, 26–29 Nov 2026.
-**Reference app:** Family Money v22.5 — https://jerrywins1.github.io/daraja-apps/familydash/ — copy its CSS and patterns
+**Reference app:** Family Money v22.8 — https://jerrywins1.github.io/daraja-apps/familydash/ — copy its CSS and patterns
 rather than re-inventing them. Each app's own chat fits this to its app; nothing here forces a screen an app doesn't need.
 
 ## 1 · The look: the cockpit

@@ -1758,3 +1758,9 @@ Jerry tapped each light: Spending and Books threw "openReports is not defined" �
 - **Spending** → Reports. **Books** → Check the books. **Statements** → read the folder (unchanged).
 - Reading the folder with nothing new says "Nothing new in the folder" and "Sort the N still waiting", not "0 new lines read · Answer the N new ones".
 - Charged twice? shows the payee without PayPal's "PreApproved Payment Bill User Payment:" in front.
+
+## v22.8 · 29 Nov — the reference app's background is only slate
+
+Relayed from My Circle via the front door: Jerry settled the background on slate grey. Family Money looked slate, but its CSS still
+began with the old near-black gradient (#17324A → #07121C), overridden further down, so apps that copied the reference got near-black.
+The near-black is gone: one slate background rule (§1 of docs/app-design.md), `--bg` and the phone's top-bar colour are slate too.
