@@ -1731,3 +1731,11 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
   - 2px: stand-alone (sections, ▶ Continue, Coming up, the bottom bar's top edge)
   - 3px glowing ring: AI only (co-pilot strip, ✨ AI buttons)
 - Jerry asked for gold round everything, then for one consistent rule.
+
+## v22.4 · 29 Nov 2026 — the dials, on top and in colour
+
+- Jerry: "didn't we have a page that had dials on it, colored circled dials … it'd be cool if that was on top". The three dials now sit right under the co-pilot strip, bigger and glowing.
+- They are coloured even before there's data:
+  - Income in: gold ring "Set · tap to set" until income is set
+  - Spent: against what came in when there's no budget, otherwise full orange
+  - Left over: green or red, by how far over or under
