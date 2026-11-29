@@ -431,6 +431,20 @@
   .dial .dlight i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--good)}
   .dial .dlight.gold{color:var(--ink)}
   .dial .dlight.gold i{background:var(--gold);animation:blink 1.2s infinite}
+  /* ---- what you need to win: a tile inside the card, coloured by how it stands ---- */
+  .need{border:var(--gl1);border-radius:12px;padding:9px 11px;margin-top:10px;text-align:left;border-left:6px solid var(--gold)}
+  .need.good{border-left-color:var(--good)} .need.bad{border-left-color:var(--bad)} .need.warn{border-left-color:var(--gold)}
+  .need .nhead span{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--label)}
+  .need .nhead b{display:block;font-size:17px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
+  .need .nline{font-size:12.5px;line-height:1.4;color:var(--dim);margin-top:4px}
+  .need .nline b{color:var(--ink);font-variant-numeric:tabular-nums}
+  /* who is left: one line a player, the name giving way first, so nothing runs off the tile */
+  .need .nrow{margin-top:7px;padding-top:6px;border-top:1px solid var(--sep)}
+  .need .nrow span{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin-bottom:2px}
+  .need .nrow i{display:flex;align-items:baseline;gap:8px;font-style:normal;font-size:12px;padding:2px 0 2px 8px;border-left:3px solid var(--sep);margin:2px 0}
+  .need .nrow i b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:700}
+  .need .nrow i em{flex:none;font-style:normal;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .need .nrow i.live{border-left-color:var(--live)}
   .tdeal .tradeAsk{box-shadow:var(--glAI);border-color:transparent}
   @media (prefers-reduced-motion: reduce){ .cpLight i, .dial .dlight i, .copilot .aipill, .card h2 .status.live::before{animation:none !important} }
 </style>
@@ -555,7 +569,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.36 · 2026-11-29</small></div>
+<div class="stamp"><small id="stamp">v4.37 · 2026-11-29</small></div>
 
 <script>
 /* =========================================================================
@@ -2087,8 +2101,70 @@ function cardHTML(cfg, r, err, statusMap, statusMapNext, board){
     </div>
     ${rosterPanels}
     <div class="foot"><span><b>${verdict}</b> by ${n1(Math.abs(r.me.pts-r.opp.pts))}</span><span>${odds}</span></div>
+    ${needHTML(r, statusMap)}
     ${assistantSec}
   </div>`;
+}
+/* ============================ what you need to win ============================
+   Jerry, 29 Nov, asked what would make this a better fantasy app and picked this first. While
+   games are on, the score alone does not tell you where you stand — what matters is who each
+   side still has to play. So: the one number (how many more points have to come, and from whom),
+   whether the projections get there, and both lists of players still to come.
+
+   The projections are ESPN's own. A side's "still to come" is its live projected finish minus
+   what it has now; where the platform sends no side projection, it is the pre-game projection
+   of everybody who has not finished, less what the ones on the field have already scored.
+   Nothing here is a model's guess, and nothing is fetched for it. */
+function needLeft(side, statusMap){
+  return (side.starters||[]).filter(p=>p && !p.empty && p.name).map(p=>({ p, st:playerStatus(p.teamAbbr, statusMap) }))
+    .filter(x=>x.st==="wait" || x.st==="live");
+}
+function needMore(side, left){
+  const byPlayers = left.reduce((a,x)=>a + (x.st==="live" ? Math.max(0, (+x.p.projPts||0) - (+x.p.pts||0)) : (+x.p.projPts||0)), 0);
+  if(!left.length) return 0;
+  return (+side.proj > 0) ? Math.max(0, side.proj - side.pts) : byPlayers;
+}
+function needCalc(r, statusMap){
+  if(!r || !r.me || !r.opp || r.bye || r.final) return null;
+  const meL = needLeft(r.me, statusMap), opL = needLeft(r.opp, statusMap);
+  const meMore = needMore(r.me, meL), opMore = needMore(r.opp, opL);
+  const gap = r.me.pts - r.opp.pts;
+  const anyPlayed = [...(r.me.starters||[]), ...(r.opp.starters||[])].some(p=>p && !p.empty && ["live","done"].indexOf(playerStatus(p.teamAbbr, statusMap))>=0);
+  return { meL, opL, meMore, opMore, gap, anyPlayed, margin: gap + meMore - opMore,
+    iNeed: opMore - gap,          // what my players still to come must score, if theirs score what is projected
+    theyNeed: gap + meMore };     // and the same for them
+}
+function needHTML(r, statusMap){
+  const c = needCalc(r, statusMap); if(!c) return "";
+  const who = n => n===1 ? "player" : "players";
+  let cls = "", head, line;
+  if(!c.anyPlayed){
+    head = "Nothing has kicked off yet";
+    line = `On projection you ${c.margin>=0 ? "win" : "lose"} by <b>${n1(Math.abs(c.margin))}</b>. You have ${c.meL.length} ${who(c.meL.length)} to come and they have ${c.opL.length}.`;
+    cls = c.margin>=0 ? "good" : "warn";
+  } else if(!c.meL.length && !c.opL.length){
+    head = c.gap>0 ? "Everyone has played — you are ahead" : c.gap<0 ? "Everyone has played — you are behind" : "Everyone has played — it is tied";
+    line = `Nobody is left on either side. The score stands unless the league corrects a stat.`; cls = c.gap>0 ? "good" : c.gap<0 ? "bad" : "warn";
+  } else if(c.gap >= 0 && !c.opL.length){
+    head = "They have nobody left"; cls = "good";
+    line = `You lead by <b>${n1(c.gap)}</b> and they are finished. ${c.meL.length ? "Your "+c.meL.length+" still to come can only add to it." : ""}`;
+  } else if(c.gap < 0 && !c.meL.length){
+    head = "You have nobody left"; cls = "bad";
+    line = `You trail by <b>${n1(-c.gap)}</b> with nobody left to play, so you cannot catch them.`;
+  } else if(c.gap < 0 || (c.gap===0 && c.margin<0)){
+    // behind: the number is what MY players still have to score
+    const short = c.iNeed - c.meMore;
+    head = `You need ${n1(Math.max(0,c.iNeed))} more`; cls = short<=0 ? "good" : short<=5 ? "warn" : "bad";
+    line = `You trail by <b>${n1(-c.gap)}</b>${c.opL.length ? ` and their ${c.opL.length} left ${c.opL.length===1?"is":"are"} projected for ${n1(c.opMore)} more` : ""}. Your ${c.meL.length} left ${c.meL.length===1?"is":"are"} projected for <b>${n1(c.meMore)}</b> — ${short<=0 ? "enough, by "+n1(-short) : n1(short)+" short"}.`;
+  } else {
+    // ahead: the number is what THEIR players still have to score
+    const safe = c.theyNeed - c.opMore;
+    head = `They need ${n1(c.theyNeed)} to catch you`; cls = safe>=5 ? "good" : safe>0 ? "warn" : "bad";
+    line = `You lead by <b>${n1(c.gap)}</b>${c.meL.length ? ` and your ${c.meL.length} left ${c.meL.length===1?"is":"are"} projected for ${n1(c.meMore)} more` : ""}. Their ${c.opL.length} left ${c.opL.length===1?"is":"are"} projected for <b>${n1(c.opMore)}</b> — ${safe>0 ? "you hold on by "+n1(safe) : "enough to pass you, by "+n1(-safe)}.`;
+  }
+  const row = (label, L) => `<div class="nrow"><span>${label} · ${L.length} left</span>${L.length ? L.map(x=>`<i class="${x.st}"><b>${esc(x.p.name)}</b><em>${esc(x.p.pos||"")} · ${x.st==="live" ? n1(x.p.pts)+" so far" : "proj "+n1(x.p.projPts)}</em></i>`).join("") : `<i><em>nobody</em></i>`}</div>`;
+  return `<div class="need ${cls}"><div class="nhead"><span>What you need to win</span><b>${esc(head)}</b></div>
+    <div class="nline">${line}</div>${row("You", c.meL)}${row("Them", c.opL)}</div>`;
 }
 // Five or more teams: one compact row each instead of a full card, so a full slate still fits one screen.
 function cardHTMLCompact(cfg, r, err, statusMap){
