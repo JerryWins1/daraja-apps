@@ -1479,6 +1479,66 @@ async function guide(b, port){
   ck('  and tapping it runs what the app asked for',
      (await p.evaluate(() => window.__g.ran)) === 'go', String(await p.evaluate(() => window.__g.ran)));
 
+  /* ── 29 Nov: Jerry's line rule, docs/app-design.md §3 — three weights of gold and nothing
+     else. The house defines the three tokens so an app only says WHICH boxes take which
+     weight, and the ✨ AI button carries the ring everywhere.
+
+     The one that matters most here is the LAST: these are defaults, not rules an app cannot
+     beat. Family Money already carries its own (v22.3, the reference the doc names), and a
+     house style that quietly overrode an app's own gold would be worse than not having one. */
+  const gold = await p.evaluate(() => {
+    const cs = getComputedStyle(document.documentElement);
+    const row = document.querySelector('.djGdRow');
+    return {
+      gl1: cs.getPropertyValue('--gl1').trim(),
+      gl2: cs.getPropertyValue('--gl2').trim(),
+      glAI: cs.getPropertyValue('--glAI').trim(),
+      first: document.head.firstElementChild && document.head.firstElementChild.id,
+      rowShadow: row ? getComputedStyle(row).boxShadow : '(no row)',
+    };
+  });
+  ck('the three weights of the line rule are there for every app',
+     /^1px solid/.test(gold.gl1) && /^2px solid/.test(gold.gl2) && /^0 0 0 3px/.test(gold.glAI),
+     JSON.stringify(gold));
+  ck('  all three are the same gold, #F2B25B',
+     /242,\s*178,\s*91/.test(gold.gl1) && /#F2B25B/i.test(gold.gl2) && /#F2B25B/i.test(gold.glAI),
+     JSON.stringify(gold));
+  ck('  and the ring is a shadow, so it does not resize what it rings',
+     /^0 0 0 3px/.test(gold.glAI) && !/border/i.test(gold.glAI), gold.glAI);
+
+  await p.evaluate(() => { document.body.insertAdjacentHTML('beforeend', djGuide.row('j', 'Ask the AI')); });
+  await p.waitForTimeout(100);
+  const ring = await p.evaluate(() => {
+    const r = document.querySelector('body > .djGdRow');
+    return r ? { shadow: getComputedStyle(r).boxShadow, border: getComputedStyle(r).borderTopWidth } : null;
+  });
+  ck('the ✨ AI button wears the ring',
+     ring && /3px/.test(ring.shadow) && ring.border === '0px', JSON.stringify(ring));
+
+  /* an app's own tokens must win */
+  const beaten = await p.evaluate(() => {
+    const st = document.createElement('style');
+    st.textContent = ':root{--gl1:1px solid rgb(1,2,3)}';
+    document.head.appendChild(st);
+    const v = getComputedStyle(document.documentElement).getPropertyValue('--gl1').trim();
+    st.remove();
+    return v;
+  });
+  ck('an app’s own gold beats the house default, rather than the other way round',
+     /rgb\(1,\s*2,\s*3\)/.test(beaten), beaten);
+  /* the guarantee is not "literally first in the head" — other house styles are injected at
+     the front too, and a first draft of this check asserted that and failed on djGlassFix.
+     What has to be true is that the house's gold comes BEFORE anything the app itself
+     declared, so the app's own :root wins on order. That is what is measured. */
+  const order = await p.evaluate(() => {
+    const all = [...document.head.querySelectorAll('style, link[rel=stylesheet]')];
+    const mine = all.findIndex(e => e.id === 'djGoldCSS');
+    const app = all.findIndex(e => !/^dj/.test(e.id || ''));
+    return { mine, app, ids: all.map(e => e.id || '(app)').slice(0, 6) };
+  });
+  ck('  the house gold comes before anything the app declared, so the app wins on order',
+     order.mine >= 0 && (order.app === -1 || order.mine < order.app), JSON.stringify(order));
+
   await ctx.close();
 }
 
