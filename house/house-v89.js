@@ -3850,7 +3850,36 @@
      ours would be a second one on every box. The dock still runs: tidying the app's
      own scattered helpers into one corner button matters more in a small window,
      not less. */
-  function boot(){ if(!embedded) start(); try{ seniorsPass(); }catch(e){} dockPasses(); claimStartFresh(); auditFixes();
+  /* ── THE LINE RULE, as three tokens every app can use (29 Nov 2026) ──────────
+   * Jerry: "if it's a separate section it can be thicker, but there should be some
+   * pattern … develop a rule and apply it to all." The rule is written down in
+   * docs/app-design.md §3; these are the three weights it names, so an app only has to
+   * say WHICH boxes take which weight rather than carry its own copy of the colours.
+   *
+   *   --gl1   1px gold     something inside a box: a tile, a dial, a typing box
+   *   --gl2   2px gold     a box standing on its own: a section, the bottom bar's edge
+   *   --glAI  a 3px ring   only what the AI does
+   *
+   * --glAI IS A BOX-SHADOW, NOT A BORDER — a solid 3px ring plus the glow around it, so it
+   * goes on box-shadow and does not change the size of what it rings. Using it as a border
+   * would silently drop the glow and shift the layout.
+   *
+   * THESE ARE DEFAULTS, NOT RULES AN APP CANNOT BEAT. The style goes in as the FIRST thing
+   * in the head, so any app's own :root wins over it. Family Money already carries its own
+   * (v22.3, the reference the doc names) and keeps them. */
+  function djGoldCSS(){
+    if(document.getElementById('djGoldCSS') || !document.head) return;
+    try{
+      var st = document.createElement('style'); st.id = 'djGoldCSS';
+      st.textContent = ':root{--dj-gold:#F2B25B;'
+        + '--gl1:1px solid rgba(242,178,91,.85);'
+        + '--gl2:2px solid #F2B25B;'
+        + '--glAI:0 0 0 3px #F2B25B, 0 0 22px rgba(242,178,91,.45)}';
+      document.head.insertBefore(st, document.head.firstChild);
+    }catch(e){}
+  }
+
+  function boot(){ try{ djGoldCSS(); }catch(e){} if(!embedded) start(); try{ seniorsPass(); }catch(e){} dockPasses(); claimStartFresh(); auditFixes();
     [800, 2500].forEach(function(ms){ setTimeout(auditFixes, ms); });
     try{ new MutationObserver(function(){ stayLabels(); nameButtons(); clearTimeout(window.__djDockT); window.__djDockT = setTimeout(function(){ try{ dock(); yieldDock(); }catch(e){} }, 300); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
     /* v45: a bar that only SHOWS later (a class flips — Ahead of It's coach bar) moves the dock too */
@@ -3946,8 +3975,12 @@
     + '.gdcType{display:flex;gap:8px}'
     + '.gdcType input{flex:1;min-width:0;font:inherit;font-size:16px;border:1.5px solid var(--line,#E3DED1);border-radius:14px;padding:12px}'
     + '.gdcType button{border:0;background:var(--accent,#2F6E52);color:#fff;border-radius:14px;min-height:48px;padding:0 18px;font:inherit;font-weight:800;cursor:pointer}'
-    + '.gdCard{background:var(--surface,#fff);border:1.5px solid var(--line,#E3DED1);border-radius:16px;padding:12px 14px}'
-    + '.djGdRow{display:flex;align-items:center;gap:10px;width:100%;border:1.5px solid var(--line,#E3DED1);background:#fff;border-radius:16px;min-height:56px;padding:0 14px;font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer}'
+    /* a card is something inside the chat, so 1px — the first weight of the rule */
+    + '.gdCard{background:var(--surface,#fff);border:var(--gl1,1px solid rgba(242,178,91,.85));border-radius:16px;padding:12px 14px}'
+    /* the ✨ AI row is a thing the AI does, so it takes the 3px ring (docs/app-design.md §3).
+       The pill beside it is the MARK — a dark-blue pill reading ✨ AI — and stays a pill; a
+       3px glow around a 12px pill is not what the rule asks for. */
+    + '.djGdRow{display:flex;align-items:center;gap:10px;width:100%;border:0;box-shadow:var(--glAI,0 0 0 2px #F2B25B);background:#fff;border-radius:16px;min-height:56px;padding:0 14px;font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer}'
     + '.gdPill{display:inline-block;background:#1B3A5C;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;letter-spacing:.04em}';
   function gdCSS(){ if(document.getElementById('djGuideCSS')) return;
     try{ var s = document.createElement('style'); s.id = 'djGuideCSS'; s.textContent = GD_CSS; document.head.appendChild(s); }catch(e){} }
