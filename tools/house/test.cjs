@@ -1142,7 +1142,8 @@ async function tint(b, port){
       const rc = t ? t.getBoundingClientRect() : null;
       return { strip: !!t, name: t ? t.textContent : null,
                top: rc ? Math.round(rc.top) : null, h: rc ? Math.round(rc.height) : null,
-               pad: getComputedStyle(document.body).paddingTop,
+               pad: getComputedStyle(document.documentElement).paddingTop,
+               bodyPad: getComputedStyle(document.body).paddingTop,
                stripTaps: t ? getComputedStyle(t).pointerEvents : null,
                washTaps: w ? getComputedStyle(w).pointerEvents : null };
     });
@@ -1183,10 +1184,40 @@ async function tint(b, port){
   for (const [what, re] of [
         ['the strip', /height:calc\(20px \+ env\(safe-area-inset-top/],
         ['its words sit below the clock', /padding-top:env\(safe-area-inset-top/],
-        ['the page below it', /body\{padding-top:calc\(20px \+ env\(safe-area-inset-top/],
+        /* on html since the same evening: body carries the text-size zoom, and a rule there
+           is what threw away each app's own allowance. The dedicated check is below. */
+        ['the page below it', /html\{padding-top:calc\(20px \+ env\(safe-area-inset-top/],
         ['and the wash', /top:calc\(20px \+ env\(safe-area-inset-top/]])
     ck('  allows for the status bar: ' + what, re.test(house));
   /* and nothing moved on a phone that has no notch */
+  /* 29 Nov, from Jerry's screenshot with #909 live: the strip's blue band was there with NO
+     WORDS IN IT. The cause was in this string and the My Scores chat read it straight out:
+     padding-top came first and `padding:0 10px` came after, so the shorthand quietly reset the
+     status-bar allowance to 0 and the app's name sat under the clock. A shorthand after a
+     longhand is one of the oldest ways to lose a value in CSS, and it is INVISIBLE in a browser
+     with no notch, where both are 0 -- which is why my own check passed over it. */
+  ck('  the sides come before the top, so the name is not lost under the clock',
+     /padding:0 10px;padding-top:env\(safe-area-inset-top/.test(house),
+     (house.match(/padding[^']*padding[^']*/) || [''])[0].slice(0, 60));
+  /* the room is on html: body carries the text-size zoom, which stretches it, and a rule on body
+     is what threw away each app's own allowance in the first place */
+  ck('  the room for it is on html, not body', /html\{padding-top:calc\(20px \+ env\(/.test(house));
+  ck('  so an app’s own body padding is left alone', a.bodyPad === '0px', a.bodyPad);
+
+  /* An iPhone paints behind the clock from the ROOT background, over whatever a fixed element
+     draws there, so html has to carry the colour. Only where the app has not set one: My Scores
+     paints its own root, and replacing it could tint a whole page whose body is transparent. */
+  const roots = {};
+  for (const app of ['jarbyjar', 'ff']) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    roots[app] = await p.evaluate(() => document.documentElement.style.backgroundColor || '');
+    await p.close(); await ctx.close();
+  }
+  ck('an app with no root colour gets the strip’s', /rgb/.test(roots.jarbyjar), roots.jarbyjar);
+  ck('and an app that paints its own root keeps it', roots.ff === '', roots.ff);
   ck('a phone with no notch is exactly as it was', a.top === 0 && a.h === 20 && a.pad === '20px', a);
 }
 
