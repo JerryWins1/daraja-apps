@@ -21,6 +21,8 @@ Every problem the testers reported was checked against the current app by drivin
 
 ## Still open in the apps (3)
 
+**Held, Jerry's word 29 Nov:** the Safety and The Key faults are NOT sent to their chats until the testing pause ends (Jerry's 28 Nov decision: no more testing until Family Money and the design spec are done). The tester pack chat sends them then.
+
 - **safety**, Veronicah: At phone heights of about 640 or less, the fixed "Talk to someone now - 988" bar covers the welcome card's "Start with warning signs" button; a tap lands on the bar (elementFromPoint at 360x640 and 360x600, v1.9). After a small scroll the button is free.
 - **safety**, Milka: Same cause: the Talk to someone now bar covers the button on shorter phone screens (360x640 reproduced, v1.9); the button is reachable only after scrolling the card a little.
 - **thekey**, Milka: In v1.22 I typed in "My pictures live here" and "Anything else they should know"; both headings say started but the bar says "1 of 5 sections started - 20%", also after reload (should be 2 of 5, 40%). The counter is the dj-keymeter script, thekey/index.html:725-742. The "blue folder" is just the example words of step 12.
