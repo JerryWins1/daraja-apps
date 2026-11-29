@@ -102,6 +102,14 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
 1. **Same ID** (transaction ID, FITID, confirmation number) already recorded → the same item. Skip it silently.
 2. **Already recorded** from another file or an overlapping period → skip it silently.
 3. **Identical, no ID** → can both be real (two coffees): keep both, ask the user once, one tap removes the copy.
+   A line that carries its own running balance is a separate real line, never a copy (ten 529 contributions on one
+   day, one per grandchild). Only identical lines with no ID and no balance are asked about.
+
+**One month at a time — standard procedure** (Jerry, 29 Nov: "we force the user to do 1 month at a time … just do
+1 month at a time, straight through everything, and then go to the next month"). The picker takes several files at
+once; every file is read first, then the lines are sorted into months. The review opens the oldest month first
+("📅 Month 1 of N: October 2026. Check this month, then Save."), Save goes straight on to the next month, and a month
+with nothing new is skipped. Reference: Business Manager v2.9 (#870).
 
 Watch for one file holding two views of the same activity (PayPal's PDF repeats balance payments in a second section) —
 read one view only. A file that can't be read (a PDF that needs the AI) never vanishes: it shows, named, with
