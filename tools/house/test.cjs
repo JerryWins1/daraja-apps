@@ -1070,6 +1070,44 @@ async function setup(b, port){
     ck(label, (await p.evaluate(() => !!document.getElementById('djTour'))) === want);
     await p.close(); await ctx.close();
   }
+
+  /* From the On Guard chat, measured on a set-up profile: the made-up intro decided only on
+     the house's own dj_tour_ key, so every person ALREADY using an app would have met a
+     three-page "what this app is" over their own dashboard, once, at the rollout. Jerry's ask
+     was the opposite: "You need to know whether they're first time here." */
+  for (const [label, init, want] of [
+        ['a brand new visitor is told what the app is', () => {}, true],
+        ['someone already using it is not', () => { localStorage.setItem('tripstab_trips', '[{"name":"Golf"}]'); }, false]]) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.addInitScript(init);
+    await p.goto(`http://localhost:${port}/tripstab/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2800);
+    ck(label, (await p.evaluate(() => !!document.getElementById('djTour'))) === want);
+    await p.close(); await ctx.close();
+  }
+
+  /* From the Business Manager chat: the Home Screen card arrives about 3 seconds in and STAYS
+     until tapped, so it is a box over the opening screen, which section 4 does not allow. The
+     other house notes go away by themselves; this one does not, so it waits for the person to
+     start using the app. business-manager is the app under test because it is where the card
+     actually appears -- on another app this would pass while proving nothing, which is how my
+     first attempt at it read as a fix that worked. */
+  {
+    const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.addInitScript(() => { try { localStorage.setItem('dj_a2hs_home', '1');
+      localStorage.setItem('dj_tour_businessmanager', 'done'); } catch (e) {} });
+    await p.goto(`http://localhost:${port}/business-manager/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(6000);
+    ck('the Home Screen card does not meet them at the door',
+       !(await p.evaluate(() => !!document.getElementById('djA2HS'))));
+    await p.mouse.click(195, 420);
+    await p.waitForTimeout(3000);
+    ck('  but it does come once they start using it',
+       await p.evaluate(() => !!document.getElementById('djA2HS')));
+    await p.close(); await ctx.close();
+  }
 }
 
 async function tint(b, port){

@@ -3252,6 +3252,16 @@
        permanently, by writing the done key, or the hello card would be held back for ever
        waiting on an intro that never comes. A hand-written DJ_TOUR is exempt: that app's own
        chat chose to have the tour replace its welcome card. */
+    /* 29 Nov, from the On Guard chat, measured on a set-up profile: the made-up intro decided
+       only on the house's own dj_tour_ key, so EVERY person already using an app would have met
+       a three-page "what this app is" laid over their own dashboard, once, at the rollout. That
+       is the opposite of what Jerry asked for -- "You need to know whether they're first time
+       here, and if it is, then you ask these questions. If not, you've already set them up."
+       A hand-written DJ_TOUR is untouched: an app's own chat chose to have one. */
+    if(T.introOnly && !force && appAlreadySet()){
+      try{ localStorage.setItem(TOUR_DONE(T.slug), 'already using it'); }catch(e){}
+      return;
+    }
     if(T.introOnly && !force && cardOpen()){
       try{ localStorage.setItem(TOUR_DONE(T.slug), 'their own welcome'); }catch(e){}
       return;
@@ -3645,7 +3655,17 @@
         var onMQ = function(){ if(!lookPicked()) applyLook(); };
         if(mq.addEventListener) mq.addEventListener('change', onMQ); else if(mq.addListener) mq.addListener(onMQ); } }catch(e){}
 
-  function seniorsPass(){ try{ applyLook(); }catch(e){} try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); setTimeout(homeScreenGuide, 2500); setTimeout(function(){ try{ dailyHello(); }catch(e){} }, 1200); }
+  function seniorsPass(){ try{ applyLook(); }catch(e){} try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); (function(){
+      /* 29 Nov, from the Business Manager chat: this card arrives about 3 seconds in on a second
+         visit and STAYS until it is tapped, so it is a box sitting over the opening screen, which
+         section 4 does not allow. The other house notes go away by themselves; this one does not,
+         so it waits for the person to actually start using the app instead of meeting them at the
+         door. If they never touch it, the ? menu still has the row. */
+      var done = false;
+      var go = function(){ if(done) return; done = true; setTimeout(homeScreenGuide, 1200); };
+      ['pointerdown','keydown'].forEach(function(ev){
+        document.addEventListener(ev, go, { once: true, passive: true, capture: true }); });
+    })(); setTimeout(function(){ try{ dailyHello(); }catch(e){} }, 1200); }
 
   /* Inside Feedback Studio the app runs in a window within a page that already has
      its own help button and its own microphone. Running ours too put a second "?"
