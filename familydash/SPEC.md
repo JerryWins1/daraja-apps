@@ -1681,3 +1681,8 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 ## v21.0 · 29 Nov 2026
 
 - The sort step always counts every payment waiting. Jerry saw 19, then 27 after opening the list: a one-account filter left over from another screen was still on.
+
+## v21.1 · 29 Nov 2026
+
+- The chat's 🏠 Dashboard button is filled gold, so it reads as a button. Jerry: it blended in.
+- With the chat paused mid-setup, the main screen shows ▶ Continue where we left off, not the old "Setting up · 5 of 12" checklist as a second way in.
