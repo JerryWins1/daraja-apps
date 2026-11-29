@@ -19,7 +19,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<!-- Duka · Electronics Shop · v2.1 · 2026-11-29 — the guided sale: 🛒 New sale asks one question at a time (house djGuide); the quick screen stays under 🛒 Sell.
+<!-- Duka · Electronics Shop · v2.2 · 2026-11-29 — each shop chooses how it records a sale: 📝 Simple screen (default) or 🧭 Step by step; asked at set-up, changed in Settings.
+     v2.1 · 2026-11-29 — the guided sale: 🛒 New sale asks one question at a time (house djGuide); the quick screen stays under 🛒 Sell.
      v2.0.1 · 2026-11-29 — one set-up, first time only: the house's set-up offer no longer opens over Duka (window.DJ_MINE = false).
      v2.0 · 2026-11-29 — the Daraja app standard (docs/app-design.md): the cockpit look, the version by the title, a co-pilot strip with four status lights, three dials, coloured tiles with ＋ Add a tile, every number box checked, instructions as short lists.
      v1.4 · 2026-11-29 — the line rule: every box outlined in gold, 2px for a box on the page, 1px for what is inside one.
@@ -267,7 +268,7 @@
 
 <script>
 'use strict';
-const VERSION = 'v2.1 · 2026-11-29';
+const VERSION = 'v2.2 · 2026-11-29';
 const KEY = 'dj_duka_v1';
 window.DJ_OWNS = { k:['dj_duka_v1'], p:['dj_duka_'] };
 /* v2.0.1 · 29 Nov — one set-up, first time only: Duka has its own (Karibu → example shop or my own shop), so the
@@ -534,18 +535,33 @@ function startFresh() {
       <label for="fOwner">Your first name</label><input id="fOwner" placeholder="e.g. Wanjiru" autocomplete="off">
       <label for="fTown">Town</label><input id="fTown" placeholder="e.g. Nakuru" autocomplete="off">
       <label for="fTill">M-Pesa till number (optional)</label><input id="fTill" inputmode="numeric" placeholder="e.g. 512734" autocomplete="off">
-      <div style="height:12px"></div>
+      <label>How do you want to record a sale?</label>${modeButtons(FRESH_MODE, 'pickFreshMode')}
+      <p class="hint">You can change this any time in 💵 Money → ⚙️ Settings.</p>
       <button class="btn block big" id="fGo" onclick="finishFresh()">Open my shop ›</button>
     </div>
     <button class="btn sec block" onclick="welcome()">‹ Back</button>
   </div></div>`;
 }
+
+/* v2.2 · 29 Nov — HOW A SHOP RECORDS A SALE: its own choice. Jerry: "keep the old version … give it a setup option to do
+   one or the other … it might be better just to have a real simple sales entry screen or the AI version."
+   'simple' (the default) = the one-page Sell screen, nothing added to it; 'guided' = 🛒 New sale asks one question at
+   a time. Asked when a shop is set up, changed any time in Settings. */
+const SALE_MODES = [['simple', '📝 Simple screen', 'One page: tap what they bought, how they paid, Save.'], ['guided', '🧭 Step by step', 'Questions one at a time, so nothing is missed.']];
+const saleMode = () => (D && D.shop && D.shop.saleMode === 'guided' && gOn() ? 'guided' : 'simple');
+function newSale() { if (saleMode() === 'guided') guidedSale(); else go('sell'); }
+function modeButtons(cur, fn) {
+  return `<div class="seg" id="saleModeSeg">${SALE_MODES.map(([k, t, d]) => `<button type="button" data-mode="${k}" class="${k === cur ? 'on' : ''}" onclick="${fn}('${k}')" style="display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px"><b>${t}</b><small style="font-weight:500;color:var(--ink-soft)">${d}</small></button>`).join('')}</div>`;
+}
+let FRESH_MODE = 'simple';
+function pickFreshMode(k) { FRESH_MODE = k; document.querySelectorAll('#saleModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === k)); }
+function setSaleMode(k) { D.shop.saleMode = k; save(); route(); toast(k === 'guided' ? '✓ New sale will ask one question at a time.' : '✓ New sale opens the simple screen.'); }
 function finishFresh() {
   if (!numsOK()) return;
   const name = $('fName').value.trim(), owner = $('fOwner').value.trim();
   if (!name) { toast('What is the shop called?'); $('fName').focus(); return; }
   if (!owner) { toast('What is your first name?'); $('fOwner').focus(); return; }
-  D = blank(); Object.assign(D.shop, { name, owner, town: $('fTown').value.trim(), till: $('fTill').value.trim() }); D.staff = [owner];
+  D = blank(); Object.assign(D.shop, { name, owner, town: $('fTown').value.trim(), till: $('fTill').value.trim(), saleMode: FRESH_MODE }); D.staff = [owner];
   save(); $('sheetHost').innerHTML = ''; go('today'); setTimeout(() => toast('Karibu, ' + owner + '! Add your first item under 📦 Stock.'), 300);
 }
 
@@ -580,7 +596,7 @@ VIEWS.today = function (el) {
     ${pilotHTML(nd, ts, tot)}
     ${dialsHTML(ts, tot, prof)}
     ${tilesHTML(e)}
-    <button class="btn block big acc" id="newSaleBtn" onclick="guidedSale()">🛒 New sale</button>
+    <button class="btn block big acc" id="newSaleBtn" onclick="newSale()">🛒 New sale</button>
     <h3>Needs you (${nd.length})</h3>
     <div class="card" id="needs">${nd.length ? nd.map((n) => `<div class="need"><span class="em">${n.em}</span><div class="grow">${n.html}</div>${n.act || ''}</div>`).join('') : '<div class="empty">✅ Nothing needs you right now.</div>'}</div>
     <h3>Recent sales</h3>
@@ -673,7 +689,7 @@ VIEWS.sell = function (el) {
   const top = topSellers(6);
   el.innerHTML = `
     <h2>New sale</h2>
-    ${gOn() ? (GS.job && GS.paused ? `<button class="btn block big" id="gContinue" onclick="gContinue()">▶ Continue the sale where we left off</button>` : `<button class="btn block big" id="gStart" onclick="guidedSale()">🧭 Guided sale: one question at a time</button>`) + '<p class="hint" style="margin:6px 0 12px">Or fill it in yourself below, for a busy counter.</p>' : ''}
+    ${saleMode() === 'guided' ? (GS.job && GS.paused ? `<button class="btn block big" id="gContinue" onclick="gContinue()">▶ Continue the sale where we left off</button>` : `<button class="btn block big" id="gStart" onclick="guidedSale()">🧭 Step by step: one question at a time</button>`) + '<p class="hint" style="margin:6px 0 12px">Or fill it in yourself below.</p>' : ''}
     <div class="card">
       <label for="sSearch">Find an item</label>
       <input id="sSearch" placeholder="Type: spark, charger, TV…" autocomplete="off" value="${esc(SELL.q)}" oninput="SELL.q=this.value;sellResults()">
@@ -1515,6 +1531,8 @@ MONEY.settings = function (b) {
       <label for="stExp">Money-out categories (one per line)</label><textarea id="stExp">${esc(D.expCats.join('\n'))}</textarea>
       <label class="check"><input type="checkbox" id="stStop" ${s.stop ? 'checked' : ''}> Add “Reply STOP if you do not want these messages” to every offer</label>
       <div style="height:10px"></div><button class="btn block" id="stSave" onclick="saveSettings()">Save settings</button></div>
+    <h3>How to record a sale</h3>
+    <div class="card" id="saleModeCard">${modeButtons(saleMode(), 'setSaleMode')}<p class="hint" style="margin-bottom:0">This is what 🛒 New sale on Today opens. Changes straight away.</p></div>
     <h3>Backup</h3>
     <div class="card"><ul class="steps" style="margin:0 0 10px"><li><b>Saved</b> on this phone only.</li><li><b>Once a week</b>: download a backup and send it to yourself on WhatsApp or email.</li><li><b>Phone lost?</b> Restore brings it all back on a new phone.</li></ul>
       <div class="row"><button class="btn sec" id="bkDown" onclick="backup()">⬇ Download backup</button><label class="btn sec" style="margin:0">⬆ Restore<input type="file" accept=".json,application/json" hidden onchange="restore(this.files[0])"></label></div></div>
