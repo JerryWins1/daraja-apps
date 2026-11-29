@@ -56,6 +56,16 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
 
 ## 4 · Getting around
 
+- **Opening the app: one screen, steady.** The first thing drawn is the screen the person will use, and it stays put:
+  - a first-time visitor → the first page (what it does, and the ✨ AI "set it up with me" button)
+  - someone set up → the dashboard, with the co-pilot strip and dials already there
+  - someone mid-setup → the first page with ▶ Continue where we left off
+
+  Nothing flashes up and then jumps back, and no welcome or "updated" box opens over it first. Check it by screenshotting
+  at 0.15, 0.4, 0.8, 1.5 and 3 seconds after opening, fresh and returning: all five must show the same screen.
+  Jerry, 29 Nov: *"All of them seem to go to a screen, then they go back to the first screen."*
+- **The background is the same on every screen** of an app: the slate page behind, navy boxes on it. No screen falls back
+  to white or black.
 - **A bar always at the bottom** with the 4–5 places used most. Nothing important at the foot of a long page.
 - **Every screen has a one-tap way back:** Close, Done or Looks right. ← Back steps back one screen.
 - **The most direct way:** a button never opens a screen with only one thing on it — open that thing.
