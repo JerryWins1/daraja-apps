@@ -216,6 +216,17 @@ textarea.input { min-height: 8rem; resize: vertical; line-height: 1.45; }
 .spinner { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: .25rem solid var(--line); border-top-color: var(--lamp); animation: spin 1s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: .9rem 1.3rem; border-radius: 999px; font-weight: 700; z-index: 20; max-width: calc(100% - 32px); text-align: center; }
+/* v1.7 (29 Nov): the house line rule, docs/app-design.md §3. Every box has a gold line, and its weight says
+   what the box is: 1px for something inside a box, 2px for a box that stands on its own, the glowing ring only
+   for what the AI does. The coloured left edge on an email stays: it says which group the email is in.
+   Check boxes keep their own thick edge: they are things to tap, not boxes. */
+:root { --gl1: 1px solid rgba(242,178,91,.85); --gl2: 2px solid #F2B25B; --glAI: 0 0 0 3px #F2B25B, 0 0 22px rgba(242,178,91,.45); }
+.card, .bubble, .helpbtn, .backchip, .btn-big, .todo, .sheet-inner, .tabs, .post { border: var(--gl2); }
+.mail { border-top: var(--gl2); border-right: var(--gl2); border-bottom: var(--gl2); }
+.btn:not(.btn-big), .input, textarea.input, .choice, .chip, .order-row, .order-row button, .linkbtn, .count, .mailbody { border: var(--gl1); }
+.choice[aria-pressed="true"] { border-color: var(--primary); }
+.nav { border-top: var(--gl2); }
+.btn.ai { border: 0; box-shadow: var(--glAI); }
 </style>
 
 <div id="app" aria-live="polite"></div>
@@ -467,7 +478,7 @@ function sampleCopy(e) {
 const canAsk = () => caps.sample && !caps.sampleOff;
 
 /* ---------- render root ---------- */
-const PL_VER = "On Guard v1.11 · 2026-11-26 · Daraja Studio";
+const PL_VER = "On Guard v1.12 · 2026-11-29 · Daraja Studio";
 function render() {
   const app = $("#app");
   app.replaceChildren();
@@ -1060,7 +1071,7 @@ async function openReader(m, startReply) {
   const meta = h("p", null, h("b", null, "From: "), m.from);
   const actions = h("div", { class: "row" },
     h("button", { class: "btn btn-quiet", type: "button", onclick: () => speak(`Email from ${senderName(m.from)}. ${m.subject}. ${fullText}`), html: ICON.speaker + "<span>Read it to me</span>" }),
-    canAsk() ? h("button", { class: "btn btn-quiet", type: "button", onclick: () => explain() }, "Explain it simply") : null,
+    canAsk() ? h("button", { class: "btn btn-quiet ai", type: "button", onclick: () => explain() }, "Explain it simply") : null,
     m.group !== "scam" ? h("button", { class: "btn btn-quiet", type: "button", onclick: () => composeReply() }, "Help me answer") : null,
     h("button", { class: "btn btn-quiet", type: "button", onclick: () => { addTask(`Follow up: ${m.subject}`, senderName(m.from)); toast("Added to your to-do list."); } }, "Add to my to-do list"),
     m.url ? h("a", { class: "btn btn-quiet", href: m.url, target: "_blank", rel: "noopener" }, "Open in Gmail ↗") : null);
@@ -1093,7 +1104,7 @@ async function openReader(m, startReply) {
     const wish = h("input", { class: "input", id: "f-wish", placeholder: "In your own words, like: Yes, I'll be there Sunday" });
     const draft = h("textarea", { class: "input", id: "f-draft", placeholder: "Your answer will appear here. You can change any of it." });
     const status = h("div");
-    const writeBtn = h("button", { class: "btn btn-quiet", type: "button" }, "Write it for me");
+    const writeBtn = h("button", { class: "btn btn-quiet ai", type: "button" }, "Write it for me");
     writeBtn.onclick = async () => {
       if (!canAsk()) { status.replaceChildren(h("div", { class: "note" }, "I can write answers when you open On Guard inside Claude. You can still type your answer in the box.")); return; }
       writeBtn.disabled = true; status.replaceChildren(h("div", { class: "status" }, h("span", { class: "spinner" }), "Writing…"));
@@ -1209,7 +1220,7 @@ function viewChat() {
     status,
     h("div", { class: "chips" }, quick.map((q) => h("button", { class: "btn btn-quiet", type: "button", onclick: () => send(q) }, q))),
     h("div", { class: "card" }, h("div", { class: "field" }, h("label", { for: "f-chat" }, `Your message to ${P().helper}`), input),
-      h("div", { class: "row" }, h("button", { class: "btn btn-primary btn-big", type: "button", onclick: () => send() }, "Send"),
+      h("div", { class: "row" }, h("button", { class: "btn btn-primary btn-big ai", type: "button", onclick: () => send() }, "Send"),
         chatTurns.length ? h("button", { class: "btn btn-quiet", type: "button", onclick: () => { chatTurns = []; lsSet(LS_KEY + ".chat", chatTurns); render(); } }, "Start a new talk") : null)),
   ];
 }
@@ -1409,7 +1420,7 @@ function openHelp() {
     h("div", { class: "card-head" }, h("h2", null, "Help"), h("button", { class: "btn btn-quiet", type: "button", onclick: closeSheet }, "Close")),
     helperSays(text),
     h("div", { class: "card" }, h("h3", null, "Staying safe"), h("p", null, "I will never ask for your passwords, PINs, bank numbers, or Social Security number. If an email or text asks for these, it's almost always a scam. When in doubt, call a family member or the company's real phone number.")),
-    ui.view !== "messages" && ui.view !== "setup" ? h("button", { class: "btn btn-primary btn-big", type: "button", onclick: () => { closeSheet(); ui.msgTab = "chat"; go("messages"); } }, `Ask ${P().helper} a question`) : null,
+    ui.view !== "messages" && ui.view !== "setup" ? h("button", { class: "btn btn-primary btn-big ai", type: "button", onclick: () => { closeSheet(); ui.msgTab = "chat"; go("messages"); } }, `Ask ${P().helper} a question`) : null,
   ]);
 }
 
