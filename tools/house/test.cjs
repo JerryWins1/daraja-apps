@@ -36,6 +36,12 @@ function serve(){
   });
 }
 
+/* Null-safe element lookups throughout. When a check in a group fails, the element the NEXT
+   step reaches for is simply not there, and a bare .click() or .innerText ended the whole RUN:
+   every group after it never ran, so one app's fault hid the state of everything else. Nothing
+   is weakened -- those checks still fail; the run survives to report them, and the groups after
+   it still run. (Found 29 Nov, when Who's Coming's new full-screen welcome made the `mine`
+   group die at its third check and took the remaining groups with it.) */
 const ok = [], bad = [];
 const ck = (n, pass, detail) => {
   (pass ? ok : bad).push(n);
@@ -80,7 +86,7 @@ async function back(b, port){
   ck('and again, to the first screen', await screen() === 'Home' && await depth() === 0 && p.url().includes('/advent/'));
 
   await p.evaluate(() => appOpen('Library'));
-  await p.evaluate(() => document.getElementById('djDockToggle').click()); await p.waitForTimeout(300);
+  await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
   ck('the ? menu opens over an app trail', await p.isVisible('#djDockSheet'));
   ck('  and keeps the trail (it used to wipe it)', await depth() === 1, await depth());
   ck('  with no Back chip of its own', await p.$('#djDockSheet .djBackB') === null);
@@ -88,7 +94,7 @@ async function back(b, port){
   ck('a house screen one deeper shows the chip', await p.isVisible('#djAISheet .djBackB'));
   await p.click('#djAISheet .djBackB'); await p.waitForTimeout(300);
   ck('  the chip returns to the ? menu', await p.isVisible('#djDockSheet'));
-  await p.evaluate(() => document.querySelector('#djDockSheet button:last-of-type').click()); await p.waitForTimeout(300);
+  await p.evaluate(() => (document.querySelector('#djDockSheet button:last-of-type')||{click(){}}).click()); await p.waitForTimeout(300);
   ck('closing the menu leaves the app trail alone', await p.$('#djDockSheet') === null && await depth() === 1, await depth());
   await p.goBack(); await p.waitForTimeout(250);
   ck("the phone's Back then steps the app back", await screen() === 'Home' && p.url().includes('/advent/'));
@@ -193,7 +199,7 @@ async function tell(b, port){
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
     await ctx.addInitScript(seed);
     const p = await open(ctx, port, 'academy');
-    await p.evaluate(() => document.getElementById('djDockToggle').click()); await p.waitForTimeout(300);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
     await p.click('text=Tell it'); await p.waitForTimeout(400);
     await p.fill('#djTellIn', 'car registration due 1 March'); await p.waitForTimeout(400);
     const said = await p.innerText('#djAISheet');
@@ -301,7 +307,7 @@ async function beta(b, port){
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
     let p = await open(ctx, port, 'advent');
     await p.evaluate(() => { try{ localStorage.setItem('dj_a2hs_advent', 'done'); }catch(e){} });
-    await p.evaluate(() => document.getElementById('djDockToggle').click()); await p.waitForTimeout(300);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
     const stampOf = t => (t.replace(/\s+/g, ' ').match(/You are on (.+?)(?:  |$)/) || [])[1];
     const liveStamp = stampOf(await p.innerText('#djDockSheet'));
     ck('the released app shows no band', await p.$('#djBeta') === null);
@@ -309,7 +315,7 @@ async function beta(b, port){
     p = await open(ctx, port, 'advent/beta');
     ck('the beta says it is the next version, not released', /Next version[\s\S]*not released yet/.test(await p.innerText('#djBeta').catch(() => '')));
     ck('  with a way back to the released one', (await p.getAttribute('#djBeta a', 'href').catch(() => null)) === '../');
-    await p.evaluate(() => document.getElementById('djDockToggle').click()); await p.waitForTimeout(300);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
     const betaStamp = stampOf(await p.innerText('#djDockSheet'));
     ck('  it is the same app version', !!betaStamp && betaStamp === liveStamp, [betaStamp, liveStamp]);
     ck('  it shares the released app’s records, not a set of its own',
@@ -454,7 +460,7 @@ async function install(b, port){
   ck('the icon on it is a real file that loaded', await p.evaluate(() => { const i = document.getElementById('djInstallIcon'); return !!i && i.naturalWidth > 0; }));
   ck('it sits above the welcome tour', await p.evaluate(() => +getComputedStyle(document.getElementById('djInstall')).zIndex > 2147483000));
   /* answered either way, they land in the app they tapped */
-  await p.evaluate(() => document.querySelector('#djInstall button[data-a="skip"]').click());
+  await p.evaluate(() => (document.querySelector('#djInstall button[data-a="skip"]')||{click(){}}).click());
   await p.waitForTimeout(2500);
   ck('"Not now" still takes them on to the app they tapped', /\/whoscoming\//.test(p.url()), p.url());
   ck('no page errors', errs.length === 0, errs);
@@ -465,14 +471,14 @@ async function install(b, port){
   p = await ctx.newPage();
   await p.goto(`http://localhost:${port}/home/?dj_install=1`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(1500);
-  const before = await p.evaluate(() => document.querySelector('#djInstall button[data-a]').innerText);
+  const before = await p.evaluate(() => (document.querySelector('#djInstall button[data-a]')||{}).innerText);
   ck('before Chrome offers anything it shows Chrome\'s own steps', /added it/.test(before), before);
   await p.evaluate(() => { const e = new Event('beforeinstallprompt');
     e.prompt = () => { window.__called = 1; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
   await p.waitForTimeout(600);
-  const after = await p.evaluate(() => document.querySelector('#djInstall button[data-a]').innerText);
+  const after = await p.evaluate(() => (document.querySelector('#djInstall button[data-a]')||{}).innerText);
   ck('a prompt arriving LATE turns it into one tap', /Install Daraja/.test(after), after);
-  await p.evaluate(() => document.querySelector('#djInstall button[data-a="install"]').click());
+  await p.evaluate(() => (document.querySelector('#djInstall button[data-a="install"]')||{click(){}}).click());
   await p.waitForTimeout(600);
   ck('and that tap really calls Chrome, not our own steps', await p.evaluate(() => !!window.__called));
   ck('accepting it is remembered, so the screen never comes back', await p.evaluate(() => localStorage.getItem('dj_a2hs_home')) === 'done');
@@ -493,7 +499,7 @@ async function install(b, port){
   await p.goto(`http://localhost:${port}/home/?dj_install=1`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   const wasAt = p.url();
-  await p.evaluate(() => document.querySelector('#djInstall button[data-a="skip"]').click());
+  await p.evaluate(() => (document.querySelector('#djInstall button[data-a="skip"]')||{click(){}}).click());
   await p.waitForTimeout(2500);
   ck('answering it with nowhere to go on to does not loop',
      !(await seen(p)).includes('djInstall') && p.url() === wasAt, p.url());
@@ -557,11 +563,11 @@ async function mine(b, port){
   const sheet = p => p.evaluate(() => { const s = document.getElementById('djAISheet'); return s ? s.innerText.replace(/\s+/g, ' ') : ''; });
   const openMine = async p => {
     await p.evaluate(() => { const t = document.getElementById('djTour'); if (t) t.remove(); });
-    await p.evaluate(() => document.getElementById('djDockToggle').click());
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
     await p.waitForTimeout(400);
     await p.evaluate(() => { const r = Array.from(document.querySelectorAll('#djDockSheet button')).find(x => /Make it mine/.test(x.innerText)); if (r) r.click(); });
     await p.waitForTimeout(300);
-    await p.evaluate(() => document.getElementById('stMine').click());
+    await p.evaluate(() => (document.getElementById('stMine')||{click(){}}).click());
     await p.waitForTimeout(300);
   };
   const door = async (ctx, replies, seen) => {
@@ -598,9 +604,12 @@ async function mine(b, port){
   up = await p.evaluate(() => Array.from(document.querySelectorAll('html > *, body > *'))
     .filter(e => e.id && e.checkVisibility() && (getComputedStyle(e).position === 'fixed' || +getComputedStyle(e).zIndex > 100)).map(e => e.id));
   ck('on the next open the setup offer comes up, alone', up.includes('djSetup') && !up.includes('djHello') && !up.includes('djTour'), up);
-  ck('it says how long it takes before asking anything', /Four questions, all taps/.test(await p.evaluate(() => document.getElementById('djSetup').innerText)));
-  await p.evaluate(() => document.querySelector('#djSetup button[data-go]').click());
-  for (let i = 0; i < 4; i++) { await p.evaluate(() => document.querySelector('#djSetup button[data-a]').click()); await p.waitForTimeout(150); }
+  /* null-safe on purpose: when the check above it fails, djSetup is not there, and a bare
+     .innerText killed the whole run -- every group after `mine` never ran at all. The check
+     still fails when the words are missing; it just reports instead of dying. */
+  ck('it says how long it takes before asking anything', /Four questions, all taps/.test(await p.evaluate(() => { const d = document.getElementById('djSetup'); return d ? d.innerText : ''; })));
+  await p.evaluate(() => (document.querySelector('#djSetup button[data-go]')||{click(){}}).click());
+  for (let i = 0; i < 4; i++) { await p.evaluate(() => (document.querySelector('#djSetup button[data-a]')||{click(){}}).click()); await p.waitForTimeout(150); }
   await p.waitForTimeout(400);
   const prof = await p.evaluate(() => JSON.parse(localStorage.getItem('dj_profile_whoscoming') || '{}'));
   ck('four answers are kept, on this phone, for this app', !!(prof.use && prof.who && prof.first && prof.style && prof.done), prof);
@@ -715,13 +724,13 @@ async function mine(b, port){
   await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await openMine(p);
-  await p.evaluate(() => { document.getElementById('mnBox').value = 'a packet for the board meeting'; document.getElementById('mnGo').click(); });
+  await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'a packet for the board meeting'; (document.getElementById('mnGo')||{click(){}}).click(); });
   await p.waitForTimeout(300);
   /* the words are behind "see exactly what is sent", so read what is really going, not the blurb */
   const words = await p.evaluate(() => (document.getElementById('mnWords') || {}).textContent || '');
   ck('the app\'s own figures go with it whatever they call it', /apps_here/.test(words) && /problem_list/.test(words), words.replace(/\s+/g, ' ').slice(0, 140));
   ck('and the prompt no longer assumes which of the two it is', /reply with a finished PLAN/.test(words) && /reply with a SUMMARY/.test(words), words.replace(/\s+/g, ' ').slice(-200));
-  await p.evaluate(() => document.getElementById('mnOk').click());
+  await p.evaluate(() => (document.getElementById('mnOk')||{click(){}}).click());
   await p.waitForTimeout(1500);
   ck('and a wish with no report-word in it still builds one',
      await p.evaluate(() => !!document.getElementById('rpKeep')), (await sheet(p)).slice(0, 110));
@@ -736,9 +745,9 @@ async function mine(b, port){
   await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await openMine(p);
-  await p.evaluate(() => { document.getElementById('mnBox').value = 'everything about my bank account'; document.getElementById('mnGo').click(); });
+  await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'everything about my bank account'; (document.getElementById('mnGo')||{click(){}}).click(); });
   await p.waitForTimeout(300);
-  await p.evaluate(() => document.getElementById('mnOk').click());
+  await p.evaluate(() => (document.getElementById('mnOk')||{click(){}}).click());
   await p.waitForTimeout(1600);
   const dead = await sheet(p);
   ck('a plan the app cannot fill becomes a request, not an empty page',
@@ -762,25 +771,25 @@ async function mine(b, port){
   await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await p.evaluate(() => { const t = document.getElementById('djTour'); if (t) t.remove(); });
-  await p.evaluate(() => document.getElementById('djDockToggle').click());
+  await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
   await p.waitForTimeout(400);
   ck('the ? menu carries a Make it mine row', await p.evaluate(() => Array.from(document.querySelectorAll('#djDockSheet button')).some(x => /Make it mine/.test(x.innerText))));
   await p.evaluate(() => { Array.from(document.querySelectorAll('#djDockSheet button')).find(x => /Make it mine/.test(x.innerText)).click(); });
   await p.waitForTimeout(300);
-  await p.evaluate(() => document.getElementById('stMine').click());
+  await p.evaluate(() => (document.getElementById('stMine')||{click(){}}).click());
   await p.waitForTimeout(300);
-  await p.evaluate(() => { document.getElementById('mnBox').value = 'I would like a report on how I am using this'; document.getElementById('mnGo').click(); });
+  await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'I would like a report on how I am using this'; (document.getElementById('mnGo')||{click(){}}).click(); });
   await p.waitForTimeout(400);
   const conf = await sheet(p);
   ck('ONE confirmation covers the whole interview', /Before we start/.test(conf) && /every answer you give/.test(conf), conf.slice(0, 90));
   ck('it says how many asks it will cost before it starts', /asks out of your household/.test(conf), conf.slice(0, 120));
   ck('nothing is sent until that is accepted', seen.length === 0, seen.length);
-  await p.evaluate(() => document.getElementById('mnOk').click());
+  await p.evaluate(() => (document.getElementById('mnOk')||{click(){}}).click());
   await p.waitForTimeout(1300);
   const q1 = await sheet(p);
   ck('the first question arrives with tappable answers', /Question 1 of up to/.test(q1) && await p.evaluate(() => !!document.querySelector('#ivOpts button')), q1.slice(0, 80));
   ck('and a box for anyone whose answer is not on it', await p.evaluate(() => !!document.getElementById('ivBox')));
-  await p.evaluate(() => document.querySelector('#ivOpts button').click());
+  await p.evaluate(() => (document.querySelector('#ivOpts button')||{click(){}}).click());
   await p.waitForTimeout(1500);
   const rep = await sheet(p);
   ck('the report is built from this app\'s own figures', /My Daraja month/.test(rep) && /What went wrong/.test(rep), rep.slice(0, 100));
@@ -789,12 +798,12 @@ async function mine(b, port){
   ck('a figure the app does not keep is DROPPED, not invented', /Left out because this app does not keep it/.test(rep) && /bank_balance/.test(rep), rep.slice(-120));
   ck('the whole interview cost 2 asks, not one per screen', seen.length === 2, seen.length);
   ck('and every one of them asked for JSON', seen.every(x => x.want === 'json'), seen.map(x => x.want));
-  await p.evaluate(() => document.getElementById('rpKeep').click());
+  await p.evaluate(() => (document.getElementById('rpKeep')||{click(){}}).click());
   await p.waitForTimeout(500);
   ck('keeping it saves it on the phone', await p.evaluate(() => (JSON.parse(localStorage.getItem('dj_reports_whoscoming') || '[]')[0] || {}).title) === 'My Daraja month');
-  await p.evaluate(() => document.getElementById('rpOk').click());
+  await p.evaluate(() => (document.getElementById('rpOk')||{click(){}}).click());
   await p.waitForTimeout(300);
-  await p.evaluate(() => document.getElementById('djDockToggle').click());
+  await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
   await p.waitForTimeout(400);
   ck('and a My reports row appears once there is one', await p.evaluate(() => Array.from(document.querySelectorAll('#djDockSheet button')).some(x => /My reports/.test(x.innerText))));
   ck('no page errors', e2.length === 0, e2);
@@ -809,9 +818,9 @@ async function mine(b, port){
   await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await openMine(p);
-  await p.evaluate(() => { document.getElementById('mnBox').value = 'a report about my week'; document.getElementById('mnGo').click(); });
+  await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'a report about my week'; (document.getElementById('mnGo')||{click(){}}).click(); });
   await p.waitForTimeout(300);
-  await p.evaluate(() => document.getElementById('mnOk').click());
+  await p.evaluate(() => (document.getElementById('mnOk')||{click(){}}).click());
   await p.waitForTimeout(1600);
   const bad = await sheet(p);
   ck('a refusal says so plainly and loses nothing', /That did not work/.test(bad) && /Nothing was lost/.test(bad), bad.slice(0, 90));
@@ -827,11 +836,11 @@ async function mine(b, port){
   await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await openMine(p);
-  await p.evaluate(() => { document.getElementById('mnBox').value = 'a report about my week'; document.getElementById('mnGo').click(); });
+  await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'a report about my week'; (document.getElementById('mnGo')||{click(){}}).click(); });
   await p.waitForTimeout(300);
-  await p.evaluate(() => document.getElementById('mnOk').click());
+  await p.evaluate(() => (document.getElementById('mnOk')||{click(){}}).click());
   await p.waitForTimeout(1400);
-  await p.evaluate(() => document.getElementById('ivStop').click());
+  await p.evaluate(() => (document.getElementById('ivStop')||{click(){}}).click());
   await p.waitForTimeout(1600);
   ck('stopping half way really stops it', await p.evaluate(() => !document.getElementById('djAISheet')));
   ck('and sends nothing more after it', s4.length === 1, s4.length);
