@@ -930,6 +930,71 @@ function icons(){
   ck('the store itself can be put on a Home Screen', fs.existsSync(sm) && /rel=["']manifest["']/.test(fs.readFileSync(path.join(ROOT, 'shop', 'index.html'), 'utf8')));
 }
 
+function standard(){
+  console.log('\nThe app standard on the shared pieces (docs/app-design.md)');
+  /* Section 1's line rule has three weights of gold and nothing else: 1px for something
+     inside a box, 2px for a box standing on its own, the 3px glowing ring only for what
+     the AI does. These are the pieces the HOUSE owns, so they are the ones that would be
+     undone by a sweep nobody is watching. Read off the source rather than the screen: a
+     cloud chat cannot see a colour, but it can see which token a line asks for.
+     Every build in house/ is checked, so this does not go stale at v90. */
+  const dir = path.join(ROOT, 'house');
+  const builds = fs.readdirSync(dir).filter(f => /^house-v\d+.*\.js$/.test(f));
+  ck('there is a house build to check', builds.length > 0, builds);
+  const GL2 = 'border-top:var(--gl2,2px solid #F2B25B)';
+  for (const f of builds) {
+    const src = fs.readFileSync(path.join(dir, f), 'utf8');
+    const n = f.replace(/^house-/, '').replace(/\.js$/, '');
+    /* A build frozen before the standard existed cannot be held to it, and is not drift.
+       house-v65-watch.js is one: shop/watch.html is frozen on it and another chat owns it.
+       It is PRINTED rather than quietly skipped, for the same reason same() prints its pins --
+       a frozen build nobody remembers is how the oldest code in the house goes unnoticed. */
+    if (!/--glAI:/.test(src) && !/var\(--glAI/.test(src)) {
+      console.log('     ' + f + ' predates the standard (no gold tokens) -- skipped, another chat owns it');
+      continue;
+    }
+
+    /* A sheet added later without a line is the drift this catches. Each one is either
+       outlined 2px or is the AI sheet, which wears the ring instead. */
+    const sheets = src.match(/^\s+box\.style\.cssText = '[^']*/gm) || [];
+    ck(n + ': the house has stand-alone sheets', sheets.length > 0, sheets.length);
+    ck(n + ': every one is outlined, 2px or the AI ring',
+       sheets.every(l => l.includes(GL2) || l.includes('var(--glAI')),
+       sheets.filter(l => !(l.includes(GL2) || l.includes('var(--glAI'))).map(l => l.slice(0, 90)));
+
+    /* The trap worth a check of its own: box-shadow takes a LIST, so adding the ring by
+       overwriting the line takes the sheet's lift off the page and nothing fails. */
+    const ai = sheets.filter(l => l.includes('var(--glAI'));
+    ck(n + ': the AI sheet wears the ring', ai.length === 1, ai.length);
+    ck(n + ': and still has its lift off the page',
+       ai.every(l => /var\(--glAI[^']*\),\s*0 -10px 40px/.test(l)), ai.map(l => l.slice(-70)));
+
+    /* Section 3: the one mark for the AI is a dark-blue pill reading sparkle AI in white. */
+    ck(n + ': the dock AI button is never a bare sparkle',
+       !/b\.id = 'djAIBtn'; b\.textContent = '✨';/.test(src) && /b\.id = 'djAIBtn'; b\.textContent = '✨ AI';/.test(src));
+    const btn = (src.match(/b\.id = 'djAIBtn'[\s\S]{0,900}?b\.style\.cssText = '[^']*/) || [''])[0];
+    ck(n + ': and wears the ring, section 1.3', btn.includes('var(--glAI'), btn.slice(-90));
+    ck(n + ': and keeps the dock button height', /height:44px/.test(btn), btn.slice(-90));
+
+    /* Section 1.1: a typing box is something inside a box, so the thinnest weight. */
+    const tell = (src.match(/id="djTellIn"[^>]*/) || [''])[0];
+    ck(n + ': the Tell it typing box is outlined 1px', tell.includes('var(--gl1'), tell.slice(-80));
+
+    /* The pill must not have bled onto the dock's other buttons. Named, not counted:
+       counting was my own wrong guess at 2 when the real figure is 4, because more than
+       the dock's three buttons share that circle line. */
+    for (const id of ['djMore', 'djTell']) {
+      const other = (src.match(new RegExp("b\\.id = '" + id + "'[\\s\\S]{0,900}?b\\.style\\.cssText = '[^']*")) || [''])[0];
+      ck(n + ': ' + id + ' is still a plain round dock button',
+         other.includes('border-radius:50%') && !other.includes('var(--glAI'), other.slice(-80));
+    }
+
+    /* The fallbacks only matter because the tokens exist; if djGoldCSS went, every
+       surface above would quietly fall back to a literal and drift apart. */
+    ck(n + ': the gold tokens are still defined', /--gl1:/.test(src) && /--gl2:/.test(src) && /--glAI:/.test(src));
+  }
+}
+
 async function same(){
   console.log('\nThe block itself');
   const crypto = require('crypto');
@@ -1561,6 +1626,7 @@ async function guide(b, port){
     if (!only || only === 'guide') await guide(b, s.port);
     if (!only || only === 'fresh') await fresh(b, s.port);
     if (!only || only === 'same') await same();
+    if (!only || only === 'standard') standard();
   } finally { await b.close(); s.stop(); }
   console.log(`\n${ok.length} passed, ${bad.length} failed`);
   process.exit(bad.length ? 1 : 0);
