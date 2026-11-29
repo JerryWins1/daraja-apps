@@ -1249,6 +1249,30 @@ async function look(b, port){
     ck('an app that says DJ_LOOKS gets the light splash', /247, 244, 236/.test(paint) || paint === 'gone', paint.slice(0, 60));
     await p.close(); await ctx.close();
   }
+
+  /* 29 Nov, from the tester pack (#879): a test copy was exempt from Make it mine, so the
+     testers could not test it at all and the steps had to come out of two apps. The exemption
+     is still right by default; the tester page now turns it on deliberately with dj_mine=1.
+     The last case is the one that matters most: a flag in a link must NOT be able to put a
+     set-up offer on the crisis tool. */
+  for (const [label, url, want] of [
+        ['an ordinary visit has Make it mine', '/jarbyjar/', true],
+        ['a plain test copy does not', '/jarbyjar/?dj_sandbox=1', false],
+        ['a test copy the tester page asked for does', '/jarbyjar/?dj_sandbox=1&dj_mine=1', true],
+        ['and the flag cannot unlock the crisis tool', '/Apps (installable site)/safety/?dj_sandbox=1&dj_mine=1', false]]) {
+    const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.addInitScript(() => { try { localStorage.setItem('dj_tour_jarbyjar', 'done');
+      localStorage.setItem('dj_tour_safety', 'done'); } catch (e) {} });
+    await p.goto(`http://localhost:${port}${url}`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(800);
+    const has = await p.evaluate(() => { const sh = document.getElementById('djDockSheet');
+      return !!sh && Array.from(sh.querySelectorAll('button')).some(x => /Make it mine/.test(x.innerText)); });
+    ck(label, has === want, { url, has });
+    await p.close(); await ctx.close();
+  }
 }
 
 async function same(){

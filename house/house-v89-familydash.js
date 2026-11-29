@@ -1545,7 +1545,18 @@
          the switch rather than deciding about their app from here. The test copy is already
          exempt, which is why church-demo never saw any of it. */
       if(window.DJ_MINE === false) return true;
-      if(embedded || kidsPage() || crisisPage() || guestVisit() || djSandbox()) return true;
+      /* 29 Nov, from the tester pack (#879): a test copy was exempt from Make it mine, so the
+         testers could not test it at all and the steps had to come out of Our Table and Kenya
+         Business Manager. The exemption is still right by default -- a casual test copy should
+         not be interrupted by a set-up offer -- so the tester page turns it on deliberately
+         instead, with dj_mine=1 on the test copy's URL (or window.DJ_MINE = true).
+         IT LIFTS THE SANDBOX EXEMPTION AND NOTHING ELSE. A kids' page, the crisis tool, a
+         guest answering a reply link and an embedded copy stay exempt whatever the URL says:
+         those are not about tidiness, and a flag in a link must not be able to undo them. */
+      var askedFor = false;
+      try{ askedFor = window.DJ_MINE === true || /[?&]dj_mine=1/.test(location.search); }catch(e){}
+      if(embedded || kidsPage() || crisisPage() || guestVisit()) return true;
+      if(djSandbox() && !askedFor) return true;
       return /\/(welcome|testers|help|testday|control|whats-new|thanks|inspect|watch\.html)(\/|$)/.test(location.pathname);
     }catch(e){ return true; }
   }
