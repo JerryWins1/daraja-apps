@@ -1184,6 +1184,31 @@ async function look(b, port){
   ck('the two looks are actually different', d.box !== l.box && d.ink !== l.ink, { dark: d.box, light: l.box });
   ck('the dark look is the slate cockpit, not black', d.box === '#0F2233' && d.ink === '#EAF2F8', d);
   ck('the light look is cream with white boxes', l.box === '#FFFFFF' && l.ink === '#1F2622', l);
+
+  /* 29 Nov. Jerry opened the ?intro=1 link and sent two pictures: "The first one came up and
+     then went to the next one. So something's goofy here." The first was a full-screen CREAM
+     page -- #dsSplash, the app's own loading splash, which 17 apps carry with the same markup
+     -- and then the dark intro landed on top of it. ahead-of-it is the app under test because
+     it is one of the 17; on an app without a splash this would prove nothing. */
+  for (const [scheme, wantCream] of [['dark', false], ['light', true]]) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/ahead-of-it/?intro=1`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(260);
+    const r = await p.evaluate(() => {
+      const e = document.getElementById('dsSplash'); if (!e) return null;
+      const cs = getComputedStyle(e);
+      const inst = document.querySelector('#pwaInstall');
+      return { paint: cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor,
+               install: !!inst && getComputedStyle(inst).display !== 'none' };
+    });
+    ck('the app’s own splash is there to judge (' + scheme + ')', !!r, r);
+    if (r) {
+      const cream = /247, 244, 236|246, 241, 231/.test(r.paint);
+      ck('  it matches the look, so nothing flashes (' + scheme + ')', cream === wantCream, r.paint.slice(0, 60));
+      ck('  and the install button keeps off it (' + scheme + ')', r.install === false, r);
+    }
+  }
 }
 
 async function same(){

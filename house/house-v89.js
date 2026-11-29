@@ -4113,13 +4113,38 @@
       + '--dj-track:rgba(255,255,255,.18);--dj-btn:#2E8FD6;--dj-btn-ink:#fff}'
       + 'body.dj-light{--dj-bg:linear-gradient(180deg,#F7F4EC,#EFEADE);--dj-bg-flat:#F7F4EC;'
       + '--dj-box:#FFFFFF;--dj-ink:#1F2622;--dj-soft:#55605B;--dj-label:#1F6391;'
-      + '--dj-track:rgba(31,38,34,.14);--dj-btn:#2E8FD6;--dj-btn-ink:#fff}';
+      + '--dj-track:rgba(31,38,34,.14);--dj-btn:#2E8FD6;--dj-btn-ink:#fff}'
+      /* 29 Nov. Jerry opened the ?intro=1 link and sent two pictures: "The first one came up
+         and then went to the next one. So something's goofy here." The first was a full-screen
+         CREAM page -- #dsSplash, the app's own loading splash, which 17 apps carry with the same
+         markup -- and then the dark intro card landed on top of it. That is the white screen that
+         flashes and then jumps, which section 4 forbids, and it is what he has been calling
+         "3 or 4 screens before that are just blank, just white".
+         It is not removed: it is the app's own splash and it does a job while the page loads.
+         It just stops being a different colour from whatever comes next, so there is nothing to
+         flash. The inline background is beaten with !important because it is written on the
+         element itself. Fixed here rather than in 17 apps' index.html, which belong to their
+         own chats. */
+      + 'body.dj-dark #dsSplash{background:linear-gradient(180deg,#5B6B7A,#3E4C5A)!important;color:#EAF2F8!important}'
+      + 'body.dj-light #dsSplash{background:#F7F4EC!important;color:#1F2622!important}'
+      /* and the install button must not float over the splash while it is up */
+      + 'body.dj-splash #pwaInstall{display:none!important}';
     document.head.insertBefore(st, document.head.firstChild);
   }
   function applyLook(){
     try{
       lookCSS();
       if(!document.body) return;
+      /* while the app's own splash is up, mark the body so the install button keeps off it */
+      try{
+        var sp = document.getElementById('dsSplash');
+        var mark = function(){ var e = document.getElementById('dsSplash');
+          var up = !!e && getComputedStyle(e).display !== 'none' && +getComputedStyle(e).opacity > 0.02;
+          document.body.classList.toggle('dj-splash', up); };
+        mark();
+        if(sp){ var t = setInterval(function(){ mark(); if(!document.getElementById('dsSplash')) clearInterval(t); }, 400);
+                setTimeout(function(){ clearInterval(t); document.body.classList.remove('dj-splash'); }, 12000); }
+      }catch(e){}
       var l = lookNow();
       document.body.classList.remove('dj-light', 'dj-dark');
       document.body.classList.add('dj-' + l);
