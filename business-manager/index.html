@@ -165,7 +165,7 @@
   <button data-go="money"><span class="e">💵</span>Money</button>
   <button data-go="more"><span class="e">⚙️</span>More</button>
 </nav>
-<p class="foot noprint" id="bmVer">Business Manager v2.4 · 2026-11-26</p>
+<p class="foot noprint" id="bmVer">Business Manager v2.5 · 2026-11-29</p>
 <div id="bmPrint"></div>
 <script>
 /* Business Manager — one simple app for a one-truck trade business.
@@ -191,7 +191,7 @@ var S = null, preview = false;   /* preview: the tour is showing the example bus
 var KE = /\/business-manager-ke(\/|$)/.test(location.pathname) || /[?&]region=ke\b/.test(location.search);
 function L(us, ke){ return KE ? ke : us; }
 var TAXN = L('Sales tax', 'VAT'), CUR = L('$', 'KES'), TRIPMIN = L(300, 5000);
-var VER = 'v2.4 · 2026-11-26';
+var VER = 'v2.5 · 2026-11-29';
 /* Prices (membership model, Jerry 10 Oct 2026 — matches the business shelf page): quotes only $49 a year, the full
    office $149 a year; the $49 counts toward it, so the upgrade is $100 a year more. Founding members: first year free,
    then half price. Change them here only. No payment gates while testing — nobody pays. */
@@ -580,6 +580,7 @@ function alertsList(){
       out.push({ key:'cold:' + j.id + ':' + j.estSent, k:30, em:'🧊', t:c.name + '’s estimate (' + money0(jobTotal(j)) + ') has waited ' + w + ' days without a yes.', b:'Follow up', go:"BM.followUp('" + j.id + "')" }); }
   });
   if(F('schedule')){ var g = nextGap(), we = waitingEstimates(); if(g && we.length) out.push({ key:'gap:' + t + ':' + g, k:40, em:'📅', t:g + '. ' + we.length + ' estimate' + (we.length > 1 ? 's are' : ' is') + ' waiting on a reply.', b:'Nudge them', go:"BM.go('jobs/estimate')" }); }
+  if(F('expenses')) (S.stmtFlags || []).forEach(function(f){ if(f.saved >= addDays(t, -45)) out.push({ key:'stmt:' + f.key, k:25, em:f.em, t:f.t, b:'See expenses', go:"BM.go('expenses/all')" }); });
   var seen = S.alertsSeen || {};
   return out.filter(function(a){ return !seen[a.key]; }).sort(function(a, b){ return a.k - b.k; });
 }
@@ -980,7 +981,7 @@ function talkSave(){
   var sv = (TALK.rest ? talkSplit(TALK.said).first : TALK.said) || (p.kind === 'receipt' ? 'Receipt ' + money(p.amount) + (p.store ? ' ' + p.store : '') : 'Quote ' + p.name + ': ' + p.work); TALK.said = sv;
   if(p.kind === 'receipt'){
     var to = p.jobId ? 'job:' + p.jobId : 'supplies', vendor = p.store || 'Receipt', rid = uid(), eid = uid();
-    var cat = p.jobId ? 'Materials & supplies' : guessCat(vendor); if(cat === 'Other business') cat = 'Materials & supplies';
+    var cat = p.jobId ? 'Materials & supplies' : catFor(vendor); if(cat === 'Other business') cat = 'Materials & supplies';
     var rec = { id:rid, date:today(), vendor:vendor, how:'voice', photo:p.photo || '', items:p.amount, tax:0, total:p.amount, lines:[{ name:TALK.said.slice(0, 120), amount:p.amount, to:to }], most:to, created:today(), expenses:[eid] };
     S.expenses.push({ id:eid, date:rec.date, vendor:vendor, amount:p.amount, cat:cat, jobId:p.jobId, note:'Said: ' + TALK.said.slice(0, 200), source:'voice', receiptId:rid });
     (S.receipts = S.receipts || []).push(rec);
@@ -1799,16 +1800,128 @@ function repeatDel(id){ if(!confirm('Delete this bill?')) return; S.repeats = S.
 
 /* ── statement import ── */
 var IMP = null;
+/* ── v2.5 · Statement files read on this phone (29 Nov 2026, Jerry: “Is there anything in the family financial dashboard logic …
+   that you could use in this app?” — he chose all three). This block is Family Money Dashboard's own reader, copied as it stands
+   (familydash/index.html, v21): pdf.js turns a PDF into lines, a line that starts with a date and ends in money is a charge, and a
+   running balance says which way the money went; parseOFX reads the QFX/OFX files every bank exports. A PDF that is a picture (a
+   scan) has no text and goes to the AI instead. Nothing leaves the phone. Kept in its own wrapper so its helpers can't clash. ── */
+var STMT = (function(){
+function num(v){ var n = parseFloat(String(v==null?'':v).replace(/[^0-9.\-]/g,'')); return isFinite(n) ? n : 0; }
+function pad2(n){ return String(n).padStart(2,'0'); }
+function r2(n){ return Math.round(n*100)/100; }
+function parseDate(s){ var m = /^(\d{4})(\d{2})(\d{2})/.exec(String(s||'')); return m ? m[1] + '-' + m[2] + '-' + m[3] : ''; }
+var PP_PRE = /^\s*(pre-?approved payment bill user payment|preapproved payment|express checkout payment|general payment|mobile payment|website payment|subscription payment|payment to|bill user payment|recurring payment)\s*:?\s*/i;
+function last4Name(n){ var m = /[a-z]{3,}[ _\-]?(\d{4})(?!\d)/i.exec(String(n||'').replace(/\.[a-z0-9]+$/i,'')); return m && !/^(19|20)\d\d$/.test(m[1]) ? m[1] : ''; }
+function last4Of(t){ var m = /(?:account|acct|card)[^0-9\n]{0,30}?[x*#.\- ]*(\d{4})\b/i.exec(String(t||'')); return m ? m[1] : ''; }
+var PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+function pdfLib(cb){ if(window.pdfjsLib) return cb(window.pdfjsLib); var sc = document.createElement('script'); sc.src = PDFJS_URL;
+  sc.onload = function(){ try{ pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; }catch(e){} cb(window.pdfjsLib || null); }; sc.onerror = function(){ cb(null); }; document.head.appendChild(sc); }
+function pdfLines(f, cb){ pdfLib(function(L){ if(!L) return cb(null);
+  var r = new FileReader(); r.onload = function(){ L.getDocument({ data:new Uint8Array(r.result) }).promise.then(function(doc){ var out = [], n = doc.numPages, i = 0;
+      (function page(){ if(++i > Math.min(n, 40)) return cb(out); doc.getPage(i).then(function(pg){ return pg.getTextContent(); }).then(function(tc){ var rows = {};
+          tc.items.forEach(function(it){ if(!it.str || !it.str.trim()) return; var y = Math.round(it.transform[5] / 3), x = it.transform[4]; (rows[y] = rows[y] || []).push({ x:x, s:it.str.trim() }); });
+          Object.keys(rows).map(Number).sort(function(a,b){ return b - a; }).forEach(function(y){ out.push(rows[y].sort(function(a,b){ return a.x - b.x; })); }); page(); }, function(){ page(); }); })();
+    }, function(){ cb(null); }); }; r.onerror = function(){ cb(null); }; r.readAsArrayBuffer(f); }); }
+/* v11.6 · Jerry, 25 Nov: "there's two lines to that transaction … when you see Jewel, you know it's for groceries." Some banks print only the kind
+   (WITHDRAWAL, DEBIT CARD DEBIT) on the dated line and the shop on the line under it. A row that is only such words takes the next line. */
+function thinDesc(x){ var w = String(x||'').trim().split(/\s+/); return !!w[0] && w.length <= 4 && w.every(function(v){ return /^(withdrawal|debit|card|pos|purchase|checkcard|check|ach|eft|electronic|point|of|sale|recurring|payment|deposit|online|mobile|-)$/i.test(v); }); }
+var MON3 = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, sept:9, oct:10, nov:11, dec:12 };
+var MONEY_RE = /^\(?-?\s?\$?\s?-?[\d,]*\d\.\d{2}\)?(\s?(cr|dr|-))?$/i;
+function pdfParse(lines, name){
+  /* v21.2 · Jerry's own PayPal statement, 29 Nov: one PDF holds TWO statements, "PayPal Account" and then "PayPal Balance Account", and
+     says so on page 1. Every payment made from the PayPal balance is listed in both, so all of them were read twice and showed as 9
+     "charged twice". Only the first, the whole-account view, is read; the balance section repeats it. */
+  (function(){ var cut = -1; for(var i = 0; i < lines.length; i++){ var s = lines[i].map(function(c){ return c.s; }).join(' ').trim(); if(/^paypal balance account$/i.test(s)){ cut = i; break; } }
+    if(cut > 0 && lines.slice(0, cut).some(function(l){ return /^paypal account$/i.test(l.map(function(c){ return c.s; }).join(' ').trim()); })) lines = lines.slice(0, cut); })();
+  var txt = lines.map(function(l){ return l.map(function(c){ return c.s; }).join(' '); }), all = txt.join('\n');
+  var out = { name:name, rows:[], bal:null, asOf:null, pdf:true, hasDesc:true, bankText:txt.slice(0, 25).join(' ') };
+  out.acctNo = last4Of(all) || (/(?:\*{2,}|x{2,}|ending in\s*)(\d{4})\b/i.exec(all) || [])[1] || last4Name(name) || null;
+  var card = /credit limit|minimum payment|card ending|new balance|billing cycle|credit card/i.test(all.replace(/(general )?credit card deposit|paypal/ig, ''));   /* PayPal's "General Credit Card Deposit" lines don't make it a card statement */
+  /* the statement's last date sets the year: "Period 10/01/2026 - 10/31/2026", "Sep 28, 2026 - Oct 27, 2026", "October 31, 2026" */
+  var endY = null, endM = null, m, re = /(\d{1,2})\/(\d{1,2})\/(\d{2,4})|([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})/g;
+  while((m = re.exec(all))){ var y = m[3] ? +m[3] : +m[6], mo = m[1] ? +m[1] : MON3[(m[4]||'').slice(0,4).toLowerCase()] || MON3[(m[4]||'').slice(0,3).toLowerCase()]; if(y < 100) y += 2000; if(!mo || y < 2000 || y > 2100) continue; if(!endY || y * 100 + mo > endY * 100 + endM){ endY = y; endM = mo; } }
+  if(!endY){ var yy = /\b(20\d\d)\b/.exec(all); endY = yy ? +yy[1] : new Date().getFullYear(); endM = 12; }
+  function dateOf(s){ var a = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(s), mo, d, y;
+    if(a){ mo = +a[1]; d = +a[2]; y = a[3] ? (+a[3] < 100 ? 2000 + +a[3] : +a[3] < 1000 ? null : +a[3]) : null; }
+    else { var b = /^([A-Za-z]{3,4})\.?$/.exec(s); return null; }
+    if(mo < 1 || mo > 12 || d < 1 || d > 31) return null; if(!y) y = mo > endM ? endY - 1 : endY; return y + '-' + pad2(mo) + '-' + pad2(d); }
+  function amt(s){ var neg = /^\(|\)$|^-|-\s?\$|\s?(cr|-)$/i.test(s.trim()), n = num(s.replace(/cr|dr/ig,'').replace(/[()]/g,'')); return { n:Math.abs(n), minus:neg, cr:/cr$/i.test(s.trim()) }; }
+  var prevBal = null, last = null, IN = /deposit|credit(?! card)|refund|dividend|interest paid|payment.{0,12}thank|thank you|returned|reversal|transfer from|from share|ach credit|direct dep|payroll|ssa treas|annuity|pension|cashback|cash back/i;
+  /* v13.0 · Jerry, 25 Nov: one bank statement can hold several accounts — "REGULAR SAVINGS  ACCT# 1 … PRIVILEGE REG CHECKING  ACCT# 8".
+     Each section's lines carry its account number, and each section's own opening and closing balance is kept for the balance check. */
+  var SEC = '', SB = { '':{ name:'', open:null, close:null } };
+  lines.forEach(function(l){ var c = l.map(function(x){ return x.s; }), tok = c.join(' ').split(/\s+/);
+    var secM = /^(.*?)\bACCT\s*#\s*(\d{1,4})\b/i.exec(c.join(' ')); if(secM && !/^\d{1,2}\/|^[A-Z]{3}\d{2}/i.test(tok[0] || '')){ SEC = secM[2]; SB[SEC] = SB[SEC] || { name:secM[1].replace(/\s+/g, ' ').trim() || 'Account ' + SEC, open:null, close:null }; prevBal = null; last = null; return; }
+    /* split the line back into words, then: a date first (with an optional second, the posting date), money last */
+    var d = null, k = 0;
+    if(/^\d{1,2}\/\d{1,2}(\/\d{2,4})?$/.test(tok[0])){ d = dateOf(tok[0]); k = 1; if(tok[1] && /^\d{1,2}\/\d{1,2}(\/\d{2,4})?$/.test(tok[1])) k = 2; }
+    else if(/^[A-Za-z]{3}\d{2}[A-Za-z]?$/.test(tok[0]||'') && MON3[tok[0].slice(0,3).toLowerCase()]){ var mo2 = MON3[tok[0].slice(0,3).toLowerCase()]; d = (mo2 > endM ? endY - 1 : endY) + '-' + pad2(mo2) + '-' + tok[0].slice(3,5); k = 1; }
+    else if(MON3[(tok[0]||'').replace('.','').toLowerCase()] && /^\d{1,2},?$/.test(tok[1]||'')){ var mo = MON3[tok[0].replace('.','').toLowerCase()], dd = parseInt(tok[1], 10); d = (mo > endM ? endY - 1 : endY) + '-' + pad2(mo) + '-' + pad2(dd); k = 2;
+      if(MON3[(tok[2]||'').replace('.','').toLowerCase()] && /^\d{1,2},?$/.test(tok[3]||'')) k = 4; }
+    /* v11.2 · PayPal prints who was paid on the line under "PreApproved Payment Bill User Payment:" (Jerry's July statement, 24 Nov).
+       A line with no date right after such a row finishes its description; "ID:" lines and the wrapped year digit are skipped. */
+    if(!d && out.rows.length){ var idm = /^id\s*:\s*([A-Z0-9]{8,})\b/i.exec(c.join(' ').trim()); if(idm && !out.rows[out.rows.length - 1].tid) out.rows[out.rows.length - 1].tid = idm[1]; }   /* v21.3 · the payment's own ID */
+    if(!d && last && last.more){ if(/^(ref\s*)?id\s*:/i.test(c.join(' '))){ last.more = 0; last = null; return; } var more = c.join(' ').replace(/^\d\s+/, '').replace(/^\d$/, '').replace(/\s*PayPal Balance\b.*$/i, '').trim(); if(last.more === 2 && (/\d\.\d{2}\b/.test(more) || /balance|total|page \d|^date\b|description|thru/i.test(more))) more = ''; if(more && !MONEY_RE.test(more) && !/^(date|description|currency|amount|fees|total)/i.test(more)){ last.desc = (last.desc + ' ' + more).slice(0, 80); if(last.more === 2){ last.more = 0; last = null; } return; } last = null; }
+    if(d) last = null;
+    if(!d) { var bm = /(ending|closing|new) balance[^\d$-]*(-?\$?[\d,]+\.\d{2})/i.exec(c.join(' ')); if(bm){ out.bal = Math.abs(num(bm[2])); SB[SEC].close = num(bm[2]); } var sb = /(beginning|opening|previous) balance[^\d$-]*(-?\$?[\d,]+\.\d{2})/i.exec(c.join(' ')); if(sb && prevBal == null){ prevBal = num(sb[2]); if(SB[SEC].open == null) SB[SEC].open = prevBal; } return; }
+    var rest = tok.slice(k), money = [];
+    /* gather money from the end: "1,500.00", "- $1,500.00", "(24.50)", "24.50 CR" */
+    while(rest.length){ var t = rest[rest.length-1], t2 = rest.length > 1 ? rest[rest.length-2] + ' ' + t : '';
+      if(t2 && /^(-|\$|-\$)$/.test(rest[rest.length-2]) && MONEY_RE.test(t2.replace(/\s/g,''))){ money.unshift(t2.replace(/\s/g,'')); rest.splice(-2, 2); continue; }
+      if(/^(cr|dr)$/i.test(t) && rest.length > 1 && MONEY_RE.test(rest[rest.length-2])){ money.unshift(rest[rest.length-2] + t); rest.splice(-2, 2); continue; }
+      if(MONEY_RE.test(t)){ money.unshift(t); rest.pop(); continue; } break; }
+    var desc = rest.join(' ').replace(/\s+/g,' ').trim().replace(/\s+(USD|EUR|GBP|CAD|AUD|MXN)$/, '');   /* a currency column isn't part of the description */
+    if(!money.length || !desc || /^(beginning|opening|previous|ending|closing|new) balance|^total|^balance/i.test(desc)){ if(/balance/i.test(desc) && money.length){ var bv = num(money[money.length-1]); if(/beginning|opening|previous/i.test(desc)){ prevBal = bv; if(SB[SEC].open == null) SB[SEC].open = bv; } else { out.bal = Math.abs(bv); SB[SEC].close = bv; } } return; }
+    var A = amt(money[0]), into;
+    if(money.length >= 2){ var bal = num(money[money.length-1].replace(/cr|dr/ig,'')); if(prevBal != null && Math.abs(Math.abs(bal - prevBal) - A.n) < 0.02) into = bal > prevBal; prevBal = bal; out.bal = Math.abs(bal); }
+    if(into == null) into = card ? (A.minus || A.cr || /payment|pymt|pmt|credit/i.test(desc) && A.minus) : (A.cr || (!A.minus && IN.test(desc)));
+    if(!card && A.minus && !A.cr) into = false;
+    if(A.n){ var row = { d:d, desc:desc.slice(0,80), raw: into ? A.n : -A.n }; if(SEC){ row.sub = SEC; row.subName = SB[SEC].name; } out.rows.push(row); last = row; if(/:$/.test(row.desc) || PP_PRE.test(row.desc)) Object.defineProperty(row, 'more', { value:1, writable:true, enumerable:false }); else if(thinDesc(row.desc)) Object.defineProperty(row, 'more', { value:2, writable:true, enumerable:false }); }
+  });
+  if(endY && endM){ out.asOf = endY + '-' + pad2(endM) + '-' + pad2(new Date(endY, endM, 0).getDate()); }
+  if(card){ out.bankText += ' credit card'; }
+  out.stmts = Object.keys(SB).map(function(k){ var R = out.rows.filter(function(r){ return (r.sub || '') === k; }); if(!R.length && SB[k].open == null) return null; var D = R.map(function(r){ return r.d; }).sort();
+    return { sub:k, name:SB[k].name, open:SB[k].open, close:SB[k].close, sum:r2(R.reduce(function(x,r){ return x + r.raw; }, 0)), n:R.length, from:D[0] || '', to:D[D.length-1] || '', asOf:out.asOf || '' }; }).filter(Boolean);
+  return out;
+}
+function readPDF(f, cb){ pdfLines(f, function(L){ cb(L && L.length ? pdfParse(L, f.name) : null); }); }
+function parseOFX(text, name){
+  var out = { name:name, rows:[], bal:null, asOf:null }, re = /<STMTTRN>([\s\S]*?)(<\/STMTTRN>|(?=<STMTTRN>)|(?=<\/BANKTRANLIST>))/gi, m;
+  function tag(b, t){ var x = new RegExp('<' + t + '>([^<\\r\\n]*)', 'i').exec(b); return x ? x[1].trim() : ''; }
+  while((m = re.exec(text))){ var b = m[1], d = parseDate(tag(b,'DTPOSTED')), a = num(tag(b,'TRNAMT')), nm = tag(b,'NAME') || tag(b,'PAYEE'), memo = tag(b,'MEMO');
+    if(d && a) out.rows.push({ d:d, desc:(nm + (memo && memo !== nm && nm.length < 18 ? ' ' + memo : '')).replace(/&amp;/g,'&').replace(/\s+/g,' ').trim().slice(0,80) || 'No description', raw:r2(a), tid:tag(b,'FITID').slice(0,40) || undefined }); }
+  var org = /<ORG>\s*([^<\r\n]+)/i.exec(text); out.bankText = org ? org[1] : ''; out.ofx = true; var an = /<ACCTID>\s*([^<\s]+)/i.exec(text); if(an) out.acctNo = an[1].replace(/\D/g,'').slice(-4) || null;
+  var lb = /<LEDGERBAL>([\s\S]*?)(<\/LEDGERBAL>|<AVAILBAL>|$)/i.exec(text); if(lb){ out.bal = num(tag(lb[1],'BALAMT')); out.asOf = parseDate(tag(lb[1],'DTASOF')); }
+  return out;
+}
+return { readPDF:readPDF, parseOFX:parseOFX };
+})();
 VIEWS.import = function(){
   setHead('Import a statement');
   if(IMP && IMP.rows) return importReview();
-  return '<div class="card"><b>' + L('From your bank or credit card website:', 'From your bank’s website or app:') + '</b><ol style="margin:6px 0 0;padding-left:22px"><li>Find <i>Download transactions</i> (sometimes under Statements or Activity).</li><li>Choose <b>CSV</b> (or Excel, then in Excel: Save As → CSV).</li><li>Pick the file here.</li></ol>'
-    + '<label class="btn main full" style="margin-top:12px">📄 Choose the CSV file<input type="file" accept=".csv,text/csv,text/plain" hidden onchange="BM.readFile(this)"></label></div>'
-    + '<div class="card"><b>Or paste it</b><p class="muted small" style="margin:4px 0 8px">Copy rows from a spreadsheet or the bank’s website and paste them here.' + (hasAI() ? ' Got a PDF statement? Open it, select all, copy, paste — then tap “Use AI to read it”.' : '') + '</p><textarea class="i" id="impT" placeholder="Date, Description, Amount"></textarea>'
+  return '<div class="card"><b>' + L('From your bank or credit card website:', 'From your bank’s website or app:') + '</b><ol style="margin:6px 0 0;padding-left:22px"><li>Find <i>Download transactions</i> (sometimes under Statements or Activity).</li><li>Choose <b>PDF</b>, <b>CSV</b>, <b>Excel</b> or <b>QFX</b> — any of them works.</li><li>Pick the file here.</li></ol>'
+    + '<label class="btn main full" style="margin-top:12px">📄 Choose the statement file<input type="file" accept=".pdf,.csv,.txt,.xlsx,.xls,.qfx,.ofx,.qbo,application/pdf,text/csv,text/plain" hidden onchange="BM.readFile(this)"></label></div>'
+    + '<div class="card"><b>Or paste it</b><p class="muted small" style="margin:4px 0 8px">Copy rows from a spreadsheet or the bank’s website and paste them here.' + (hasAI() ? ' A PDF that is a scanned picture? Type or paste what you can, then tap “Use AI to read it”.' : '') + '</p><textarea class="i" id="impT" placeholder="Date, Description, Amount"></textarea>'
     + '<div class="btns" style="margin-top:8px"><button class="btn" onclick="BM.readPaste()">Read it</button>' + (hasAI() ? '<button class="btn" onclick="BM.aiRead()">✨ Use AI to read it</button>' : '') + '</div></div>'
     + '<p class="hint">' + L('Home Depot Pro Xtra and Lowe’s MVPs Pro let you download your purchase history as a CSV too — import it the same way.', 'An M-Pesa statement comes as a PDF: open it, select all, copy, and paste it in the box above' + (hasAI() ? ' — then tap “Use AI to read it”.' : '.')) + '</p>';
 };
-function readFile(inp){ var f = inp.files && inp.files[0]; if(!f) return; if(/\.xlsx?$/i.test(f.name)){ alert('That’s an Excel file. Open it in Excel or Google Sheets and save it as CSV first.'); return; } var r = new FileReader(); r.onload = function(){ parseImport(String(r.result)); }; r.readAsText(f); }
+var XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';   /* the same SheetJS Family Money uses */
+function loadXLSX(cb){ if(window.XLSX) return cb(true); var sc = document.createElement('script'); sc.src = XLSX_URL; sc.onload = function(){ cb(!!window.XLSX); }; sc.onerror = function(){ cb(false); }; document.head.appendChild(sc); }
+function stmtItems(p){ return ((p && p.rows) || []).map(function(r){ return { date:r.d, desc:r.desc, raw:r.raw }; }).filter(function(x){ return x.date && x.raw; }); }
+function readFile(inp){ var f = inp.files && inp.files[0]; if(!f) return; try{ inp.value = ''; }catch(e){}
+  var nm = f.name.toLowerCase();
+  if(/\.pdf$/.test(nm) || f.type === 'application/pdf'){ toast('Reading the PDF…');
+    STMT.readPDF(f, function(p){ var it = stmtItems(p);
+      if(!it.length){ alert(p ? 'I couldn’t find any charges in that PDF. If it’s a scanned picture there are no words in it to read — download the CSV from your bank instead, or paste what you can into the box and tap “Use AI to read it”.' : 'That PDF wouldn’t open here. Check you have a signal (the first PDF needs to fetch the reader), then try again — or download the CSV instead.'); return; }
+      setRows(it, 'neg'); }); return; }
+  if(/\.xlsx?$/.test(nm)){ toast('Opening the spreadsheet…');
+    loadXLSX(function(ok){ if(!ok){ alert('The spreadsheet reader wouldn’t load. Check you have a signal and try again — or save it as CSV.'); return; }
+      var r = new FileReader(); r.onload = function(){ try{ var wb = XLSX.read(new Uint8Array(r.result), { type:'array', cellDates:true }), best = '';
+          wb.SheetNames.forEach(function(n){ var c = XLSX.utils.sheet_to_csv(wb.Sheets[n], { dateNF:'yyyy-mm-dd' }); if(c.length > best.length) best = c; }); parseImport(best); }
+        catch(e){ alert('That spreadsheet wouldn’t open. Save it as CSV and try again.'); } }; r.readAsArrayBuffer(f); }); return; }
+  var r = new FileReader(); r.onload = function(){ var t = String(r.result || '');
+    if(/<OFX|<STMTTRN|OFXHEADER/i.test(t)){ var it = stmtItems(STMT.parseOFX(t, f.name)); if(!it.length){ alert('No transactions found in that.'); return; } setRows(it, 'neg'); }
+    else parseImport(t); }; r.readAsText(f); }
 function readPaste(){ parseImport($('impT').value); }
 function csvRows(t){
   var rows = [], row = [], cur = '', q = false, delim = (t.split('\n')[0].split('\t').length > t.split('\n')[0].split(',').length) ? '\t' : ',';
@@ -1855,19 +1968,42 @@ function setRows(items, sign){
   var have = {}; S.expenses.forEach(function(e){ have[e.date + '|' + num(e.amount).toFixed(2) + '|' + (e.vendor || '').toLowerCase().slice(0, 12)] = 1; });
   IMP = { sign:sign, all:items, rows:null };
   IMP.rows = items.map(function(x){
-    var out = sign === 'neg' ? x.raw < 0 : x.raw > 0, amt = Math.abs(x.raw), cat = guessCat(x.desc);
+    var out = sign === 'neg' ? x.raw < 0 : x.raw > 0, amt = Math.abs(x.raw), lc = learnedCat(x.desc), cat = lc || guessCat(x.desc);
     var skip = /payment.*thank|autopay|online payment|transfer|credit card payment|mobile payment|deposit|zelle from|refund/i.test(x.desc);
     var dup = have[x.date + '|' + amt.toFixed(2) + '|' + cleanVendor(x.desc).toLowerCase().slice(0, 12)] || receiptCovers(x.date, amt);
-    return { date:x.date, desc:x.desc, vendor:cleanVendor(x.desc), amount:amt, cat:cat, on:out && !skip && !dup && cat !== 'Personal (not business)', out:out, dup:!!dup };
+    return { date:x.date, desc:x.desc, vendor:cleanVendor(x.desc), amount:amt, cat:cat, on:out && !skip && !dup && cat !== 'Personal (not business)', out:out, dup:!!dup, learned:!!lc };
   }).filter(function(r){ return r.out; });
   render();
 }
+/* v2.5 · Family Money's “each answer teaches the app”: the category a person gives a shop is kept, and that shop sorts itself next time */
+function vkey(v){ return String(v || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 14); }
+function learnedCat(v){ var k = vkey(cleanVendor(v)), m = S.vendorCats || {}; return k && CATS.indexOf(m[k]) >= 0 ? m[k] : ''; }
+function catFor(v){ return learnedCat(v) || guessCat(v); }
 function cleanVendor(d){ return String(d || '').replace(/\s+#?\d{3,}.*$/, '').replace(/\b(pos|debit|purchase|card|visa|mc|recurring)\b/ig, '').replace(/\s{2,}/g, ' ').trim().slice(0, 40) || d; }
+/* v2.5 · Family Money's “Worth a look”: from the whole statement (business or not), the things worth fixing — a bank fee, interest
+   charged, the same charge twice within three days, and a charge that has started coming every month. Nothing is changed; it only says. */
+function stmtFlags(){
+  if(!IMP || !IMP.all) return [];
+  var sign = IMP.sign, out = [], seen = {}, outs = IMP.all.filter(function(x){ return sign === 'neg' ? x.raw < 0 : x.raw > 0; }).map(function(x){ var v = cleanVendor(x.desc); return { date:x.date, desc:x.desc, v:v, k:vkey(v), a:r2(Math.abs(x.raw)) }; });
+  function add(key, em, t){ if(seen[key]) return; seen[key] = 1; out.push({ key:key, em:em, t:t }); }
+  outs.forEach(function(x){
+    if(/\b(fees?)\b|overdraft|\bnsf\b|insufficient fund|late charge|service charge|returned item/i.test(x.desc)) add('fee:' + x.date + ':' + x.a, '🧾', 'A bank fee: ' + x.v + ', ' + money(x.a) + ' on ' + fd(x.date) + '. Worth asking the bank what it was for — often it can be stopped.');
+    else if(/interest charge|finance charge|purchase interest|interest charged/i.test(x.desc)) add('int:' + x.date + ':' + x.a, '📈', 'Interest charged: ' + money(x.a) + ' on ' + fd(x.date) + '. Paying the card off in full each month stops it.');
+  });
+  outs.forEach(function(x, i){ outs.slice(i + 1).forEach(function(y){ if(x.k && x.k === y.k && x.a === y.a && Math.abs(daysBetween(x.date, y.date)) <= 3 && !/fee|interest/i.test(x.desc))
+    add('twice:' + x.k + ':' + x.a + ':' + (x.date < y.date ? x.date : y.date), '🔁', x.v + ' charged ' + money(x.a) + ' twice (' + fd(x.date < y.date ? x.date : y.date) + ' and ' + fd(x.date < y.date ? y.date : x.date) + '). Check it wasn’t charged twice by mistake.'); }); });
+  var pool = outs.concat(S.expenses.map(function(e){ return { date:e.date, k:vkey(cleanVendor(e.vendor)), a:r2(num(e.amount)) }; }));
+  outs.forEach(function(x){ if(!x.k) return;
+    var prev = pool.filter(function(y){ var d = daysBetween(y.date, x.date); return y.k === x.k && Math.abs(y.a - x.a) <= 1 && d >= 25 && d <= 35; })[0];
+    var older = pool.some(function(y){ return y.k === x.k && daysBetween(y.date, x.date) > 50; });
+    if(prev && !older) add('monthly:' + x.k, '🔄', x.v + ' (' + money(x.a) + ') has started coming every month — first on ' + fd(prev.date) + '. If you didn’t mean to sign up, now’s the time to cancel.'); });
+  return out;
+}
 function importReview(){
-  var R = IMP.rows, on = R.filter(function(r){ return r.on; });
-  var h = '<div class="card"><b>' + R.length + ' charges found.</b> Check the ones that were for the business, fix any category, then save.<div class="muted small" style="margin-top:4px">Showing money <b>out</b> as ' + (IMP.sign === 'neg' ? 'negative numbers (bank style)' : 'positive numbers (card style)') + '. <a href="javascript:void 0" onclick="BM.flipSign()">Looks backwards? Flip it</a></div>'
+  var R = IMP.rows, on = R.filter(function(r){ return r.on; }), FL = stmtFlags();
+  var h = (FL.length ? '<div class="card alerts"><b>⚠️ Worth a look</b>' + FL.map(function(f){ return '<p style="margin:6px 0 0">' + f.em + ' ' + esc(f.t) + '</p>'; }).join('') + '<p class="small muted" style="margin:6px 0 0">These stay on 🏠 Today after you save, until you tap Got it.</p></div>' : '') + '<div class="card"><b>' + R.length + ' charges found.</b> Check the ones that were for the business, fix any category, then save.<div class="muted small" style="margin-top:4px">Showing money <b>out</b> as ' + (IMP.sign === 'neg' ? 'negative numbers (bank style)' : 'positive numbers (card style)') + '. <a href="javascript:void 0" onclick="BM.flipSign()">Looks backwards? Flip it</a></div>'
     + (hasAI() ? '<button class="btn sm full" style="margin-top:8px" onclick="BM.aiSort()">✨ Let AI sort the categories</button>' : '') + '</div>';
-  h += R.map(function(r, i){ return '<div class="card" style="padding:10px 12px;' + (r.on ? '' : 'opacity:.6') + '"><div class="row"><input type="checkbox" style="width:26px;height:26px;flex:none" ' + (r.on ? 'checked' : '') + ' onchange="BM.impOn(' + i + ',this.checked)" aria-label="Include"><div class="grow"><b>' + esc(r.vendor) + '</b><div class="small muted">' + fd(r.date) + (r.dup ? ' · already in your expenses or a receipt' : '') + '</div></div><b>' + money(r.amount) + '</b></div>'
+  h += R.map(function(r, i){ return '<div class="card" style="padding:10px 12px;' + (r.on ? '' : 'opacity:.6') + '"><div class="row"><input type="checkbox" style="width:26px;height:26px;flex:none" ' + (r.on ? 'checked' : '') + ' onchange="BM.impOn(' + i + ',this.checked)" aria-label="Include"><div class="grow"><b>' + esc(r.vendor) + '</b><div class="small muted">' + fd(r.date) + (r.dup ? ' · already in your expenses or a receipt' : '') + (r.learned && !r.dup ? ' · sorted like last time' : '') + '</div></div><b>' + money(r.amount) + '</b></div>'
     + '<select class="i" style="min-height:42px;margin-top:6px;font-size:15px" onchange="BM.impCat(' + i + ',this.value)" aria-label="Category">' + CATS.map(function(c){ return '<option' + (c === r.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>'; }).join('');
   h += '<div style="position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));padding-top:6px"><button class="btn main full" onclick="BM.saveImport()">Save ' + on.length + ' expenses (' + money(on.reduce(function(a, r){ return a + r.amount; }, 0)) + ')</button><button class="btn sm full" style="margin-top:6px" onclick="BM.cancelImport()">Cancel</button></div>';
   return h;
@@ -1877,6 +2013,10 @@ function impCat(i, v){ IMP.rows[i].cat = v; if(v === 'Personal (not business)') 
 function flipSign(){ setRows(IMP.all, IMP.sign === 'neg' ? 'pos' : 'neg'); }
 function cancelImport(){ IMP = null; go('money'); }
 function saveImport(){
+  var vc = S.vendorCats = S.vendorCats || {};
+  IMP.rows.forEach(function(r){ if(r.dup) return; var k = vkey(r.vendor); if(k) vc[k] = r.on ? r.cat : 'Personal (not business)'; });   /* unticked means “not the business” */
+  var fl = stmtFlags(); if(fl.length){ var keep = addDays(today(), -60); S.stmtFlags = (S.stmtFlags || []).filter(function(f){ return f.saved >= keep; });
+    fl.forEach(function(f){ if(!S.stmtFlags.some(function(g){ return g.key === f.key; })) S.stmtFlags.push({ key:f.key, em:f.em, t:f.t, saved:today() }); }); }
   var n = 0; IMP.rows.forEach(function(r){ if(!r.on) return; S.expenses.push({ id:uid(), date:r.date, vendor:r.vendor, amount:r2(r.amount), cat:r.cat, jobId:'', note:r.desc, source:'import' }); n++; });
   IMP = null; save(); toast('Saved ' + n + ' expenses'); go('expenses/all');
 }
