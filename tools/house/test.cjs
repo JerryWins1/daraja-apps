@@ -1307,6 +1307,20 @@ async function reach(b, port){
     await p.waitForTimeout(700);
     const menu = await topOf('djDockSheet');
     ck('  and the ❓ menu too, at ' + size, menu !== null && menu >= -2, menu);
+    await p.evaluate(() => { try { djHouseClose(); } catch (e) {} });
+    await p.waitForTimeout(400);
+
+    /* The welcome tour is a DIFFERENT mechanism and was measured rather than assumed: it sits on
+       <html>, outside the body zoom, and carries its own zoom instead. Its card was already fine
+       at every size (top 276, 191, 103 on this phone), so nothing was changed for it. This is a
+       guard against it drifting into the same fault, not a bug that was caught. */
+    await p.goto(`http://localhost:${port}/ahead-of-it/?intro=1`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2800);
+    const tour = await p.evaluate(() => { const t = document.getElementById('djTour');
+      if (!t) return null; const n = t.querySelector('#djTourN'); if (!n) return null;
+      const card = Array.from(t.children).find(c => c.contains(n)); if (!card) return null;
+      return Math.round(card.getBoundingClientRect().top); });
+    ck('  and the welcome tour keeps its top, at ' + size, tour !== null && tour >= -2, tour);
     await p.close(); await ctx.close();
   }
 }
