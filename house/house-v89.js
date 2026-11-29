@@ -914,7 +914,8 @@
     var w = document.createElement('div'); w.id = 'djDockSheet'; w.setAttribute('role','dialog'); w.setAttribute('aria-label','Help, backup, start fresh');
     w.style.cssText = 'position:fixed;inset:0;z-index:2147482400;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 -apple-system,system-ui,sans-serif';
     var box = document.createElement('div');
-    box.style.cssText = 'background:#FAF6EE;color:#1F2622;width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';
+    /* the ❓ menu is a box standing on its own, so the second weight of the rule. */
+    box.style.cssText = 'background:#FAF6EE;border-top:var(--gl2,2px solid #F2B25B);color:#1F2622;width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';
     box.innerHTML = '<div style="font-weight:900;font-size:18px;margin:2px 4px 10px">Help, backup, start fresh</div>';
     var RS = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;cursor:pointer';
     function row(em, t, sub, fn){ var r = document.createElement('button'); r.type = 'button'; r.style.cssText = RS; r.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">' + em + '</span><span style="flex:1">' + t + (sub ? '<br><small style="font-weight:600;color:#55605B">' + sub + '</small>' : '') + '</span>'; r.onclick = function(){ w.remove(); fn(); }; box.appendChild(r); }
@@ -2161,7 +2162,11 @@
     var w = document.createElement('div'); w.id = 'djAISheet'; w.setAttribute('role','dialog'); w.setAttribute('aria-label','Ask an AI');
     w.style.cssText = 'position:fixed;inset:0;z-index:2147481500;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:10px';
     var box = document.createElement('div');
-    box.style.cssText = 'background:#FFFDF8;color:#1F2622;width:100%;max-width:560px;max-height:62vh;overflow:auto;border-radius:20px 20px 16px 16px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));font:16px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 -10px 40px rgba(0,0,0,.35)';
+    /* 29 Nov, docs/app-design.md §3: this sheet is where ✨ Ask shows the words before it
+       sends, so it is what the AI does and wears the 3px ring. The ring is ADDED to the
+       drop shadow this already had rather than replacing it — box-shadow takes a list, and
+       overwriting it would have quietly taken the sheet's lift off the page. */
+    box.style.cssText = 'background:#FFFDF8;color:#1F2622;width:100%;max-width:560px;max-height:62vh;overflow:auto;border-radius:20px 20px 16px 16px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));font:16px/1.45 -apple-system,system-ui,sans-serif;box-shadow:var(--glAI,0 0 0 3px #F2B25B), 0 -10px 40px rgba(0,0,0,.35)';
     if(!old && !document.getElementById('djDockSheet')){ if(DJ_MARK < 0) DJ_MARK = DJ_BACK.length; }
     djHistOn();
     box.innerHTML = djBackBtn() + html; w.appendChild(box);
