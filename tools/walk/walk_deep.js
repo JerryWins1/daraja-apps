@@ -147,7 +147,7 @@ async function walk(b, app, size, dev, scheme){
     const label = 'tapping "' + pick.lab + '"';
     if(!ok){ issues.add(label + ': could not be tapped'); continue; }
     let afterSig = await sig();
-    if(afterSig === beforeSig && !pick.dismiss){ await p.waitForTimeout(1200); afterSig = await sig(); }
+    if(afterSig === beforeSig && !pick.dismiss){ await p.waitForTimeout(2000); afterSig = await sig(); }   /* a card that fades out before it goes is still a reply */
     if(afterSig === beforeSig && !pick.dismiss && !popped) issues.add(label + ' changed nothing on screen');
     await check(label);
     beforeSig = afterSig;
