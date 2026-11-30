@@ -1,0 +1,67 @@
+# Deploy the AI door · v1.0 · 2026-11-30
+#
+# The door is a Cloudflare Worker (tools/ai-door/). Until today it only went live when
+# someone ran `wrangler deploy` from a Mac, which meant a change could sit merged and
+# not live — and nothing said so. Now a merge that touches the door puts it live.
+#
+# THE TESTS RUN FIRST and the deploy only happens if they pass, so a broken door
+# cannot ship. They need no network and no key: tools/ai-door/test.mjs fakes both.
+#
+# WHAT THIS NEEDS FROM JERRY, once: a Cloudflare API token saved in this repository's
+# secrets as CLOUDFLARE_API_TOKEN (Settings, Secrets and variables, Actions). Use the
+# "Edit Cloudflare Workers" template when making it. The token is never in this repo
+# and never in a chat — GitHub's secret box is the only place it goes. Without it the
+# deploy step fails loudly, which is the right way round: it never fails quietly.
+#
+# Neither the Anthropic key nor the Turnstile secret is here or needed. Those live in
+# Cloudflare's own secret store, set with `wrangler secret put`, and a deploy does not
+# touch them.
+name: Deploy the AI door
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/ai-door/**'
+      - '.github/workflows/deploy-ai-door.yml'
+  workflow_dispatch:        # "Run workflow" on the Actions tab, to push it live by hand
+permissions:
+  contents: read
+concurrency:
+  group: deploy-ai-door     # two merges in a minute must not race each other onto the door
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: The door's own tests
+        run: node tools/ai-door/test.mjs
+      # Wrangler's own error for a missing token is a paragraph about reading the
+      # Cloudflare docs, which buries the one fact that matters. This says it plainly.
+      # The value is never printed; its length is, which is enough to tell an empty
+      # secret from a real one.
+      - name: Is the token there?
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::No CLOUDFLARE_API_TOKEN in this repository's secrets. Add it under Settings > Secrets and variables > Actions, named exactly CLOUDFLARE_API_TOKEN, from Cloudflare's 'Edit Cloudflare Workers' token template."
+            exit 1
+          fi
+          echo "The token is set (${#TOKEN} characters)."
+      - name: Put it live
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          workingDirectory: tools/ai-door
+          # PIN WRANGLER 4. The action's own default is 3.90.0, and wrangler 3 does not
+          # know [[ratelimits]] — it warns "Unexpected fields found in top-level field"
+          # and deploys the door WITHOUT its 20-a-minute brake. The brake is one of the
+          # four things holding up "trust the app, keep the limits", so a deploy that
+          # quietly drops it is worse than no deploy. wrangler.toml says 4.36.0 or
+          # newer; this is well past it and three weeks settled.
+          wranglerVersion: '4.161.0'

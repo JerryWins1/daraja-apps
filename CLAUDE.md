@@ -90,6 +90,24 @@ Seven hard rules. Check the reply against them before sending it.
    **Then wait.** Don't send the next step until he replies. Don't batch them, don't
    run ahead.
 
+   **But first do everything that does not need him at all.** This rule is about a wall
+   of steps he cannot follow. It is not a licence to hand back control after every click.
+   Jerry, 30 November, walked through a Cloudflare token one button at a time: *"I don't
+   like going back and forth, I want you to do as much as you can on your own. You
+   normally figure that out at some point, so let's just start with it."*
+
+   **The measure is how many times HE has to act, not how many lines you write.** Both of
+   his complaints that day were the same complaint. Later the same hour, handed a step
+   with three actions in it: *"You give me three things in once, it's supposed to be
+   one."* So the order is: finish every part a chat can do alone; work out the smallest
+   set of actions genuinely left to him; then give him those ONE at a time. Never pause
+   on a step that produced nothing for you to read, and never bundle two actions because
+   they feel small.
+
+   What that looked like when it finally worked: he pasted one token into one box, and
+   the deploy, six live gate checks, three end-to-end asks, a regression found and fixed,
+   four merges and the card update were all done without him.
+
 7. **End every reply with his next step, or say there is none.** The last line is
    either "**Your next step:** <the one thing>" or "**Nothing on you.**" Never leave him
    working out whether a reply was a handover or just information — if a reply ends
