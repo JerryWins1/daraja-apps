@@ -1377,6 +1377,52 @@ async function look(b, port){
   }
 }
 
+async function readable(b, port){
+  console.log('\nEvery button on the start card can actually be read');
+  /* 30 Nov. When the tour card went dark in #882 I changed the ink to a light colour with the
+     rest of the card, but "🧪 Keep the examples to play with" kept background:#fff from before.
+     White on white, unreadable, in every app that offers examples -- and I shipped it while
+     testers were on the apps. The new screen walker found it by reading real pixels and a
+     screenshot of Compass confirmed it; nothing in this suite did, because every check I had
+     asked whether an element was THERE, not whether a person could see it.
+     So this measures contrast, which is the thing that was actually wrong. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const p = await ctx.newPage();
+  await p.goto(`http://localhost:${port}/Apps (installable site)/compass/?intro=1`, { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(2800);
+  for (let i = 0; i < 30; i++) {
+    if (await p.evaluate(() => !!document.getElementById('djTourKeep'))) break;
+    const skip = await p.$('#djTourS'); if (skip) { await skip.click(); await p.waitForTimeout(500); continue; }
+    const n = await p.$('#djTourN'); if (n) { await n.click(); await p.waitForTimeout(350); continue; }
+    break;
+  }
+  const seen = await p.evaluate(() => {
+    const lum = c => { const m = c.match(/[\d.]+/g).map(Number);
+      const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+    const ratio = (a, c) => { const L1 = lum(a), L2 = lum(c);
+      return +(((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)).toFixed(2)); };
+    const out = {};
+    for (const id of ['djTourKeep', 'djTourFresh']) {
+      const e = document.getElementById(id); if (!e) { out[id] = null; continue; }
+      const cs = getComputedStyle(e), card = getComputedStyle(e.parentElement).backgroundColor;
+      let bg = cs.backgroundColor;
+      const m = bg.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);
+      /* a translucent fill sits on the card, so blend it before measuring */
+      if (m && m[4] !== undefined && +m[4] < 1) { const a = +m[4], c2 = card.match(/[\d.]+/g).map(Number);
+        bg = 'rgb(' + [0, 1, 2].map(i => Math.round(+m[i + 1] * a + c2[i] * (1 - a))).join(',') + ')'; }
+      out[id] = { contrast: ratio(cs.color, bg), text: cs.color, behind: bg };
+    }
+    return out;
+  });
+  ck('the start card is reached', !!seen.djTourKeep && !!seen.djTourFresh, seen);
+  /* both are 17px at weight 800, so they are large text and 3:1 is the bar. Keep the examples
+     measured 12.12 after the fix and about 1 before it. */
+  for (const id of ['djTourKeep', 'djTourFresh'])
+    if (seen[id]) ck('  ' + id + ' can be read against what is behind it', seen[id].contrast >= 3, seen[id]);
+  await p.close(); await ctx.close();
+}
+
 async function reach(b, port){
   console.log('\nEvery sheet can still be closed at every text size');
   /* 29 Nov, found by the My Scores chat. Jerry, on his iPhone: "I chose the option on the
@@ -2084,6 +2130,7 @@ async function guide(b, port){
     if (!only || only === 'tint') await tint(b, s.port);
     if (!only || only === 'look') await look(b, s.port);
     if (!only || only === 'reach') await reach(b, s.port);
+    if (!only || only === 'readable') await readable(b, s.port);
     if (!only || only === 'same') await same();
     if (!only || only === 'standard') standard();
   } finally { await b.close(); s.stop(); }
