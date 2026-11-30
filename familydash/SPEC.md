@@ -1790,3 +1790,9 @@ then: "take a look at every heading from that aspect and clean them up, make the
 
 The walk check (tools/walk/walk_deep.js, relayed by the front door) flagged "Daraja store" at the foot of the page: brand blue on
 the slate background, under 2:1. Now cyan, the label colour. Its other five flags are the house's ? sheet, passed back to the front door.
+
+## v23.2 · 30 Nov — one set-up, still
+
+The house found two functions its Family Money build never defined (#988). With them in place, the house's own "Shall I set this up
+for you?" began opening over the first page for new visitors, a second set-up on top of the app's chat. `window.DJ_MINE = false`
+turns it off here. Checked: new and returning visitors, watched 12 seconds, no house set-up; walk-through 54/0; opening steady.
