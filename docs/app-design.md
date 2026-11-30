@@ -12,7 +12,7 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
 - **Boxes:** solid deep navy (`#0F2233`), rounded (18px), soft shadow. Light text (`#EAF2F8`, softer `#A9BDCC`).
 - **Labels and section names:** uppercase, letter-spaced, cyan (`#7FD3FF`).
 - **Colour carries meaning, and only these:** green `#3DDC97` fine / on track · gold `#F2B25B` needs you / near the limit ·
-  red `#FF6B5A` over / wrong · orange `#FF9A4D` the next thing to do · blue `#2E8FD6` the main button.
+  red `#FF6B5A` over / wrong · orange `#FF9A4D` the next thing to do · blue `#1F6BA8` the main button.
 - **The line rule — three weights of gold, nothing else.** Every box is outlined, so nothing floats.
   1. **1px gold** (`rgba(242,178,91,.85)`): something *inside* a box — a dial, a tile, a button, a status light, a typing box.
   2. **2px gold** (`#F2B25B`): a box that stands on its own — a section, a stand-alone button like "▶ Continue", the bottom bar's top edge.
@@ -42,10 +42,15 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
   | `--dj-soft` | `#A9BDCC` | `#55605B` |
   | `--dj-label` | `#7FD3FF` | `#1F6391` |
   | `--dj-track` | `rgba(255,255,255,.18)` | `rgba(31,38,34,.14)` |
-  | `--dj-btn` | `#2E8FD6` | `#2E8FD6` |
+  | `--dj-btn` | `#1F6BA8` | `#1F6BA8` |
 
   **The gold is the same in both.** The line rule means the same thing whichever look you are in, and three
   weights of gold is the whole of it. The blue main button is the same in both for the same reason.
+
+  **Do not lighten the blue.** It was `#2E8FD6` until 30 November, where white text on it measured 3.49:1 —
+  enough for large text, not enough to be comfortable. Jerry, asked: *"yes make the blue darker."* `#1F6BA8`
+  measures 5.63:1, which clears the bar for ordinary text as well, so a label on a main button can be any
+  size. The house suite's `readable` group holds the line at 4.5:1 and will go red if it is lightened again.
 
   **The class and the tokens are on both `html` and `body`**, so they resolve wherever you read them.
   Until 30 November the two-look tokens were on `body` only while the line-rule gold was on `:root`, and an app
