@@ -914,7 +914,29 @@
        still has TWO functions that each make a djDockSheet; the shared house consolidated
        them later, so both get it here rather than guessing which one renders. */
     box.style.cssText = 'background:#FAF6EE;border-top:var(--gl2,2px solid #F2B25B);color:#1F2622;width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';
-    box.innerHTML = '<div style="font-weight:900;font-size:18px;margin:2px 4px 10px">Help, backup, start fresh</div>';
+    /* 30 Nov. Jerry, of this sheet opened in My Scores: "I would put an x on the top of the
+       screen for help. There is a close button but you ... Can't see it, it's Barried below."
+       At his text size the sheet runs about two and a half screens and Close is the last thing
+       in it. So the heading row now carries an X, and it is STICKY rather than merely first:
+       first would scroll away with everything else, which is the same fault one step along. */
+    var TITLE_ = 'Help, backup, start fresh';
+    (function(){
+      var hd = document.createElement('div');
+      hd.style.cssText = 'position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;'
+        + 'background:#FAF6EE;margin:-14px -14px 4px;padding:10px 10px 8px';
+      var ti = document.createElement('div');
+      ti.style.cssText = 'flex:1;font-weight:900;font-size:18px;margin:0 0 0 4px';
+      ti.textContent = TITLE_;
+      var xb = document.createElement('button'); xb.type = 'button';
+      xb.setAttribute('aria-label', 'Close');
+      xb.textContent = '\u2715';
+      xb.style.cssText = 'flex:0 0 auto;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;'
+        + 'border:var(--gl1,1px solid rgba(242,178,91,.85));background:#fff;color:#1F2622;'
+        + 'font:800 18px/1 -apple-system,system-ui,sans-serif;cursor:pointer';
+      xb.onclick = function(){ djHouseClose(); };
+      hd.appendChild(ti); hd.appendChild(xb); box.appendChild(hd);
+    })();
+
     var RS = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;cursor:pointer';
     function row(em, t, sub, fn){ var r = document.createElement('button'); r.type = 'button'; r.style.cssText = RS; r.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">' + em + '</span><span style="flex:1">' + t + (sub ? '<br><small style="font-weight:600;color:#55605B">' + sub + '</small>' : '') + '</span>'; r.onclick = function(){ w.remove(); fn(); }; box.appendChild(r); }
     row('👋', 'The welcome card — what this app is for', '', function(){ try{ helpBtn.click(); }catch(e){} });
@@ -940,7 +962,29 @@
        still has TWO functions that each make a djDockSheet; the shared house consolidated
        them later, so both get it here rather than guessing which one renders. */
     box.style.cssText = 'background:#FAF6EE;border-top:var(--gl2,2px solid #F2B25B);color:#1F2622;width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';
-    var h = document.createElement('div'); h.style.cssText = 'font-weight:900;font-size:18px;margin:2px 4px 2px'; h.textContent = 'Help and settings'; box.appendChild(h);
+    /* 30 Nov. Jerry, of this sheet opened in My Scores: "I would put an x on the top of the
+       screen for help. There is a close button but you ... Can't see it, it's Barried below."
+       At his text size the sheet runs about two and a half screens and Close is the last thing
+       in it. So the heading row now carries an X, and it is STICKY rather than merely first:
+       first would scroll away with everything else, which is the same fault one step along. */
+    var TITLE_ = 'Help and settings';
+    (function(){
+      var hd = document.createElement('div');
+      hd.style.cssText = 'position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;'
+        + 'background:#FAF6EE;margin:-14px -14px 4px;padding:10px 10px 8px';
+      var ti = document.createElement('div');
+      ti.style.cssText = 'flex:1;font-weight:900;font-size:18px;margin:0 0 0 4px';
+      ti.textContent = TITLE_;
+      var xb = document.createElement('button'); xb.type = 'button';
+      xb.setAttribute('aria-label', 'Close');
+      xb.textContent = '\u2715';
+      xb.style.cssText = 'flex:0 0 auto;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;'
+        + 'border:var(--gl1,1px solid rgba(242,178,91,.85));background:#fff;color:#1F2622;'
+        + 'font:800 18px/1 -apple-system,system-ui,sans-serif;cursor:pointer';
+      xb.onclick = function(){ djHouseClose(); };
+      hd.appendChild(ti); hd.appendChild(xb); box.appendChild(hd);
+    })();
+
     /* Which version am I on? On five apps the stamp sat inside a tab you had to find first,
        so nobody could answer that. It is now always one tap away, in every app. (21 Sep 2026) */
     var vLine = document.createElement('div');
