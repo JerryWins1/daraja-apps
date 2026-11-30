@@ -40,8 +40,28 @@ jobs:
           node-version: 20
       - name: The door's own tests
         run: node tools/ai-door/test.mjs
+      # Wrangler's own error for a missing token is a paragraph about reading the
+      # Cloudflare docs, which buries the one fact that matters. This says it plainly.
+      # The value is never printed; its length is, which is enough to tell an empty
+      # secret from a real one.
+      - name: Is the token there?
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::No CLOUDFLARE_API_TOKEN in this repository's secrets. Add it under Settings > Secrets and variables > Actions, named exactly CLOUDFLARE_API_TOKEN, from Cloudflare's 'Edit Cloudflare Workers' token template."
+            exit 1
+          fi
+          echo "The token is set (${#TOKEN} characters)."
       - name: Put it live
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           workingDirectory: tools/ai-door
+          # PIN WRANGLER 4. The action's own default is 3.90.0, and wrangler 3 does not
+          # know [[ratelimits]] — it warns "Unexpected fields found in top-level field"
+          # and deploys the door WITHOUT its 20-a-minute brake. The brake is one of the
+          # four things holding up "trust the app, keep the limits", so a deploy that
+          # quietly drops it is worse than no deploy. wrangler.toml says 4.36.0 or
+          # newer; this is well past it and three weeks settled.
+          wranglerVersion: '4.161.0'
