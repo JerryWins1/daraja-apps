@@ -515,10 +515,13 @@
   #main.teamOpen .kickMsg, #main.teamOpen .mainFoot, #main.teamOpen .sbRows > .sbRow:not(.on), #main.teamOpen .lgTk, #main.teamOpen .lgPg{display:none !important}
   #main.teamOpen .lgSlides{overflow-x:hidden}
   #main:not(.board) .stillBox{display:none !important}
-  /* with a tile above it the card runs: fix, who is playing, what is needed, then the roster */
+  /* With a tile above it the card runs: fix, what is needed, who is playing, then the roster.
+     v4.54 had "what is needed" between the names and the roster. Jerry, 30 Nov: a tap on a logo
+     switches rosters, "but the logo is above the top line so it isn't seen. There is a what you
+     need to win box between the logo and the roster." The names sit directly on the roster again. */
   #main.hasTiles #cards:not([data-ex]) .card.mine{display:flex;flex-direction:column}
-  #main.hasTiles #cards:not([data-ex]) .card.mine > .fix{order:-4} #main.hasTiles #cards:not([data-ex]) .card.mine > .kickAlert{order:-5}
-  #main.hasTiles #cards:not([data-ex]) .card.mine > .vs{order:-3} #main.hasTiles #cards:not([data-ex]) .card.mine > .need{order:-2}
+  #main.hasTiles #cards:not([data-ex]) .card.mine > .fix{order:-5} #main.hasTiles #cards:not([data-ex]) .card.mine > .kickAlert{order:-6}
+  #main.hasTiles #cards:not([data-ex]) .card.mine > .need{order:-4} #main.hasTiles #cards:not([data-ex]) .card.mine > .vs{order:-3}
   /* ---- who is still to play, under the tiles (v4.54) ---- */
   .stillBox{margin:10px 0 0;background:var(--card);border:var(--gl1);border-radius:14px;padding:8px 12px 10px}
   .stTtl{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--label);margin-bottom:2px}
@@ -759,7 +762,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.54 · 2026-11-30</small></div>
+<div class="stamp"><small id="stamp">v4.55 · 2026-11-30</small></div>
 
 <script>
 /* =========================================================================
@@ -2781,9 +2784,15 @@ function blockHTML(c, slim){
   const light = `<span class="sbLight${c.needs?" gold":""}"><i></i>${c.needs ? esc(c.fixText) : "lineup set"}</span>`;
   const say = gm => `${gm.L.who} ${n1(gm.L.pts)}, ${gm.R.who} ${n1(gm.R.pts)}`;
   const tick = (!slim && games.length > 1) ? `<div class="lgTk" data-key="${esc(c.key)}"><div class="lgTkTrack">${games.slice(1).map((gm,k)=>`<button type="button" class="tkG" data-k="${k+1}"><span class="${gm.L.pts>gm.R.pts?"ld":""}">${esc(shortName(gm.L.t.name,15))} <b>${tk1(gm.L.pts)}</b></span><em>–</em><span class="${gm.R.pts>gm.L.pts?"ld":""}"><b>${tk1(gm.R.pts)}</b> ${esc(shortName(gm.R.t.name,15))}</span></button>`).join("")}</div></div>` : "";
-  const slides = games.map((gm,k)=>`<button type="button" class="lgS${k===0?" mine":""}" data-grp="${c.i}" data-k="${k}" data-open="${k===0 && c.needs ? 1 : 0}" aria-label="${esc(c.name)}: ${esc(say(gm))}">${body(gm)}</button>`).join("");
+  // It goes round (Jerry, 30 Nov: "when you reach the end it should go back to the first tile and
+  // be able to go left or right"): a copy of the last game sits before the first and a copy of the
+  // first after the last, and landing on a copy steps, unseen, to the real one. data-k is always
+  // the real game, so a tap on a copy does what a tap on the real one does.
+  const loop = games.length > 1;
+  const one = (gm, k, copy) => `<button type="button" class="lgS${k===0?" mine":""}" data-grp="${c.i}" data-k="${k}" data-open="${k===0 && c.needs ? 1 : 0}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-label="${esc(c.name)}: ${esc(say(gm))}"`}>${body(gm)}</button>`;
+  const slides = (loop ? one(games[games.length-1], games.length-1, true) : "") + games.map((gm,k)=>one(gm, k, false)).join("") + (loop ? one(games[0], 0, true) : "");
   const pg = games.length > 1 ? `<div class="lgPg" aria-hidden="true">${games.map((g,k)=>`<i${k===0?' class="on"':""}></i>`).join("")}</div>` : "";
-  return `<div class="sbRow${slim?"":" gz"}" data-grp="${c.i}" data-key="${esc(c.key)}"><div class="sbHead">${name}${light}</div>${tick}<div class="lgSlides">${slides}</div>${pg}</div>`;
+  return `<div class="sbRow${slim?"":" gz"}" data-grp="${c.i}" data-key="${esc(c.key)}"><div class="sbHead">${name}${light}</div>${tick}<div class="lgSlides"${loop ? ' data-loop="1"' : ""}>${slides}</div>${pg}</div>`;
 }
 /* ------------------------------ who is still to play ------------------------------
    Jerry, 30 Nov, of the room under two tiles: "anything else to put there." The count is on the
@@ -2902,16 +2911,21 @@ function renderDash(results, statusByWeek, boards){
   // the tiles: a gauge each for one to three teams; from four, one line each so they all fit.
   // Which slide each tile was on is put back, so a refresh never moves what he is looking at.
   const host = $("sbRows"), at = {};
-  host.querySelectorAll(".sbRow[data-key]").forEach(b=>{ const sl = b.querySelector(".lgSlides"); if(sl && sl.clientWidth) at[b.dataset.key] = Math.round(sl.scrollLeft / sl.clientWidth); });
+  host.querySelectorAll(".sbRow[data-key]").forEach(b=>{ const sl = b.querySelector(".lgSlides"); if(sl && sl.clientWidth) at[b.dataset.key] = Math.round(sl.scrollLeft / sl.clientWidth) - (sl.dataset.loop ? 1 : 0); });
   const slim = list.length >= 4;
   host.classList.toggle("slim", slim);
   host.innerHTML = list.map(c=>blockHTML(c, slim)).join("");
   host.hidden = !list.length || !onMain;
   host.querySelectorAll(".sbRow[data-key]").forEach(b=>{
-    const sl = b.querySelector(".lgSlides"), k = at[b.dataset.key] || 0, c = list[+b.dataset.grp];
+    const sl = b.querySelector(".lgSlides"), c = list[+b.dataset.grp]; if(!sl) return;
     if(c && c.fresh) b.classList.add("swing");
-    if(sl && k && k < sl.children.length){ sl.scrollLeft = sl.clientWidth * k; pageDots(b, k); }
-    if(sl) sl.addEventListener("scroll", ()=>{ clearTimeout(sl._t); sl._t = setTimeout(()=>pageDots(b, Math.round(sl.scrollLeft / (sl.clientWidth||1))), 60); }, { passive:true });
+    const off = sl.dataset.loop ? 1 : 0, real = sl.children.length - 2*off;
+    const k = Math.max(0, Math.min(real-1, at[b.dataset.key] || 0));
+    if(k + off){ sl.scrollLeft = sl.clientWidth * (k + off); pageDots(b, k); }
+    const settle = ()=>{ const w = sl.clientWidth || 1; let idx = Math.round(sl.scrollLeft / w);
+      if(off && !$("main").classList.contains("teamOpen")){ if(idx <= 0){ sl.scrollLeft = w * real; idx = real; } else if(idx >= real + 1){ sl.scrollLeft = w; idx = 1; } }
+      pageDots(b, Math.max(0, Math.min(real-1, idx - off))); };
+    sl.addEventListener("scroll", ()=>{ clearTimeout(sl._t); sl._t = setTimeout(settle, 80); }, { passive:true });
   });
   $("stillBox").innerHTML = stillHTML(list); $("stillBox").hidden = !$("stillBox").innerHTML || !onMain;
   if(TEAM_KEY && !list.some(c=>c.key===TEAM_KEY)){ TEAM_KEY = null; TEAM_BACK = false; }
@@ -3102,7 +3116,7 @@ $("aiAskGo").addEventListener("click", aiGo);
 $("aiQ").addEventListener("keydown", e=>{ if(e.key === "Enter"){ e.preventDefault(); aiGo(); } });
 document.addEventListener("click", e=>{
   // a score on a tile's own line slides that tile to the game
-  const k = e.target.closest(".lgTk .tkG[data-k]"); if(k){ const sl = k.closest(".sbRow").querySelector(".lgSlides"); if(sl){ try{ sl.scrollTo({ left: sl.clientWidth * (+k.dataset.k), behavior:"smooth" }); }catch(err){ sl.scrollLeft = sl.clientWidth * (+k.dataset.k); } } return; }
+  const k = e.target.closest(".lgTk .tkG[data-k]"); if(k){ const sl = k.closest(".sbRow").querySelector(".lgSlides"); if(sl){ const to = sl.clientWidth * (+k.dataset.k + (sl.dataset.loop ? 1 : 0)); try{ sl.scrollTo({ left: to, behavior:"smooth" }); }catch(err){ sl.scrollLeft = to; } } return; }
   const r = e.target.closest(".lgS[data-grp]"); if(r){ tapTile(+r.dataset.grp, +r.dataset.k || 0, r.dataset.open==="1"); return; }
   const m = e.target.closest(".kmRow[data-grp], .stTeam[data-grp]"); if(m){ if(teamOpenIdx() !== +m.dataset.grp) openTeam(+m.dataset.grp, m.classList.contains("kmRow")); return; }
 });
