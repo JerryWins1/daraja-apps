@@ -91,7 +91,11 @@ const LIVE = [];
    Add an app's id here when it passes. (Taken from the Ready to Sell report of 12 Nov: every app
    with at least one pass on its current version.) */
 const LAUNCH = ['home','academy','breakeven','churchgameday','churchkey','churchserve','compass','advent','ahead','businessmanager','church','churchclubhouse','everyday','nextstep',
-  'nownext','npreceipts','ourtable','porchlight','safety','storykeeper','thekey','whoscoming'];
+  'nownext','npreceipts','ourtable','porchlight','safety','storykeeper','thekey','whoscoming',
+  /* 30 Nov 2026, Jerry: "Ready apps, marked new" — every app that passes all the launch board's checks goes on
+     the store today. The four Jerry put on hold on 23 Nov (Rafiki, Message Assistant, Shoebox Counter,
+     Feedback Studio) and Church HQ (kept off 15 Nov) stay off until he says otherwise. */
+  'duka','familydash','jarbyjar','ff','pitwall','quickquote','tripstab'];
 
 /* ══ WHAT WE ARE TESTING THIS ROUND ══ Jerry, 11 Sep: "the store needs only the apps we want
    to test — it gets confusing." While PHASE is 'testing', the store and Test Day show only
