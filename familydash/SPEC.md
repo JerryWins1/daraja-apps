@@ -1785,3 +1785,8 @@ then: "take a look at every heading from that aspect and clean them up, make the
 - **Screens:** stale small labels replaced ("Lists", "Part 5", "Part 3", "Your first summary", "Before anything else"), and
   eleven paragraphs under titles cut to one line each.
 - Tested: walk-through 54/0, sweep 143/0.
+
+## v23.1 · 30 Nov — the store link is readable
+
+The walk check (tools/walk/walk_deep.js, relayed by the front door) flagged "Daraja store" at the foot of the page: brand blue on
+the slate background, under 2:1. Now cyan, the label colour. Its other five flags are the house's ? sheet, passed back to the front door.
