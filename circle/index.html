@@ -188,7 +188,7 @@ button.link{border:0 !important;box-shadow:none !important}
 </head>
 <body>
 <div class="wrap">
-  <header><div class="em" aria-hidden="true">👪</div><div><h1>My Circle <span class="ver" id="verTag">v2.3</span></h1><p>Tell your apps about your people once. They all remember.</p></div></header>
+  <header><div class="em" aria-hidden="true">👪</div><div><h1>My Circle <span class="ver" id="verTag">v2.4</span></h1><p>Tell your apps about your people once. They all remember.</p></div></header>
 
   <div class="fmPilot" id="pilot">
     <div class="say"><span class="ai" aria-hidden="true">✨</span><span id="pilotSay">Reading your circle…</span></div>
@@ -271,7 +271,7 @@ button.link{border:0 !important;box-shadow:none !important}
   <div class="row" style="justify-content:center">
     <button class="link" id="eraseBtn" onclick="eraseAll()">Erase My Circle from this phone</button>
   </div>
-  <p class="foot">My Circle v2.3 · 2026-11-29 · Daraja Studio · everything stays on this phone · donations help orphans and students in Kenya</p>
+  <p class="foot">My Circle v2.4 · 2026-11-30 · Daraja Studio · everything stays on this phone · donations help orphans and students in Kenya</p>
 </div>
 <nav class="tabbar" id="tabbar" aria-label="Jump to a section">
   <button type="button" class="tb" data-go="secMe">Me</button>
@@ -557,9 +557,27 @@ function setupStart(){ if(window.djGuide) djGuide.start('setup'); }
 (function(){
   if(!window.djGuide) return;
   djGuide.define({ jobs:CIRCLE_JOBS, state:gvState, save:save, render:paint, badge:'✨ My Circle',
-    pill:function(){ return 'v2.3'; },
+    pill:function(){ return 'v2.4'; },
     after:function(){ try{ localStorage.setItem(SETUP_KEY,'done'); }catch(e){} gvState().want=''; } });
 })();
+/* Standard section 5: "A required answer left blank says what to do instead of moving on."
+   Tapping Save with no name used to call focus() and nothing else — on a phone that at least
+   raises the keyboard, but at Mac size it is invisible, and the deep screen walker caught it:
+   "tapping Save changed nothing visible on screen" at 1280x800, light and dark. */
+function fieldBad(el, msg){
+  if(!el) return;
+  fieldOk(el);
+  el.classList.add('bad');
+  var m=document.createElement('p'); m.className='badmsg'; m.textContent=msg;
+  if(el.parentNode) el.parentNode.insertBefore(m, el.nextSibling);
+  try{ el.focus(); }catch(e){}
+}
+function fieldOk(el){
+  if(!el) return;
+  el.classList.remove('bad');
+  var n=el.nextSibling;
+  if(n && n.className==='badmsg') n.parentNode.removeChild(n);
+}
 function editPerson(i){
   var p = i==null ? {id:'p'+Date.now().toString(36), rel:''} : JSON.parse(JSON.stringify(C.people[i]));
   var w=document.createElement('div'); w.className='sheet'; w.setAttribute('role','dialog'); w.setAttribute('aria-label', i==null?'Add a person':'Edit '+p.name);
@@ -577,24 +595,25 @@ function editPerson(i){
   document.body.appendChild(w);
   personOpen = w; try{ history.pushState({ djCirclePerson: 1 }, ''); }catch(e){}
   w.querySelectorAll('#pRel button').forEach(function(b){ b.onclick=function(){ w.querySelectorAll('#pRel button').forEach(function(x){x.setAttribute('aria-pressed','false');}); b.setAttribute('aria-pressed','true'); p.rel=b.textContent; }; });
+  ['#pName','#pBy'].forEach(function(sel){ var el=w.querySelector(sel);
+    if(el) el.addEventListener('input', function(){ if(el.classList.contains('bad')) fieldOk(el); }); });
   w.querySelector('#pCancel').onclick=function(){ closePerson(); };
   w.addEventListener('click',function(e){ if(e.target===w) closePerson(); });
   if(i!=null) w.querySelector('#pDel').onclick=function(){ if(confirm('Remove '+p.name+' from My Circle?')){ C.people.splice(i,1); closePerson(); save(); } };
   w.querySelector('#pSave').onclick=function(){
-    var n=w.querySelector('#pName').value.trim(); if(!n){ w.querySelector('#pName').focus(); return; }
+    var nameEl=w.querySelector('#pName'), n=nameEl.value.trim();
+    if(!n){ fieldBad(nameEl, 'A name is all I need — even just “Mum” or “Pastor John”.'); return; }
+    fieldOk(nameEl);
     p.name=n; p.bd=+w.querySelector('#pBd').value||null; p.bm=+w.querySelector('#pBm').value||null;
     /* standard section 5: a number box checks what is typed, and nothing is saved silently.
        This used to drop a bad year on the floor — type 19522 and the birthday simply vanished. */
     var byEl=w.querySelector('#pBy'), raw=byEl.value.trim(), y=null;
-    var oldMsg=w.querySelector('.badmsg'); if(oldMsg) oldMsg.remove(); byEl.classList.remove('bad');
+    fieldOk(byEl);
     if(raw){
       y=Number(raw);
       if(!/^[0-9]{4}$/.test(raw) || !isFinite(y) || y<1900 || y>new Date().getFullYear()){
-        byEl.classList.add('bad');
-        var m=document.createElement('p'); m.className='badmsg';
-        m.textContent='Type the year as four numbers, like 1952. Leave it blank if you would rather not say.';
-        byEl.parentNode.insertBefore(m, byEl.nextSibling);
-        byEl.focus(); return;
+        fieldBad(byEl, 'Type the year as four numbers, like 1952. Leave it blank if you would rather not say.');
+        return;
       }
     }
     p.by=y;
