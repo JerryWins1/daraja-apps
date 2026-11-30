@@ -505,6 +505,7 @@
   .gzMid.off .gArc{opacity:.35} .gzMid.off .gNeedle, .gzMid.off .gHub{opacity:.5}
   .gzPct{font-size:13px;font-weight:800;white-space:nowrap;line-height:1.2;margin-top:-2px;color:var(--dim)}
   .gzPct.up{color:var(--good)} .gzPct.dn{color:var(--bad)} .gzPct.ev{color:var(--goldink)}
+  .gzKick{font-size:13px;font-weight:700;color:var(--dim);line-height:1.2;text-align:center;text-wrap:balance}
   /* ---- THE BOARD AND THE TEAM SCREEN. With two teams or more the first screen is only the
      scoreboard; a tap on a team opens that team alone, with a way back. One team has nothing to
      choose between, so its tile and its detail are simply on the same screen. The cards are
@@ -762,7 +763,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.55 · 2026-11-30</small></div>
+<div class="stamp"><small id="stamp">v4.56 · 2026-11-30</small></div>
 
 <script>
 /* =========================================================================
@@ -2670,7 +2671,15 @@ function restoreCards(snap){
    matchups is live it now refreshes every minute; before kickoff or between games, every five;
    once every matchup is final it stops. It does not run while the app is in the background, on
    another screen, or while he is in the middle of something a refresh would close. */
-let AUTO_T = 0;
+let AUTO_T = 0, KICK_AT = 0;
+// The countdown is rewritten in place twice a minute, and when one reaches kickoff the scores are
+// fetched (once a minute at most) so the tile changes from counting down to live by itself.
+setInterval(()=>{
+  if(document.hidden || $("main").hidden) return;
+  let due = false;
+  document.querySelectorAll("#sbRows .gzKick[data-at]").forEach(el=>{ const at = +el.dataset.at; el.textContent = kickSay(at); if(at <= Date.now()) due = true; });
+  if(due && !busy && Date.now() - KICK_AT > 60000 && !autoHold()){ KICK_AT = Date.now(); update(true); }
+}, 30000);
 function autoHold(){
   if($("cards").dataset.ex || !$("aiSheet").hidden) return true;
   if(document.querySelector("#djTour, #djDockSheet, #djAISheet, #djShowSheet, #djSetup")) return true;
@@ -2715,15 +2724,31 @@ const shortName = (t, n) => { t = String(t||"").trim(); return t.length > n ? t.
    A "game" here is one matchup laid out left and right: his own (You / Them) or any other in
    the league (the two team names). The gauge draws it for one to three teams; from four the
    one-line row does, so that every team is still on the first screen. */
+/* The kickoff countdown (v4.56). Jerry, 30 Nov: "Add the kickoff countdown on the tile." Until a
+   matchup has started its tile says how long until the first of its starters, on either side,
+   kicks off. Under a day it counts down; further out it gives the day and time. */
+function firstKick(wk, a, b){
+  const k = KICKOFFS[wk] || {}; let best = 0;
+  [a, b].forEach(t=>((t && t.starters) || []).forEach(p=>{ const ms = !p.empty && p.teamAbbr ? k[p.teamAbbr] : 0; if(ms && (!best || ms < best)) best = ms; }));
+  return best;
+}
+function kickSay(ms){
+  const m = Math.round((ms - Date.now()) / 60000);
+  if(m <= 0) return "kickoff now";
+  if(m < 60) return "kickoff " + m + " min";
+  if(m < 24*60) return "kickoff " + Math.floor(m/60) + "h " + (m%60) + "m";
+  return "kickoff " + kickWhen(ms);
+}
 function mineGame(c){
-  return { mine:true, final:c.final, started:c.started, odds:c.odds, was:c.oddsWas,
+  return { mine:true, final:c.final, started:c.started, odds:c.odds, was:c.oddsWas, kick:(!c.started && !c.final) ? firstKick(c.wk, c.meT, c.opT) : 0,
     L:{ who:"You", t:c.meT, pts:c.mePts, proj:c.meProj, k:c.meC, d:c.dMe, me:true }, R:{ who:"Them", t:c.opT, pts:c.oppPts, proj:c.oppProj, k:c.opC, d:c.dOpp } };
 }
-function otherGame(g, sm){
+function otherGame(g, sm, wk){
   const a = g.away, h = g.home, fin = !!g.final;
   const odds = fin ? null : (a.winProb!=null ? +a.winProb : h.winProb!=null ? 1 - (+h.winProb) : null);
   const side = t => ({ who:shortName(t.name, 13), t, pts:+t.pts||0, proj:+t.proj||0, k:starterCounts(t.starters||[], sm) });
-  return { mine:false, final:fin, started: fin || a.pts>0 || h.pts>0, odds, L:side(a), R:side(h) };
+  const started = fin || a.pts>0 || h.pts>0;
+  return { mine:false, final:fin, started, odds, kick: started ? 0 : firstKick(wk, a, h), L:side(a), R:side(h) };
 }
 // How many of a side's starters can still score, in words. Jerry, 30 Nov, of the row of dots this
 // replaces: "it takes a little looking to calculate or figure out the numbers."
@@ -2749,6 +2774,8 @@ function gaugeBody(gm){
     else if(gm.odds!=null){ const p = Math.round(Math.max(gm.odds, 1-gm.odds)*100); say = gm.odds>=0.5 ? "◂ "+p+"%" : p+"% ▸"; cls = "ev"; }
     else { say = gm.started ? "live" : "not started"; off = true; }
   }
+  const kick = (!gm.final && !gm.started && gm.kick) ? `<span class="gzKick" data-at="${gm.kick}">${esc(kickSay(gm.kick))}</span>` : "";
+  const pct = (off && kick) ? "" : `<span class="gzPct ${cls}">${esc(say)}</span>`;   // "not started" gives way to the countdown
   const showProj = !gm.final && (gm.L.proj > 0 || gm.R.proj > 0);
   const delta = (S, mineSide) => (S.d ? `<em class="${(S.d>0) === mineSide ? "g" : "b"}">${S.d>0?"+":"−"}${tk1(Math.abs(S.d))}</em>` : "");
   const side = (S, lead, left) => `<span class="gzSide${S.me?" me":""}">${S.t && S.t.logo ? `<img class="gzLogo" src="${esc(S.t.logo)}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="gzLogo"></span>`}
@@ -2760,7 +2787,7 @@ function gaugeBody(gm){
         <path class="gArc" d="M40.5 14.2 A48 48 0 0 1 79.5 14.2" stroke="var(--gold)" opacity=".55"/>
         <path class="gArc" d="M84 16.4 A48 48 0 0 1 108 58" stroke="var(--bad)" stroke-linecap="round"/>${ghost}
         <line class="gNeedle" x1="60" y1="58" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" data-odds="${odds}"${ghost ? ` data-was="${gm.was}"` : ""}/><circle class="gHub" cx="60" cy="58" r="6"/><circle class="gPin" cx="60" cy="58" r="2.5"/></svg>
-        <span class="gzPct ${cls}">${esc(say)}</span></span>
+        ${pct}${kick}</span>
       ${side(gm.R, diff<0, false)}</span>`;
 }
 function slimBody(gm){
@@ -2824,7 +2851,12 @@ function stillHTML(list){
    has moved since, the tile says by how much beside "You" and "Them", and a faint needle marks
    where the dial stood. It shows for two minutes on coming back to the app, and for a minute
    when it changes while he is watching, then goes. */
-const SEEN_KEY = "myscores.seen.v1";
+// The key's name matters. The house says "Saved ✓" whenever an app writes to the phone, unless the
+// key is one of its own bookkeeping names (dj_…_seen is one). Under its first name, v4.54, this
+// record of scores already shown made "Saved ✓" pop up every time a score moved, which during a
+// live game is every minute. It is bookkeeping, and nothing the person saved.
+const SEEN_KEY = "dj_myscores_seen";
+try{ localStorage.removeItem("myscores.seen.v1"); }catch(e){}
 let DELTA = {}, LOOK_FRESH = true, DELTA_T = 0;
 function seenLoad(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY) || "{}") || {}; }catch(e){ return {}; } }
 function seenSave(o){ try{ localStorage.setItem(SEEN_KEY, JSON.stringify(o)); }catch(e){} }
@@ -2870,7 +2902,7 @@ function renderDash(results, statusByWeek, boards){
     const sm = (r && statusByWeek && statusByWeek[r.wk]) || {};
     const bd = boards && boards[leagueKey(x.cfg)];
     return { i, key:leagueKey(x.cfg)+":"+(x.cfg.teamId!=null ? x.cfg.teamId : i), wk:(r && r.wk) || 0, sm,
-      others: (has && bd && bd.games) ? bd.games.filter(g=>g && g.home && g.away && !isMyGame(g, x.cfg)).map(g=>otherGame(g, sm)) : [], err:!!x.err, has, bye:!!(r && r.bye), name:(r&&r.leagueName) || x.cfg.leagueName || "League", team:(r&&r.me&&r.me.name)||"",
+      others: (has && bd && bd.games) ? bd.games.filter(g=>g && g.home && g.away && !isMyGame(g, x.cfg)).map(g=>otherGame(g, sm, (r && r.wk) || 0)) : [], err:!!x.err, has, bye:!!(r && r.bye), name:(r&&r.leagueName) || x.cfg.leagueName || "League", team:(r&&r.me&&r.me.name)||"",
       meT: has ? r.me : null, opT: has ? r.opp : null, meC: has ? starterCounts(r.me.starters||[], sm) : null, opC: has ? starterCounts(r.opp.starters||[], sm) : null,
       final:has && !!r.final, started:has && !!r.started, mePts:has?r.me.pts:0, oppPts:has?r.opp.pts:0, diff:has?r.me.pts-r.opp.pts:0,
       meProj:has ? (+r.me.proj||0) : 0, oppProj:has ? (+r.opp.proj||0) : 0,
