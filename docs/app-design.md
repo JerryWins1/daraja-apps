@@ -1,107 +1,155 @@
-# How a Daraja app works: the design, from Family Money
+# The Daraja app standard
 
-Learned on Family Money Dashboard, 26–28 Nov 2026, mostly by Jerry walking through it screen by screen.
-This is a design draft. It gets finished when Family Money is finished, and only then is applied to the other
-apps, so that each app is changed once and tested once.
+How every Daraja app looks, talks, and is tested. Agreed with Jerry on Family Money Dashboard, 26–29 Nov 2026.
+**Reference app:** Family Money v22.8 — https://jerrywins1.github.io/daraja-apps/familydash/ — copy its CSS and patterns
+rather than re-inventing them. Each app's own chat fits this to its app; nothing here forces a screen an app doesn't need.
 
-Each rule says what to do, and in brackets what went wrong without it.
+## 1 · The look: the cockpit
 
-## 1 · Levels: start simple
+The page should feel like a control panel you're in charge of, not a form. Easy to read first, striking second.
 
-- If an app does a lot, it comes in levels. Level 1 does the one job most people came for. Each level up adds to it.
-  (Family Money had 55 screens open to everyone from day one; Jerry: "you made this app really way too complicated".)
-- One screen picks the level. It is used at first open and again in Settings. Each level is one button with its
-  explanation written on it, and one tap chooses it: no separate explanation, no Next, no Save.
-- Moving down a level hides screens and keeps everything entered. Anyone already using the app starts at the top
-  level, so nothing disappears on them.
-- Moving up a level starts that level's questions in the AI chat right away.
-- Settings only shows the questions for the chosen level.
+- **Background:** slate grey (`#5B6B7A` → `#3E4C5A`, top to bottom) with a faint grid. Never black: the boxes must stand out.
+- **Boxes:** solid deep navy (`#0F2233`), rounded (18px), soft shadow. Light text (`#EAF2F8`, softer `#A9BDCC`).
+- **Labels and section names:** uppercase, letter-spaced, cyan (`#7FD3FF`).
+- **Colour carries meaning, and only these:** green `#3DDC97` fine / on track · gold `#F2B25B` needs you / near the limit ·
+  red `#FF6B5A` over / wrong · orange `#FF9A4D` the next thing to do · blue `#2E8FD6` the main button.
+- **The line rule — three weights of gold, nothing else.** Every box is outlined, so nothing floats.
+  1. **1px gold** (`rgba(242,178,91,.85)`): something *inside* a box — a dial, a tile, a button, a status light, a typing box.
+  2. **2px gold** (`#F2B25B`): a box that stands on its own — a section, a stand-alone button like "▶ Continue", the bottom bar's top edge.
+  3. **3px glowing gold ring:** only what the AI does — the ✨ AI buttons and the co-pilot strip.
 
-## 2 · The AI chat walks people through it
+  A thicker line always means a bigger part of the page, or the AI. In CSS: `--gl1`, `--gl2`, `--glAI`.
+- **At the top, in this order:**
+  1. The title band, with the version number beside the title (e.g. *v22.5*), so anyone can see which version they have.
+  2. **The co-pilot strip:** ✨ says how things stand in one plain sentence, above 3–4 **status lights** (green steady when
+     fine, gold or red blinking when it needs you). Tap a light to go there.
+  3. **The dials:** big coloured rings for the app's 2–3 key numbers — a coloured arc on a dark track inside a 1px gold edge.
+     Not set yet shows a short gold arc and "tap to set", never a grey empty circle.
+- **Tiles:** solid colour (green / gold / red by state), big white number, one tap opens it.
+- **Your tiles:** under the app's own tiles, **＋ Add a tile** lets people pin anything already in the menus, or a question
+  for the AI, as a named tile; a small × takes it off. Choices only from what the app already has — nothing to build.
+- **Motion:** status lights blink, the ✨ pulses. All of it stops when the phone is set to reduce motion.
+- **Two looks, and only two.** Jerry, 29 November: *"different people are gonna like different things ... let's
+  decide on the two top UI versions and then have it in the set up be toggle."* Same layout, same gold line rule,
+  only the colours swapped. Dark is the cockpit above. Light is the same cockpit in cream with white boxes.
+  The house provides the setting, the question and the body class; an app only has to use the tokens.
 
-- Any job with steps (setting up, a new month, checking things) runs as a chat: one question at a time, tap
-  answers, plus a box to type in or ask anything. The shared engine is `djGuide` in the house layer.
-- A step whose answer is already known is ticked off and skipped. A step above the person's level is skipped silently.
-- A box for typing a number sits right under its question, with the cursor in it, not down in the bottom bar.
-  (Jerry: "It was hard to find that box. It was buried.")
-- The answer buttons follow right under the conversation. They only stay at the bottom of the screen once the
-  conversation fills it. (Jerry: "Do you think that big gap should be there?")
-- **‹ Back** is on every question. It rewinds the chat, removing everything from that answer on, rather than adding lines.
-- Every answer shows what was chosen ("Just me", "Jerry and Diane"), never "— done".
-- **Skip for now** is allowed. Whatever was skipped is listed at the end with a ↩ button back to it, and stays
-  under "Needs you" on the main screen until it is done. ("I just want to make sure it doesn't get skipped.")
-- **Done** goes back to the app. A chat never starts another job by itself. (It looped once.)
-- **⏸ Pause** keeps the place. Coming back offers ▶ Continue where we left off.
-- Each job starts on a clean screen, not under the last job's conversation.
-- Lists of tools start with a ✨ AI row that opens the same job as a chat.
+  | token | `body.dj-dark` | `body.dj-light` |
+  | --- | --- | --- |
+  | `--dj-bg` | `#5B6B7A` to `#3E4C5A` | `#F7F4EC` to `#EFEADE` |
+  | `--dj-box` | `#0F2233` | `#FFFFFF` |
+  | `--dj-ink` | `#EAF2F8` | `#1F2622` |
+  | `--dj-soft` | `#A9BDCC` | `#55605B` |
+  | `--dj-label` | `#7FD3FF` | `#1F6391` |
+  | `--dj-track` | `rgba(255,255,255,.18)` | `rgba(31,38,34,.14)` |
+  | `--dj-btn` | `#2E8FD6` | `#2E8FD6` |
 
-## 3 · One look for the AI
+  **The gold is the same in both.** The line rule means the same thing whichever look you are in, and three
+  weights of gold is the whole of it. The blue main button is the same in both for the same reason.
 
-- One mark for everything the AI does: a dark-blue pill that reads **✨ AI** in white. Never a bare ✨, which is too
-  faint to see on white.
-- The first page's AI button stands out: the pill, a gold ring, and "recommended".
+  It is **one setting for every Daraja app**, like the voice: `window.djLook.get()` / `.set('light'|'dark')`,
+  stored as `dj_look`. Until the person chooses, it follows the phone's own light/dark mode, so nobody has to
+  answer a question before they have seen anything. It is asked once as the fifth set-up question, and changed
+  any time from the **?** menu. Older extra looks are retired: two, and only two.
+- Keep text big and contrast high. If a look and readability disagree, readability wins.
 
-- **The line rule: three weights of gold, and nothing else.** Every box is outlined, so nothing floats on the background. The weight says what the box is:
-  1. **1px gold:** something *inside* a box, like a dial, a tile, a button, a status light or a typing box.
-  2. **2px gold:** a box that stands on its own on the page, like a section, a stand-alone button such as "▶ Continue", or the edge of the bottom bar.
-  3. **3px glowing gold ring:** only what the AI does, like the ✨ AI buttons and the co-pilot strip.
+## 2 · Levels: start simple
 
-  A thicker line always means a bigger part of the page, or the AI. Never mix two weights on the same kind of box. Gold is `#F2B25B` (the 1px line at 85%). Family Money v22.3 is the reference: `--gl1`, `--gl2` and `--glAI` in its CSS. Jerry, 29 Nov: *"if it's a separate section it can be thicker, but there should be some pattern … develop a rule and apply it to all."*
+- If an app does a lot, it comes in levels. Level 1 is the one job most people came for; each level up adds to it.
+- One screen picks the level, at first open and in Settings: one button per level with its one-line explanation on it.
+  One tap chooses. Moving up starts that level's questions in the chat; moving down hides screens and keeps the data.
+- Settings shows only the questions for the chosen level.
+
+## 3 · The AI chat walks people through it
+
+- Any job with steps runs as a chat on the shared engine `djGuide` (house layer): one question at a time, tap answers,
+  and a box to type in.
+- **One mark for the AI:** a dark-blue pill reading **✨ AI** in white, and the 3px gold ring. Never a bare ✨.
+- The top bar of the chat has the version, **🏠 Dashboard** (a filled gold button) and **⏸ Pause**. Both keep the place;
+  **▶ Continue where we left off** brings it back.
+- **‹ Back** on every question rewinds — it removes everything from that answer on.
+- A number box sits right under its question. Answer buttons sit right under the conversation.
+- A step already answered is ticked and skipped; a step above the person's level is skipped silently.
+- **Skip for now** is allowed; what was skipped is listed at the end with a ↩ button and stays under "Needs you" until done.
+- **Done** goes back to the app. A chat never starts another job by itself.
+- **Typed answers work without the AI:** typing a button's words taps that button ("level 2", "simple", "just me").
+  Anything else, with no AI connected, gets "I didn't catch that — tap one of the answers below", never an error.
+- A button that only opens a screen is not an answer; closing that screen doesn't repeat the question.
+- **If your app has its own sheets, set `--djg-z` below them.** The chat's default is 1000, which sits above most
+  apps' own sheets (My Circle's are at 50), so an answer that opens one of your screens opens it *behind* the chat.
+- The house keeps the set-up offer, the greeting and the "Show me" pill off an open chat, so you don't have to turn
+  them off yourself. An app that still needs to opt out has `window.DJ_MINE = false` and `window.DJ_INTRO = false`,
+  and an app that knows its own set-up is finished says so with `window.DJ_SETUP = { done: () => true }`.
 
 ## 4 · Getting around
 
-- **A bar always at the bottom** holds the four or five places used most. In Family Money that is
-  ＋ Statements · 🔎 Check · 📝 Reports · 📊 Budget · 🏡 Household. Nothing important lives at the foot of a long page.
-- **Every screen has a one-tap way back to the main screen:** Close, Done or Looks right at the bottom. ← Back steps
-  back one screen. ("You could have had one button to close, and you got to hit back, then close.")
-- **The most direct way:** a button never opens a screen with only one thing on it. Open that thing instead.
-- **No helper boxes that follow you.** The "First time here?" and "New screen" pop-ups are off. The chat explains instead.
-- Small "✓ saved" messages show at the top and go when the screen changes. Never over the buttons.
+- **Opening the app: one screen, steady.** The first thing drawn is the screen the person will use, and it stays put:
+  - a first-time visitor → the first page (what it does, and the ✨ AI "set it up with me" button)
+  - someone set up → the dashboard, with the co-pilot strip and dials already there
+  - someone mid-setup → the first page with ▶ Continue where we left off
+
+  Nothing flashes up and then jumps back, and no welcome or "updated" box opens over it first.
+
+  **The greeting is part of a normal opening, not a change of screen.** Settled house-wide on 29 November, because
+  the entry check was reporting a returning visitor as changing, and app chats were starting to suppress the
+  greeting one app at a time - which would have removed it everywhere without anyone deciding to. The house's own
+  small self-dismissing notes (the daily hello, the saved tick) sit at the top, cover nothing and go away by
+  themselves, so they do not count as the screen moving and the entry check should ignore them. A full screen over
+  the app still counts, and still is not allowed.
+ Check it by screenshotting
+  at 0.15, 0.4, 0.8, 1.5 and 3 seconds after opening, fresh and returning: all five must show the same screen.
+  Jerry, 29 Nov: *"All of them seem to go to a screen, then they go back to the first screen."*
+- **The background is the same on every screen** of an app: the slate page behind, navy boxes on it. No screen falls back
+  to white or black.
+- **A bar always at the bottom** with the 4–5 places used most. Nothing important at the foot of a long page.
+- **Every screen has a one-tap way back:** Close, Done or Looks right. ← Back steps back one screen.
+- **The most direct way:** a button never opens a screen with only one thing on it — open that thing.
+- No helper boxes that follow you around. Small "✓ saved" notes show at the top and go away.
+- One way to do each thing. A second, older way to set up (an old checklist beside the chat) is removed, not kept.
 
 ## 5 · Words and numbers
 
-- Money always shows as money ($2,150), including inside boxes being edited.
-- Never show $0 for something not entered yet. Say what's missing and offer it: "— tap to enter", "add your balances".
-  Totals leave out what isn't known, and every screen agrees.
-- Never a negative "set aside". Say it plainly: "$400 more paid than was set aside so far".
-- Names read like a person wrote them ("Lakeside Mortgage Servicing"), not the bank's capitals.
-- Dates already past don't appear in "coming up".
-- A warning is said once per screen, not in two sections.
-- Explain the setup (where files go, what the app does) on the first page, before it's needed, not at the step that needs it.
-- **Instructions are a list, one short item per line, never a paragraph.** Each item is one thing to do or know, with the key word in bold. Numbered when the order matters, bullets when it doesn't. Thoughts get lost in a paragraph, and by the end the reader has forgotten the start. Jerry, 28 Nov: *"clear precise instructions item by item, not in a paragraph… that should be a standard process."*
-- Show only what applies to the person now. For example, the folders to get ready are listed for the level they chose, not all eight.
+- **Instructions are a short list, one item per line, never a paragraph.** Key word in bold; numbered when order matters.
+- Show only what applies to this person now (their level, their folders).
+- Explain setup on the first page, before it's needed: a short "What to get ready" list, for their level.
+- Money always shows as money ($2,150). Never $0 for something not entered — say what's missing and offer it.
+- Names read like a person wrote them ("Tesla Subscription"), not a bank's capitals and town codes.
+- A warning is said once per screen. Dates already past don't appear in "coming up".
+- **Every box that takes a number checks it.** Letters, a minus sign, a blank, or something absurd (over $100,000 a month)
+  turns the box red with "Type it as a number, like 250" — nothing is saved silently as $0.
+- A required answer left blank says what to do ("Tap who's in the household first") instead of moving on.
 
-- **Reading files: every record is recorded once.** For any app that reads statements or exports:
-  1. **Same ID:** a line whose own ID (transaction ID, FITID, confirmation number) is already recorded is the same item. Skip it silently.
-  2. **Already recorded:** a line already recorded from another file, or from an overlapping period, is skipped silently.
-  3. **Identical, no ID:** identical lines with no ID can both be real (two coffees), so keep both and ask the user once, with one tap to remove the copy.
+## 6 · Reading files: every record once
 
-  Also watch for one file that holds two views of the same activity (PayPal's PDF repeats every balance payment in a second section). Read one view only. Jerry, 29 Nov: *"a standard procedure in reading any file is to ensure that every time you record one that's unique."*
+1. **Same ID** (transaction ID, FITID, confirmation number) already recorded → the same item. Skip it silently.
+2. **Already recorded** from another file or an overlapping period → skip it silently.
+3. **Identical, no ID** → can both be real (two coffees): keep both, ask the user once, one tap removes the copy.
+   A line that carries its own running balance is a separate real line, never a copy (ten 529 contributions on one
+   day, one per grandchild). Only identical lines with no ID and no balance are asked about.
 
-## 6 · Testing, before Jerry sees it
+**One month at a time — standard procedure** (Jerry, 29 Nov: "we force the user to do 1 month at a time … just do
+1 month at a time, straight through everything, and then go to the next month"). The picker takes several files at
+once; every file is read first, then the lines are sorted into months. The review opens the oldest month first
+("📅 Month 1 of N: October 2026. Check this month, then Save."), Save goes straight on to the next month, and a month
+with nothing new is skipped. Reference: Business Manager v2.9 (#870).
 
-- Test the way a person does. The walk-through tester (`familydash/test/walk.js`) starts on the real first page and
-  taps only visible buttons by their words. It takes a screenshot at every step, and Claude reads the screenshots.
-  It flags loops, repeated lines, floating boxes, taps that change nothing, and screens with no way out.
-  (Old tests called functions directly and passed while the real app looped.)
-- iPad and phone sizes, two clean runs in a row.
-- Videos are recorded once, at the end, from the walk-through's own screenshots (app only, the pretend family).
-- **Then a person tests it, one step at a time, by screenshot.** This is the standard way to test with Jerry or a tester:
-  - Claude gives one step: which screen, the one thing to do there.
-  - The person does it and sends a screenshot. Claude reads it, because Claude sees things a person skims past.
-  - Then the next step. Never several steps at once.
-- **Every round also tries to break it.** Some steps tell the tester to do the wrong thing on purpose, for example:
-  - tap Next with nothing filled in
-  - type letters into a number box, a negative amount, or a huge one
-  - go Back, then change an answer
-  - Pause in the middle, then Continue
-  - pick the wrong folder or file
-  - tap the same button twice
-  Claude reads the screenshot for what went wrong, so problems are found before a customer finds them. Jerry, 28 Nov:
-  *"try to break things… so we can find problems before they happen."*
+Watch for one file holding two views of the same activity (PayPal's PDF repeats balance payments in a second section) —
+read one view only. A file that can't be read (a PDF that needs the AI) never vanishes: it shows, named, with
+"Read it with AI".
 
-## Still to settle before this is final
+## 7 · Testing, before Jerry sees it
 
-- The remaining Family Money items, and Jerry's last walk-through.
-- Whether every app gets levels, or only apps with more than a few screens.
-- Moving Family Money's own chat onto the shared `djGuide`, so the other apps share the same, tested engine.
+- **The walk-through tester** (`familydash/test/walk.js`) taps only visible buttons by their words, on phone and iPad,
+  and screenshots every step. Two clean runs in a row. It flags loops, repeated lines, dead taps and screens with no way out.
+- **The break tests** (`familydash/test/break.js`, `break2.js`) do what a careless person does: Next with nothing filled
+  in, letters in number boxes, Back then change, Pause then Continue, double taps, the wrong file.
+- **Every screen read by eye** after any change to the look.
+- **Then a person, one step at a time, by screenshot.** One step (which screen, one thing to do), a screenshot, Claude reads
+  it, then the next. Some steps deliberately try to break it. Real statements stay on the person's device; anything a
+  tester sends is read, never committed.
+
+## 8 · Videos and training
+
+- **On hold** until Jerry picks one common format for every app (his call, 29 Nov). Each app keeps its scripts ready
+  so recording is quick once he does. Family Money's are in `familydash/VIDEO-SCRIPTS.md`.
+- Recorded once, at the end, from the real app with the pretend family. Every video says the app uses AI.
