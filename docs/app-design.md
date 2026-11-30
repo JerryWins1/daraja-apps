@@ -47,6 +47,11 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
   **The gold is the same in both.** The line rule means the same thing whichever look you are in, and three
   weights of gold is the whole of it. The blue main button is the same in both for the same reason.
 
+  **The class and the tokens are on both `html` and `body`**, so they resolve wherever you read them.
+  Until 30 November the two-look tokens were on `body` only while the line-rule gold was on `:root`, and an app
+  probing `getComputedStyle(document.documentElement)` got the gold and nothing else -- which reads exactly like
+  the tokens never having been built. That cost another chat two wrong measurements, so the two now match.
+
   It is **one setting for every Daraja app**, like the voice: `window.djLook.get()` / `.set('light'|'dark')`,
   stored as `dj_look`. Until the person chooses, it follows the phone's own light/dark mode, so nobody has to
   answer a question before they have seen anything. It is asked once as the fifth set-up question, and changed
