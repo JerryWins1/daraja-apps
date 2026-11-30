@@ -407,17 +407,43 @@ function save() {
 }
 
 /* ---------- speech ---------- */
-function speak(text) {
+/* v1.16 (30 Nov, the screen walker): "Read this to me" gave no sign on screen, so with the sound off nothing seemed
+   to happen. The button now says "Reading… tap to stop" while it reads, goes back when it ends, stops on a second
+   tap, and if the phone never starts speaking it says so. */
+let reading = null;   /* { btn, label } of the button now reading */
+function readingDone() {
+  if (!reading) return;
+  const { btn, label } = reading; reading = null;
+  const sp = btn.querySelector("span"); if (sp) sp.textContent = label;
+  btn.removeAttribute("aria-pressed");
+}
+function speak(text, btn) {
   try {
     if (!("speechSynthesis" in window)) { toast("Reading aloud isn't available on this device."); return; }
-    speechSynthesis.cancel();
+    const again = reading && btn && reading.btn === btn;
+    speechSynthesis.cancel(); readingDone();
+    if (again) return;   /* the second tap stops it */
     const u = new SpeechSynthesisUtterance(text);
     u.rate = 0.92;
+    if (btn) {
+      const sp = btn.querySelector("span");
+      reading = { btn, label: sp ? sp.textContent : "" };
+      if (sp) sp.textContent = "Reading… tap to stop";
+      btn.setAttribute("aria-pressed", "true");
+      const mine = reading;
+      u.onend = () => { if (reading === mine) readingDone(); };
+      u.onerror = (ev) => {
+        if (reading !== mine) return;
+        readingDone();
+        if (!ev || (ev.error !== "interrupted" && ev.error !== "canceled")) toast("Your device couldn't read it out loud. Check that the sound is on.");
+      };
+      setTimeout(() => { if (reading === mine && !speechSynthesis.speaking && !speechSynthesis.pending) { readingDone(); toast("Your device couldn't read it out loud. Check that the sound is on."); } }, 2000);
+    }
     speechSynthesis.speak(u);
-  } catch { toast("Reading aloud isn't available on this device."); }
+  } catch { readingDone(); toast("Reading aloud isn't available on this device."); }
 }
 function speakBtn(getText, label) {
-  return h("button", { class: "speak", type: "button", onclick: () => speak(typeof getText === "function" ? getText() : getText), html: ICON.speaker + `<span>${label || "Read this to me"}</span>` });
+  return h("button", { class: "speak", type: "button", onclick: (e) => speak(typeof getText === "function" ? getText() : getText, e.currentTarget), html: ICON.speaker + `<span>${label || "Read this to me"}</span>` });
 }
 let toastTimer;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3200); }
@@ -1088,7 +1114,7 @@ function openSheet(nodes) {
   inner.scrollTop = 0;
   const first = inner.querySelector("button"); if (first) first.focus();
 }
-function closeSheet() { $("#sheet").hidden = true; try { speechSynthesis.cancel(); } catch {} }
+function closeSheet() { $("#sheet").hidden = true; try { speechSynthesis.cancel(); } catch {} readingDone(); }
 $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") closeSheet(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#sheet").hidden) closeSheet(); });
 
@@ -1101,7 +1127,7 @@ async function openReader(m, startReply) {
   const head = h("div", { class: "card-head" }, h("h2", null, m.subject), closeBtn);
   const meta = h("p", null, h("b", null, "From: "), m.from);
   const actions = h("div", { class: "row" },
-    h("button", { class: "btn btn-quiet", type: "button", onclick: () => speak(`Email from ${senderName(m.from)}. ${m.subject}. ${fullText}`), html: ICON.speaker + "<span>Read it to me</span>" }),
+    h("button", { class: "btn btn-quiet", type: "button", onclick: (e) => speak(`Email from ${senderName(m.from)}. ${m.subject}. ${fullText}`, e.currentTarget), html: ICON.speaker + "<span>Read it to me</span>" }),
     canAsk() ? h("button", { class: "btn btn-quiet ai", type: "button", onclick: () => explain() }, "Explain it simply") : null,
     m.group !== "scam" ? h("button", { class: "btn btn-quiet", type: "button", onclick: () => composeReply() }, "Help me answer") : null,
     h("button", { class: "btn btn-quiet", type: "button", onclick: () => { addTask(`Follow up: ${m.subject}`, senderName(m.from)); toast("Added to your to-do list."); } }, "Add to my to-do list"),
