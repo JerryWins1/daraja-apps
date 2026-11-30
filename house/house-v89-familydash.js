@@ -2747,7 +2747,19 @@
       var me = myStoreKey(), cat = me ? shelfOf(me) : null;
       var NAMES = (typeof DOOR_SHELF !== 'undefined') ? DOOR_SHELF : {home:'Your household', later:'Later life & the people we love', church:'Your church', work:'Your business or nonprofit', free:'Free, and for good', fun:'Just for fun'};
       var live = (typeof PHASE !== 'undefined' && PHASE === 'live');
+      /* 30 Nov. This build only ever knew PHASE 'live', so in the donate phase its More
+         sheet told a buyer "one price, no subscription ... Every purchase keeps a student
+         in Kenya in school" directly above buttons reading "Try it free" -- two answers on
+         one screen, and a promise about purchases that no longer happen. v89 has read the
+         phase since 13 Nov; this copy was left behind. Nothing here sets a price: it reads
+         the one the store already publishes, which is the whole point of a phase. */
+      var donate = (typeof PHASE !== 'undefined' && PHASE === 'donate');
       var keys = Object.keys(APPS).filter(function(k){ var a = APPS[k]; return k !== me && k !== 'home' && a.cat && a.cat !== 'off' && (a.try || a.kind === 'download') && (!cat || shelfOf(k) === cat); });
+      /* and in the donate phase it lists only apps that are actually on the store and can
+         be opened, exactly as v89 has since 13 Nov. Without this the sheet fell through to
+         its 'See it \u00b7 $price' branch and showed $12, $9, $14, $22, $18 and $49 for apps
+         nobody can buy. LAUNCH is guarded, so a build without it behaves as before. */
+      if(donate) keys = keys.filter(function(k){ var a = APPS[k]; return a.kind !== 'download' && a.try && (typeof LAUNCH === 'undefined' || LAUNCH.indexOf(k) !== -1); });
       var dark = false; try{ dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.getAttribute('data-theme') !== 'light'; }catch(e){}
       var paper = dark ? '#1D2224' : '#FAF6EE', ink = dark ? '#ECEAE3' : '#1F2622', soft = dark ? '#B0B7B1' : '#55605B', line = dark ? '#3A4245' : '#E2DCCF', card = dark ? '#262C2E' : '#FFFFFF', brand = dark ? '#7FB4B1' : '#23504F';
       var esc = function(x){ return String(x == null ? '' : x).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
@@ -2761,15 +2773,24 @@
       var rows = keys.map(function(k){ var a = APPS[k]; var acts = '';
         if(a.video) acts += btn('▶ 2 min', 'https://jerrywins1.github.io/daraja-apps/shop/watch.html?app=' + k, false) + ' ';
         if(live && a.buy) acts += btn('Get it · ' + esc(a.price || ''), a.buy, true);
-        else if(a.try) acts += btn(live ? 'Try it' : 'Try it free', a.try, true);
+        else if(a.try) acts += btn(donate ? 'Get it free' : (live ? 'Try it' : 'Try it free'), a.try, true);
         else acts += btn('See it · ' + esc(a.price || ''), 'https://jerrywins1.github.io/daraja-apps/shop/#' + k, true);
         return '<div style="display:flex;gap:12px;align-items:flex-start;background:' + card + ';border:1.5px solid ' + line + ';border-radius:16px;padding:12px;margin-bottom:10px"><div style="font-size:34px;line-height:1;flex:none;width:44px;text-align:center">' + (a.em || '\u{1F4F1}') + '</div><div style="flex:1;min-width:0"><div style="font-weight:900;font-size:17px;color:' + ink + '">' + esc(a.name) + (a.fresh ? ' <span style="font-size:11px;background:#C9982A;color:#1F2622;border-radius:999px;padding:2px 7px;vertical-align:middle">NEW</span>' : '') + '</div><div style="font-size:14.5px;color:' + soft + ';margin:2px 0 8px">' + esc(a.sub || a.tag || '') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap">' + acts + '</div></div></div>'; }).join('');
       if(!rows) rows = '<p style="color:' + soft + '">Nothing else on this shelf yet.</p>';
       wrap.innerHTML = '<div style="background:' + paper + ';color:' + ink + ';width:100%;max-width:640px;margin:0 auto;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)">'
         + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><div style="font-size:26px">\u{1F309}</div><div style="flex:1"><div style="font-weight:900;font-size:19px">More from Daraja</div><div style="font-size:14px;color:' + soft + '">' + (cat ? esc(NAMES[cat] || '') + ' · the other apps on this shelf' : 'the whole family of apps') + '</div></div><button type="button" id="djMoreClose" aria-label="Close" style="width:44px;height:44px;min-height:44px;border-radius:50%;border:1.5px solid ' + line + ';background:' + card + ';color:' + ink + ';font:800 18px/1 sans-serif;cursor:pointer">✕</button></div>'
-        + '<p style="font-size:14px;color:' + soft + ';margin:6px 0 12px">Same idea as this one: one price, no subscription, no account, your data stays on your phone. Every purchase keeps a student in Kenya in school.</p>'
+        + '<p style="font-size:14px;color:' + soft + ';margin:6px 0 12px">' + (donate ? 'Same idea as this one: free, no account, no ads, and your data stays on your phone.' : 'Same idea as this one: one price, no subscription, no account, your data stays on your phone. Every purchase keeps a student in Kenya in school.') + '</p>'
         + rows
-        + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">' + btn('\u2753 Help with this app', 'https://jerrywins1.github.io/daraja-apps/help/' + (me ? '?app=' + me : ''), false) + btn('\u{1F4EC} Tell me when things change', 'https://jerrywins1.github.io/daraja-apps/whats-new/#tellme', false) + btn('\u{1F309} Every shelf \u2014 the door', 'https://jerrywins1.github.io/daraja-apps/home/', false) + '<button type="button" id="djShare" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:12px;font:800 15px -apple-system,system-ui,sans-serif;border:1.5px solid ' + line + ';background:' + card + ';color:' + ink + ';cursor:pointer">\u{1F4E4} Share this app with a friend</button></div></div>';
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">' + btn('\u2753 Help with this app', 'https://jerrywins1.github.io/daraja-apps/help/' + (me ? '?app=' + me : ''), false) + btn('\u{1F4EC} Tell me when things change', 'https://jerrywins1.github.io/daraja-apps/whats-new/#tellme', false) + btn('\u{1F309} Every shelf \u2014 the door', 'https://jerrywins1.github.io/daraja-apps/home/', false) + '<button type="button" id="djShare" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:12px;font:800 15px -apple-system,system-ui,sans-serif;border:1.5px solid ' + line + ';background:' + card + ';color:' + ink + ';cursor:pointer">\u{1F4E4} Share this app with a friend</button></div>'
+        /* 30 Nov. Jerry settled the wording for who makes these apps and where the money
+           goes, and asked for it everywhere we say it. The house says it in exactly ONE
+           user-facing place -- this sheet, which is the one screen that is about Daraja
+           rather than about an app -- so it goes here, at the foot, under the buttons.
+           Relayed through the Store Manager, which changed the store's own pages in #981. */
+        + '<p style="font-size:12.5px;line-height:1.45;color:' + soft + ';margin:14px 0 2px;text-align:center">'
+        + 'Daraja Studio, an affiliate of Loving InDeed, run by Jerry Winslow. Its purpose is to make '
+        + 'small personal apps and raise donations for the Kenyan Scholarship Program.</p>'
+        + '</div>';
       document.body.appendChild(wrap);
       document.getElementById('djMoreClose').onclick = function(){ wrap.remove(); };
       /* v43 (22 Sep 2026): word of mouth is the channel for this age group — one tap to send a friend the app */
