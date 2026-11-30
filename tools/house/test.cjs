@@ -1251,6 +1251,28 @@ async function look(b, port){
   ck('the dark look is the slate cockpit, not black', d.box === '#0F2233' && d.ink === '#EAF2F8', d);
   ck('the light look is cream with white boxes', l.box === '#FFFFFF' && l.ink === '#1F2622', l);
 
+  /* 30 Nov, from The Church App chat. The line-rule gold is declared on :root and so resolves
+     from the root AND from body; the two-look tokens were on body only. An app probing
+     getComputedStyle(document.documentElement) therefore got the gold and NOTHING ELSE, which
+     reads exactly like "the tokens were never built" -- and cost that chat two wrong
+     measurements before they found it. Two shapes for the same kind of thing is a trap, so both
+     resolve the same way now, and this checks it from BOTH ends. */
+  {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2800);
+    const both = await p.evaluate(() => {
+      const at = el => { const cs = getComputedStyle(el);
+        return ['--dj-bg', '--dj-box', '--dj-ink', '--dj-label', '--gl1', '--glAI']
+          .every(n => cs.getPropertyValue(n).trim() !== ''); };
+      return { root: at(document.documentElement), body: at(document.body) };
+    });
+    ck('every token resolves when read from the root', both.root, both);
+    ck('  and when read from the body', both.body, both);
+    await p.close(); await ctx.close();
+  }
+
   /* 29 Nov. Jerry opened the ?intro=1 link and sent two pictures: "The first one came up and
      then went to the next one. So something's goofy here." The first was a full-screen CREAM
      page -- #dsSplash, the app's own loading splash, which 17 apps carry with identical markup.

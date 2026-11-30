@@ -3722,10 +3722,10 @@
     /* The gold is the same in both looks on purpose: the line rule means the same thing
        whichever look you are in, and three weights of gold is the whole of it. */
     st.textContent =
-      'body.dj-dark{--dj-bg:linear-gradient(180deg,#5B6B7A,#3E4C5A);--dj-bg-flat:#4A5866;'
+      'body.dj-dark,html.dj-dark{--dj-bg:linear-gradient(180deg,#5B6B7A,#3E4C5A);--dj-bg-flat:#4A5866;'
       + '--dj-box:#0F2233;--dj-ink:#EAF2F8;--dj-soft:#A9BDCC;--dj-label:#7FD3FF;'
       + '--dj-track:rgba(255,255,255,.18);--dj-btn:#2E8FD6;--dj-btn-ink:#fff}'
-      + 'body.dj-light{--dj-bg:linear-gradient(180deg,#F7F4EC,#EFEADE);--dj-bg-flat:#F7F4EC;'
+      + 'body.dj-light,html.dj-light{--dj-bg:linear-gradient(180deg,#F7F4EC,#EFEADE);--dj-bg-flat:#F7F4EC;'
       + '--dj-box:#FFFFFF;--dj-ink:#1F2622;--dj-soft:#55605B;--dj-label:#1F6391;'
       + '--dj-track:rgba(31,38,34,.14);--dj-btn:#2E8FD6;--dj-btn-ink:#fff}'
       /* 29 Nov. Jerry opened the ?intro=1 link and sent two pictures: "The first one came up
@@ -3771,8 +3771,17 @@
                 setTimeout(function(){ clearInterval(t); document.body.classList.remove('dj-splash'); }, 12000); }
       }catch(e){}
       var l = lookNow();
+      /* 30 Nov, from The Church App chat. The line-rule tokens (--gl1, --gl2, --glAI) are
+         declared on :root, so they resolve from the root AND from body. The two-look tokens were
+         declared only on body.dj-*, so an app probing getComputedStyle(document.documentElement)
+         got the gold and NOTHING ELSE -- which reads exactly like "the tokens were never built".
+         That cost another chat two wrong measurements before they found it. Two shapes for the
+         same kind of thing is a trap I built, so both now resolve the same way: the class goes on
+         html as well as body, and the tokens are declared for both. */
       document.body.classList.remove('dj-light', 'dj-dark');
       document.body.classList.add('dj-' + l);
+      document.documentElement.classList.remove('dj-light', 'dj-dark');
+      document.documentElement.classList.add('dj-' + l);
       /* an app only joins the light look when it says it really draws in it */
       document.body.classList.toggle('dj-looks', window.DJ_LOOKS === true);
       document.documentElement.style.colorScheme = l;
