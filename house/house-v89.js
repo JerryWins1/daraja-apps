@@ -3988,8 +3988,13 @@
       if(st.kind === 'choose'){
         place(null);
         card.innerHTML = dots() + '<div style="font-weight:900;font-size:22px;margin-bottom:6px">How do you want to start?</div><p style="margin:0 0 12px;color:' + SOFT + '">You can change your mind later. The tour is always under the <b>?</b> button.</p>'
-          + '<button type="button" id="djTourKeep" style="' + BIG + 'width:100%;text-align:left;background:#fff;border:1.5px solid ' + BR + ';color:' + INK + ';margin-bottom:8px">🧪 Keep the examples to play with<br><span style="font-weight:500;font-size:14px;color:' + SOFT + '">' + esc(T.keepNote || 'Try everything on pretend information. Clear it when you are ready.') + '</span></button>'
+          + '<button type="button" id="djTourKeep" style="' + BIG + 'width:100%;text-align:left;background:rgba(255,255,255,.06);border:var(--gl1,1px solid rgba(242,178,91,.85));color:' + INK + ';margin-bottom:8px">🧪 Keep the examples to play with<br><span style="font-weight:500;font-size:14px;color:' + SOFT + '">' + esc(T.keepNote || 'Try everything on pretend information. Clear it when you are ready.') + '</span></button>'
           + '<button type="button" id="djTourFresh" style="' + BIG + 'width:100%;text-align:left;background:' + BR + ';border:0;color:#fff">✨ Start fresh with my own<br><span style="font-weight:500;font-size:14px;opacity:.9">' + esc(T.freshNote || 'An empty app, ready for your real information.') + '</span></button>';
+        /* 30 Nov: this button kept background:#fff from before the card went dark in #882, while
+           INK became #EAF2F8 with the rest of the card -- white on white, unreadable, in every
+           app that offers examples. Found by the new screen walker reading real pixels, and
+           confirmed on a screenshot of Compass. It is the secondary button of the pair, so it now
+           matches the other secondary buttons in this card: the faint fill and the 1px gold. */
         card.querySelector('#djTourKeep').onclick = function(){ finish('keep'); };
         card.querySelector('#djTourFresh').onclick = function(){ if(!examplesThere() || confirm(force ? 'Start fresh? What is in this app now will be cleared.' : 'Start fresh? The examples will be cleared.')) finish('fresh'); };
         tourSpeak('How do you want to start? Keep the examples to play with, or start fresh with your own.'); return;
