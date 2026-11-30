@@ -2753,6 +2753,9 @@
       var esc = function(x){ return String(x == null ? '' : x).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
       var wrap = document.createElement('div'); wrap.id = 'djMoreSheet'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-label','More from Daraja');
       wrap.style.cssText = 'position:fixed;inset:0;z-index:2147482500;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;font:16px/1.45 -apple-system,system-ui,sans-serif';
+      /* this is the one house sheet whose paper really does go dark, so it tells the rule
+         in lookCSS() what its own soft grey is instead of taking the cream default. */
+      try{ wrap.style.setProperty('--dj-sheet-soft', soft); }catch(e){}
       wrap.addEventListener('click', function(e){ if(e.target === wrap) wrap.remove(); });
       var btn = function(label, href, primary){ return '<a href="' + esc(href) + '" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:12px;font-weight:800;font-size:15px;text-decoration:none;' + (primary ? 'background:' + brand + ';color:#fff;' : 'background:' + card + ';color:' + ink + ';border:1.5px solid ' + line + ';') + '">' + label + '</a>'; };
       var rows = keys.map(function(k){ var a = APPS[k]; var acts = '';
@@ -3761,6 +3764,23 @@
       + 'body.dj-looks.dj-dark #dsSplash{background:linear-gradient(180deg,#5B6B7A,#3E4C5A)!important;color:#EAF2F8!important}'
       + 'body.dj-looks.dj-light #dsSplash{background:#F7F4EC!important;color:#1F2622!important}'
       /* and the install button must not float over the splash while it is up */
+      /* 30 Nov. The walk-check found the small grey notes in the house's own sheets unreadable
+         on Family Money -- "asks twice before anything is erased", "now: not chosen yet", "a
+         fresh test copy in a new tab" -- at 1.94:1, in BOTH looks. The house writes them as
+         color:#55605B inline, which is right on its cream paper, so the colour on screen had
+         to be coming from somewhere else. It was: Family Money's own stylesheet carries
+
+             .sub, small { color: var(--soft) !important }
+
+         meant for its own pages, and an !important rule is the one thing an inline style
+         cannot beat. The house's sheets are the app's children, so they inherited it, and the
+         app's --soft is the DARK #A9BDCC while the sheet paper is cream.
+         The house defends its own sheets rather than asking every app to scope its CSS: an id
+         plus a type beats .sub or small, so this wins however an app writes that rule. The
+         colour is a variable because djMoreSheet really does go dark, and sets its own below. */
+      + '#djDockSheet small,#djDockSheet .sub,#djAISheet small,#djAISheet .sub,'
+      + '#djMoreSheet small,#djMoreSheet .sub'
+      + '{color:var(--dj-sheet-soft,#55605B)!important}'
       + 'body.dj-splash #pwaInstall{display:none!important}';
     document.head.insertBefore(st, document.head.firstChild);
   }
