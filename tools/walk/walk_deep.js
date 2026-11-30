@@ -55,7 +55,7 @@ async function walk(b, app, size, dev, scheme){
   await p.waitForTimeout(2500);
 
   const text = () => p.evaluate(() => (document.body ? document.body.innerText : '').replace(/\s+/g, ' ').trim()).catch(() => '');
-  const sig = () => p.evaluate(() => { let h = 5381; const de = document.documentElement; const s = document.body.innerHTML + '|' + document.body.className + (document.body.getAttribute('style') || '') + de.className + (de.getAttribute('style') || '') + getComputedStyle(document.body).fontSize + '|' + [...document.querySelectorAll('input,select,textarea')].map(e => (e.checked ? 1 : 0) + e.value).join(',') + '|' + location.href; for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h; }).catch(() => 0);
+  const sig = () => p.evaluate(() => { let h = 5381; const de = document.documentElement; const s = document.body.innerHTML + '|' + document.body.className + (document.body.getAttribute('style') || '') + de.className + (de.getAttribute('style') || '') + getComputedStyle(document.body).fontSize + '|' + [...document.querySelectorAll('input,select,textarea')].map(e => (e.checked ? 1 : 0) + e.value).join(',') + '|' + location.href + '|' + (document.activeElement ? [...document.querySelectorAll('*')].indexOf(document.activeElement) : -1);   /* the cursor moving into a box is a reply a person sees */ for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h; }).catch(() => 0);
   const check = async (label) => {
     const t = await text();
     if(t.length < 20) issues.add(label + ': the screen is nearly empty');
