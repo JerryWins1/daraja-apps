@@ -1102,6 +1102,8 @@
       tr.onclick = function(){ djHouseClose(); djTour.start(); };
       box.appendChild(tr);
     }
+    /* ... and only where it does something. See looksWork(). */
+    if(looksWork()){
     /* 29 Nov: changeable any time, as Jerry asked -- "have it in the set up be toggle",
        and the set-up questions only come up on a fresh app, so it needs a way back. */
     var lr = document.createElement('button'); lr.type = 'button';
@@ -1111,6 +1113,7 @@
         + '<span style="flex:1">Light or dark — now ' + cur + ', for every Daraja app</span>'; })();
     lr.onclick = function(){ setLook(lookNow() === 'light' ? 'dark' : 'light'); djHouseClose(); };
     box.appendChild(lr);
+    }
     if(location.pathname.indexOf('/circle/') < 0 && !kidsPage()){
       var cr = document.createElement('a'); cr.href = djCircle.url;
       cr.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-decoration:none;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;box-sizing:border-box';
@@ -4280,6 +4283,46 @@
       document.body.classList.toggle('dj-looks', window.DJ_LOOKS === true);
       document.documentElement.style.colorScheme = l;
     }catch(e){}
+  }
+  /* 30 Nov, from the Church App chat via the front door: the house sets the class and the tokens
+     in all 55 apps, but an app only CHANGES LOOK if its own CSS reads its surfaces from those
+     tokens. So in an unmapped app the "Light or dark" row was a dead control -- Jerry taps it and
+     nothing happens, which is worse than not offering it.
+
+     Measured across five apps before choosing how to tell: window.DJ_LOOKS is not the signal
+     (church-hq is mapped and does not set it), and neither is "the app's CSS mentions a --dj-
+     token" (church-key mentions one and its page still does not change). The only honest test is
+     whether the look actually changes the page, so that is what this does: swap the classes, read
+     the page and root backgrounds under each, put them back. It is all SYNCHRONOUS, within one
+     task, so the browser never paints between the two -- reading a computed style forces a style
+     recalculation, not a frame. An app that maps its colours later gets the row with nothing to
+     declare, and an app that half-maps does not get it until the page really moves. */
+  function looksWork(){
+    try{
+      /* An app may also just SAY so, and some have to. My Scores really does change look and this
+         probe could not see it: it responds in a way a synchronous class swap does not move, so
+         measuring alone would have taken the row away from the app Jerry uses most. A declaration
+         or a measurement -- either is enough, and only an app with neither loses the row, which is
+         exactly the dead-control case this is for. */
+      if(window.DJ_LOOKS === true) return true;
+      if(!document.body) return false;
+      var hc = document.documentElement.className, bc = document.body.className;
+      var paint = function(){
+        var b = getComputedStyle(document.body), h = getComputedStyle(document.documentElement);
+        return (b.backgroundImage !== 'none' ? b.backgroundImage : b.backgroundColor)
+             + '|' + (h.backgroundImage !== 'none' ? h.backgroundImage : h.backgroundColor);
+      };
+      var put = function(l){
+        document.documentElement.classList.remove('dj-light','dj-dark');
+        document.body.classList.remove('dj-light','dj-dark');
+        document.documentElement.classList.add('dj-' + l);
+        document.body.classList.add('dj-' + l);
+      };
+      put('dark');  var d = paint();
+      put('light'); var l = paint();
+      document.documentElement.className = hc; document.body.className = bc;
+      return d !== l;
+    }catch(e){ try{ applyLook(); }catch(e2){} return false; }
   }
   function setLook(l){
     if(l !== 'light' && l !== 'dark') return;
