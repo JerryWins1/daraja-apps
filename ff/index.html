@@ -501,6 +501,26 @@
   .dial .dlight i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--good);align-self:center}
   .dial .dlight.gold{color:var(--ink)}
   .dial .dlight.gold i{background:var(--gold);animation:blink 1.2s infinite}
+  /* ---- your assistant: the offer, the questions, and the line that says it is yours ---- */
+  .asstOffer, .amSetup{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);color:var(--dim);border:0;border-radius:14px;
+    box-shadow:var(--glAI);padding:10px 12px;margin:2px 0 16px;font:inherit;font-size:12.5px;line-height:1.35;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .asstOffer b, .amSetup b{color:var(--ink)} .amSetup{margin:0 0 12px}
+  .amMine{display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.35;color:var(--dim);margin:0 0 10px}
+  .amMine span:nth-child(2){flex:1;min-width:0} .amMine b{color:var(--ink)} .amMine .link{flex:none;min-height:34px}
+  #asstView .astep{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+  #asstView .aq{margin:10px 0 4px;font-size:19px;font-weight:800;line-height:1.3;color:var(--ink)}
+  #asstView .asub{margin:0 0 10px;font-size:13.5px;line-height:1.45;color:var(--dim)}
+  #asstView .aopts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .aopt{display:block;width:100%;text-align:left;background:var(--well);border:var(--gl1);border-radius:14px;color:var(--ink);font:inherit;padding:12px 14px;min-height:54px;
+    cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .aopt b{display:block;font-size:16px} .aopt span{display:block;font-size:12.5px;color:var(--dim);margin-top:2px;line-height:1.35}
+  .aopt.on{border:var(--gl2);background:rgba(46,143,214,.16)}
+  #asstView textarea{width:100%;font-size:16px;line-height:1.4}
+  #asstView .anav{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+  #asstView .asum{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--sep);font-size:13.5px;line-height:1.4}
+  #asstView .asum b{flex:none;width:118px;color:var(--dim);font-weight:700} #asstView .asum span{flex:1;min-width:0;color:var(--ink)}
+  /* "Just the headline": the number and the thing to do stay; the reasons and the lists go */
+  body.ff-brief .need .nline, body.ff-brief .need .nrow, body.ff-brief .fix .fnote, body.ff-brief .tdeal .tflag, body.ff-brief .tspare{display:none}
   /* ---- kickoff alerts, on the scores screen: an offer while off, one quiet line once on ---- */
   .alertsTop{display:flex;align-items:center;gap:10px;background:var(--card);border:var(--gl2);border-radius:14px;padding:9px 11px;margin:0 0 14px;
     font-size:12.5px;line-height:1.35;color:var(--dim);text-align:left}
@@ -550,6 +570,8 @@
     <div class="cpLights" id="cpLights"></div>
   </div>
   <div class="dials" id="dials" hidden></div>
+  <!-- The offer to set the assistant up. Shown until he has, then never again (it lives in Assistant Manager). -->
+  <button class="asstOffer" id="asstOffer" type="button" hidden><span class="aipill">✨ AI</span><span><b>Make this assistant yours.</b> Five quick taps: what you want help with and how you like to play.</span></button>
   <!-- Kickoff alerts, where they can be found. Filled by renderAlertsTop(). -->
   <div class="alertsTop" id="alertsTop" hidden></div>
   <div id="cards"></div>
@@ -612,6 +634,16 @@
   <div id="mgrBody"><div class="msg">Loading…</div></div>
 </div>
 
+<!-- ===== Your assistant: five questions, one at a time ===== -->
+<div id="asstView" hidden>
+  <div class="screenHd">
+    <button class="link" id="asstBack" type="button">‹ Scores</button>
+    <div class="mid"><div class="ttl">Your assistant</div><div class="sub">Five quick questions</div></div>
+    <div class="spacer"></div>
+  </div>
+  <div id="asstBody"></div>
+</div>
+
 <!-- ===== Add-a-team wizard: one question at a time ===== -->
 <div id="wizard" hidden>
 
@@ -663,7 +695,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.48 · 2026-11-29</small></div>
+<div class="stamp"><small id="stamp">v4.49 · 2026-11-30</small></div>
 
 <script>
 /* =========================================================================
@@ -1745,7 +1777,7 @@ const tradeOver = (p, rep) => Math.max(0, tradeVal(p) - (rep[p.pos]||0));
 function tradeSide(pack, rep){
   return pack.map(p=>tradeOver(p, rep)).sort((a,b)=>b-a).reduce((t,v,i)=>t + v*(TRADE_PACK[i]||0.3), 0);
 }
-function tradeIsEven(a, b){ return Math.abs(a-b) <= Math.max(TRADE_EVEN * Math.max(a,b), TRADE_EVEN_PTS); }
+function tradeIsEven(a, b){ return Math.abs(a-b) <= Math.max(asstStyle().even * Math.max(a,b), TRADE_EVEN_PTS); }
 // Every way of offering one player or two from a list.
 function tradePacks(list){
   const out = list.map(p=>[p]);
@@ -1815,9 +1847,9 @@ function tradeFinder(me, board, statusMap, statusMapNext, pool, byes, want){
         const theirAfter = theirRoster.filter(p=>get.indexOf(p)<0).concat(give);
         // Rule 7, the after-trade analysis: rebuild both starting lineups and compare the totals.
         const myGain = total(myAfter) - myBase;
-        if(myGain < TRADE_WORTH) return;
+        if(myGain < asstStyle().worth) return;
         const theirGain = total(theirAfter) - theirBase;
-        if(theirGain < TRADE_WORTH) return;
+        if(theirGain < asstStyle().worth) return;
         // No throw-ins. In a two-player package BOTH have to start for the team getting them. Without
         // this the search learns to pad an uneven swap with a spare nobody will play, just to make
         // the values look level — the letter of rule 6 and none of its point.
@@ -2200,13 +2232,7 @@ function cardHTML(cfg, r, err, statusMap, statusMapNext, board){
   const assistantSec = (r.me.starters && r.me.starters.length) ? `
     <button class="rosterToggle" type="button" data-base="${esc(amLabel)}">🧢 Show ${esc(amLabel)} ▾</button>
     <div class="assistant activity" hidden>
-      <div class="amJump">${[["Lineup","Lineup suggestions"],["Waivers","Waiver wire"],["Byes","Bye weeks"],["Trades","Trade finder"],["Ask","Ask about a position"]].concat(cfg.platform==="espn" ? [["Alerts","Kickoff alerts"]] : []).map(([t,h])=>`<button type="button" class="amTab" data-head="${h}">${t}</button>`).join("")}</div>
-      <div class="infoHead">Lineup suggestions</div>${lineupHTML}
-      <div class="infoHead">Waiver wire</div>${waiverHTML}
-      <div class="infoHead">Bye weeks</div>${byeSectionHTML(byeRep, r.wk)}
-      <div class="infoHead">Trade finder</div>${tradeHTML}
-      <div class="infoHead">Ask about a position</div>${askHTML}
-      ${cfg.platform==="espn" ? pushBoxHTML() : ""}
+      ${amBodyHTML({ lineup:lineupHTML, waivers:waiverHTML, byes:byeSectionHTML(byeRep, r.wk), trades:tradeHTML, ask:askHTML }, cfg.platform==="espn")}
     </div>` : "";
   const kickAlerts = kickoffAlertHTML(cfg.platform==="espn" ? kickoffAlerts(r.me, statusMap, r.wk) : []);
   return `<div class="card">
@@ -2225,6 +2251,108 @@ function cardHTML(cfg, r, err, statusMap, statusMapNext, board){
     ${assistantSec}
   </div>`;
 }
+/* ============================ your assistant, set up by you ============================
+   Jerry, 30 Nov: "I would like to have the ai skills be better. Maybe even ask for a user to
+   work with you and develope an assistant that the user wants and feels is a helper, rather
+   than have you guess."
+
+   Until now every threshold in this panel was my guess: how much better a bench player has to
+   be before it is worth mentioning, how even a trade has to be, how much to explain. So the app
+   asks. Five questions, one at a time, every one a tap, the last one a box for his own words.
+   Each answer changes something real, and nothing is asked that changes nothing:
+     - WHAT HE WANTS HELP WITH puts those parts of Assistant Manager first, starred.
+     - HOW HE PLAYS sets how big a lineup edge is worth a flag and how even a trade has to be.
+     - HOW MUCH TO SAY shows the headline alone, or the headline and the reasons.
+     - NUDGES turns the kickoff alerts on.
+     - HIS OWN WORDS go to the AI with every question it is asked, with the other four.
+   Kept on this phone under myscores.assistant.v1. Nothing is sent anywhere by answering. */
+const ASST_KEY = "myscores.assistant.v1";
+const ASST_TOPICS = [["lineup","Setting my lineup","Lineup suggestions"],["waivers","Waiver pickups","Waiver wire"],["trades","Trades","Trade finder"],
+                     ["byes","Bye weeks ahead","Bye weeks"],["ask","Asking about a position","Ask about a position"]];
+const ASST_STYLE = { safe:    { name:"Play it safe",  swap:3, worth:1.5,  even:0.10, say:"cautious: I only want moves that are clearly better" },
+                     balanced:{ name:"Balanced",      swap:2, worth:1.0,  even:0.10, say:"balanced" },
+                     bold:    { name:"Take chances",  swap:1, worth:0.75, even:0.15, say:"aggressive: I will take a small edge and a slightly uneven trade" } };
+function asstLoad(){ try{ const a = JSON.parse(localStorage.getItem(ASST_KEY)||"null"); return (a && typeof a==="object") ? a : null; }catch(e){ return null; } }
+function asstSave(a){ try{ localStorage.setItem(ASST_KEY, JSON.stringify(a)); }catch(e){} }
+function asstStyle(){ const a = asstLoad(); return ASST_STYLE[(a && a.style) || "balanced"] || ASST_STYLE.balanced; }
+function asstTopics(){ const a = asstLoad(); return (a && Array.isArray(a.topics)) ? a.topics : []; }
+function asstApply(){ const a = asstLoad(); try{ document.body.classList.toggle("ff-brief", !!(a && a.detail==="brief")); }catch(e){} }
+// One plain line about him, for the AI: what he asked for, how he plays, and his own words.
+function asstForAI(){
+  const a = asstLoad(); if(!a || !a.done) return "";
+  const want = ASST_TOPICS.filter(t=>(a.topics||[]).indexOf(t[0])>=0).map(t=>t[1].toLowerCase());
+  return " About me as a manager, which you must respect: "
+    + (want.length ? "I most want help with " + want.join(", ") + ". " : "")
+    + "My style is " + asstStyle().say + ". "
+    + (a.detail==="brief" ? "Keep it to the headline; do not explain at length. " : "Tell me the reason behind each point, briefly. ")
+    + (a.note ? "In my own words: \"" + String(a.note).slice(0,400) + "\". " : "");
+}
+function asstSummary(){
+  const a = asstLoad(); if(!a || !a.done) return "";
+  const want = ASST_TOPICS.filter(t=>(a.topics||[]).indexOf(t[0])>=0).map(t=>t[1]);
+  return (want.length ? want.join(", ") : "Everything") + " · " + asstStyle().name + " · " + (a.detail==="brief" ? "headlines only" : "with reasons");
+}
+const ASST_Q = [
+  { k:"topics", multi:true, q:"What do you want my help with most?", sub:"Tap as many as you like. They go first in Assistant Manager.",
+    opts: ASST_TOPICS.map(t=>[t[0], t[1]]) },
+  { k:"style", q:"How do you like to play?", sub:"This sets how big an edge has to be before I bring it to you.",
+    opts:[["safe","Play it safe","Only tell me when a move is clearly better."],["balanced","Balanced","A solid edge is worth knowing about."],["bold","Take chances","Show me the small edges too."]] },
+  { k:"detail", q:"How much should I tell you?", sub:"",
+    opts:[["brief","Just the headline","The one number or the one thing to do."],["full","The headline and why","The reason, and who is still to play."]] },
+  { k:"alerts", q:"Should I message your phone before kickoff if one of your starters is out?", sub:"It works with the app closed. You can turn it off any time.",
+    opts:[["yes","Yes, turn that on",""],["no","Not now",""]] },
+  { k:"note", text:true, q:"Anything else I should know about how you run your team?", sub:"In your own words. For example: \"I never trade my quarterback\" or \"I care more about next week than the playoffs.\" You can leave it empty." }
+];
+let ASST_DRAFT = null, ASST_STEP = 0;
+function asstOpen(){
+  ASST_DRAFT = Object.assign({ topics:[], style:"balanced", detail:"full", alerts:"", note:"" }, asstLoad()||{}); ASST_STEP = 0;
+  show("asst"); asstDraw();
+}
+function asstDraw(){
+  const box = $("asstBody"); if(!box) return;
+  const d = ASST_DRAFT, n = ASST_Q.length;
+  if(ASST_STEP >= n){
+    box.innerHTML = `<div class="card"><h2><span class="t">Your assistant</span></h2>
+      <p class="aq">Done. Here is how I will work for you.</p>
+      <div class="asum"><b>Help with</b><span>${esc(ASST_TOPICS.filter(t=>d.topics.indexOf(t[0])>=0).map(t=>t[1]).join(", ") || "Everything, in the usual order")}</span></div>
+      <div class="asum"><b>How you play</b><span>${esc(ASST_STYLE[d.style].name)}</span></div>
+      <div class="asum"><b>How much I say</b><span>${d.detail==="brief" ? "Just the headline" : "The headline and why"}</span></div>
+      <div class="asum"><b>Kickoff messages</b><span>${d.alerts==="yes" ? (pushOn() ? "On" : "Asked for. Use Turn on alerts on the scores screen to finish.") : "Off"}</span></div>
+      ${d.note ? `<div class="asum"><b>In your words</b><span>${esc(d.note)}</span></div>` : ""}
+      <button class="big" type="button" data-asst="finish" style="margin-top:14px">Done — show my scores</button>
+      <button class="big secondary" type="button" data-asst="restart" style="margin-top:10px">Change my answers</button></div>`;
+    return;
+  }
+  const Q = ASST_Q[ASST_STEP];
+  const optHTML = Q.text
+    ? `<textarea id="asstNote" class="mIn" rows="4" maxlength="400" placeholder="Type here, or leave it empty">${esc(d.note||"")}</textarea>
+       <button class="big" type="button" data-asst="next" style="margin-top:12px">Next</button>`
+    : Q.opts.map(o=>{ const on = Q.multi ? d.topics.indexOf(o[0])>=0 : d[Q.k]===o[0];
+        return `<button type="button" class="aopt${on?" on":""}" data-asst="pick" data-v="${o[0]}"><b>${Q.multi ? (on?"☑ ":"☐ ") : ""}${esc(o[1])}</b>${o[2]?`<span>${esc(o[2])}</span>`:""}</button>`; }).join("")
+      + (Q.multi ? `<button class="big" type="button" data-asst="next" style="margin-top:12px">Next</button>` : "");
+  box.innerHTML = `<div class="card">
+    <div class="astep"><span class="aipill">✨ AI</span><span>Question ${ASST_STEP+1} of ${n}</span></div>
+    <p class="aq">${esc(Q.q)}</p>${Q.sub ? `<p class="asub">${esc(Q.sub)}</p>` : ""}
+    <div class="aopts">${optHTML}</div>
+    <div class="anav">${ASST_STEP>0 ? `<button class="link" type="button" data-asst="back">‹ Back</button>` : `<span></span>`}<button class="link" type="button" data-asst="skip">Skip for now</button></div></div>`;
+  try{ window.scrollTo(0,0); }catch(e){}
+}
+async function asstAct(act, v){
+  const d = ASST_DRAFT; if(!d) return;
+  const Q = ASST_Q[ASST_STEP];
+  if(act==="pick" && Q){
+    if(Q.multi){ const i = d.topics.indexOf(v); if(i>=0) d.topics.splice(i,1); else d.topics.push(v); return asstDraw(); }
+    d[Q.k] = v;
+    if(Q.k==="alerts" && v==="yes" && !pushOn()){ try{ await enablePush(); }catch(e){} }
+    ASST_STEP++; return asstDraw();
+  }
+  if(act==="next"){ const t = document.getElementById("asstNote"); if(t) d.note = t.value.trim().slice(0,400); ASST_STEP++; return asstDraw(); }
+  if(act==="skip"){ ASST_STEP++; return asstDraw(); }
+  if(act==="back"){ ASST_STEP = Math.max(0, ASST_STEP-1); return asstDraw(); }
+  if(act==="restart"){ ASST_STEP = 0; return asstDraw(); }
+  if(act==="finish"){ d.done = true; d.at = Date.now(); asstSave(d); asstApply(); ASST_DRAFT = null; goMain(); }
+}
+
 /* ============================== fix your lineup ==============================
    Jerry, 29 Nov, looking at a dial that said "1 to fix": "What does that mean. And when I tap it
    the next screen doesn't make any sense or it is really hard to understand. Can you clear it up
@@ -2268,7 +2396,7 @@ function lineupProblems(cfg, r, sm){
       const alt = altFor(p, 0.1), tag = p.injury==="OUT" ? "out" : (p.injury==="DOUBTFUL" ? "doubtful" : (INJ_ABBR[p.injury]||p.injury));
       out.push({ kind:"out", short:last(p.name)+" is "+tag, html:`<b>${esc(p.name)}</b> (${esc(p.pos)}) is <b>${esc(tag)}</b> and is in your starting lineup. His game has not started, so you can still change it.` + (alt ? ` <b>${esc(alt.name)}</b> on your bench is projected for ${n1(alt.projPts)}.` : "") });
     } else if(s0==="wait"){
-      const alt = altFor(p, (+p.projPts||0) + 2);
+      const alt = altFor(p, (+p.projPts||0) + asstStyle().swap);   // two points unless he has said otherwise
       if(alt) out.push({ kind:"swap", short:"start "+last(alt.name)+"?", html:`<b>${esc(alt.name)}</b> on your bench is projected for <b>${n1(alt.projPts)}</b>. <b>${esc(p.name)}</b>, who you are starting at ${esc(p.pos)}, is projected for ${n1(p.projPts)}. Neither has played yet.` });
     }
   });
@@ -2342,6 +2470,21 @@ function needHTML(r, statusMap){
   const row = (label, L) => `<div class="nrow"><span>${label} · ${L.length} left</span>${L.length ? L.map(x=>`<i class="${x.st}"><b>${esc(x.p.name)}</b><em>${esc(x.p.pos||"")} · ${x.st==="live" ? n1(x.p.pts)+" so far" : "proj "+n1(x.p.projPts)}</em></i>`).join("") : `<i><em>nobody</em></i>`}</div>`;
   return `<div class="need ${cls}"><div class="nhead"><span>What you need to win</span><b>${esc(head)}</b></div>
     <div class="nline">${line}</div>${row("You", c.meL)}${row("Them", c.opL)}</div>`;
+}
+// Assistant Manager's parts, in HIS order: what he said he wants help with first, starred, then
+// the rest as they always were. Until he has answered, the usual order, and an offer to set it up.
+function amBodyHTML(parts, espn){
+  const SEC = [["lineup","Lineup","Lineup suggestions"],["waivers","Waivers","Waiver wire"],["byes","Byes","Bye weeks"],["trades","Trades","Trade finder"],["ask","Ask","Ask about a position"]];
+  const want = asstTopics();
+  const order = SEC.filter(x=>want.indexOf(x[0])>=0).concat(SEC.filter(x=>want.indexOf(x[0])<0));
+  const sum = asstSummary();
+  const mine = sum
+    ? `<div class="amMine"><span class="aipill">✨ AI</span><span><b>Your assistant</b> · ${esc(sum)}</span><button class="link" type="button" data-asst-open="1">Change</button></div>`
+    : `<button class="amSetup" type="button" data-asst-open="1"><span class="aipill">✨ AI</span><span><b>Make this assistant yours.</b> Five quick taps and it works the way you want.</span></button>`;
+  return mine
+    + `<div class="amJump">${order.map(x=>`<button type="button" class="amTab" data-head="${x[2]}">${want.indexOf(x[0])>=0?"★ ":""}${x[1]}</button>`).join("")}${espn ? `<button type="button" class="amTab" data-head="Kickoff alerts">Alerts</button>` : ""}</div>`
+    + order.map(x=>`<div class="infoHead">${x[2]}</div>${parts[x[0]]}`).join("")
+    + (espn ? pushBoxHTML() : "");
 }
 // Five or more teams: one compact row each instead of a full card, so a full slate still fits one screen.
 function cardHTMLCompact(cfg, r, err, statusMap){
@@ -2502,6 +2645,11 @@ function renderCopilot(results, statusByWeek){
       meProj:has ? (+r.me.proj||0) : 0, oppProj:has ? (+r.opp.proj||0) : 0,
       odds:(has && !r.final && r.winProb!=null) ? +r.winProb : null, probs:has ? needsYou(x.cfg, r, sm) : [] };
   });
+  // what each matchup still needs, in a sentence, so the AI is working from the same arithmetic
+  (results||[]).forEach((x,i)=>{ const c = list[i], r = x.r; if(!c || !c.has) return;
+    const nc = needCalc(r, (statusByWeek && statusByWeek[r.wk]) || {}); if(!nc || !nc.anyPlayed) return;
+    c.needSay = nc.gap < 0 ? "I trail and need "+n1(Math.max(0,nc.iNeed))+" more from my "+nc.meL.length+" players still to play, who are projected for "+n1(nc.meMore)
+              : "They need "+n1(nc.theyNeed)+" from their "+nc.opL.length+" players still to play, who are projected for "+n1(nc.opMore); });
   list.forEach(c=>{ c.needs = c.probs.length; c.fixText = c.needs===1 ? c.probs[0].short : c.needs+" lineup fixes"; });
   COPILOT = list;
   const live = list.filter(c=>c.has);
@@ -2540,6 +2688,8 @@ function renderCopilot(results, statusByWeek){
   if(withDials){ $("dials").innerHTML = list.map(dialHTML).join(""); $("dials").classList.toggle("n3", list.length===3); $("dials").hidden = false; fitDials(); }
   else $("dials").hidden = true;
   renderAlertsTop();
+  const done = !!(asstLoad() && asstLoad().done);
+  $("asstOffer").hidden = done || !live.length || $("main").hidden;
 }
 // Three teams across have no room for a line, so they stack the projection under its score.
 function fitDials(){
@@ -2565,7 +2715,9 @@ document.addEventListener("click", e=>{
     if(!live.length) return;
     const q = "I manage "+live.length+" fantasy football "+(live.length===1?"team":"teams")+". Here is exactly where each one stands right now. "
       + live.map(c=>"In "+c.name+", my team "+(c.team||"")+" has "+n1(c.mePts)+" points against "+n1(c.oppPts)+(c.final?" and the matchup is final":c.started?" with games still going":" and nothing has kicked off yet")
-        + (c.odds!=null ? ", win odds "+Math.round(c.odds*100)+"%" : "") + (c.needs ? ", and "+c.needs+" lineup "+(c.needs>1?"fixes":"fix")+" still open ("+c.probs.map(q=>q.short).join("; ")+")" : ", lineup set")+".").join(" ")
+        + (c.odds!=null ? ", win odds "+Math.round(c.odds*100)+"%" : "") + (c.needs ? ", and "+c.needs+" lineup "+(c.needs>1?"fixes":"fix")+" still open ("+c.probs.map(q=>q.short).join("; ")+")" : ", lineup set")
+        + (c.needSay ? ". "+c.needSay : "")+".").join(" ")
+      + asstForAI()
       + " Give me a short, plain game plan: what to watch for, and the one thing to do first. Use only these facts; do not invent players, scores or statistics.";
     try{ if(window.djAI && djAI.ask) djAI.ask(q); }catch(err){}
   }
@@ -2626,13 +2778,14 @@ function show(which){
   $("setupHome").hidden = which!=="setupHome";
   $("wizard").hidden = which!=="wizard";
   $("nflView").hidden = which!=="nfl";
+  $("asstView").hidden = which!=="asst";
   $("mgrView").hidden = which!=="mgr";
   // The bar stays on every screen: Help and Show me have to be reachable everywhere, and
   // Scores and Update both simply bring you back here.
-  if(which!=="main"){ $("copilot").hidden = true; $("dials").hidden = true; $("alertsTop").hidden = true; }
+  if(which!=="main"){ $("copilot").hidden = true; $("dials").hidden = true; $("alertsTop").hidden = true; $("asstOffer").hidden = true; }
   $("tbScores").classList.toggle("here", which==="main");
   $("nflBtn").classList.toggle("here", which==="nfl");
-  $("teamsBtn").hidden = which==="wizard" || which==="nfl" || which==="mgr" || (which==="setupHome" && !PICKS.length);
+  $("teamsBtn").hidden = which==="wizard" || which==="nfl" || which==="mgr" || which==="asst" || (which==="setupHome" && !PICKS.length);
   $("teamsBtn").textContent = which==="main" ? "My teams" : "Scores";
   $("mgrBtn").hidden = which!=="main";
   if(which==="main") update();
@@ -3194,6 +3347,14 @@ $("cancelWizard").addEventListener("click", ()=>{ if(window.djBack) djBack.clear
 $("teamsBtn").addEventListener("click", ()=> $("main").hidden ? goMain() : goHome());
 $("update").addEventListener("click", ()=>{ if($("main").hidden){ if(PICKS.length) goMain(); } else update(); });
 $("tbScores").addEventListener("click", ()=>{ if($("main").hidden){ if(PICKS.length) goMain(); } else window.scrollTo({top:0, behavior:"smooth"}); });
+// your assistant: the offer, the way in from Assistant Manager, and the answers
+$("asstOffer").addEventListener("click", asstOpen);
+$("asstBack").addEventListener("click", ()=>{ ASST_DRAFT = null; goMain(); });
+document.addEventListener("click", e=>{
+  if(e.target.closest("[data-asst-open]")){ asstOpen(); return; }
+  const b = e.target.closest("#asstBody [data-asst]"); if(b) asstAct(b.dataset.asst, b.dataset.v);
+});
+asstApply();
 // the alerts line on the scores screen: the same three actions as the box inside Assistant Manager
 $("alertsTop").addEventListener("click", async e=>{
   const pb = e.target.closest(".pushBtn"); if(!pb || pb.disabled) return;
@@ -3463,6 +3624,7 @@ $("cards").addEventListener("click", async e=>{
       + " for " + d.get.map(p=>"their " + p.pos + " " + p.name + " (" + tf1(tradeVal(p)) + " a game)").join(" and ") + ". "
       + "Say plainly why it helps us both: with this trade their best starting lineup goes from " + tf1(d.theirBefore) + " to " + tf1(d.theirBefore+d.theirGain)
       + " points a week and mine from " + tf1(d.myBefore) + " to " + tf1(d.myBefore+d.myGain) + ", so each of us gets players we can actually start. "
+      + asstForAI()
       + "Keep it to three or four sentences, no hype, and do not invent any statistics beyond what I have told you.";
     try{ if(window.djAI && djAI.ask) djAI.ask(q); else alert(q); }catch(err){}
     return;
