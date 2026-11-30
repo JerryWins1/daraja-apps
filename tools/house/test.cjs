@@ -1218,6 +1218,38 @@ async function tint(b, port){
   }
   ck('an app with no root colour gets the strip’s', /rgb/.test(roots.jarbyjar), roots.jarbyjar);
   ck('and an app that paints its own root keeps it', roots.ff === '', roots.ff);
+
+  /* 30 Nov, from the Church App chat via the front door: the house sets the class and the tokens
+     in all 55 apps, but an app only CHANGES LOOK if its own CSS reads its surfaces from them. So
+     the "Light or dark" row was a dead control in an unmapped app -- Jerry taps it and nothing
+     happens, which is worse than not offering it.
+     The check is the same question for every app: is the row offered exactly where the look
+     really changes? Five apps, chosen because they disagree with each other -- jarbyjar and
+     familydash unmapped, church-hq mapped without declaring, church-key HALF mapped (its CSS
+     mentions a token and its page still does not move), My Scores mapped and declaring but
+     changing in a way a synchronous probe cannot see. Any single signal gets one of them wrong. */
+  for (const app of ['jarbyjar', 'ff', 'church-hq', 'church-key', 'familydash']) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(800);
+    const r = await p.evaluate(async () => {
+      const sh = document.getElementById('djDockSheet');
+      const row = !!sh && Array.from(sh.querySelectorAll('button')).some(x => /Light or dark/.test(x.innerText));
+      const paint = () => { const bd = getComputedStyle(document.body), h = getComputedStyle(document.documentElement);
+        return (bd.backgroundImage !== 'none' ? bd.backgroundImage : bd.backgroundColor)
+             + '|' + (h.backgroundImage !== 'none' ? h.backgroundImage : h.backgroundColor); };
+      window.djLook.set('dark'); await new Promise(r2 => setTimeout(r2, 300)); const d = paint();
+      window.djLook.set('light'); await new Promise(r2 => setTimeout(r2, 300)); const l = paint();
+      return { row, changes: d !== l, classIntact: /dj-(light|dark)/.test(document.body.className) };
+    });
+    ck('the look row is offered exactly where it works: ' + app, r.row === r.changes, r);
+    /* the probe swaps the classes to find out; it must put them back */
+    ck('  and the probe left the look alone: ' + app, r.classIntact, r);
+    await p.close(); await ctx.close();
+  }
   ck('a phone with no notch is exactly as it was', a.top === 0 && a.h === 20 && a.pad === '20px', a);
 }
 
