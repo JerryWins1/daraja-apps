@@ -15,6 +15,10 @@
 import worker from './worker.js';
 
 const ORIGIN = 'https://jerrywins1.github.io';
+/* The worker's own ceiling, read from its source so this cannot drift from it. */
+const DAILY_TOTAL_FOR_TEST = Number(
+  (await import('node:fs')).readFileSync(new URL('./worker.js', import.meta.url), 'utf8')
+    .match(/const DAILY_TOTAL = (\d+)/)[1]);
 let pass = 0, fail = 0, lastBody = null, bodies = [];
 const ck = (n, ok, d) => { if (ok) { pass++; console.log('  ✓ ' + n); } else { fail++; console.log('  ✗ ' + n + ': ' + d); } };
 
@@ -428,6 +432,71 @@ console.log('\n=== the brake on bursts ===');
 
   r = await call({ prompt: 'hi' }, env());
   ck('with no brake bound the door still answers', r.status === 200, String(r.status));
+}
+
+console.log('\n=== an installed app, which is not a web page ===');
+/* Jerry, 30 Nov 2026: "Trust the app, keep the limits." An installed Daraja app has
+ * no origin and no browser, so it cannot make a Turnstile token. It gets in by having
+ * NO Origin at all and naming itself. These tests are the fence around that: a browser
+ * must not be able to reach this path, and the limits must still apply to it. */
+{
+  stubAnthropic(() => ({ status: 200, json: { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] } }));
+
+  let r = await call({ prompt: 'hi', app: 'devotion' }, env(), '');
+  ck('an installed app with no origin gets in', r.status === 200, r.status + ' ' + JSON.stringify(r.j));
+  ck('and the reply still names a real site', r.cors === ORIGIN, String(r.cors));
+
+  r = await call({ prompt: 'hi', app: 'devotion' }, env(), 'https://somewhere.else');
+  ck('a SITE cannot borrow the name — a browser always sends its origin',
+     r.status === 403 && /not an allowed site/.test(r.j.error || ''), r.status + ' ' + JSON.stringify(r.j));
+
+  r = await call({ prompt: 'hi', app: 'not-a-daraja-app' }, env(), '');
+  ck('no origin and an app nobody has heard of is still refused',
+     r.status === 403, r.status + ' ' + JSON.stringify(r.j));
+
+  r = await call({ prompt: 'hi' }, env(), '');
+  ck('no origin and no app named is still refused', r.status === 403, String(r.status));
+
+  r = await call({ prompt: 'hi', app: '' }, env(), '');
+  ck('an empty app name is not a name', r.status === 403, String(r.status));
+
+  r = await call(null, env(), '', 'OPTIONS');
+  ck('a preflight from nowhere is still refused — only browsers preflight',
+     r.status === 403, String(r.status));
+
+  /* The whole point of "keep the limits": every one of them still applies. */
+  r = await call({ prompt: 'hi', app: 'devotion' },
+                 env({ DOOR_RATE: { limit: async () => ({ success: false }) } }), '');
+  ck('the brake still stops an installed app', r.status === 429, r.status + ' ' + JSON.stringify(r.j));
+
+  {
+    const e = env();
+    const day = new Date().toISOString().slice(0, 10);
+    await e.DOOR_COUNT.put('t:' + day, String(DAILY_TOTAL_FOR_TEST));
+    r = await call({ prompt: 'hi', app: 'devotion' }, e, '');
+    ck('the ceiling over everybody still stops an installed app',
+       r.status === 429 && /resting for today/.test(r.j.error || ''), r.status + ' ' + JSON.stringify(r.j));
+  }
+
+  {
+    const e = env();
+    await call({ prompt: 'hi', app: 'devotion' }, e, '');
+    const day = new Date().toISOString().slice(0, 10);
+    ck('an installed app spends a slot like anyone else',
+       (await e.DOOR_COUNT.get('d:' + day + ':unknown')) === '1', 'no slot was spent');
+  }
+
+  /* And Turnstile, which is the reason this path exists at all. */
+  {
+    const e = env({ TURNSTILE_SECRET: 'sek' });
+    r = await call({ prompt: 'hi', app: 'devotion' }, e, '');
+    ck('an installed app is not asked for a proof it cannot make',
+       r.status === 200, r.status + ' ' + JSON.stringify(r.j));
+
+    r = await call({ prompt: 'hi' }, e, ORIGIN);
+    ck('the site is still asked for one', r.status === 403 && /did not come from a Daraja app/.test(r.j.error || ''),
+       r.status + ' ' + JSON.stringify(r.j));
+  }
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

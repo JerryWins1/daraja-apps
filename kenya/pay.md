@@ -13,7 +13,7 @@ Per app tested, by how long that app's test script is:
 | Test a **small** app (up to 19 steps) | 100 |
 | Test a **normal** app (20–23 steps) | 150 |
 | Test a **big** app (24 steps or more) | 250 |
-| A report that **finds a real problem** | 50 |
+| A report that **finds a real problem** | 50 until 28 Nov 2026; **0 from 29 Nov** (Jerry: testers are now given things to try) |
 | **Use an app 5 days** in one week | 100 |
 
 The problem bonus is **per report, not per problem** — a report carrying three

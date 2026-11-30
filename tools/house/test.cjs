@@ -36,6 +36,12 @@ function serve(){
   });
 }
 
+/* Null-safe element lookups throughout. When a check in a group fails, the element the NEXT
+   step reaches for is simply not there, and a bare .click() or .innerText ended the whole RUN:
+   every group after it never ran, so one app's fault hid the state of everything else. Nothing
+   is weakened -- those checks still fail; the run survives to report them, and the groups after
+   it still run. (Found 29 Nov, when Who's Coming's new full-screen welcome made the `mine`
+   group die at its third check and took the remaining groups with it.) */
 const ok = [], bad = [];
 const ck = (n, pass, detail) => {
   (pass ? ok : bad).push(n);
@@ -80,7 +86,7 @@ async function back(b, port){
   ck('and again, to the first screen', await screen() === 'Home' && await depth() === 0 && p.url().includes('/advent/'));
 
   await p.evaluate(() => appOpen('Library'));
-  await p.evaluate(() => document.getElementById('djDockToggle').click()); await p.waitForTimeout(300);
+  await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
   ck('the ? menu opens over an app trail', await p.isVisible('#djDockSheet'));
   ck('  and keeps the trail (it used to wipe it)', await depth() === 1, await depth());
   ck('  with no Back chip of its own', await p.$('#djDockSheet .djBackB') === null);
@@ -88,7 +94,7 @@ async function back(b, port){
   ck('a house screen one deeper shows the chip', await p.isVisible('#djAISheet .djBackB'));
   await p.click('#djAISheet .djBackB'); await p.waitForTimeout(300);
   ck('  the chip returns to the ? menu', await p.isVisible('#djDockSheet'));
-  await p.evaluate(() => document.querySelector('#djDockSheet button:last-of-type').click()); await p.waitForTimeout(300);
+  await p.evaluate(() => (document.querySelector('#djDockSheet button:last-of-type')||{click(){}}).click()); await p.waitForTimeout(300);
   ck('closing the menu leaves the app trail alone', await p.$('#djDockSheet') === null && await depth() === 1, await depth());
   await p.goBack(); await p.waitForTimeout(250);
   ck("the phone's Back then steps the app back", await screen() === 'Home' && p.url().includes('/advent/'));
@@ -193,7 +199,7 @@ async function tell(b, port){
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
     await ctx.addInitScript(seed);
     const p = await open(ctx, port, 'academy');
-    await p.evaluate(() => document.getElementById('djDockToggle').click()); await p.waitForTimeout(300);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
     await p.click('text=Tell it'); await p.waitForTimeout(400);
     await p.fill('#djTellIn', 'car registration due 1 March'); await p.waitForTimeout(400);
     const said = await p.innerText('#djAISheet');
@@ -301,7 +307,7 @@ async function beta(b, port){
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
     let p = await open(ctx, port, 'advent');
     await p.evaluate(() => { try{ localStorage.setItem('dj_a2hs_advent', 'done'); }catch(e){} });
-    await p.evaluate(() => document.getElementById('djDockToggle').click()); await p.waitForTimeout(300);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
     const stampOf = t => (t.replace(/\s+/g, ' ').match(/You are on (.+?)(?:  |$)/) || [])[1];
     const liveStamp = stampOf(await p.innerText('#djDockSheet'));
     ck('the released app shows no band', await p.$('#djBeta') === null);
@@ -309,7 +315,7 @@ async function beta(b, port){
     p = await open(ctx, port, 'advent/beta');
     ck('the beta says it is the next version, not released', /Next version[\s\S]*not released yet/.test(await p.innerText('#djBeta').catch(() => '')));
     ck('  with a way back to the released one', (await p.getAttribute('#djBeta a', 'href').catch(() => null)) === '../');
-    await p.evaluate(() => document.getElementById('djDockToggle').click()); await p.waitForTimeout(300);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
     const betaStamp = stampOf(await p.innerText('#djDockSheet'));
     ck('  it is the same app version', !!betaStamp && betaStamp === liveStamp, [betaStamp, liveStamp]);
     ck('  it shares the released app’s records, not a set of its own',
@@ -454,7 +460,7 @@ async function install(b, port){
   ck('the icon on it is a real file that loaded', await p.evaluate(() => { const i = document.getElementById('djInstallIcon'); return !!i && i.naturalWidth > 0; }));
   ck('it sits above the welcome tour', await p.evaluate(() => +getComputedStyle(document.getElementById('djInstall')).zIndex > 2147483000));
   /* answered either way, they land in the app they tapped */
-  await p.evaluate(() => document.querySelector('#djInstall button[data-a="skip"]').click());
+  await p.evaluate(() => (document.querySelector('#djInstall button[data-a="skip"]')||{click(){}}).click());
   await p.waitForTimeout(2500);
   ck('"Not now" still takes them on to the app they tapped', /\/whoscoming\//.test(p.url()), p.url());
   ck('no page errors', errs.length === 0, errs);
@@ -465,14 +471,14 @@ async function install(b, port){
   p = await ctx.newPage();
   await p.goto(`http://localhost:${port}/home/?dj_install=1`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(1500);
-  const before = await p.evaluate(() => document.querySelector('#djInstall button[data-a]').innerText);
+  const before = await p.evaluate(() => (document.querySelector('#djInstall button[data-a]')||{}).innerText);
   ck('before Chrome offers anything it shows Chrome\'s own steps', /added it/.test(before), before);
   await p.evaluate(() => { const e = new Event('beforeinstallprompt');
     e.prompt = () => { window.__called = 1; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
   await p.waitForTimeout(600);
-  const after = await p.evaluate(() => document.querySelector('#djInstall button[data-a]').innerText);
+  const after = await p.evaluate(() => (document.querySelector('#djInstall button[data-a]')||{}).innerText);
   ck('a prompt arriving LATE turns it into one tap', /Install Daraja/.test(after), after);
-  await p.evaluate(() => document.querySelector('#djInstall button[data-a="install"]').click());
+  await p.evaluate(() => (document.querySelector('#djInstall button[data-a="install"]')||{click(){}}).click());
   await p.waitForTimeout(600);
   ck('and that tap really calls Chrome, not our own steps', await p.evaluate(() => !!window.__called));
   ck('accepting it is remembered, so the screen never comes back', await p.evaluate(() => localStorage.getItem('dj_a2hs_home')) === 'done');
@@ -493,7 +499,7 @@ async function install(b, port){
   await p.goto(`http://localhost:${port}/home/?dj_install=1`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   const wasAt = p.url();
-  await p.evaluate(() => document.querySelector('#djInstall button[data-a="skip"]').click());
+  await p.evaluate(() => (document.querySelector('#djInstall button[data-a="skip"]')||{click(){}}).click());
   await p.waitForTimeout(2500);
   ck('answering it with nowhere to go on to does not loop',
      !(await seen(p)).includes('djInstall') && p.url() === wasAt, p.url());
@@ -515,7 +521,12 @@ async function install(b, port){
   await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(4000);
   ids = await seen(p);
-  ck('an ordinary visit still gets the tour and no install screen', ids.includes('djTour') && !ids.includes('djInstall'), ids);
+  /* Who's Coming shows its OWN full-screen welcome first now (v1.32, #847) and turns Make it
+     mine off (v1.34, #857), which Jerry asked for: "all these intro screens need to be first,
+     not after they see the app". So the thing to check is that its own welcome is what arrives,
+     with nothing of the house's stacked under or over it -- not that the house tour comes. */
+  ck('its own welcome comes first, and no install screen', ids.includes('welcome') && !ids.includes('djInstall'), ids);
+  ck('the house does not stack its own over it', !ids.includes('djTour') && !ids.includes('djSetup'), ids);
   ck('and the greeting is not spent underneath it', !ids.includes('djHello'), ids);
   await p.close(); await ctx.close();
 
@@ -552,16 +563,23 @@ async function install(b, port){
    report must DROP it and say so — a figure quietly missing and a figure quietly wrong look the
    same on a page. */
 async function mine(b, port){
+  /* 29 Nov: this group moved off Who's Coming. That app deliberately stopped doing both of the
+     things these checks look for -- v1.32/#847 shows its own full-screen welcome instead of the
+     house tour, and v1.34/#857 sets DJ_MINE = false -- with Jerry's say-so: "all these intro
+     screens need to be first, not after they see the app". So the checks were failing on an app
+     that is behaving correctly. jarbyjar still has the plain house tour and Make it mine on,
+     which is what this group is actually about. Who's Coming is checked for what it NOW does,
+     in the install group, rather than for what it used to. */
   console.log('\nMake it mine — the setup questions, the interview, and the report it builds');
   const devs = require('playwright').devices;
   const sheet = p => p.evaluate(() => { const s = document.getElementById('djAISheet'); return s ? s.innerText.replace(/\s+/g, ' ') : ''; });
   const openMine = async p => {
     await p.evaluate(() => { const t = document.getElementById('djTour'); if (t) t.remove(); });
-    await p.evaluate(() => document.getElementById('djDockToggle').click());
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
     await p.waitForTimeout(400);
     await p.evaluate(() => { const r = Array.from(document.querySelectorAll('#djDockSheet button')).find(x => /Make it mine/.test(x.innerText)); if (r) r.click(); });
     await p.waitForTimeout(300);
-    await p.evaluate(() => document.getElementById('stMine').click());
+    await p.evaluate(() => (document.getElementById('stMine')||{click(){}}).click());
     await p.waitForTimeout(300);
   };
   const door = async (ctx, replies, seen) => {
@@ -579,7 +597,7 @@ async function mine(b, port){
   let ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
   let p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2500);
   let up = await p.evaluate(() => Array.from(document.querySelectorAll('html > *, body > *'))
     .filter(e => e.id && e.checkVisibility() && (getComputedStyle(e).position === 'fixed' || +getComputedStyle(e).zIndex > 100)).map(e => e.id));
@@ -598,12 +616,17 @@ async function mine(b, port){
   up = await p.evaluate(() => Array.from(document.querySelectorAll('html > *, body > *'))
     .filter(e => e.id && e.checkVisibility() && (getComputedStyle(e).position === 'fixed' || +getComputedStyle(e).zIndex > 100)).map(e => e.id));
   ck('on the next open the setup offer comes up, alone', up.includes('djSetup') && !up.includes('djHello') && !up.includes('djTour'), up);
-  ck('it says how long it takes before asking anything', /Four questions, all taps/.test(await p.evaluate(() => document.getElementById('djSetup').innerText)));
-  await p.evaluate(() => document.querySelector('#djSetup button[data-go]').click());
-  for (let i = 0; i < 4; i++) { await p.evaluate(() => document.querySelector('#djSetup button[data-a]').click()); await p.waitForTimeout(150); }
+  /* null-safe on purpose: when the check above it fails, djSetup is not there, and a bare
+     .innerText killed the whole run -- every group after `mine` never ran at all. The check
+     still fails when the words are missing; it just reports instead of dying. */
+  ck('it says how long it takes before asking anything', /Five questions, all taps/.test(await p.evaluate(() => { const d = document.getElementById('djSetup'); return d ? d.innerText : ''; })));
+  await p.evaluate(() => (document.querySelector('#djSetup button[data-go]')||{click(){}}).click());
+  /* five since 29 Nov: the look question was added, so answering four leaves the card open
+     and nothing is saved -- which is what this check is for */
+  for (let i = 0; i < 5; i++) { await p.evaluate(() => (document.querySelector('#djSetup button[data-a]')||{click(){}}).click()); await p.waitForTimeout(150); }
   await p.waitForTimeout(400);
-  const prof = await p.evaluate(() => JSON.parse(localStorage.getItem('dj_profile_whoscoming') || '{}'));
-  ck('four answers are kept, on this phone, for this app', !!(prof.use && prof.who && prof.first && prof.style && prof.done), prof);
+  const prof = await p.evaluate(() => JSON.parse(localStorage.getItem('dj_profile_jarbyjar') || '{}'));
+  ck('five answers are kept, on this phone, for this app', !!(prof.use && prof.who && prof.first && prof.style && prof.done), prof);
   await p.waitForTimeout(3500);
   const after = await p.evaluate(() => Array.from(document.querySelectorAll('html > *, body > *'))
     .filter(e => e.id && e.checkVisibility() && (getComputedStyle(e).position === 'fixed' || +getComputedStyle(e).zIndex > 100)).map(e => e.id));
@@ -626,7 +649,11 @@ async function mine(b, port){
      somebody ever opts flipkit out, that one fails and says so rather than quietly going vacuous. */
   ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
   p = await ctx.newPage();
-  await p.goto(`http://localhost:${port}/duka/`, { waitUntil: 'domcontentloaded' });
+  /* 29 Nov: this was Duka, which has since turned Make it mine off itself (v2.2, #868), so
+     the check that the offer was held back by THEIR card was really being passed by the
+     opt-out. FlipKit has its own djStart welcome and still has Make it mine on, which is
+     what this needs -- and the check below says so out loud for exactly this reason. */
+  await p.goto(`http://localhost:${port}/flipkit/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(7000);
   /* the app's own card by whichever of cardOpen()'s ids it uses, and what you actually touch at
      the middle of the screen — "inside their card", not one hardcoded id, because the id differs
@@ -652,7 +679,7 @@ async function mine(b, port){
   /* 26 Nov 2026 (Jerry: "fewer jumps"): their welcome card counts as this visit's welcome, like the
      tour, so the offer does not follow it on the same visit — and that is not taken as a no. */
   ck('not on the visit that had their card', !(await p.evaluate(() => !!document.getElementById('djSetup'))));
-  ck('  and that is not taken as a no', (await p.evaluate(() => localStorage.getItem('dj_setup_no_duka'))) === null);
+  ck('  and that is not taken as a no', (await p.evaluate(() => localStorage.getItem('dj_setup_no_flipkit'))) === null);
   await p.reload({ waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(900);
   await p.evaluate(() => { for (const i of ['djStart', 'introOv', 'fsIntro', 'djGate', 'hello', 'welcome', 'firstRun', 'djCoachCard']) {
@@ -669,7 +696,7 @@ async function mine(b, port){
   for (const typed of [false, true]) {
     ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
     p = await ctx.newPage();
-    await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
     await p.waitForTimeout(1500);
     await p.evaluate(() => { const t = document.getElementById('djTour'); if (t) t.remove();
       try { localStorage.setItem('dj_tour_' + (window.DJ_TOUR || {}).slug, 'done'); } catch (e) {} });
@@ -680,7 +707,7 @@ async function mine(b, port){
       document.body.appendChild(i); i.value = 'Grace Chapel Nakuru'; i.dispatchEvent(new Event('input', { bubbles: true })); });
     await p.waitForTimeout(6000);
     const shown = await p.evaluate(() => !!document.getElementById('djSetup'));
-    const refused = await p.evaluate(() => localStorage.getItem('dj_setup_no_whoscoming'));
+    const refused = await p.evaluate(() => localStorage.getItem('dj_setup_no_jarbyjar'));
     if (typed) {
       ck('somebody who has started typing is not interrupted', !shown);
       ck('  and that is not taken as a no', refused === null, refused);
@@ -711,17 +738,17 @@ async function mine(b, port){
   await door(ctx, [{ done: true, plan: { title: 'A packet for the board', period: 'all', watch: '',
     items: [{ field: 'apps_here', as: 'number', label: 'Apps with something saved' }] } }], s5);
   p = await ctx.newPage();
-  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_whoscoming', '1'); } catch (e) {} });
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_jarbyjar', '1'); } catch (e) {} });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await openMine(p);
-  await p.evaluate(() => { document.getElementById('mnBox').value = 'a packet for the board meeting'; document.getElementById('mnGo').click(); });
+  await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'a packet for the board meeting'; (document.getElementById('mnGo')||{click(){}}).click(); });
   await p.waitForTimeout(300);
   /* the words are behind "see exactly what is sent", so read what is really going, not the blurb */
   const words = await p.evaluate(() => (document.getElementById('mnWords') || {}).textContent || '');
   ck('the app\'s own figures go with it whatever they call it', /apps_here/.test(words) && /problem_list/.test(words), words.replace(/\s+/g, ' ').slice(0, 140));
   ck('and the prompt no longer assumes which of the two it is', /reply with a finished PLAN/.test(words) && /reply with a SUMMARY/.test(words), words.replace(/\s+/g, ' ').slice(-200));
-  await p.evaluate(() => document.getElementById('mnOk').click());
+  await p.evaluate(() => (document.getElementById('mnOk')||{click(){}}).click());
   await p.waitForTimeout(1500);
   ck('and a wish with no report-word in it still builds one',
      await p.evaluate(() => !!document.getElementById('rpKeep')), (await sheet(p)).slice(0, 110));
@@ -732,13 +759,13 @@ async function mine(b, port){
   ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
   await door(ctx, [{ done: true, plan: { title: 'My bank month', period: 'all', items: [{ field: 'bank_balance', as: 'number', label: 'Balance' }] } }], s6);
   p = await ctx.newPage();
-  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_whoscoming', '1'); } catch (e) {} });
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_jarbyjar', '1'); } catch (e) {} });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await openMine(p);
-  await p.evaluate(() => { document.getElementById('mnBox').value = 'everything about my bank account'; document.getElementById('mnGo').click(); });
+  await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'everything about my bank account'; (document.getElementById('mnGo')||{click(){}}).click(); });
   await p.waitForTimeout(300);
-  await p.evaluate(() => document.getElementById('mnOk').click());
+  await p.evaluate(() => (document.getElementById('mnOk')||{click(){}}).click());
   await p.waitForTimeout(1600);
   const dead = await sheet(p);
   ck('a plan the app cannot fill becomes a request, not an empty page',
@@ -757,30 +784,30 @@ async function mine(b, port){
   ], seen);
   p = await ctx.newPage();
   const e2 = []; p.on('pageerror', e => e2.push(e.message));
-  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_whoscoming', '1');
+  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_jarbyjar', '1');
     localStorage.setItem('dj_problems', JSON.stringify([{ t: '9:01', m: 'AI: no answer' }])); } catch (e) {} });
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await p.evaluate(() => { const t = document.getElementById('djTour'); if (t) t.remove(); });
-  await p.evaluate(() => document.getElementById('djDockToggle').click());
+  await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
   await p.waitForTimeout(400);
   ck('the ? menu carries a Make it mine row', await p.evaluate(() => Array.from(document.querySelectorAll('#djDockSheet button')).some(x => /Make it mine/.test(x.innerText))));
-  await p.evaluate(() => { Array.from(document.querySelectorAll('#djDockSheet button')).find(x => /Make it mine/.test(x.innerText)).click(); });
+  await p.evaluate(() => { { const _e = Array.from(document.querySelectorAll('#djDockSheet button')).find(x => /Make it mine/.test(x.innerText)); if (_e) _e.click(); } });
   await p.waitForTimeout(300);
-  await p.evaluate(() => document.getElementById('stMine').click());
+  await p.evaluate(() => (document.getElementById('stMine')||{click(){}}).click());
   await p.waitForTimeout(300);
-  await p.evaluate(() => { document.getElementById('mnBox').value = 'I would like a report on how I am using this'; document.getElementById('mnGo').click(); });
+  await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'I would like a report on how I am using this'; (document.getElementById('mnGo')||{click(){}}).click(); });
   await p.waitForTimeout(400);
   const conf = await sheet(p);
   ck('ONE confirmation covers the whole interview', /Before we start/.test(conf) && /every answer you give/.test(conf), conf.slice(0, 90));
   ck('it says how many asks it will cost before it starts', /asks out of your household/.test(conf), conf.slice(0, 120));
   ck('nothing is sent until that is accepted', seen.length === 0, seen.length);
-  await p.evaluate(() => document.getElementById('mnOk').click());
+  await p.evaluate(() => (document.getElementById('mnOk')||{click(){}}).click());
   await p.waitForTimeout(1300);
   const q1 = await sheet(p);
   ck('the first question arrives with tappable answers', /Question 1 of up to/.test(q1) && await p.evaluate(() => !!document.querySelector('#ivOpts button')), q1.slice(0, 80));
   ck('and a box for anyone whose answer is not on it', await p.evaluate(() => !!document.getElementById('ivBox')));
-  await p.evaluate(() => document.querySelector('#ivOpts button').click());
+  await p.evaluate(() => (document.querySelector('#ivOpts button')||{click(){}}).click());
   await p.waitForTimeout(1500);
   const rep = await sheet(p);
   ck('the report is built from this app\'s own figures', /My Daraja month/.test(rep) && /What went wrong/.test(rep), rep.slice(0, 100));
@@ -789,12 +816,12 @@ async function mine(b, port){
   ck('a figure the app does not keep is DROPPED, not invented', /Left out because this app does not keep it/.test(rep) && /bank_balance/.test(rep), rep.slice(-120));
   ck('the whole interview cost 2 asks, not one per screen', seen.length === 2, seen.length);
   ck('and every one of them asked for JSON', seen.every(x => x.want === 'json'), seen.map(x => x.want));
-  await p.evaluate(() => document.getElementById('rpKeep').click());
+  await p.evaluate(() => (document.getElementById('rpKeep')||{click(){}}).click());
   await p.waitForTimeout(500);
-  ck('keeping it saves it on the phone', await p.evaluate(() => (JSON.parse(localStorage.getItem('dj_reports_whoscoming') || '[]')[0] || {}).title) === 'My Daraja month');
-  await p.evaluate(() => document.getElementById('rpOk').click());
+  ck('keeping it saves it on the phone', await p.evaluate(() => (JSON.parse(localStorage.getItem('dj_reports_jarbyjar') || '[]')[0] || {}).title) === 'My Daraja month');
+  await p.evaluate(() => (document.getElementById('rpOk')||{click(){}}).click());
   await p.waitForTimeout(300);
-  await p.evaluate(() => document.getElementById('djDockToggle').click());
+  await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
   await p.waitForTimeout(400);
   ck('and a My reports row appears once there is one', await p.evaluate(() => Array.from(document.querySelectorAll('#djDockSheet button')).some(x => /My reports/.test(x.innerText))));
   ck('no page errors', e2.length === 0, e2);
@@ -805,13 +832,13 @@ async function mine(b, port){
   ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
   await door(ctx, [{ status: 422, error: 'the assistant declined that one' }], s3);
   p = await ctx.newPage();
-  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_whoscoming', '1'); } catch (e) {} });
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_jarbyjar', '1'); } catch (e) {} });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await openMine(p);
-  await p.evaluate(() => { document.getElementById('mnBox').value = 'a report about my week'; document.getElementById('mnGo').click(); });
+  await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'a report about my week'; (document.getElementById('mnGo')||{click(){}}).click(); });
   await p.waitForTimeout(300);
-  await p.evaluate(() => document.getElementById('mnOk').click());
+  await p.evaluate(() => (document.getElementById('mnOk')||{click(){}}).click());
   await p.waitForTimeout(1600);
   const bad = await sheet(p);
   ck('a refusal says so plainly and loses nothing', /That did not work/.test(bad) && /Nothing was lost/.test(bad), bad.slice(0, 90));
@@ -823,15 +850,15 @@ async function mine(b, port){
   ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
   await door(ctx, [{ done: false, question: 'Over what period?', options: ['This week', 'This month'] }], s4);
   p = await ctx.newPage();
-  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_whoscoming', '1'); } catch (e) {} });
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.addInitScript(() => { try { localStorage.setItem('dj_setup_no_jarbyjar', '1'); } catch (e) {} });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   await openMine(p);
-  await p.evaluate(() => { document.getElementById('mnBox').value = 'a report about my week'; document.getElementById('mnGo').click(); });
+  await p.evaluate(() => { (document.getElementById('mnBox')||{}).value = 'a report about my week'; (document.getElementById('mnGo')||{click(){}}).click(); });
   await p.waitForTimeout(300);
-  await p.evaluate(() => document.getElementById('mnOk').click());
+  await p.evaluate(() => (document.getElementById('mnOk')||{click(){}}).click());
   await p.waitForTimeout(1400);
-  await p.evaluate(() => document.getElementById('ivStop').click());
+  await p.evaluate(() => (document.getElementById('ivStop')||{click(){}}).click());
   await p.waitForTimeout(1600);
   ck('stopping half way really stops it', await p.evaluate(() => !document.getElementById('djAISheet')));
   ck('and sends nothing more after it', s4.length === 1, s4.length);
@@ -846,15 +873,15 @@ async function mine(b, port){
   await p.close();
   p = await ctx.newPage();
   await p.addInitScript(() => { try {
-    localStorage.setItem('dj_profile_whoscoming', '{"done":1}');
-    localStorage.setItem('dj_reports_whoscoming', '[{"id":"r1","title":"x"}]');
+    localStorage.setItem('dj_profile_jarbyjar', '{"done":1}');
+    localStorage.setItem('dj_reports_jarbyjar', '[{"id":"r1","title":"x"}]');
     localStorage.setItem('dj_name', 'Jerry');
   } catch (e) {} });
-  await p.goto(`http://localhost:${port}/whoscoming/`, { waitUntil: 'domcontentloaded' });
+  await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2000);
   const owned = await p.evaluate(() => (window.djOwnedKeys && window.djOwnedKeys()) || []);
   ck('Start fresh erases the setup answers and the reports with the app',
-     owned.includes('dj_profile_whoscoming') && owned.includes('dj_reports_whoscoming'), owned.filter(k => /profile|reports/.test(k)));
+     owned.includes('dj_profile_jarbyjar') && owned.includes('dj_reports_jarbyjar'), owned.filter(k => /profile|reports/.test(k)));
   ck('and still leaves the names shared across apps alone', !owned.includes('dj_name'), owned.filter(k => k === 'dj_name'));
   await ctx.close();
 }
@@ -928,6 +955,606 @@ function icons(){
   ck('the Daraja icon covers every app, not just the front door', hm.scope === '../', hm.scope || '(no scope)');
   const sm = path.join(ROOT, 'shop', 'manifest.webmanifest');
   ck('the store itself can be put on a Home Screen', fs.existsSync(sm) && /rel=["']manifest["']/.test(fs.readFileSync(path.join(ROOT, 'shop', 'index.html'), 'utf8')));
+}
+
+function standard(){
+  console.log('\nThe app standard on the shared pieces (docs/app-design.md)');
+  /* Section 1's line rule has three weights of gold and nothing else: 1px for something
+     inside a box, 2px for a box standing on its own, the 3px glowing ring only for what
+     the AI does. These are the pieces the HOUSE owns, so they are the ones that would be
+     undone by a sweep nobody is watching. Read off the source rather than the screen: a
+     cloud chat cannot see a colour, but it can see which token a line asks for.
+     Every build in house/ is checked, so this does not go stale at v90. */
+  const dir = path.join(ROOT, 'house');
+  const builds = fs.readdirSync(dir).filter(f => /^house-v\d+.*\.js$/.test(f));
+  ck('there is a house build to check', builds.length > 0, builds);
+  const GL2 = 'border-top:var(--gl2,2px solid #F2B25B)';
+  for (const f of builds) {
+    const src = fs.readFileSync(path.join(dir, f), 'utf8');
+    const n = f.replace(/^house-/, '').replace(/\.js$/, '');
+    /* A build frozen before the standard existed cannot be held to it, and is not drift.
+       house-v65-watch.js is one: shop/watch.html is frozen on it and another chat owns it.
+       It is PRINTED rather than quietly skipped, for the same reason same() prints its pins --
+       a frozen build nobody remembers is how the oldest code in the house goes unnoticed. */
+    if (!/--glAI:/.test(src) && !/var\(--glAI/.test(src)) {
+      console.log('     ' + f + ' predates the standard (no gold tokens) -- skipped, another chat owns it');
+      continue;
+    }
+
+    /* A sheet added later without a line is the drift this catches. Each one is either
+       outlined 2px or is the AI sheet, which wears the ring instead. */
+    const sheets = src.match(/^\s+box\.style\.cssText = '[^']*/gm) || [];
+    ck(n + ': the house has stand-alone sheets', sheets.length > 0, sheets.length);
+    ck(n + ': every one is outlined, 2px or the AI ring',
+       sheets.every(l => l.includes(GL2) || l.includes('var(--glAI')),
+       sheets.filter(l => !(l.includes(GL2) || l.includes('var(--glAI'))).map(l => l.slice(0, 90)));
+
+    /* The trap worth a check of its own: box-shadow takes a LIST, so adding the ring by
+       overwriting the line takes the sheet's lift off the page and nothing fails. */
+    const ai = sheets.filter(l => l.includes('var(--glAI'));
+    ck(n + ': the AI sheet wears the ring', ai.length === 1, ai.length);
+    ck(n + ': and still has its lift off the page',
+       ai.every(l => /var\(--glAI[^']*\),\s*0 -10px 40px/.test(l)), ai.map(l => l.slice(-70)));
+
+    /* Section 3: the one mark for the AI is a dark-blue pill reading sparkle AI in white. */
+    ck(n + ': the dock AI button is never a bare sparkle',
+       !/b\.id = 'djAIBtn'; b\.textContent = '✨';/.test(src) && /b\.id = 'djAIBtn'; b\.textContent = '✨ AI';/.test(src));
+    const btn = (src.match(/b\.id = 'djAIBtn'[\s\S]{0,900}?b\.style\.cssText = '[^']*/) || [''])[0];
+    ck(n + ': and wears the ring, section 1.3', btn.includes('var(--glAI'), btn.slice(-90));
+    ck(n + ': and keeps the dock button height', /height:44px/.test(btn), btn.slice(-90));
+
+    /* Section 1.1: a typing box is something inside a box, so the thinnest weight. */
+    const tell = (src.match(/id="djTellIn"[^>]*/) || [''])[0];
+    ck(n + ': the Tell it typing box is outlined 1px', tell.includes('var(--gl1'), tell.slice(-80));
+
+    /* The pill must not have bled onto the dock's other buttons. Named, not counted:
+       counting was my own wrong guess at 2 when the real figure is 4, because more than
+       the dock's three buttons share that circle line. */
+    for (const id of ['djMore', 'djTell']) {
+      const other = (src.match(new RegExp("b\\.id = '" + id + "'[\\s\\S]{0,900}?b\\.style\\.cssText = '[^']*")) || [''])[0];
+      ck(n + ': ' + id + ' is still a plain round dock button',
+         other.includes('border-radius:50%') && !other.includes('var(--glAI'), other.slice(-80));
+    }
+
+    /* The fallbacks only matter because the tokens exist; if djGoldCSS went, every
+       surface above would quietly fall back to a literal and drift apart. */
+    ck(n + ': the gold tokens are still defined', /--gl1:/.test(src) && /--gl2:/.test(src) && /--glAI:/.test(src));
+  }
+}
+
+async function setup(b, port){
+  console.log('\nThe setup offer — only when the app is genuinely fresh');
+  /* 29 Nov. Jerry met this in Who's Coming and again in On Guard: the app draws its dashboard
+     and then "Shall I set this up for you?" covers it, for someone who set it up long ago.
+     "This should only show when it's a fresh system or section ... Maybe that's what's happening
+     on all of them." Two apps had patched themselves out of it one at a time, which is the shape
+     of a house fault.
+
+     jarbyjar is the app under test because it is one where the offer genuinely appears once the
+     tour is done -- measured, not assumed. Most apps are silent for their own reasons, so a
+     check written against one of those would pass while proving nothing. */
+  const tours = () => { try { for (const s of ['jarbyjar']) localStorage.setItem('dj_tour_' + s, 'done'); } catch (e) {} };
+  const offered = async (extra) => {
+    const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.addInitScript(tours);
+    if (extra) await p.addInitScript(extra);
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(7000);
+    const on = await p.evaluate(() => !!document.getElementById('djSetup'));
+    await p.close(); await ctx.close();
+    return on;
+  };
+  ck('a fresh visitor is still offered it', await offered(null));
+  ck('their own saved work silences it',
+     !(await offered(() => { localStorage.setItem('jarbyjar_jars', '[{"name":"Holiday"}]'); })));
+  ck('an empty shell is not the person having used it',
+     await offered(() => { localStorage.setItem('jarbyjar_jars', '[]'); }));
+  /* every Daraja app shares one origin, so a bare "is there anything saved" would silence the
+     offer on every app once the first one had been used */
+  ck('another app’s data does not silence it',
+     await offered(() => { localStorage.setItem('duka_sales', '[{"x":1}]'); }));
+  ck('the app’s own DJ_SETUP.done() silences it',
+     !(await offered(() => { window.DJ_SETUP = { done: function(){ return true; } }; })));
+
+
+  /* From the My Circle chat: the offer opened OVER a guided djGuide chat and caught every tap,
+     so the chat could not be used -- two set-ups on one first visit. A chat is a screen the
+     person is working in, so it counts like any welcome card. */
+  {
+    const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.addInitScript(() => { try { localStorage.setItem('dj_tour_jarbyjar', 'done'); } catch (e) {} });
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(1200);
+    await p.evaluate(() => { const d = document.createElement('div'); d.className = 'gdc';
+      d.style.cssText = 'position:fixed;inset:0;z-index:1000;background:#0F2233'; d.textContent = 'a question';
+      document.body.appendChild(d); });
+    await p.waitForTimeout(7000);
+    ck('it stays off an open guided chat', !(await p.evaluate(() => !!document.getElementById('djSetup'))));
+    await p.close(); await ctx.close();
+  }
+
+  /* An app with its own set-up had to write the house's OWN dj_tour_<slug> key to escape the
+     generic intro. An app reaching into the house's storage is the house missing a switch. */
+  for (const [label, init, want] of [
+        ['the made-up intro opens when nothing says otherwise', () => {}, true],
+        ['window.DJ_INTRO = false turns it off', () => { window.DJ_INTRO = false; }, false]]) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.addInitScript(init);
+    await p.goto(`http://localhost:${port}/tripstab/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2600);
+    ck(label, (await p.evaluate(() => !!document.getElementById('djTour'))) === want);
+    await p.close(); await ctx.close();
+  }
+
+  /* From the On Guard chat, measured on a set-up profile: the made-up intro decided only on
+     the house's own dj_tour_ key, so every person ALREADY using an app would have met a
+     three-page "what this app is" over their own dashboard, once, at the rollout. Jerry's ask
+     was the opposite: "You need to know whether they're first time here." */
+  for (const [label, init, want] of [
+        ['a brand new visitor is told what the app is', () => {}, true],
+        ['someone already using it is not', () => { localStorage.setItem('tripstab_trips', '[{"name":"Golf"}]'); }, false]]) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.addInitScript(init);
+    await p.goto(`http://localhost:${port}/tripstab/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2800);
+    ck(label, (await p.evaluate(() => !!document.getElementById('djTour'))) === want);
+    await p.close(); await ctx.close();
+  }
+
+  /* From the Business Manager chat: the Home Screen card arrives about 3 seconds in and STAYS
+     until tapped, so it is a box over the opening screen, which section 4 does not allow. The
+     other house notes go away by themselves; this one does not, so it waits for the person to
+     start using the app. business-manager is the app under test because it is where the card
+     actually appears -- on another app this would pass while proving nothing, which is how my
+     first attempt at it read as a fix that worked. */
+  {
+    const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.addInitScript(() => { try { localStorage.setItem('dj_a2hs_home', '1');
+      localStorage.setItem('dj_tour_businessmanager', 'done'); } catch (e) {} });
+    await p.goto(`http://localhost:${port}/business-manager/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(6000);
+    ck('the Home Screen card does not meet them at the door',
+       !(await p.evaluate(() => !!document.getElementById('djA2HS'))));
+    await p.mouse.click(195, 420);
+    await p.waitForTimeout(3000);
+    ck('  but it does come once they start using it',
+       await p.evaluate(() => !!document.getElementById('djA2HS')));
+    await p.close(); await ctx.close();
+  }
+}
+
+async function tint(b, port){
+  console.log('\nOne colour per app');
+  /* Jerry approved the mock-up (docs/mockups/app-colours-2026-11-29.png): a 20px strip in the
+     app's colour with its name, and a faint wash fading out below it. */
+  const look = async (app) => {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    const r = await p.evaluate(() => {
+      const t = document.getElementById('djTint'), w = document.getElementById('djTintWash');
+      const rc = t ? t.getBoundingClientRect() : null;
+      return { strip: !!t, name: t ? t.textContent : null,
+               top: rc ? Math.round(rc.top) : null, h: rc ? Math.round(rc.height) : null,
+               pad: getComputedStyle(document.documentElement).paddingTop,
+               bodyPad: getComputedStyle(document.body).paddingTop,
+               stripTaps: t ? getComputedStyle(t).pointerEvents : null,
+               washTaps: w ? getComputedStyle(w).pointerEvents : null };
+    });
+    await p.close(); await ctx.close();
+    return r;
+  };
+  const a = await look('ahead-of-it');
+  /* slugOf() strips every non-letter and then aliases, so ahead-of-it is aheadofit. My first
+     table was keyed by folder name and ONLY the apps without a hyphen got a strip. This check
+     is a hyphenated app on purpose. */
+  ck('a hyphenated app still gets its strip', a.strip, a);
+  ck('it carries the app’s name', !!a.name && a.name.length > 1, a.name);
+  ck('it sits at the very top, 20px tall', a.top === 0 && a.h === 20, a);
+  ck('and the page is pushed down by exactly that', a.pad === '20px', a.pad);
+  /* "It should be subtle ... not in your face so it doesn't cloud all the other buttons" */
+  ck('neither the strip nor the wash can take a tap',
+     a.stripTaps === 'none' && a.washTaps === 'none', a);
+
+  const shop = await look('shop');
+  ck('the store is not an app, so it has no strip', !shop.strip, shop);
+
+  /* a colour nobody else has, or "a lavender one" stops meaning anything */
+  const src = fs.readFileSync(path.join(ROOT, 'house', 'house-v89.js'), 'utf8');
+  const tbl = src.slice(src.indexOf('var APP_TINT = {'), src.indexOf('};', src.indexOf('var APP_TINT = {')));
+  const cols = (tbl.match(/#[0-9A-Fa-f]{6}/g) || []).map(c => c.toUpperCase());
+  ck('every app in the table has a colour', cols.length > 30, cols.length);
+  ck('and no two apps share one', new Set(cols).size === cols.length,
+     cols.filter((c, i) => cols.indexOf(c) !== i));
+
+  /* 29 Nov, from the My Scores chat, about a regression I caused with this strip. Jerry, on his
+     iPhone with the app opened from the Home Screen: "The buttons on the top are lost under the
+     banner." Opened that way the page runs up under the clock, and apps allowed for it in their
+     own body padding-top. My rule used !important and threw that allowance away.
+     A CLOUD BROWSER HAS NO NOTCH, so env(safe-area-inset-top) is 0 here and the real thing can
+     only be judged on Jerry's phone. What CAN be checked is that the house asks for the space at
+     all, and that a phone without a notch is left exactly as it was. */
+  const house = fs.readFileSync(path.join(ROOT, 'house', 'house-v89.js'), 'utf8');
+  for (const [what, re] of [
+        ['the strip', /height:calc\(20px \+ env\(safe-area-inset-top/],
+        ['its words sit below the clock', /padding-top:env\(safe-area-inset-top/],
+        /* on html since the same evening: body carries the text-size zoom, and a rule there
+           is what threw away each app's own allowance. The dedicated check is below. */
+        ['the page below it', /html\{padding-top:calc\(20px \+ env\(safe-area-inset-top/],
+        ['and the wash', /top:calc\(20px \+ env\(safe-area-inset-top/]])
+    ck('  allows for the status bar: ' + what, re.test(house));
+  /* and nothing moved on a phone that has no notch */
+  /* 29 Nov, from Jerry's screenshot with #909 live: the strip's blue band was there with NO
+     WORDS IN IT. The cause was in this string and the My Scores chat read it straight out:
+     padding-top came first and `padding:0 10px` came after, so the shorthand quietly reset the
+     status-bar allowance to 0 and the app's name sat under the clock. A shorthand after a
+     longhand is one of the oldest ways to lose a value in CSS, and it is INVISIBLE in a browser
+     with no notch, where both are 0 -- which is why my own check passed over it. */
+  ck('  the sides come before the top, so the name is not lost under the clock',
+     /padding:0 10px;padding-top:env\(safe-area-inset-top/.test(house),
+     (house.match(/padding[^']*padding[^']*/) || [''])[0].slice(0, 60));
+  /* the room is on html: body carries the text-size zoom, which stretches it, and a rule on body
+     is what threw away each app's own allowance in the first place */
+  ck('  the room for it is on html, not body', /html\{padding-top:calc\(20px \+ env\(/.test(house));
+  ck('  so an app’s own body padding is left alone', a.bodyPad === '0px', a.bodyPad);
+
+  /* An iPhone paints behind the clock from the ROOT background, over whatever a fixed element
+     draws there, so html has to carry the colour. Only where the app has not set one: My Scores
+     paints its own root, and replacing it could tint a whole page whose body is transparent. */
+  const roots = {};
+  for (const app of ['jarbyjar', 'ff']) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    roots[app] = await p.evaluate(() => document.documentElement.style.backgroundColor || '');
+    await p.close(); await ctx.close();
+  }
+  ck('an app with no root colour gets the strip’s', /rgb/.test(roots.jarbyjar), roots.jarbyjar);
+  ck('and an app that paints its own root keeps it', roots.ff === '', roots.ff);
+
+  /* 30 Nov, from the Church App chat via the front door: the house sets the class and the tokens
+     in all 55 apps, but an app only CHANGES LOOK if its own CSS reads its surfaces from them. So
+     the "Light or dark" row was a dead control in an unmapped app -- Jerry taps it and nothing
+     happens, which is worse than not offering it.
+     The check is the same question for every app: is the row offered exactly where the look
+     really changes? Five apps, chosen because they disagree with each other -- jarbyjar and
+     familydash unmapped, church-hq mapped without declaring, church-key HALF mapped (its CSS
+     mentions a token and its page still does not move), My Scores mapped and declaring but
+     changing in a way a synchronous probe cannot see. Any single signal gets one of them wrong. */
+  for (const app of ['jarbyjar', 'ff', 'church-hq', 'church-key', 'familydash']) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(800);
+    const r = await p.evaluate(async () => {
+      const sh = document.getElementById('djDockSheet');
+      const row = !!sh && Array.from(sh.querySelectorAll('button')).some(x => /Light or dark/.test(x.innerText));
+      const paint = () => { const bd = getComputedStyle(document.body), h = getComputedStyle(document.documentElement);
+        return (bd.backgroundImage !== 'none' ? bd.backgroundImage : bd.backgroundColor)
+             + '|' + (h.backgroundImage !== 'none' ? h.backgroundImage : h.backgroundColor); };
+      window.djLook.set('dark'); await new Promise(r2 => setTimeout(r2, 300)); const d = paint();
+      window.djLook.set('light'); await new Promise(r2 => setTimeout(r2, 300)); const l = paint();
+      return { row, changes: d !== l, classIntact: /dj-(light|dark)/.test(document.body.className) };
+    });
+    ck('the look row is offered exactly where it works: ' + app, r.row === r.changes, r);
+    /* the probe swaps the classes to find out; it must put them back */
+    ck('  and the probe left the look alone: ' + app, r.classIntact, r);
+    await p.close(); await ctx.close();
+  }
+  ck('a phone with no notch is exactly as it was', a.top === 0 && a.h === 20 && a.pad === '20px', a);
+}
+
+async function look(b, port){
+  console.log('\nTwo looks, and only two');
+  const read = p => p.evaluate(() => { const cs = getComputedStyle(document.body);
+    return { cls: (document.body.className.match(/dj-(light|dark)/) || [null])[0],
+             box: cs.getPropertyValue('--dj-box').trim(), ink: cs.getPropertyValue('--dj-ink').trim(),
+             api: window.djLook ? window.djLook.get() : null,
+             chosen: window.djLook ? window.djLook.chosen() : null }; });
+  const open = async (app, colorScheme, init) => {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme });
+    const p = await ctx.newPage(); if (init) await p.addInitScript(init);
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2600);
+    const r = await read(p); await p.close(); await ctx.close(); return r;
+  };
+  /* nobody should have to answer a question before they have seen anything */
+  const d = await open('jarbyjar', 'dark', null);
+  ck('with nothing chosen it follows the phone (dark)', d.cls === 'dj-dark' && d.chosen === null, d);
+  const l = await open('jarbyjar', 'light', null);
+  ck('and follows it the other way (light)', l.cls === 'dj-light' && l.chosen === null, l);
+  /* the person's own choice beats the phone */
+  const c = await open('jarbyjar', 'dark', () => localStorage.setItem('dj_look', 'light'));
+  ck('their own choice beats the phone', c.cls === 'dj-light' && c.chosen === 'light', c);
+  /* "one setting for all the apps, like dj_voice" */
+  const o = await open('duka', 'dark', () => localStorage.setItem('dj_look', 'light'));
+  ck('and every other app follows the same one', o.cls === 'dj-light', o);
+  /* the two looks must really differ, or there is only one look */
+  ck('the two looks are actually different', d.box !== l.box && d.ink !== l.ink, { dark: d.box, light: l.box });
+  ck('the dark look is the slate cockpit, not black', d.box === '#0F2233' && d.ink === '#EAF2F8', d);
+  ck('the light look is cream with white boxes', l.box === '#FFFFFF' && l.ink === '#1F2622', l);
+
+  /* 30 Nov, from The Church App chat. The line-rule gold is declared on :root and so resolves
+     from the root AND from body; the two-look tokens were on body only. An app probing
+     getComputedStyle(document.documentElement) therefore got the gold and NOTHING ELSE, which
+     reads exactly like "the tokens were never built" -- and cost that chat two wrong
+     measurements before they found it. Two shapes for the same kind of thing is a trap, so both
+     resolve the same way now, and this checks it from BOTH ends. */
+  {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2800);
+    const both = await p.evaluate(() => {
+      const at = el => { const cs = getComputedStyle(el);
+        return ['--dj-bg', '--dj-box', '--dj-ink', '--dj-label', '--gl1', '--glAI']
+          .every(n => cs.getPropertyValue(n).trim() !== ''); };
+      return { root: at(document.documentElement), body: at(document.body) };
+    });
+    ck('every token resolves when read from the root', both.root, both);
+    ck('  and when read from the body', both.body, both);
+    await p.close(); await ctx.close();
+  }
+
+  /* 29 Nov. Jerry opened the ?intro=1 link and sent two pictures: "The first one came up and
+     then went to the next one. So something's goofy here." The first was a full-screen CREAM
+     page -- #dsSplash, the app's own loading splash, which 17 apps carry with identical markup.
+
+     THIS CHECK WAS WRONG THE FIRST TIME AND IT IS WORTH SAYING WHY. I tied the splash to the
+     PHONE's light/dark preference and then asserted cream-in-light as CORRECT -- my assumption
+     written down as a test rather than a measurement, so it passed and the flash was still
+     there. With the phone in light mode the splash went cream and the app then drew DARK,
+     because no app has adopted the light look yet. Same flash, the other way round, and Jerry's
+     Mac is in light mode, which is why he saw it and I did not.
+     The splash must match what the APP will draw. So: never cream unless the app has said it
+     really draws in both looks. */
+  for (const scheme of ['light', 'dark']) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/ahead-of-it/?intro=1`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(300);
+    const r = await p.evaluate(() => {
+      const e = document.getElementById('dsSplash'); if (!e) return null;
+      const cs = getComputedStyle(e);
+      const inst = document.querySelector('#pwaInstall');
+      return { paint: cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor,
+               install: !!inst && getComputedStyle(inst).display !== 'none' };
+    });
+    ck('the app’s own splash is there to judge (' + scheme + ')', !!r, r);
+    if (r) {
+      ck('  it is never cream on an app that draws dark (' + scheme + ')',
+         !/246, 241, 231|247, 244, 236/.test(r.paint), r.paint.slice(0, 60));
+      ck('  and the install button keeps off it (' + scheme + ')', r.install === false, r);
+    }
+    await p.close(); await ctx.close();
+  }
+
+  /* and when an app does say it draws in both, the splash follows the look instead */
+  {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
+    const p = await ctx.newPage();
+    await p.addInitScript(() => { window.DJ_LOOKS = true; });
+    await p.goto(`http://localhost:${port}/ahead-of-it/?intro=1`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(1200);
+    const paint = await p.evaluate(() => { const e = document.getElementById('dsSplash');
+      if (!e) return 'gone'; const cs = getComputedStyle(e);
+      return cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor; });
+    ck('an app that says DJ_LOOKS gets the light splash', /247, 244, 236/.test(paint) || paint === 'gone', paint.slice(0, 60));
+    await p.close(); await ctx.close();
+  }
+
+  /* 29 Nov, from the tester pack (#879): a test copy was exempt from Make it mine, so the
+     testers could not test it at all and the steps had to come out of two apps. The exemption
+     is still right by default; the tester page now turns it on deliberately with dj_mine=1.
+     The last case is the one that matters most: a flag in a link must NOT be able to put a
+     set-up offer on the crisis tool. */
+  for (const [label, url, want] of [
+        ['an ordinary visit has Make it mine', '/jarbyjar/', true],
+        ['a plain test copy does not', '/jarbyjar/?dj_sandbox=1', false],
+        ['a test copy the tester page asked for does', '/jarbyjar/?dj_sandbox=1&dj_mine=1', true],
+        ['and the flag cannot unlock the crisis tool', '/Apps (installable site)/safety/?dj_sandbox=1&dj_mine=1', false]]) {
+    const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.addInitScript(() => { try { localStorage.setItem('dj_tour_jarbyjar', 'done');
+      localStorage.setItem('dj_tour_safety', 'done'); } catch (e) {} });
+    await p.goto(`http://localhost:${port}${url}`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(800);
+    const has = await p.evaluate(() => { const sh = document.getElementById('djDockSheet');
+      return !!sh && Array.from(sh.querySelectorAll('button')).some(x => /Make it mine/.test(x.innerText)); });
+    ck(label, has === want, { url, has });
+    await p.close(); await ctx.close();
+  }
+}
+
+async function readable(b, port){
+  console.log('\nEvery button on the start card can actually be read');
+  /* 30 Nov. When the tour card went dark in #882 I changed the ink to a light colour with the
+     rest of the card, but "🧪 Keep the examples to play with" kept background:#fff from before.
+     White on white, unreadable, in every app that offers examples -- and I shipped it while
+     testers were on the apps. The new screen walker found it by reading real pixels and a
+     screenshot of Compass confirmed it; nothing in this suite did, because every check I had
+     asked whether an element was THERE, not whether a person could see it.
+     So this measures contrast, which is the thing that was actually wrong. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const p = await ctx.newPage();
+  await p.goto(`http://localhost:${port}/Apps (installable site)/compass/?intro=1`, { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(2800);
+  for (let i = 0; i < 30; i++) {
+    if (await p.evaluate(() => !!document.getElementById('djTourKeep'))) break;
+    const skip = await p.$('#djTourS'); if (skip) { await skip.click(); await p.waitForTimeout(500); continue; }
+    const n = await p.$('#djTourN'); if (n) { await n.click(); await p.waitForTimeout(350); continue; }
+    break;
+  }
+  const seen = await p.evaluate(() => {
+    const lum = c => { const m = c.match(/[\d.]+/g).map(Number);
+      const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+    const ratio = (a, c) => { const L1 = lum(a), L2 = lum(c);
+      return +(((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)).toFixed(2)); };
+    const out = {};
+    for (const id of ['djTourKeep', 'djTourFresh']) {
+      const e = document.getElementById(id); if (!e) { out[id] = null; continue; }
+      const cs = getComputedStyle(e), card = getComputedStyle(e.parentElement).backgroundColor;
+      let bg = cs.backgroundColor;
+      const m = bg.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);
+      /* a translucent fill sits on the card, so blend it before measuring */
+      if (m && m[4] !== undefined && +m[4] < 1) { const a = +m[4], c2 = card.match(/[\d.]+/g).map(Number);
+        bg = 'rgb(' + [0, 1, 2].map(i => Math.round(+m[i + 1] * a + c2[i] * (1 - a))).join(',') + ')'; }
+      out[id] = { contrast: ratio(cs.color, bg), text: cs.color, behind: bg };
+    }
+    return out;
+  });
+  ck('the start card is reached', !!seen.djTourKeep && !!seen.djTourFresh, seen);
+  /* Both are 17px at weight 800, so they count as large text, where 3:1 is the bar. The bar
+     here is 4.5 anyway -- the one for ordinary text -- because on 30 Nov Jerry said "yes make
+     the blue darker" about the blue primary beside them, which measured 3.49 and passed the
+     large-text bar without being comfortable. --dj-btn went to #1F6BA8 and the button now
+     measures 5.63; Keep the examples measures 12.12. Holding the line at 4.5 means a future
+     lightening of that blue comes back red here instead of squeaking through. */
+  for (const id of ['djTourKeep', 'djTourFresh'])
+    if (seen[id]) ck('  ' + id + ' can be read against what is behind it', seen[id].contrast >= 4.5, seen[id]);
+  await p.close(); await ctx.close();
+}
+
+async function sheets(b, port){
+  console.log('\nEvery small note in the house own sheets can be read');
+  /* 30 Nov, found by tools/walk/walk_deep.js and relayed through the Store Manager. The small
+     grey notes under the rows of the ? sheet measured 1.94:1 on Family Money -- "asks twice
+     before anything is erased", "now: not chosen yet", "a fresh test copy in a new tab" -- in
+     BOTH looks, which was the clue. The house writes them as color:#55605B inline, right on its
+     cream paper, so the colour on screen was coming from somewhere else.
+     It was. Family Money's own stylesheet carries
+
+         .sub, small { color: var(--soft) !important }
+
+     for its own pages, and an !important rule is the one thing an inline style cannot beat. The
+     house's sheets are built inside the app, so they inherited it, and that app's --soft is the
+     DARK #A9BDCC sitting on cream paper.
+     The lesson is the same one the readable group was written for: every other check in this
+     suite asks whether a row is THERE. This one asks whether a person could read it, from the
+     real pixels, on the app whose CSS is hostile -- which is the only app that would have
+     caught it. */
+  for (const scheme of ['dark', 'light']) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+    const p = await ctx.newPage();
+    await p.addInitScript(() => { try { localStorage.setItem('dj_tour_familydash', 'done'); } catch (e) {} });
+    await p.goto(`http://localhost:${port}/familydash/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3200);
+    await p.evaluate(() => { const t = document.getElementById('djDockToggle'); if (t) t.click(); });
+    await p.waitForTimeout(1000);
+    const r = await p.evaluate(() => {
+      const lum = c => { const m = c.match(/[\d.]+/g).map(Number);
+        const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+      const ratio = (a, c) => { const L1 = lum(a), L2 = lum(c);
+        return +(((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)).toFixed(2)); };
+      /* the first solid thing behind the note is what a person actually sees it against */
+      const solid = el => { let n = el;
+        while (n && n !== document.documentElement) {
+          const m = getComputedStyle(n).backgroundColor
+            .match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);
+          if (m && (m[4] === undefined || +m[4] >= 0.95)) return 'rgb(' + m[1] + ',' + m[2] + ',' + m[3] + ')';
+          n = n.parentElement; }
+        return 'rgb(255,255,255)'; };
+      const sh = document.getElementById('djDockSheet');
+      if (!sh) return { open: false, notes: [] };
+      const notes = [];
+      sh.querySelectorAll('small, .sub').forEach(e => { const t = (e.innerText || '').trim(); if (!t) return;
+        notes.push({ text: t.slice(0, 44), contrast: ratio(getComputedStyle(e).color, solid(e)) }); });
+      return { open: true, notes };
+    });
+    ck('the ? sheet opens with the phone in ' + scheme, r.open && r.notes.length > 0, r);
+    /* 4.5 is the bar for ordinary text, and these notes are ordinary text: small and not bold-
+       enough to count as large. They measured 1.94 before the fix and 6.54 after it. */
+    const worst = r.notes.reduce((w, n) => (!w || n.contrast < w.contrast) ? n : w, null);
+    if (worst) ck('  the faintest of its ' + r.notes.length + ' notes can still be read in ' + scheme,
+      worst.contrast >= 4.5, worst);
+    await p.close(); await ctx.close();
+  }
+}
+
+async function reach(b, port){
+  console.log('\nEvery sheet can still be closed at every text size');
+  /* 29 Nov, found by the My Scores chat. Jerry, on his iPhone: "I chose the option on the
+     bottom I think it was show me. It went to that screen and there is no way to get off of
+     it." applyTextSize() puts zoom on the body, so a height in vh -- the REAL viewport --
+     renders zoom times too tall inside it. The sheets are pinned to the bottom, so what goes
+     off is the TOP, where the close button is: measured at y -38 at "larger" and y -129 at
+     "largest" on a 390x664 phone. An iPhone has no Back button, so the only way out was to
+     close the app. THIS IS THE CHECK THAT WOULD HAVE CAUGHT IT: open each sheet at each text
+     size and ask whether its top is still on the screen. */
+  for (const size of ['1', '1.15', '1.3']) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 664 } });
+    const p = await ctx.newPage();
+    await p.addInitScript(sz => { try { localStorage.setItem('dj_textsize', sz);
+      localStorage.setItem('dj_tour_jarbyjar', 'done'); } catch (e) {} }, size);
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    const topOf = async id => p.evaluate(i => { const sh = document.getElementById(i);
+      if (!sh || !sh.firstElementChild) return null;
+      return Math.round(sh.firstElementChild.getBoundingClientRect().top); }, id);
+
+    await p.evaluate(() => { try { if (window.djShowMe) window.djShowMe(); } catch (e) {} });
+    await p.waitForTimeout(900);
+    const show = await topOf('djShowSheet');
+    ck('Show me can be closed at text size ' + size, show !== null && show >= -2, show);
+    await p.evaluate(() => { try { djHouseClose(); } catch (e) {} });
+    await p.waitForTimeout(400);
+
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(700);
+    const menu = await topOf('djDockSheet');
+    ck('  and the ❓ menu too, at ' + size, menu !== null && menu >= -2, menu);
+    await p.evaluate(() => { try { djHouseClose(); } catch (e) {} });
+    await p.waitForTimeout(400);
+
+    /* The welcome tour is a DIFFERENT mechanism and was measured rather than assumed: it sits on
+       <html>, outside the body zoom, and carries its own zoom instead. Its card was already fine
+       at every size (top 276, 191, 103 on this phone), so nothing was changed for it. This is a
+       guard against it drifting into the same fault, not a bug that was caught. */
+    await p.goto(`http://localhost:${port}/ahead-of-it/?intro=1`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2800);
+    const tour = await p.evaluate(() => { const t = document.getElementById('djTour');
+      if (!t) return null; const n = t.querySelector('#djTourN'); if (!n) return null;
+      const card = Array.from(t.children).find(c => c.contains(n)); if (!card) return null;
+      return Math.round(card.getBoundingClientRect().top); });
+    ck('  and the welcome tour keeps its top, at ' + size, tour !== null && tour >= -2, tour);
+
+    /* 30 Nov. Jerry, of the ❓ menu opened in My Scores: "I would put an x on the top of the
+       screen for help. There is a close button but you ... Can't see it, it's Barried below."
+       At his text size the menu is about two and a half screens long -- measured here at 935px
+       of scroll at 1.3 -- and Close was the last thing in it. The X is STICKY rather than merely
+       first in the list: first would scroll away with everything else, which is the same fault
+       one step along, so the check scrolls the menu to the bottom before looking. */
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(800);
+    const seeX = () => p.evaluate(() => { const sh = document.getElementById('djDockSheet');
+      if (!sh) return null;
+      const x = Array.from(sh.querySelectorAll('button')).find(bt => (bt.getAttribute('aria-label') || '') === 'Close');
+      if (!x) return null; const r = x.getBoundingClientRect();
+      return { top: Math.round(r.top), on: r.top >= 0 && r.bottom <= innerHeight }; });
+    const xBefore = await seeX();
+    ck('  the ❓ menu has an ✕ at the top, at ' + size, !!xBefore && xBefore.on, xBefore);
+    await p.evaluate(() => { const sh = document.getElementById('djDockSheet');
+      if (sh && sh.firstElementChild) sh.firstElementChild.scrollTop = 99999; });
+    await p.waitForTimeout(400);
+    const xAfter = await seeX();
+    ck('  and it is still there at the bottom of it, at ' + size, !!xAfter && xAfter.on, xAfter);
+    await p.close(); await ctx.close();
+  }
 }
 
 async function same(){
@@ -1560,7 +2187,14 @@ async function guide(b, port){
     if (!only || only === 'guard') await guard(b, s.port);
     if (!only || only === 'guide') await guide(b, s.port);
     if (!only || only === 'fresh') await fresh(b, s.port);
+    if (!only || only === 'setup') await setup(b, s.port);
+    if (!only || only === 'tint') await tint(b, s.port);
+    if (!only || only === 'look') await look(b, s.port);
+    if (!only || only === 'reach') await reach(b, s.port);
+    if (!only || only === 'readable') await readable(b, s.port);
+    if (!only || only === 'sheets') await sheets(b, s.port);
     if (!only || only === 'same') await same();
+    if (!only || only === 'standard') standard();
   } finally { await b.close(); s.stop(); }
   console.log(`\n${ok.length} passed, ${bad.length} failed`);
   process.exit(bad.length ? 1 : 0);

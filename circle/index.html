@@ -14,6 +14,41 @@
    Home Screen card over the screens a video is trying to show. Set before the house layer so
    guestVisit() sees it. See the ?tour=1 block further down for what the tour actually does. */
 try{ if(/[?&]tour=1/.test(location.search)) window.DJ_GUEST = true; }catch(e){}
+/* My Circle runs its OWN first-run setup — the guided chat further down, which asks which AI you
+   use, your name and your first person. The house also offers a generic "Set this up for you"
+   card, and on a first visit BOTH appeared, the house's card sitting on top of the chat so the
+   chat could not be tapped at all. The standard is explicit (section 4): one way to do each
+   thing, and a second, older way to set up is removed rather than kept. The house gives an app
+   this switch for exactly this reason, so My Circle declines the generic offer and keeps its own. */
+window.DJ_MINE = false;
+/* AND NOT THE HOUSE'S GENERIC INTRO EITHER. With no DJ_TOUR of its own, an app gets a fallback
+   3-slide intro the house builds from the meta description — which now arrives about 800ms after
+   the page, on top of it, saying roughly what My Circle's own setup chat already says. Jerry,
+   29 Nov: "You need to know whether they're first time here … If not, you've already set them
+   up", and section 4: one way to do each thing. The setup chat is this app's introduction, so the
+   generic one is marked seen using the same key and the same slug the house itself derives.
+   There is no documented opt-out for the fallback intro the way DJ_MINE exists for the setup
+   card; that is the house chat's to add, and it has been told. */
+try{
+  var __slug = (location.pathname.replace(/\/index\.html?$/,'').split('/').filter(Boolean).pop() || 'app').toLowerCase();
+  if(!localStorage.getItem('dj_tour_' + __slug)) localStorage.setItem('dj_tour_' + __slug, '1');
+}catch(e){}
+/* And on the ONE visit where the setup chat runs, no daily hello either. The house keeps a list
+   of its own screens it will not cover ("[id^=djTour],#djStart,#djInstall,#djMenu,#djSetup") and
+   the guided chat .gdc is not on it, so "Good afternoon" landed squarely over the first question
+   a brand new person was ever asked. Suppressed here only while the circle is empty and setup has
+   not been done; a returning person still gets their hello. The house list is the real fix and
+   belongs to the house chat, since every app adopting djGuide will hit it. */
+try{
+  var __r = localStorage.getItem('dj_circle_v1'), __c = null;
+  try{ __c = __r ? JSON.parse(__r) : null; }catch(e){ __c = null; }
+  var __empty = !__c || (!(__c.me && (__c.me.town || __c.me.about))   /* name only may be borrowed from another app */
+                      && !((__c.people || []).length)
+                      && !(__c.home && (__c.home.who || __c.home.pets || __c.home.food || __c.home.notes))
+                      && !(__c.work && (__c.work.name || __c.work.what || __c.work.goal)));
+  if(__empty && localStorage.getItem('dj_circle_setup') !== 'done' && !/[?&]tour=1/.test(location.search))
+    window.DJ_GUEST = true;
+}catch(e){}
 </script>
 <script id="dj-house-v89" src="../house/house-v89.js" charset="utf-8"></script>
 
@@ -71,6 +106,75 @@ try{ if(/[?&]tour=1/.test(location.search)) window.DJ_GUEST = true; }catch(e){}
   .foot{ text-align:center; color:var(--soft); font-size:13px; margin-top:18px; }
   @media print{ button,.saved{ display:none !important; } body{ background:#fff; color:#000; } }
 </style>
+<style id="dj-cockpit-v1">/* THE COCKPIT · docs/app-design.md section 1, applied 29 Nov 2026. Same idiom and the same
+hues as the reference app, Family Money v22.5: night-sky panel, navy boxes, cyan section names, colour only where it
+carries meaning. Sits before the line-rule block so the gold edges still win. My Circle has one job and one long page,
+so it takes the look, the co-pilot strip, the dials and the bottom bar, and does not take levels, tiles or a guided
+chat — see its card in control/apps.json for why. */
+:root{ --bg:#4E5D6B; --surface:#0F2233; --ink:#EAF2F8; --soft:#A9BDCC; --line:rgba(127,182,222,.28);
+  --cyan:#7FD3FF; --gold:#F2B25B; --ok:#3DDC97; --red:#FF6B5A; --accent:#FF9A4D; --brand:#2E7FBF;
+  --chip:rgba(127,182,222,.10); color-scheme:dark; }
+body{ background:linear-gradient(#5B6B7A, #3E4C5A) fixed !important; color:var(--ink); }
+body::before{ content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px); background-size:28px 28px; }
+.wrap{ position:relative; z-index:1; padding-bottom:calc(96px + env(safe-area-inset-bottom)) !important; }
+body > .wrap > header{ background:linear-gradient(90deg,#1B4C76,#102234); border:1px solid rgba(127,211,255,.35); box-shadow:0 0 24px rgba(64,160,230,.25); border-radius:18px; padding:12px 14px; margin-bottom:14px; }
+body > .wrap > header p{ color:var(--gold) !important; }
+h1 .ver{ font-size:14px; font-weight:800; color:var(--cyan); letter-spacing:.06em; margin-left:8px; vertical-align:middle; }
+.card{ background:var(--surface) !important; color:var(--ink); border-radius:18px; box-shadow:0 6px 18px rgba(10,20,30,.35); }
+.card h2{ color:var(--cyan) !important; text-transform:uppercase; letter-spacing:.08em; font-size:14px !important; }
+label{ color:var(--soft) !important; text-transform:uppercase; letter-spacing:.05em; font-size:12.5px !important; }
+input, select, textarea, .preview{ background:#0A1824 !important; color:var(--ink) !important; }
+.preview{ color:var(--ink) !important; }
+button{ background:var(--chip); color:var(--ink); }
+button.primary{ background:linear-gradient(90deg,#1F6FAE,#2E8FD6) !important; color:#fff !important; }
+button.link{ color:var(--cyan) !important; }
+.chips button[aria-pressed="true"]{ background:#1F6FAE !important; color:#fff !important; }
+.person, .switch{ border-top:1px solid rgba(127,182,222,.14) !important; }
+.tag{ background:var(--chip); color:var(--soft); }
+.foot{ color:var(--soft) !important; }
+.sheet .box{ background:#0F2233 !important; color:var(--ink); }
+ul.plain{ margin:0; padding-left:18px; } ul.plain li{ margin:3px 0; }
+/* the co-pilot strip: one plain sentence, then the status lights */
+.fmPilot{ display:grid; gap:10px; margin:0 0 14px; padding:14px 16px; border-radius:18px; background:linear-gradient(135deg,#12324C,#0A1A28); box-shadow:0 6px 18px rgba(10,20,30,.35); }
+.fmPilot .say{ display:flex; gap:10px; align-items:flex-start; font-size:17px; font-weight:700; line-height:1.4; }
+.fmPilot .say .ai{ flex:none; width:38px; height:38px; border-radius:50%; display:grid; place-items:center; background:radial-gradient(circle at 35% 35%, #9FE2FF, #2E7FBF 70%); box-shadow:0 0 16px rgba(127,211,255,.7); animation:fmPulse 3s ease-in-out infinite; font-size:18px; }
+.fmPilot .lights{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.fmPilot .lt{ display:grid; justify-items:center; gap:4px; padding:8px 2px; border-radius:12px; background:#0A1824; font:inherit; font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--soft); cursor:pointer; min-height:52px; }
+.fmPilot .led{ width:14px; height:14px; border-radius:50%; }
+.fmPilot .led.g{ background:#3DDC97; box-shadow:0 0 10px #3DDC97; }
+.fmPilot .led.a{ background:#F2B25B; box-shadow:0 0 10px #F2B25B; animation:fmBlink 1.6s ease-in-out infinite; }
+/* the dials: the app's key numbers */
+.gldials{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 0 14px; }
+.gldial{ font:inherit; color:inherit; cursor:pointer; background:var(--surface); border-radius:16px; padding:10px 2px; text-align:center; box-shadow:0 6px 18px rgba(10,20,30,.35); }
+.gldial svg{ width:82px; height:82px; display:block; margin:0 auto; filter:drop-shadow(0 0 6px rgba(127,211,255,.45)); }
+.gldial svg text{ fill:#fff; } .gldial svg text.sub{ fill:var(--soft); }
+.gldial b{ display:block; font-size:12.5px; margin-top:4px; color:var(--soft); text-transform:uppercase; letter-spacing:.05em; }
+/* the bar always at the bottom */
+.tabbar{ position:fixed; left:0; right:0; bottom:0; z-index:40; display:grid; grid-template-columns:repeat(5,1fr);
+  background:#0F2233; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow:0 -6px 18px rgba(10,20,30,.35); }
+.tabbar .tb{ background:none !important; border:0 !important; box-shadow:none !important; color:var(--soft) !important;
+  font:inherit; font-size:12.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; min-height:48px; cursor:pointer; }
+.tabbar .tb.on{ color:var(--cyan) !important; }
+/* the one AI mark: a dark-blue pill reading AI, never a bare sparkle */
+.aipill{ display:inline-block; background:#1F6FAE; color:#fff; border-radius:999px; padding:2px 9px; font-size:13px; font-weight:900; margin-right:6px; }
+/* THE CHAT SITS BELOW THIS APP'S OWN SCREENS. The house says so in its own notes and gives an
+   app --djg-z for exactly this: the chat defaults to 1000, My Circle's add-a-person sheet is 50,
+   so "Add someone" opened the form BEHIND the chat and it could not be tapped. 45 puts the chat
+   over the page and the bottom bar (40) and under the sheet (50), which is the order the house
+   describes. */
+:root{ --djg-z:45; }
+.gdc{ --paper:#0F2233; --ink:#EAF2F8; --line:rgba(127,182,222,.28); --accent:#2E8FD6; --surface:#0F2233; }
+.gdc .gdcA{ background:#13293C !important; color:var(--ink); }
+.gdc .gdcH button, .gdc .gdcChips button, .gdc .gdcType input{ background:#13293C; color:var(--ink); }
+.gdc .gdcChips button.rec{ background:#2E8FD6; color:#fff; border-color:#2E8FD6; }
+.gdc .gdcF{ background:#0F2233; }
+@keyframes fmBlink{ 50%{ opacity:.35; } } @keyframes fmPulse{ 50%{ box-shadow:0 0 26px rgba(127,211,255,1); } }
+@media (prefers-reduced-motion:reduce){ .fmPilot .led, .fmPilot .say .ai{ animation:none !important; } }
+/* a number box that will not take a bad number */
+input.bad{ border-color:var(--red) !important; box-shadow:0 0 0 2px rgba(255,107,90,.35) !important; }
+.badmsg{ color:var(--red); font-size:13.5px; font-weight:700; margin:4px 0 0; }
+</style>
 <style id="dj-line-rule-v1">/* the line rule: docs/app-design.md section 3, applied 29 Nov 2026. Every box is outlined in gold
 so nothing floats on the background, and the weight says what the box is. Dividers are not boxes, so
 .person and .switch keep their hairline and are left alone. The one AI thing here is Try it: a gift idea. */
@@ -84,16 +188,28 @@ button.link{border:0 !important;box-shadow:none !important}
 </head>
 <body>
 <div class="wrap">
-  <header><div class="em" aria-hidden="true">👪</div><div><h1>My Circle</h1><p>Tell your apps about your people once. They all remember.</p></div></header>
+  <header><div class="em" aria-hidden="true">👪</div><div><h1>My Circle <span class="ver" id="verTag">v2.4</span></h1><p>Tell your apps about your people once. They all remember.</p></div></header>
+
+  <div class="fmPilot" id="pilot">
+    <div class="say"><span class="ai" aria-hidden="true">✨</span><span id="pilotSay">Reading your circle…</span></div>
+    <div class="lights" id="pilotLights"></div>
+  </div>
+
+  <div class="gldials" id="dials"></div>
 
   <div class="card promise">
     <h2>The promise</h2>
-    <p style="margin:0">Everything here stays <b>on this phone</b>. No account, nothing sent anywhere. When you ask an AI for help, you'll see a tick box: <b>“Include My Circle”</b>. Untick it and nothing goes. Anyone marked <b>private</b> never goes.</p>
+    <ul class="plain">
+      <li>Everything stays <b>on this phone</b>. No account.</li>
+      <li>Nothing is sent anywhere on its own.</li>
+      <li>When an app asks an AI, you get a tick box: <b>“Include My Circle”</b>. Untick it and nothing goes.</li>
+      <li>Anyone marked <b>private</b> never goes.</li>
+    </ul>
   </div>
 
   <div class="card" id="upcoming" hidden></div>
 
-  <div class="card">
+  <div class="card" id="secMe">
     <h2>About me</h2>
     <label for="meName">My first name</label>
     <input id="meName" autocomplete="given-name" placeholder="e.g. Jerry">
@@ -103,13 +219,16 @@ button.link{border:0 !important;box-shadow:none !important}
     <textarea id="meAbout" placeholder="e.g. Retired teacher. I like gardening and the Bears. I don't like technology much."></textarea>
   </div>
 
-  <div class="card">
+  <div class="card" id="secPeople">
     <h2>My people <button class="primary" onclick="editPerson()">＋ Add</button></h2>
-    <p>Spouse, children, grandchildren, friends. A birthday lets every app remind you and suggest gifts.</p>
+    <ul class="plain">
+      <li>Spouse, children, grandchildren, friends.</li>
+      <li>A birthday lets every app remind you, and suggest a gift.</li>
+    </ul>
     <div id="people"></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="secHome">
     <h2>Our home</h2>
     <label for="homeWho">Who lives here</label>
     <input id="homeWho" placeholder="e.g. me and my wife Mary">
@@ -121,7 +240,7 @@ button.link{border:0 !important;box-shadow:none !important}
     <textarea id="homeNotes" placeholder="e.g. Stairs are hard for me. Church on Sundays."></textarea>
   </div>
 
-  <div class="card">
+  <div class="card" id="secWork">
     <h2>My work or business <span class="tag">optional</span></h2>
     <label for="workName">Name</label>
     <input id="workName" placeholder="e.g. Winslow Lawn Care">
@@ -131,7 +250,7 @@ button.link{border:0 !important;box-shadow:none !important}
     <input id="workGoal" placeholder="e.g. Five more customers before winter">
   </div>
 
-  <div class="card">
+  <div class="card" id="secShare">
     <h2>What an AI may see</h2>
     <label class="switch"><span>About me<small>your name, town, your lines</small></span><input type="checkbox" id="shMe"></label>
     <label class="switch"><span>My people<small>names, how they're related, birthdays, likes (never anyone marked private)</small></span><input type="checkbox" id="shPeople"></label>
@@ -139,12 +258,12 @@ button.link{border:0 !important;box-shadow:none !important}
     <label class="switch"><span>My work<small>name, what it does, the goal</small></span><input type="checkbox" id="shWork"></label>
   </div>
 
-  <div class="card">
+  <div class="card" id="secWords">
     <h2>Exactly what your AI would read</h2>
     <p>These are the words added to a question when “Include My Circle” is ticked.</p>
     <div class="preview" id="preview"></div>
     <div class="row" style="margin-top:10px">
-      <button class="aiBtn" onclick="tryIt()">✨ Try it: a gift idea</button>
+      <button class="aiBtn" onclick="tryIt()"><span class="aipill">✨ AI</span> Try it: a gift idea</button>
       <button class="link" onclick="copyPreview()">copy the words</button>
     </div>
   </div>
@@ -152,8 +271,16 @@ button.link{border:0 !important;box-shadow:none !important}
   <div class="row" style="justify-content:center">
     <button class="link" id="eraseBtn" onclick="eraseAll()">Erase My Circle from this phone</button>
   </div>
-  <p class="foot">My Circle v1.9 · 2026-11-29 · Daraja Studio · everything stays on this phone · donations help orphans and students in Kenya</p>
+  <p class="foot">My Circle v2.4 · 2026-11-30 · Daraja Studio · everything stays on this phone · donations help orphans and students in Kenya</p>
 </div>
+<nav class="tabbar" id="tabbar" aria-label="Jump to a section">
+  <button type="button" class="tb" data-go="secMe">Me</button>
+  <button type="button" class="tb" data-go="secPeople">People</button>
+  <button type="button" class="tb" data-go="secHome">Home</button>
+  <button type="button" class="tb" data-go="secShare">Sharing</button>
+  <button type="button" class="tb" data-go="secWords">Words</button>
+</nav>
+<div id="guideHost"></div>
 <div class="saved" id="saved">Saved ✓</div>
 
 <script>
@@ -213,6 +340,11 @@ function bdIn(y,p){ var leap=(y%4===0&&y%100!==0)||y%400===0; return new Date(y,
 function daysTo(p){ if(!p.bm||!p.bd) return null; var n=new Date(); n.setHours(0,0,0,0); var d=bdIn(n.getFullYear(),p); if(d<n) d=bdIn(n.getFullYear()+1,p); return Math.round((d-n)/864e5); }
 function ageOf(p){ if(!p.by||!p.bm||!p.bd) return null; var n=new Date(), a=n.getFullYear()-p.by, bd=bdIn(n.getFullYear(),p).getDate(); if(n.getMonth()+1<p.bm||(n.getMonth()+1==p.bm&&n.getDate()<bd)) a--; return a>=0&&a<120?a:null; }   /* 29 Feb: a year older on the 28th in other years, the same day the birthday shows */
 function paint(){
+  /* bind() filled these boxes once, at boot. The setup chat writes straight into C, so without
+     this the person finished setup and found About me empty while the preview already said their
+     name. Skips whatever they are typing in right now. */
+  try{ Object.keys(FIELDS).forEach(function(id){ var f=FIELDS[id], el=document.getElementById(id);
+    if(el && el!==document.activeElement) el.value=C[f[0]][f[1]]||''; }); }catch(e){}
   var box=document.getElementById('people');
   if(!C.people.length){ box.innerHTML='<p style="margin:0">Nobody yet. Tap <b>＋ Add</b> and start with the person you talk to most.</p>'; }
   else box.innerHTML=C.people.map(function(p,i){
@@ -224,6 +356,7 @@ function paint(){
   var u=document.getElementById('upcoming');
   if(up.length){ u.hidden=false; u.innerHTML='<h2>Coming up</h2>'+up.map(function(p){ var d=daysTo(p); return '<p style="margin:4px 0;color:var(--ink)">🎂 <b>'+esc(p.name)+'</b> — '+(d===0?'today!':d===1?'tomorrow':'in '+d+' days')+' <button class="link" onclick="giftFor(\''+esc(p.id)+'\')">gift idea</button></p>'; }).join(''); }
   else u.hidden=true;
+  try{ paintPilot(); paintDials(); paintGuide(); }catch(e){}
   document.getElementById('preview').textContent=(TOUR?summaryHere():((window.djCircle&&djCircle.summary())||summaryHere()))||'(Nothing to share yet. Fill in a section above.)';
 }
 /* the same words the house layer builds — kept here too so the page works even before the layer loads */
@@ -253,6 +386,198 @@ function closePerson(fromPhoneBack){
   if(!fromPhoneBack){ try{ history.back(); }catch(e){} }
 }
 window.addEventListener('popstate', function(){ if(personOpen) closePerson(true); });
+/* ══ THE COCKPIT'S MOVING PARTS ══ docs/app-design.md section 1. The co-pilot sentence, the four
+   status lights and the three dials all read the data the page already holds — nothing new is
+   stored and nothing leaves the phone. Repainted by paint(), so they follow every edit. */
+function filledMe(){ return !!(C.me.name||C.me.town||C.me.about); }
+function filledHome(){ var h=C.home||{}; return !!(h.who||h.pets||h.food||h.notes); }
+function sharedCount(){ var sh=C.share||{}, n=0; ['me','people','home','work'].forEach(function(k){ if(sh[k]!==false) n++; }); return n; }
+/* standard section 5: never show a number for something not entered. A switch that is on over an
+   empty section sends nothing, so counting it as "shared" told a brand new person 4 of 4 when their
+   circle was empty. This counts only sections that are switched on AND have something in them. */
+function hasWork(){ var w=C.work||{}; return !!(w.name||w.what||w.goal); }
+function sharedLive(){
+  var sh=C.share||{}, n=0;
+  if(sh.me!==false     && filledMe())   n++;
+  if(sh.people!==false && C.people.filter(function(q){ return !q.private; }).length) n++;
+  if(sh.home!==false   && filledHome()) n++;
+  if(sh.work!==false   && hasWork())    n++;
+  return n;
+}
+function nextUp(){
+  var best=null; C.people.forEach(function(q){ var d=daysTo(q); if(d==null) return; if(!best||d<best.d) best={p:q,d:d}; });
+  return best;
+}
+function pilotSentence(){
+  var n=C.people.length, up=nextUp();
+  if(!ownEntry() && !n) return 'Nothing here yet. Start with your first name, then the person you talk to most.';
+  if(!n) return 'Now add the person you talk to most, so your apps know who they are.';
+  if(up && up.d<=30) return up.p.name+(up.d===0?'’s birthday is today.':up.d===1?'’s birthday is tomorrow.':'’s birthday is in '+up.d+' days.')+' Your circle has '+n+(n===1?' person':' people')+'.';
+  return 'Your circle has '+n+(n===1?' person':' people')+', and '+sharedLive()+' of 4 sections are shared.';
+}
+function paintPilot(){
+  var say=document.getElementById('pilotSay'); if(say) say.textContent=pilotSentence();
+  var box=document.getElementById('pilotLights'); if(!box) return;
+  var lights=[
+    { go:'secMe',    nm:'About me',  ok:filledMe() },
+    { go:'secPeople',nm:'My people', ok:C.people.length>0 },
+    { go:'secHome',  nm:'Our home',  ok:filledHome() },
+    { go:'secShare', nm:'Sharing',   ok:sharedLive()>0 }   /* the same honest number the dial shows, so the two never disagree */
+  ];
+  box.innerHTML='';
+  lights.forEach(function(l){
+    var b=document.createElement('button'); b.type='button'; b.className='lt';
+    b.setAttribute('aria-label', l.nm+' — '+(l.ok?'filled in':'needs you'));
+    b.innerHTML='<span class="led '+(l.ok?'g':'a')+'" aria-hidden="true"></span><span>'+esc(l.nm)+'</span>';
+    b.onclick=function(){ goTo(l.go); };
+    box.appendChild(b);
+  });
+}
+function ring(val, max, colour, big, sub){
+  var r=32, c=2*Math.PI*r, frac=max>0?Math.max(0,Math.min(1,val/max)):0;
+  /* never a grey empty circle: nothing set yet shows a short gold arc instead */
+  var dash=(frac>0?frac:0.08)*c, stroke=(frac>0?colour:'#F2B25B');
+  return '<svg viewBox="0 0 82 82" aria-hidden="true">'
+   +'<circle cx="41" cy="41" r="'+r+'" fill="none" stroke="rgba(127,182,222,.18)" stroke-width="8"></circle>'
+   +'<circle cx="41" cy="41" r="'+r+'" fill="none" stroke="'+stroke+'" stroke-width="8" stroke-linecap="round"'
+   +' stroke-dasharray="'+dash.toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 41 41)"></circle>'
+   +'<text x="41" y="39" text-anchor="middle" font-size="19" font-weight="800">'+esc(big)+'</text>'
+   +'<text x="41" y="55" text-anchor="middle" font-size="10.5" class="sub">'+esc(sub)+'</text></svg>';
+}
+function paintDials(){
+  var box=document.getElementById('dials'); if(!box) return;
+  var n=C.people.length, up=nextUp(), live=sharedLive();
+  var d=[
+    { go:'secPeople', nm:'In your circle', svg:ring(n, 8, '#3DDC97', n?String(n):'—', n?(n===1?'person':'people'):'tap to set') },
+    { go:'secPeople', nm:'Next birthday',  svg:ring(up?(30-Math.min(up.d,30)):0, 30, up&&up.d<=30?'#F2B25B':'#3DDC97',
+        up?(up.d===0?'today':String(up.d)):'—', up?(up.d===0?'':'days'):'tap to set') },
+    { go:'secShare',  nm:'Shared',         svg:ring(live, 4, '#2E8FD6', live?live+'/4':'—', live?'sections':'tap to set') }
+  ];
+  box.innerHTML='';
+  d.forEach(function(x){
+    var b=document.createElement('button'); b.type='button'; b.className='gldial';
+    b.innerHTML=x.svg+'<b>'+esc(x.nm)+'</b>';
+    b.onclick=function(){ goTo(x.go); };
+    box.appendChild(b);
+  });
+}
+function goTo(id){ var el=document.getElementById(id); if(!el) return;
+  try{ el.scrollIntoView({behavior:'smooth', block:'start'}); }catch(e){ el.scrollIntoView(); } }
+(function(){ var bar=document.getElementById('tabbar'); if(!bar) return;
+  bar.addEventListener('click', function(e){ var b=e.target.closest('button[data-go]'); if(b) goTo(b.getAttribute('data-go')); });
+})();
+/* ══ THE FIRST TIME SOMEBODY OPENS THIS ══ 29 Nov 2026. Jerry: "if it's the first time you come
+   here, then you need to go through the setup process, particularly the AI setup process."
+   Before this, a new person got an empty page and no help at all — the app that is all about
+   feeding an AI never once asked which AI they use. It runs on djGuide, the house's shared chat
+   (standard section 3), so a fix to the chat is a fix in every app. Four questions, no more. */
+var SETUP_KEY='dj_circle_setup';
+function setupDone(){ try{ return localStorage.getItem(SETUP_KEY)==='done'; }catch(e){ return false; } }
+/* A BORROWED NAME IS NOT A FILLED-IN CIRCLE. bind() copies dj_name from any other Daraja app the
+   person has used, so the old test saw a name, decided they were an existing user and never ran
+   the setup — for anyone who owns a second Daraja app, which is most buyers. Jerry caught it on
+   his own phone: v2.1 opened with "jerry" already in the box, no setup, and the co-pilot claiming
+   his details were in. So the question is not "does this look empty" but "did they ever put
+   anything into My Circle themselves". */
+function ownEntry(){ return !!(C.me.town || C.me.about || C.people.length || filledHome() || hasWork()); }
+function needsSetup(){
+  if(TOUR || setupDone()) return false;
+  /* someone who filled this in before the setup existed is not interrupted, and is not asked again */
+  if(ownEntry()){ try{ localStorage.setItem(SETUP_KEY,'done'); }catch(e){} return false; }
+  return true;
+}
+function gvState(){ C.gv = C.gv || {}; return C.gv; }
+function aiNow(){ try{ return localStorage.getItem('dj_ai_choice')||''; }catch(e){ return ''; } }
+var AI_NAMES={ claude:'Claude', chatgpt:'ChatGPT', gemini:'Gemini', copilot:'Copilot', meta:'Meta AI' };
+function circleAI(k){ try{ if(k) localStorage.setItem('dj_ai_choice',k); }catch(e){} djGuide.next(); }
+/* The chat rebuilds its own HTML on every redraw, so a box living inside a step cannot be read
+   back at the moment the button is tapped — it may already be a fresh, empty box. The typing is
+   kept in the chat's own state as it happens, and the box is re-rendered from it. */
+function circleName(){
+  var G=gvState(), el=document.getElementById('suName');
+  var v=((el&&el.value)||G.nm||'').trim();
+  if(!v){ if(el) el.focus(); return; }
+  C.me.name=v; G.nm=''; save(); djGuide.say(v); djGuide.next();
+}
+function circleAddPerson(){ gvState().want='person'; editPerson(); }
+function circleShare(){ djGuide.end(); setTimeout(function(){ goTo('secShare'); }, 60); }
+var CIRCLE_JOBS={ setup:{ t:'Setting up My Circle', steps:[
+  { t:'Hello',
+    say:function(){ return 'Hello. My Circle is where you say who your people are <b>once</b>, so every Daraja app you own already knows. It all stays on this phone.<br><br>Four questions and we are done.'; },
+    ans:function(){ return [['djGuide.next()','Let us do it',1]]; } },
+  { t:'Which AI',
+    say:function(){ var k=aiNow(); return k
+        ? 'You already use <b>'+esc(AI_NAMES[k]||k)+'</b>. Keep that one?'
+        : 'Which AI do you use? My Circle hands it the words about your people, so it helps to know.<br><br>Pick the one you already have. You can change it any time.'; },
+    ans:function(){ var k=aiNow();
+      if(k) return [['djGuide.next()','Keep '+(AI_NAMES[k]||k),1],['circleAI("")','Choose a different one',0]];
+      return [['circleAI("claude")','Claude',1],['circleAI("chatgpt")','ChatGPT',0],['circleAI("gemini")','Gemini',0],
+              ['circleAI("copilot")','Copilot',0],['circleAI("meta")','Meta AI',0],['djGuide.next()','I do not have one yet',0]]; } },
+  { t:'Your name',
+    say:function(){ return (C.me.name
+        ? 'Your other apps call you <b>'+esc(C.me.name)+'</b>. Keep that, or change it here.'
+        : 'What should your apps call you? A first name is plenty.')
+      + '<div class="gdCard" style="margin-top:10px"><input id="suName" autocomplete="given-name" placeholder="e.g. Jerry"'
+      + ' value="'+esc(gvState().nm!=null&&gvState().nm!==''?gvState().nm:(C.me.name||''))+'" oninput="gvState().nm=this.value"'
+      + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();circleName();}"'
+      + ' style="width:100%;font:inherit;font-size:17px;padding:12px;border-radius:12px"></div>'; },
+    ans:function(){ return [['circleName()','Save my name',1],['djGuide.next()','Skip for now',0]]; } },
+  { t:'Your first person',
+    say:function(){ return C.people.length
+      ? 'You have '+C.people.length+(C.people.length===1?' person':' people')+' in your circle already.'
+      : 'Now the person you talk to most. Their name, and a birthday if you know it — that is what lets every app remind you and suggest a gift.'; },
+    ans:function(){ return C.people.length
+      ? [['djGuide.next()','Carry on',1],['circleAddPerson()','Add another',0]]
+      : [['circleAddPerson()','Add someone',1],['djGuide.next()','Not just now',0]]; } },
+  { t:'What an AI may see',
+    say:function(){ return 'Last one. Right now an AI may be told about <b>all four</b> sections: you, your people, your home and your work.<br><br>Anyone you mark <b>private</b> is never included, whatever these say. And you see the exact words before anything is sent.'; },
+    ans:function(){ return [['djGuide.next()','Leave them all on',1],['circleShare()','Let me choose',0]]; } },
+  { t:'Done',
+    say:function(){ var n=C.people.length;
+      return 'That is it — My Circle is set up'+(C.me.name?', '+esc(C.me.name):'')+'.'
+        +(n?' Your circle has '+n+(n===1?' person':' people')+'.':'')
+        +'<br><br>Add the rest whenever you like. Scroll down to <b>Exactly what your AI would read</b> any time to see the words themselves.'; },
+    ans:function(){ return [['djGuide.end()','Done',1]]; } }
+]}};
+/* Re-entry guard. save() paints, and painting asks the house for the chat's HTML — which the
+   house saves at the end of, calling save() again. That is a loop, and it really did blow the
+   stack: eighteen "Maximum call stack size exceeded" in one walk-through. The guard breaks it
+   without either side having to know about the other. */
+var guideDrawing=false;
+function paintGuide(){
+  if(guideDrawing) return;
+  var host=document.getElementById('guideHost'); if(!host) return;
+  guideDrawing=true;
+  try{
+    var G=gvState();
+    host.innerHTML=(window.djGuide && djGuide.on() && G.job) ? djGuide.html() : '';
+  }finally{ guideDrawing=false; }
+}
+function setupStart(){ if(window.djGuide) djGuide.start('setup'); }
+(function(){
+  if(!window.djGuide) return;
+  djGuide.define({ jobs:CIRCLE_JOBS, state:gvState, save:save, render:paint, badge:'✨ My Circle',
+    pill:function(){ return 'v2.4'; },
+    after:function(){ try{ localStorage.setItem(SETUP_KEY,'done'); }catch(e){} gvState().want=''; } });
+})();
+/* Standard section 5: "A required answer left blank says what to do instead of moving on."
+   Tapping Save with no name used to call focus() and nothing else — on a phone that at least
+   raises the keyboard, but at Mac size it is invisible, and the deep screen walker caught it:
+   "tapping Save changed nothing visible on screen" at 1280x800, light and dark. */
+function fieldBad(el, msg){
+  if(!el) return;
+  fieldOk(el);
+  el.classList.add('bad');
+  var m=document.createElement('p'); m.className='badmsg'; m.textContent=msg;
+  if(el.parentNode) el.parentNode.insertBefore(m, el.nextSibling);
+  try{ el.focus(); }catch(e){}
+}
+function fieldOk(el){
+  if(!el) return;
+  el.classList.remove('bad');
+  var n=el.nextSibling;
+  if(n && n.className==='badmsg') n.parentNode.removeChild(n);
+}
 function editPerson(i){
   var p = i==null ? {id:'p'+Date.now().toString(36), rel:''} : JSON.parse(JSON.stringify(C.people[i]));
   var w=document.createElement('div'); w.className='sheet'; w.setAttribute('role','dialog'); w.setAttribute('aria-label', i==null?'Add a person':'Edit '+p.name);
@@ -270,16 +595,34 @@ function editPerson(i){
   document.body.appendChild(w);
   personOpen = w; try{ history.pushState({ djCirclePerson: 1 }, ''); }catch(e){}
   w.querySelectorAll('#pRel button').forEach(function(b){ b.onclick=function(){ w.querySelectorAll('#pRel button').forEach(function(x){x.setAttribute('aria-pressed','false');}); b.setAttribute('aria-pressed','true'); p.rel=b.textContent; }; });
+  ['#pName','#pBy'].forEach(function(sel){ var el=w.querySelector(sel);
+    if(el) el.addEventListener('input', function(){ if(el.classList.contains('bad')) fieldOk(el); }); });
   w.querySelector('#pCancel').onclick=function(){ closePerson(); };
   w.addEventListener('click',function(e){ if(e.target===w) closePerson(); });
   if(i!=null) w.querySelector('#pDel').onclick=function(){ if(confirm('Remove '+p.name+' from My Circle?')){ C.people.splice(i,1); closePerson(); save(); } };
   w.querySelector('#pSave').onclick=function(){
-    var n=w.querySelector('#pName').value.trim(); if(!n){ w.querySelector('#pName').focus(); return; }
+    var nameEl=w.querySelector('#pName'), n=nameEl.value.trim();
+    if(!n){ fieldBad(nameEl, 'A name is all I need — even just “Mum” or “Pastor John”.'); return; }
+    fieldOk(nameEl);
     p.name=n; p.bd=+w.querySelector('#pBd').value||null; p.bm=+w.querySelector('#pBm').value||null;
-    var y=+w.querySelector('#pBy').value; p.by=(y>1900&&y<=new Date().getFullYear())?y:null;
+    /* standard section 5: a number box checks what is typed, and nothing is saved silently.
+       This used to drop a bad year on the floor — type 19522 and the birthday simply vanished. */
+    var byEl=w.querySelector('#pBy'), raw=byEl.value.trim(), y=null;
+    fieldOk(byEl);
+    if(raw){
+      y=Number(raw);
+      if(!/^[0-9]{4}$/.test(raw) || !isFinite(y) || y<1900 || y>new Date().getFullYear()){
+        fieldBad(byEl, 'Type the year as four numbers, like 1952. Leave it blank if you would rather not say.');
+        return;
+      }
+    }
+    p.by=y;
     p.likes=w.querySelector('#pLikes').value.trim(); p.notes=w.querySelector('#pNotes').value.trim(); p.private=w.querySelector('#pPriv').checked;
     if(i==null) C.people.push(p); else C.people[i]=p;
     closePerson(); save();
+    /* the chat asked for this person, so it moves on by itself rather than making them
+       find their place again */
+    var G=gvState(); if(G.want==='person' && G.job){ G.want=''; try{ djGuide.next(); }catch(e){} }
   };
   setTimeout(function(){ try{ w.querySelector('#pName').focus(); }catch(e){} },250);
 }
@@ -298,10 +641,16 @@ function copyPreview(){ var t=document.getElementById('preview').textContent; tr
 function eraseAll(){ if(TOUR){ alert('This is the example family, so there is nothing to erase. Your own My Circle is untouched.'); return; }
   if(!confirm('Erase everything in My Circle from this phone? This cannot be undone.')) return; try{ localStorage.removeItem(KEY); }catch(e){} C=blank(); location.reload(); }
 window.editPerson=editPerson; window.giftFor=giftFor; window.tryIt=tryIt; window.copyPreview=copyPreview; window.eraseAll=eraseAll;
-bind(); paint();
+bind();
+/* The setup starts BEFORE the first paint, not 300ms after it. Jerry, 29 Nov: "All of them seem
+   to go to a screen, then they go back to the first screen." The entry check caught exactly that
+   here — at 150ms a new person saw the app, and the chat dropped on top of it at 400ms. Deciding
+   first and painting once means the first thing drawn is the thing they keep. */
+if(needsSetup() && window.djGuide) djGuide.start('setup');
+paint();
 if(TOUR){ try{
   var tb=document.createElement('div'); tb.className='card'; tb.id='tourNote';
-  tb.style.cssText='background:#FFF6E0';
+  tb.style.cssText='background:rgba(242,178,91,.12)';
   tb.innerHTML='<h2 style="margin:0 0 4px">An example family</h2><p style="margin:0">Sam, Ruth, Dana, Eli and Walt are made up, to show what a filled-in My Circle looks like. <b>Nothing here is saved</b>, and your own My Circle is untouched. Open <a href="./" style="color:var(--deep);font-weight:800">My Circle itself</a> to start your own.</p>';
   var w=document.querySelector('.wrap'), h=w&&w.querySelector('header');
   if(h&&h.nextSibling) w.insertBefore(tb, h.nextSibling); else if(w) w.appendChild(tb);

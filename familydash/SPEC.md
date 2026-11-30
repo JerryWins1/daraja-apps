@@ -1745,3 +1745,48 @@ Tested: two clean walk-throughs, iPad and phone, 53 steps each (`familydash/test
 - Dials: "not set" shows a short gold arc on the dark track, like the dials Jerry liked, not a full ring.
 - docs/app-design.md rewritten as "The Daraja app standard": the cockpit look, the line rule, levels, the AI chat, getting around, words and numbers, reading files, testing, videos. Old screen-building notes and "still to settle" removed.
 - familydash/VIDEO-SCRIPTS.md: three videos scripted for v22.5, waiting on the format.
+
+## v22.6 · 29 Nov 2026
+
+- On opening, the co-pilot strip, the dials on top and Your tiles were missing until something redrew the page (the first draw happens before those lines load). They are now added at once, without a second draw. test/entry.js checks the opening screen stays steady from 0.15s to 3s, fresh and returning.
+- docs/app-design.md §4: "Opening the app: one screen, steady" and "the background is the same on every screen".
+
+## v22.7 · 29 Nov — the co-pilot lights all go somewhere
+
+Jerry tapped each light: Spending and Books threw "openReports is not defined" — they pointed at screens that never existed.
+- **Income** → the income list; if income isn't set, straight to the income question.
+- **Spending** → Reports. **Books** → Check the books. **Statements** → read the folder (unchanged).
+- Reading the folder with nothing new says "Nothing new in the folder" and "Sort the N still waiting", not "0 new lines read · Answer the N new ones".
+- Charged twice? shows the payee without PayPal's "PreApproved Payment Bill User Payment:" in front.
+
+## v22.8 · 29 Nov — the reference app's background is only slate
+
+Relayed from My Circle via the front door: Jerry settled the background on slate grey. Family Money looked slate, but its CSS still
+began with the old near-black gradient (#17324A → #07121C), overridden further down, so apps that copied the reference got near-black.
+The near-black is gone: one slate background rule (§1 of docs/app-design.md), `--bg` and the phone's top-bar colour are slate too.
+
+## v22.9 · 29 Nov — the full sweep before Jerry's run and the testers
+
+- **New test, `test/sweep.js`:** 143 taps across three levels. It found one fault, now fixed: reopening the app in the middle of
+  a chat never picked the month on view, so "Everything this month" and "The month" stopped with an error.
+- **The house's general intro card stands down.** House #852 began showing a white "1 of 3" intro over the dashboard. Family
+  Money already introduces itself on its first page, and Show me around is its tour, so that card was a second introduction.
+- Also clean: walk-through (54 steps), break tests, and the opening test (one steady screen, new and returning).
+
+## v23.0 · 29 Nov — every heading said once, and short
+
+Jerry, mid-test: "the box says set up your money, who's in your household. Under that, you got who's in the household … redundant",
+then: "take a look at every heading from that aspect and clean them up, make them simple."
+- **Chat:** the header counts ("Set up our money · Step 3 of 7") instead of repeating the question under it. The ✓ line that
+  repeated the person's own answer is hidden when their answer is right above it. The welcome is a four-line list. The levels
+  are explained once, on their buttons.
+- **Dashboard:** the "Our money" box no longer repeats the co-pilot's sentence; it keeps only the actions. A Heads up about
+  doubles is gone, because Needs you already lists "Charged twice?".
+- **Screens:** stale small labels replaced ("Lists", "Part 5", "Part 3", "Your first summary", "Before anything else"), and
+  eleven paragraphs under titles cut to one line each.
+- Tested: walk-through 54/0, sweep 143/0.
+
+## v23.1 · 30 Nov — the store link is readable
+
+The walk check (tools/walk/walk_deep.js, relayed by the front door) flagged "Daraja store" at the foot of the page: brand blue on
+the slate background, under 2:1. Now cyan, the label colour. Its other five flags are the house's ? sheet, passed back to the front door.

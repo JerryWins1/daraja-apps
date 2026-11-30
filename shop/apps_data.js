@@ -91,7 +91,11 @@ const LIVE = [];
    Add an app's id here when it passes. (Taken from the Ready to Sell report of 12 Nov: every app
    with at least one pass on its current version.) */
 const LAUNCH = ['home','academy','breakeven','churchgameday','churchkey','churchserve','compass','advent','ahead','businessmanager','church','churchclubhouse','everyday','nextstep',
-  'nownext','npreceipts','ourtable','porchlight','safety','storykeeper','thekey','whoscoming'];
+  'nownext','npreceipts','ourtable','porchlight','safety','storykeeper','thekey','whoscoming',
+  /* 30 Nov 2026, Jerry: "Ready apps, marked new" — every app that passes all the launch board's checks goes on
+     the store today. The four Jerry put on hold on 23 Nov (Rafiki, Message Assistant, Shoebox Counter,
+     Feedback Studio) and Church HQ (kept off 15 Nov) stay off until he says otherwise. */
+  'duka','familydash','jarbyjar','ff','pitwall','quickquote','tripstab'];
 
 /* ══ WHAT WE ARE TESTING THIS ROUND ══ Jerry, 11 Sep: "the store needs only the apps we want
    to test — it gets confusing." While PHASE is 'testing', the store and Test Day show only
@@ -121,6 +125,7 @@ const TEST_NOW = [
      no tester could reach. Our Table comes out with it: it changed the same day and was
      already marked READY, which hoists it above this order anyway. */
   /* churchdrive on hold 23 Nov (Jerry) */
+  /* 29 Nov 2026, Jerry: Family Money Dashboard (the old Family Financial Dashboard, renamed 14 Nov: one app) was missing from the Testers' List. */ 'familydash',
   /* 13 Nov 2026: Jar by Jar, new — a family budget in jars, built out for the store */ 'jarbyjar',
   /* 18 Nov 2026: Trip Tab, new — one phone keeps the tab for a group trip, built out for the store */ 'tripstab',
   /* changed 6 Nov */ 'businessmanager','whoscoming','everyday',/* drumbeat on hold 23 Nov (Jerry) */'churchserve','ourtable',
@@ -1065,7 +1070,7 @@ const APPS = {
     "Who is it for? A family planning a lunch. A church choir. A team choosing a practice night. Anyone who organizes people.",
     "It uses your phone's own text messages. Nothing is sent unless you press Send yourself, and nobody has to sign up to answer.",
     {"t": "Here is the layout. At the bottom are two tabs. Asks is where your questions are. People is where your groups are.", "point": "nav", "js": "try{['djMenu','djHello','djDockSheet','djMoreSheet'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});}catch(e){} try{toggleNew(false);}catch(e){} try{go('ask');window.scrollTo(0,0);}catch(e){}"},
-    {"t": "At the top is the helper card. The first time, it asks your name and mobile number, because answers come back to that number.", "point": "#host"},
+    {"t": "At the top is the co-pilot strip. The first time, it asks your name and mobile number, because answers come back to that number.", "point": "#host"},
     {"t": "Start on the People tab. Each group is a card. The first time, there is one example group to show you how it looks.", "point": "#groupList", "js": "try{['djMenu','djHello','djDockSheet','djMoreSheet'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});}catch(e){} try{toggleNew(false);}catch(e){} try{go('people');window.scrollTo(0,0);}catch(e){}"},
     {"t": "Under New group, type a group name, like Sunday lunch crew, and tap Add group.", "point": "#gName"},
     "Inside the new group, type a name and tap Add, one person at a time. A mobile number is optional, but it lets the app text them.",
@@ -1113,7 +1118,7 @@ const APPS = {
    "Your people tap the link and see your question with big answer buttons. Nobody has to sign up to answer. Their answer comes back to you as an ordinary text.",
    {"t": "Each question gets a card on the Asks tab. Tap each person's answer to record it, and the tally counts itself: how many yes, how many no, how many maybe, and who hasn't answered yet.", "point": "#askList", "js": "try{['djMenu','djHello','djDockSheet','djMoreSheet'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});}catch(e){} try{toggleNew(false);}catch(e){} try{go('ask');window.scrollTo(0,0);}catch(e){}"},
    "One tap on Nudge the quiet ones sends a reminder only to the people who haven't answered. Copy the tally gives you every name and answer, ready to paste.",
-   {"t": "The first time, the helper card at the top asks your name and mobile number, so the answers come back to you.", "point": "#host"},
+   {"t": "The first time, the co-pilot strip at the top asks your name and mobile number, so the answers come back to you.", "point": "#host"},
    {"t": "New in November: when you set up a question you can add a second one \u2014 what are you bringing? \u2014 and only the people who say yes are asked it.", "point": "#newAskBtn"},
    "Whatever they type comes back beside their answer, so your list reads: Emma, Yes, a pudding.",
    "Then Send the summary writes the whole picture \u2014 who is coming, who cannot, and what each one is bringing \u2014 and sends it back to everyone, or only to the ones coming.",

@@ -916,7 +916,29 @@
     var box = document.createElement('div');
     /* the ❓ menu is a box standing on its own, so the second weight of the rule. */
     box.style.cssText = 'background:#FAF6EE;border-top:var(--gl2,2px solid #F2B25B);color:#1F2622;width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';
-    box.innerHTML = '<div style="font-weight:900;font-size:18px;margin:2px 4px 10px">Help, backup, start fresh</div>';
+    /* 30 Nov. Jerry, of this sheet opened in My Scores: "I would put an x on the top of the
+       screen for help. There is a close button but you ... Can't see it, it's Barried below."
+       At his text size the sheet runs about two and a half screens and Close is the last thing
+       in it. So the heading row now carries an X, and it is STICKY rather than merely first:
+       first would scroll away with everything else, which is the same fault one step along. */
+    var TITLE_ = 'Help, backup, start fresh';
+    (function(){
+      var hd = document.createElement('div');
+      hd.style.cssText = 'position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;'
+        + 'background:#FAF6EE;margin:-14px -14px 4px;padding:10px 10px 8px';
+      var ti = document.createElement('div');
+      ti.style.cssText = 'flex:1;font-weight:900;font-size:18px;margin:0 0 0 4px';
+      ti.textContent = TITLE_;
+      var xb = document.createElement('button'); xb.type = 'button';
+      xb.setAttribute('aria-label', 'Close');
+      xb.textContent = '\u2715';
+      xb.style.cssText = 'flex:0 0 auto;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;'
+        + 'border:var(--gl1,1px solid rgba(242,178,91,.85));background:#fff;color:#1F2622;'
+        + 'font:800 18px/1 -apple-system,system-ui,sans-serif;cursor:pointer';
+      xb.onclick = function(){ djHouseClose(); };
+      hd.appendChild(ti); hd.appendChild(xb); box.appendChild(hd);
+    })();
+
     var RS = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;cursor:pointer';
     function row(em, t, sub, fn){ var r = document.createElement('button'); r.type = 'button'; r.style.cssText = RS; r.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">' + em + '</span><span style="flex:1">' + t + (sub ? '<br><small style="font-weight:600;color:#55605B">' + sub + '</small>' : '') + '</span>'; r.onclick = function(){ w.remove(); fn(); }; box.appendChild(r); }
     row('👋', 'The welcome card — what this app is for', '', function(){ try{ helpBtn.click(); }catch(e){} });
@@ -938,8 +960,33 @@
     if(crisisPage()){ try{ var cb = document.getElementById('crisis'); if(cb){ cb.style.setProperty('z-index','2147483647','important'); w.style.setProperty('padding-bottom','104px','important'); } }catch(e){} }   /* v63: the 988 bar is never covered by the ? sheet */
     w.style.cssText = 'position:fixed;inset:0;z-index:2147482400;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 -apple-system,system-ui,sans-serif';
     var box = document.createElement('div');
-    box.style.cssText = 'background:#FAF6EE;color:#1F2622;width:100%;max-width:640px;max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';   /* 26 Nov: on a 360×780 phone the sheet had 14 rows and no scroll, so the top ones (Text size, Ask an AI) were off the screen for good */
-    var h = document.createElement('div'); h.style.cssText = 'font-weight:900;font-size:18px;margin:2px 4px 2px'; h.textContent = 'Help and settings'; box.appendChild(h);
+    /* 29 Nov, §1.2: a box standing on its own. #825 put the edge on helpSheet()'s box
+       instead — that is the Help row's own sheet. THIS one is dockSheet(), what the ❓
+       toggle opens, so it is the ❓ menu the relay meant. Both have it now. */
+    box.style.cssText = 'background:#FAF6EE;border-top:var(--gl2,2px solid #F2B25B);color:#1F2622;width:100%;max-width:640px;max-height:92%;max-height:92%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';   /* 26 Nov: on a 360×780 phone the sheet had 14 rows and no scroll, so the top ones (Text size, Ask an AI) were off the screen for good */
+    /* 30 Nov. Jerry, of this sheet opened in My Scores: "I would put an x on the top of the
+       screen for help. There is a close button but you ... Can't see it, it's Barried below."
+       At his text size the sheet runs about two and a half screens and Close is the last thing
+       in it. So the heading row now carries an X, and it is STICKY rather than merely first:
+       first would scroll away with everything else, which is the same fault one step along. */
+    var TITLE_ = 'Help and settings';
+    (function(){
+      var hd = document.createElement('div');
+      hd.style.cssText = 'position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;'
+        + 'background:#FAF6EE;margin:-14px -14px 4px;padding:10px 10px 8px';
+      var ti = document.createElement('div');
+      ti.style.cssText = 'flex:1;font-weight:900;font-size:18px;margin:0 0 0 4px';
+      ti.textContent = TITLE_;
+      var xb = document.createElement('button'); xb.type = 'button';
+      xb.setAttribute('aria-label', 'Close');
+      xb.textContent = '\u2715';
+      xb.style.cssText = 'flex:0 0 auto;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;'
+        + 'border:var(--gl1,1px solid rgba(242,178,91,.85));background:#fff;color:#1F2622;'
+        + 'font:800 18px/1 -apple-system,system-ui,sans-serif;cursor:pointer';
+      xb.onclick = function(){ djHouseClose(); };
+      hd.appendChild(ti); hd.appendChild(xb); box.appendChild(hd);
+    })();
+
     /* Which version am I on? On five apps the stamp sat inside a tab you had to find first,
        so nobody could answer that. It is now always one tap away, in every app. (21 Sep 2026) */
     var vLine = document.createElement('div');
@@ -991,7 +1038,7 @@
       var mi = document.createElement('button'); mi.type = 'button';
       mi.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;cursor:pointer';
       var mp = djProfile();
-      mi.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">\u2728</span><span style="flex:1">Make it mine<br><small style="font-weight:600;color:#55605B">' + (mp.done ? 'how it is set up, and ask for something new' : 'four questions, or ask for something new') + '</small></span>';
+      mi.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">\u2728</span><span style="flex:1">Make it mine<br><small style="font-weight:600;color:#55605B">' + (mp.done ? 'how it is set up, and ask for something new' : 'five questions, or ask for something new') + '</small></span>';
       mi.onclick = function(){ w.remove(); djBackPush(dockSheet); setupSheet(); };
       box.appendChild(mi);
       var rpN = djReports().length;
@@ -1048,12 +1095,24 @@
       mr.onclick = function(){ djHouseClose(); djMenu.open(); };
       box.appendChild(mr);
     }
-    if(window.DJ_TOUR){
+    if(tourT()){
       var tr = document.createElement('button'); tr.type = 'button';
       tr.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;cursor:pointer';
-      tr.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">🎬</span><span style="flex:1">Take the tour again</span>';
+      tr.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">🎬</span><span style="flex:1">What is this app? \u2014 the introduction again</span>';
       tr.onclick = function(){ djHouseClose(); djTour.start(); };
       box.appendChild(tr);
+    }
+    /* ... and only where it does something. See looksWork(). */
+    if(looksWork()){
+    /* 29 Nov: changeable any time, as Jerry asked -- "have it in the set up be toggle",
+       and the set-up questions only come up on a fresh app, so it needs a way back. */
+    var lr = document.createElement('button'); lr.type = 'button';
+    lr.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;margin-bottom:8px;border-radius:14px;border:1.5px solid #E2DCCF;background:#fff;color:#1F2622;cursor:pointer';
+    (function(){ var cur = lookNow();
+      lr.innerHTML = '<span style="font-size:22px;width:32px;text-align:center">' + (cur === 'light' ? '☀️' : '🌙') + '</span>'
+        + '<span style="flex:1">Light or dark — now ' + cur + ', for every Daraja app</span>'; })();
+    lr.onclick = function(){ setLook(lookNow() === 'light' ? 'dark' : 'light'); djHouseClose(); };
+    box.appendChild(lr);
     }
     if(location.pathname.indexOf('/circle/') < 0 && !kidsPage()){
       var cr = document.createElement('a'); cr.href = djCircle.url;
@@ -1545,7 +1604,18 @@
          the switch rather than deciding about their app from here. The test copy is already
          exempt, which is why church-demo never saw any of it. */
       if(window.DJ_MINE === false) return true;
-      if(embedded || kidsPage() || crisisPage() || guestVisit() || djSandbox()) return true;
+      /* 29 Nov, from the tester pack (#879): a test copy was exempt from Make it mine, so the
+         testers could not test it at all and the steps had to come out of Our Table and Kenya
+         Business Manager. The exemption is still right by default -- a casual test copy should
+         not be interrupted by a set-up offer -- so the tester page turns it on deliberately
+         instead, with dj_mine=1 on the test copy's URL (or window.DJ_MINE = true).
+         IT LIFTS THE SANDBOX EXEMPTION AND NOTHING ELSE. A kids' page, the crisis tool, a
+         guest answering a reply link and an embedded copy stay exempt whatever the URL says:
+         those are not about tidiness, and a flag in a link must not be able to undo them. */
+      var askedFor = false;
+      try{ askedFor = window.DJ_MINE === true || /[?&]dj_mine=1/.test(location.search); }catch(e){}
+      if(embedded || kidsPage() || crisisPage() || guestVisit()) return true;
+      if(djSandbox() && !askedFor) return true;
       return /\/(welcome|testers|help|testday|control|whats-new|thanks|inspect|watch\.html)(\/|$)/.test(location.pathname);
     }catch(e){ return true; }
   }
@@ -1876,7 +1946,9 @@
     { k: 'use',   q: 'What will you mostly use this for?',  a: ['My family', 'My home', 'My work or business', 'My church or group', 'Just me'] },
     { k: 'who',   q: 'Who else is in it with you?',          a: ['Nobody, just me', 'One other person', 'A few of us', 'A whole group'] },
     { k: 'first', q: 'When you open it, what do you want first?', a: ['What is due now', 'The whole picture', 'Somewhere to add something', 'Whatever changed'] },
-    { k: 'style', q: 'How do you like answers?',             a: ['Short and plain', 'With a bit of explanation', 'As much detail as there is'] }
+    { k: 'style', q: 'How do you like answers?',             a: ['Short and plain', 'With a bit of explanation', 'As much detail as there is'] },
+    /* the one question whose answer is kept for EVERY Daraja app, not just this one */
+    { k: 'look',  q: 'Which do you like?',                a: ['Light', 'Dark'] }
   ];
   /* 22 Nov, from The Church App chat after they used the DJ_MINE switch, and measured: the fix
      for the stacking moved the interruption rather than removing it. On church-hq the moment a
@@ -1913,12 +1985,44 @@
       if(djMineOff() || DJ_TOURED || DJ_TYPED) return false;
       if(djProfile().done) return false;
       if(localStorage.getItem('dj_setup_no_' + djRefKey(slugOf())) === '1') return false;
-      if(window.DJ_TOUR && !localStorage.getItem('dj_tour_' + window.DJ_TOUR.slug)) return false;
+      var tt_ = tourT(); if(tt_ && !localStorage.getItem('dj_tour_' + tt_.slug)) return false;
       return true;
     }catch(e){ return false; }
   }
+  /* 29 Nov. Jerry, in Who's Coming: the app opened on its dashboard and then flipped to
+     "Shall I set this up for you?" full screen. "Shouldn't it go to the, shall I set it up for
+     you first? Or should you know it's set up? ... this should only show when it's a fresh
+     system or section." And: "Maybe that's what's happening on all of them." It was: the only
+     signals the offer had were its OWN profile and its OWN no-key, so an app the person had
+     finished setting up months ago still looked fresh to it. Two apps had already patched
+     themselves out of it one at a time -- On Guard with DJ_MINE = false (#846), Who's Coming by
+     writing the no-key itself (#849). Those patches can come out now.
+
+     An app says so itself with window.DJ_SETUP = { done: function(){ return true; } }, which is
+     the reliable answer and the one to prefer. Without it, the house looks for the person's own
+     saved work under this app's slug. The slug matters: every Daraja app shares one origin, so
+     another app's keys say nothing about this one, and a bare "is there anything in
+     localStorage" would silence the offer everywhere after the first app was used. */
+  var SETUP_HOUSE = /^dj_(textsize|hello_|tour_|seen_|a2hs_|tipseen_|lastopen|menu_seen_|voice|ai_choice|circle_include|sandbox|level_|glass_|tester_code|idb_wipe|name$|setup_no_|profile_|.*_seen$|.*_tip|.*_intro)/;
+  function appAlreadySet(){
+    var S = window.DJ_SETUP;
+    if(S && typeof S.done === 'function'){ try{ return !!S.done(); }catch(e){} }
+    try{
+      var slug = slugOf(); if(!slug) return false;
+      for(var i = localStorage.length - 1; i >= 0; i--){
+        var k = localStorage.key(i);
+        if(!k || SETUP_HOUSE.test(k) || k.indexOf(slug) < 0) continue;
+        var v = localStorage.getItem(k);
+        /* an app writing an empty shell on its first draw is not the person having used it */
+        if(v && v.length > 2 && v !== '{}' && v !== '[]' && v !== 'null' && v !== 'false' && v !== '""') return true;
+      }
+    }catch(e){}
+    return false;
+  }
   function setupOffer(force, tries){
     if(!force && djMineOff()) return;
+    /* already set up: never offer, and say nothing -- it is not a refusal */
+    if(!force && appAlreadySet()) return;
     if(document.getElementById('djSetup')) return;
     var p = djProfile();
     if(!force && p.done) return;
@@ -1932,7 +2036,7 @@
        not trim the tour anyway: a tour's steps belong to each app's own chat. */
     if(!force){
       var pending = false;
-      try{ pending = !!(window.DJ_TOUR && !localStorage.getItem('dj_tour_' + window.DJ_TOUR.slug)); }catch(e){}
+      try{ var tt2_ = tourT(); pending = !!(tt2_ && !localStorage.getItem('dj_tour_' + tt2_.slug)); }catch(e){}
       /* 22 Nov, same night, from The Church App chat and confirmed here before changing anything:
          on church-hq at a first open this card opened ON TOP of the app's OWN welcome card
          (#djStart, z-index 9000) and swallowed every tap — elementFromPoint at the middle of the
@@ -1977,7 +2081,7 @@
     function draw(){
       if(at < 0){
         card.innerHTML = '<div style="font-weight:900;font-size:24px;line-height:1.25;margin-bottom:8px">Shall I set this up for you?</div>'
-          + '<p style="margin:0 0 20px;color:#55605B;font-size:16px">Four questions, all taps, about ten seconds. It changes what you see first and how much the app says.</p>'
+          + '<p style="margin:0 0 20px;color:#55605B;font-size:16px">Five questions, all taps, about ten seconds. It changes what you see first and how much the app says.</p>'
           + '<button type="button" data-go="1" style="font:inherit;font-weight:800;font-size:18px;min-height:56px;padding:12px 18px;border-radius:14px;border:0;background:#2F6E52;color:#fff;cursor:pointer;width:100%">Yes, ask me</button>'
           + '<div style="text-align:center;margin-top:10px"><button type="button" data-skip="1" style="' + LNK + '">No thanks, just open it</button></div>';
         return;
@@ -1994,6 +2098,7 @@
       if(b.getAttribute('data-go')){ at = 0; draw(); return; }
       var a = b.getAttribute('data-a'); if(a == null) return;
       got[DJ_SETUP_Q[at].k] = a;
+      if(DJ_SETUP_Q[at].k === 'look') setLook(a === 'Light' ? 'light' : 'dark');
       at++;
       if(at < DJ_SETUP_Q.length){ draw(); return; }
       got.done = 1; got.when = djYMD();
@@ -2029,7 +2134,7 @@
       h += '<div style="margin:0 0 12px;font-size:15px">' + DJ_SETUP_Q.map(function(q){
         return '<div style="margin-bottom:6px"><span style="color:#55605B">' + esc(q.q) + '</span><br><b>' + esc(p[q.k] || 'not answered') + '</b></div>'; }).join('') + '</div>';
     } else {
-      h += '<p style="margin:0 0 12px;color:#55605B;font-size:15px">Not set up yet. Four questions, all taps.</p>';
+      h += '<p style="margin:0 0 12px;color:#55605B;font-size:15px">Not set up yet. Five questions, all taps.</p>';
     }
     var b = ivSheet(h
       + '<button type="button" id="stGo" style="' + BTNM + ';width:100%;min-height:52px;font-size:17px">' + (p.done ? 'Answer them again' : 'Set it up now') + '</button>'
@@ -2166,7 +2271,7 @@
        sends, so it is what the AI does and wears the 3px ring. The ring is ADDED to the
        drop shadow this already had rather than replacing it — box-shadow takes a list, and
        overwriting it would have quietly taken the sheet's lift off the page. */
-    box.style.cssText = 'background:#FFFDF8;color:#1F2622;width:100%;max-width:560px;max-height:62vh;overflow:auto;border-radius:20px 20px 16px 16px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));font:16px/1.45 -apple-system,system-ui,sans-serif;box-shadow:var(--glAI,0 0 0 3px #F2B25B), 0 -10px 40px rgba(0,0,0,.35)';
+    box.style.cssText = 'background:#FFFDF8;color:#1F2622;width:100%;max-width:560px;max-height:62%;overflow:auto;border-radius:20px 20px 16px 16px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));font:16px/1.45 -apple-system,system-ui,sans-serif;box-shadow:var(--glAI,0 0 0 3px #F2B25B), 0 -10px 40px rgba(0,0,0,.35)';
     if(!old && !document.getElementById('djDockSheet')){ if(DJ_MARK < 0) DJ_MARK = DJ_BACK.length; }
     djHistOn();
     box.innerHTML = djBackBtn() + html; w.appendChild(box);
@@ -2591,9 +2696,16 @@
   function askButton(){
     if(document.getElementById('djAIBtn') || !document.body) return;
     if(kidsPage() || crisisPage() || /\/control\//.test(location.pathname)) return;   /* v62: not on a kids' page; not on the private HQ panel (it would copy testers' names into a link); v63: not in the crisis tool */
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'djAIBtn'; b.textContent = '✨';
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'djAIBtn'; b.textContent = '✨ AI';
     b.title = 'Ask an AI about this screen'; b.setAttribute('aria-label', 'Ask an AI about this screen');
-    b.style.cssText = 'width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1.5px solid rgba(128,128,128,.45);background:rgba(250,246,238,.94);color:#25303a;font:800 19px/1 -apple-system,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28)';
+    /* 29 Nov, docs/app-design.md §1.3 and §3: this is an AI button, so it takes the 3px
+       glowing ring, and §3 says the one mark for the AI is a dark-blue pill reading ✨ AI
+       in white — never a bare ✨. The navy is .gdPill's own #1B3A5C, copied rather than
+       invented. It keeps the dock's 44px height and grows sideways instead: the dock is a
+       right-aligned column where each row is its own width, and nothing measures this
+       button's width (the dock's geometry is all heights), so the other circles are
+       undisturbed. djMore and djTell share the old style line and keep it. */
+    b.style.cssText = 'height:44px;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:#1B3A5C;color:#fff;font:800 16px/1 -apple-system,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:var(--glAI,0 0 0 3px #F2B25B), 0 4px 14px rgba(0,0,0,.28)';
     b.onclick = function(){
       var app = (document.title || 'this app').split(/ [—·|-] /)[0].trim();
       var D = window.DJ_AI || {};
@@ -2741,6 +2853,9 @@
       var esc = function(x){ return String(x == null ? '' : x).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
       var wrap = document.createElement('div'); wrap.id = 'djMoreSheet'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-label','More from Daraja');
       wrap.style.cssText = 'position:fixed;inset:0;z-index:2147482500;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;font:16px/1.45 -apple-system,system-ui,sans-serif';
+      /* this is the one house sheet whose paper really does go dark, so it tells the rule
+         in lookCSS() what its own soft grey is instead of taking the cream default. */
+      try{ wrap.style.setProperty('--dj-sheet-soft', soft); }catch(e){}
       wrap.addEventListener('click', function(e){ if(e.target === wrap) wrap.remove(); });
       var btn = function(label, href, primary){ return '<a href="' + esc(href) + '" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:12px;font-weight:800;font-size:15px;text-decoration:none;' + (primary ? 'background:' + brand + ';color:#fff;' : 'background:' + card + ';color:' + ink + ';border:1.5px solid ' + line + ';') + '">' + label + '</a>'; };
       var rows = keys.map(function(k){ var a = APPS[k]; var acts = '';
@@ -2850,7 +2965,7 @@
   function smPill(){
     if(!dockEl || smOff()) return;
     var p = document.getElementById('djShowMe');
-    var busy = document.querySelector('[id^="djTour"],#djStart,#djInstall,#djMenu,#djSetup') || document.getElementById('djShowSheet') || djHouseSheet();   /* never over the welcome tour, the start menu or the install screen */
+    var busy = document.querySelector('[id^="djTour"],#djStart,#djInstall,#djMenu,#djSetup,.gdc') || document.getElementById('djShowSheet') || djHouseSheet();   /* never over the welcome tour, the start menu or the install screen */
     SM_BEST = (SM_DATA && SM_DATA.vids && !busy) ? smMatch(SM_DATA) : null;
     if(!SM_BEST){ if(p) p.style.display = 'none'; return; }
     if(!p){
@@ -2889,8 +3004,21 @@
     djHistOn();
     var w = document.createElement('div'); w.id = 'djShowSheet'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Show me how it works');
     w.style.cssText = 'position:fixed;inset:0;z-index:2147482600;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 -apple-system,system-ui,sans-serif';
+    /* 29 Nov, Jerry: a video tapped on the welcome tour's last card "did nothing" -- it opened UNDER the tour (2147483000). Over the tour, the sheet goes above it; closing it returns to the tour. */
+    try{ if(document.getElementById('djTour')) w.style.zIndex = '2147483200'; }catch(e){}
     var box = document.createElement('div');
-    box.style.cssText = 'background:#FAF6EE;color:#1F2622;width:100%;max-width:640px;height:94vh;height:94dvh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:12px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';
+    /* §1.2, same weight as the ❓ menu: this sheet stands on its own too. */
+    /* 29 Nov, found by the My Scores chat and reproduced here to the pixel. Jerry, on his
+       iPhone: "I chose the option on the bottom I think it was show me. It went to that screen
+       and there is no way to get off of it." applyTextSize() puts zoom on the body, so a height
+       in vh -- which is the REAL viewport -- renders zoom times too tall inside it: 108% of the
+       screen at larger, 122% at largest. The sheet is pinned to the bottom, so what goes off is
+       the TOP, where the close button is. Measured on a 390x664 phone: the X sat at y -38 at
+       larger and y -129 at largest. An iPhone has no Back button, so the only way out was to
+       close the app.
+       A percentage is measured against this sheet's own fixed backdrop, which carries the same
+       zoom, so it stays put at every text size. */
+      box.style.cssText = 'background:#FAF6EE;border-top:var(--gl2,2px solid #F2B25B);color:#1F2622;width:100%;max-width:640px;height:94%;height:94%;display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding:12px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)';
     w.appendChild(box); document.body.appendChild(w);
     w.addEventListener('click', function(e){ if(e.target === w) djHouseClose(); });
     var d = SM_DATA && SM_DATA.vids ? SM_DATA : null;
@@ -3231,10 +3359,16 @@
        screen AND for the tour, up to about half a minute, and if it is still covered after that it
        keeps its turn for the next open rather than being spent unseen. */
     var tourPending = false;
-    try{ tourPending = !!(window.DJ_TOUR && !localStorage.getItem('dj_tour_' + window.DJ_TOUR.slug)); }catch(e){}
+    try{ var tt3_ = tourT(); tourPending = !!(tt3_ && !localStorage.getItem('dj_tour_' + tt3_.slug)); }catch(e){}
     var setupFirst = false;
     try{ setupFirst = setupPending(); }catch(e){}
-    if(djHold() || document.getElementById('djTour') || tourPending || setupFirst || document.getElementById('djSetup')){
+    /* 29 Nov, found by the Who's Coming chat: this waited for the tour and the setup offer
+       but NOT for an app's own welcome card, so on any app that has one the greeting came up
+       underneath it. They had to mark dj_hello_whoscoming from their own welcome to stop it.
+       cardOpen() already knows what an app's own welcome looks like, so it belongs here with
+       the rest -- and then no app has to do that by hand. */
+    var ownCard = false; try{ ownCard = cardOpen(); }catch(e){}
+    if(djHold() || document.getElementById('djTour') || tourPending || setupFirst || ownCard || document.getElementById('djSetup')){
       if((tries || 0) < 20) setTimeout(function(){ try{ dailyHello((tries || 0) + 1); }catch(e){} }, 1500);
       return;
     }
@@ -3353,6 +3487,14 @@
   var TIP_FIRST = (function(){ try{ var k='dj_tipseen_'+location.pathname; if(localStorage.getItem(k)) return false; localStorage.setItem(k,'1'); return true; }catch(e){ return false; } })();
   function cardOpen(){
     var ids = ['djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard'], H = window.innerHeight;
+    /* 29 Nov, from the My Circle chat: #djSetup opened OVER a guided djGuide chat and caught
+       every tap, so the chat could not be used at all -- two set-ups on one first visit, which
+       section 4 of the standard forbids. My Circle had to set DJ_MINE = false to escape it, and
+       any app that adopts djGuide and forgets ships a dead first screen. A guided chat is a
+       screen the person is working in, so it counts here like any welcome card. */
+    try{ var gd = document.querySelector('.gdc');
+         if(gd){ var gc = getComputedStyle(gd), gr = gd.getBoundingClientRect();
+                 if(gc.display !== 'none' && gc.visibility !== 'hidden' && +gc.opacity > 0 && gr.height > 40) return true; } }catch(e){}
     for(var i=0;i<ids.length;i++){ var e=document.getElementById(ids[i]); if(!e) continue; var ec=getComputedStyle(e), er=e.getBoundingClientRect(); if(ec.display!=='none' && ec.visibility!=='hidden' && +ec.opacity>0 && er.height>40 && er.bottom>0 && er.top<H) return true; }
     var big = false;
     Array.prototype.forEach.call(document.body.children, function(el){
@@ -3528,7 +3670,7 @@
       + '<p style="margin:0 0 10px;color:#55605B;font-size:14px">' + (djComputer()
           ? 'Click the box, then the 🎤 beside it \u2014 or just type it.'
           : 'Tap the box, then the 🎤 on your keyboard \u2014 or just type it.') + '</p>'
-      + '<input id="djTellIn" aria-label="What to add" placeholder="e.g. remind me to call Mary Tuesday" style="width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid #C9C1AE;background:#fff;color:#1F2622;box-sizing:border-box">'
+      + '<input id="djTellIn" aria-label="What to add" placeholder="e.g. remind me to call Mary Tuesday" style="width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:var(--gl1,1px solid rgba(242,178,91,.85));background:#fff;color:#1F2622;box-sizing:border-box">'
       + '<div id="djTellPlan" style="margin:10px 0;padding:10px 12px;border-radius:12px;background:#F2EEE4;font-size:16px;min-height:24px;color:#55605B">Try: “add milk to the shopping list” · “car insurance due the 15th, $240” · “Mary’s birthday is March 14”</div>'
       + '<div id="djTellTo" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>'
       + '<button type="button" id="djTellGo" style="' + BTNM + ';width:100%;min-height:52px;font-size:17px" disabled>Yes, add it</button>'
@@ -3599,11 +3741,91 @@
        { slug, name, intro:[{em,h,p}], demo:[{say,go,target}], screens:[{say,go,target}],
          fresh:"js to start from scratch", keep:"js to keep the example", isNew:"js → true on a first open" } */
   var TOUR_DONE = function(sl){ return 'dj_tour_' + sl; };
+  /* 29 Nov. Jerry, after opening Ahead of It from a link: "It took me to a little page. It
+     didn't say anything or I couldn't read it. Can we get a little better introduction to
+     this product? Explain to what it is. Give them some reason to want to use it. It should
+     happen on all these apps."
+
+     Only 21 of the 55 apps have a hand-written DJ_TOUR. The rest DO already have true,
+     approved words about themselves -- their own <title> and <meta name="description">,
+     which their own chats wrote and keep current for the store and for search. So the house
+     reads those rather than inventing a description for an app it does not own. An app chat
+     improves its intro by improving its own description, or by adding a full DJ_TOUR, which
+     always wins. An app with no description gets no intro: a card saying only its name gives
+     nobody a reason to want it, and making one up would risk saying something untrue. */
+  var INTRO_T;
+  function pageIntro(){
+    try{
+      if(/\/control\//.test(location.pathname) || kidsPage() || crisisPage()) return null;
+      var md = document.querySelector('meta[name="description"]');
+      var desc = md ? String(md.getAttribute('content') || '').replace(/\s+/g, ' ').trim() : '';
+      if(desc.length < 25) return null;   /* too short to be an introduction */
+      var title = String(document.title || '').trim();
+      var name = title.split(/\s+[\u2014\u00b7|-]\s+/)[0].trim() || title;
+      if(!name) return null;
+      var slug = (location.pathname.replace(/\/index\.html?$/, '').split('/').filter(Boolean).pop() || 'app').toLowerCase();
+      /* These descriptions were written for the store and for search, so they carry things an
+         introduction should not: the app's own name again at the front (FlipKit's starts
+         "FlipKit - turn your clutter into cash"), and the studio signature, which is a
+         signature and not a reason to want the app. Stripping the name prefix leaves a
+         lower-case opening, so the first letter goes back up. */
+      desc = desc.replace(new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[\u2014\u00b7:-]\\s*', 'i'), '');
+      /* the signature is replaced by a full stop, not by nothing: Feedback Studio's reads
+         "...the builder's to-do list - Daraja Studio. Works on any phone...", and deleting it
+         outright ran two sentences together. */
+      desc = desc.replace(/\s*[\u2014\u00b7-]\s*Daraja(\s+Studio)?\s*\.?/g, '. ').replace(/\s*Daraja(\s+Studio)?\s*\.\s*$/, '').trim();
+      desc = desc.replace(/\.\s*\.+/g, '.').replace(/\.\s*$/, '.').trim();
+      desc = desc.replace(/\s{2,}/g, ' ').trim();
+      if(desc) desc = desc.charAt(0).toUpperCase() + desc.slice(1);
+      if(desc && !/[.!?]$/.test(desc)) desc += '.';
+      if(desc.length < 25) return null;
+      /* one sentence per card, so there is something to read and then a Next -- which is what
+         he asked for: "have a little introduction, let them read it ... then go to the next" */
+      var bits = desc.split('. ').map(function(x){ return x.trim(); }).filter(Boolean)
+                     .map(function(x, k, a){ return k < a.length - 1 && x.slice(-1) !== '.' ? x + '.' : x; });
+      var cards = [{ em:'\ud83d\udc4b', h:name, p:bits[0] }];
+      var rest = bits.slice(1).join(' ');
+      if(rest) cards.push({ em:'\u2728', h:'A bit more', p:rest });
+      cards.push({ em:'\ud83d\udc49', h:'Have a look', p:'Tap below to start using it. This introduction is always under the <b>?</b> button, so you can read it again any time.' });
+      return { slug:slug, name:name, intro:cards, introOnly:1 };
+    }catch(e){ return null; }
+  }
+  /* 29 Nov, from the My Circle chat: an app with its own set-up got the generic intro ON TOP
+     of it, and the only way out was to write the house's OWN dj_tour_<slug> key -- an app
+     reaching into the house's storage is the house missing a switch. window.DJ_INTRO = false
+     turns the fallback off, and sits next to DJ_MINE. A hand-written DJ_TOUR is unaffected:
+     this only governs the intro the house makes up. */
+  function tourT(){ if(window.DJ_TOUR) return window.DJ_TOUR; if(window.DJ_INTRO === false) return null; if(INTRO_T === undefined) INTRO_T = pageIntro() || null; return INTRO_T; }
   function tourRun(code){ if(!code) return; try{ (new Function(code))(); }catch(e){} }
   function tourSpeak(t){ try{ if(!window.speechSynthesis || localStorage.getItem('dj_tour_quiet') !== '0') return;   /* 4 Oct: silent unless the person turns the voice on (Jerry: "turn them all off") */ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.rate = 0.95; var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); var pick = vs.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || vs[0]; if(pick) u.voice = pick; speechSynthesis.speak(u); }catch(e){} }
   function tourHush(){ try{ speechSynthesis.cancel(); }catch(e){} }
   function startTour(force){
-    var T = window.DJ_TOUR; if(!T || !document.body) return;
+    var T = tourT(); if(!T || !document.body) return;
+    /* so the front door can send Jerry a link that shows the intro even though he has
+       opened the app before (which is exactly how he met the problem) */
+    try{ if(/[?&]intro=1(&|$)/.test(location.search)) force = true; }catch(e){}
+    /* 29 Nov. The house suite caught this on Duka: the fallback intro opened ON TOP of the
+       app's own welcome card, and on FlipKit the tour's noStartCard() went further and
+       REMOVED their djStart to show a generic card in its place. An app that already
+       introduces itself does not need the house to do it, so the fallback stands down --
+       permanently, by writing the done key, or the hello card would be held back for ever
+       waiting on an intro that never comes. A hand-written DJ_TOUR is exempt: that app's own
+       chat chose to have the tour replace its welcome card. */
+    /* 29 Nov, from the On Guard chat, measured on a set-up profile: the made-up intro decided
+       only on the house's own dj_tour_ key, so EVERY person already using an app would have met
+       a three-page "what this app is" laid over their own dashboard, once, at the rollout. That
+       is the opposite of what Jerry asked for -- "You need to know whether they're first time
+       here, and if it is, then you ask these questions. If not, you've already set them up."
+       A hand-written DJ_TOUR is untouched: an app's own chat chose to have one. */
+    if(T.introOnly && !force && appAlreadySet()){
+      try{ localStorage.setItem(TOUR_DONE(T.slug), 'already using it'); }catch(e){}
+      return;
+    }
+    if(T.introOnly && !force && cardOpen()){
+      try{ localStorage.setItem(TOUR_DONE(T.slug), 'their own welcome'); }catch(e){}
+      return;
+    }
+
     try{ if(window.top !== window.self){ var pp = parent.location.pathname; if(/\/shop\/watch|\/inspect\//.test(pp) || parent.document.getElementById('djTour')) return; } }catch(e){}
     if(!force && /[?&]dj_go=/.test(location.search)) return;   /* v61: they came for one job (Start my day) — the tour waits for a normal visit */
     if(!force && guestVisit()) return;   /* v62: a guest answering a reply link */
@@ -3614,14 +3836,19 @@
     if(!force){ try{ if(localStorage.getItem(TOUR_DONE(T.slug))) return; }catch(e){ return; } var isNew = true; if(T.isNew){ try{ isNew = !!(new Function('return (' + T.isNew + ')'))(); }catch(e){} } if(!isNew){ try{ localStorage.setItem(TOUR_DONE(T.slug), 'returning'); }catch(e){} return; } }
     if(document.getElementById('djTour')) return;
     DJ_TOURED = 1;   /* the setup offer waits for another visit */
-    var INK = '#1F2622', SOFT = '#55605B', BR = '#23504F';
+    /* 29 Nov. Jerry: "the 3 or 4 screens before that are just blank, just white. So maybe
+       dress them up a little bit." The intro is the first thing anyone sees of an app, so it
+       now wears the app standard instead of being a white pop-up over it: the cockpit's deep
+       navy box on a slate backdrop, light text, the cyan section label, the blue main button,
+       and the 2px gold edge of a box that stands on its own (docs/app-design.md section 1). */
+    var INK = '#EAF2F8', SOFT = '#A9BDCC', BR = '#1F6BA8';
     var BIG = 'font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:10px 16px;border-radius:14px;cursor:pointer;';
     var wrap = document.createElement('div'); wrap.id = 'djTour'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-label','Welcome tour');
     wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;font:17px/1.45 -apple-system,system-ui,sans-serif;color:' + INK;
-    var shade = document.createElement('div'); shade.style.cssText = 'position:absolute;inset:0;background:rgba(10,20,20,.72)';
+    var shade = document.createElement('div'); shade.style.cssText = 'position:absolute;inset:0;background:linear-gradient(180deg,rgba(91,107,122,.93),rgba(62,76,90,.96))';
     var ring = document.createElement('div'); ring.style.cssText = 'position:absolute;display:none;border:3px solid #F2B134;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,20,20,.62);transition:all .35s ease;pointer-events:none';
     var card = document.createElement('div');
-    card.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);width:calc(100% - 20px);max-width:560px;background:#FFFDF8;border-radius:20px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:86vh;overflow:auto;box-sizing:border-box';
+    card.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);width:calc(100% - 20px);max-width:560px;background:#0F2233;border:var(--gl2,2px solid #F2B25B);border-radius:18px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:86%;overflow:auto;box-sizing:border-box';
     wrap.appendChild(shade); wrap.appendChild(ring); wrap.appendChild(card);
     /* v62 (7 Oct deep check): with Aa at "largest" the body is zoomed 1.3×, and a ring placed inside it from
        screen measurements came out 1.3× too big and in the wrong place. The tour now sits on <html>, outside
@@ -3655,6 +3882,13 @@
     }
     function build(){
       steps = [];
+      if(T.introOnly){
+        /* 29 Nov: an app with no hand-written tour still has to say what it is. There is no
+           demo to show and no example database to keep or clear, so none of that is offered
+           -- just the cards, and the last one closes. */
+        (T.intro || []).forEach(function(s, k){ steps.push({ kind:'slide', part:s.h, em:s.em, h:s.h, p:s.p, first:k === 0, last:k === (T.intro || []).length - 1 }); });
+        return;
+      }
       (T.intro || []).forEach(function(s, k){ steps.push({ kind:'slide', part:'What it does', em:s.em, h:s.h, p:s.p, first:k === 0 }); });
       steps.push({ kind:'ask', part:'See it work', h:'Now watch it work', p:T.demoVideo ? 'A short narrated demo of the main things it does — about two minutes, sound on.' : 'I’ll do the main things for you, with example information, so you can see the payoff. You just watch and tap Next.', yes:'▶ Show me', no:'Skip the demo', onNo:'afterDemo' });
       if(T.demoVideo) steps.push({ kind:'video', part:'See it work', url:T.demoVideo, say:'Here is a short narrated demo of ' + T.name + '. Tap play, sound on.' });
@@ -3665,9 +3899,24 @@
       steps.push({ kind:'choose', id:'choose', part:'Your turn' });
     }
     function jump(id){ for(var k = 0; k < steps.length; k++) if(steps[k].id === id){ i = k; show(); return; } }
-    function dots(){ var parts = ['What it does','See it work','Every screen','Your turn']; return '<div style="display:flex;gap:6px;margin-bottom:10px">' + parts.map(function(p){ var on = p === steps[i].part; return '<span style="flex:1;height:5px;border-radius:9px;background:' + (on ? '#F2B134' : '#E2DCCF') + '"></span>'; }).join('') + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#B5832A;margin-bottom:4px">' + esc(T.name) + ' · ' + esc(steps[i].part) + '</div>'; }
+    /* The four bars are the tour's four PARTS, not its cards. The front door read card 2 as
+       stuck because the first bar stays lit and none of them move -- correct, but it looks
+       broken, so the label now counts the cards inside the part. An intro-only run gets one
+       bar per card instead, so it actually fills up. */
+    function dots(){
+      if(T.introOnly){
+        return '<div style="display:flex;gap:6px;margin-bottom:10px">' + steps.map(function(_, k){
+          return '<span style="flex:1;height:5px;border-radius:9px;background:' + (k <= i ? '#F2B134' : 'rgba(255,255,255,.18)') + '"></span>'; }).join('')
+          + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7FD3FF;margin-bottom:4px">'
+          + esc(T.name) + ' \u00b7 ' + (i + 1) + ' of ' + steps.length + '</div>';
+      }
+      var here = steps.filter(function(x){ return x.part === steps[i].part; });
+      var nth = 0; for(var k = 0; k <= i; k++) if(steps[k].part === steps[i].part) nth++;
+      var within = here.length > 1 ? ' \u00b7 ' + nth + ' of ' + here.length : '';
+      return dotsBase(within); }
+    function dotsBase(within){ var parts = ['What it does','See it work','Every screen','Your turn']; return '<div style="display:flex;gap:6px;margin-bottom:10px">' + parts.map(function(p){ var on = p === steps[i].part; return '<span style="flex:1;height:5px;border-radius:9px;background:' + (on ? '#F2B134' : 'rgba(255,255,255,.18)') + '"></span>'; }).join('') + '</div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7FD3FF;margin-bottom:4px">' + esc(T.name) + ' · ' + esc(steps[i].part) + (within || '') + '</div>'; }
     function quietBtn(){ var q = false; try{ q = localStorage.getItem('dj_tour_quiet') !== '0'; }catch(e){} return '<button type="button" id="djTourQ" style="font:inherit;font-size:13px;background:none;border:0;color:' + SOFT + ';text-decoration:underline;min-height:36px;cursor:pointer">' + (q ? '🔈 Turn the voice on' : '🔊 Voice is on (tap to turn off)') + '</button>'; }
-    function nav(nextLabel){ return '<div class="djTourNav" style="position:sticky;bottom:-2px;background:#FFFDF8;padding:2px 0 2px;margin:0 -2px"><div style="display:flex;gap:8px;margin-top:12px">' + (i > 0 ? '<button type="button" id="djTourB" style="' + BIG + 'background:#fff;border:1.5px solid #C9C1AE;color:' + INK + '">‹</button>' : '') + '<button type="button" id="djTourN" style="' + BIG + 'flex:1;background:' + BR + ';border:0;color:#fff">' + nextLabel + '</button></div><div style="display:flex;justify-content:space-between;margin-top:6px">' + quietBtn() + '<button type="button" id="djTourS" style="font:inherit;font-size:13px;background:none;border:0;color:' + SOFT + ';text-decoration:underline;min-height:44px;cursor:pointer">skip the tour</button></div></div>'; }
+    function nav(nextLabel){ return '<div class="djTourNav" style="position:sticky;bottom:-2px;background:#0F2233;padding:2px 0 2px;margin:0 -2px"><div style="display:flex;gap:8px;margin-top:12px">' + (i > 0 ? '<button type="button" id="djTourB" style="' + BIG + 'background:rgba(255,255,255,.06);border:var(--gl1,1px solid rgba(242,178,91,.85));color:' + INK + '">‹</button>' : '') + '<button type="button" id="djTourN" style="' + BIG + 'flex:1;background:' + BR + ';border:0;color:#fff">' + nextLabel + '</button></div><div style="display:flex;justify-content:space-between;margin-top:6px">' + quietBtn() + '<button type="button" id="djTourS" style="font:inherit;font-size:13px;background:none;border:0;color:' + SOFT + ';text-decoration:underline;min-height:44px;cursor:pointer">' + (T.introOnly ? 'skip' : 'skip the tour') + '</button></div></div>'; }
     /* v59: the box stays in ONE place — the bottom of what the person can actually see — and the page scrolls
        so the gold ring sits above it. Jerry: "can you just stay one spot"; in Every Day the box went off the top
        and he was stuck. Inside a frame (Feedback Studio) the visible band is worked out from the parent. */
@@ -3693,9 +3942,9 @@
     }
     function wire(){
       var n = card.querySelector('#djTourN'), b = card.querySelector('#djTourB'), s = card.querySelector('#djTourS'), q = card.querySelector('#djTourQ');
-      if(n) n.onclick = function(){ i = Math.min(i + 1, steps.length - 1); show(); };
+      if(n) n.onclick = function(){ if(T.introOnly && i >= steps.length - 1){ finish('intro'); return; } i = Math.min(i + 1, steps.length - 1); show(); };
       if(b) b.onclick = function(){ i = Math.max(i - 1, 0); show(); };
-      if(s) s.onclick = function(){ jump('choose'); };
+      if(s) s.onclick = function(){ if(T.introOnly){ finish('intro'); return; } jump('choose'); };
       if(q) q.onclick = function(){ var quiet = true; try{ quiet = localStorage.getItem('dj_tour_quiet') !== '0'; localStorage.setItem('dj_tour_quiet', quiet ? '0' : '1'); if(quiet) localStorage.setItem('dj_voice', 'on'); }catch(e){} if(!quiet) tourHush(); show(); };   /* v59: turning it on opens the house voice gate too — Jerry tapped 'voice on' and heard nothing */
     }
     function finish(how){
@@ -3708,7 +3957,7 @@
       card.style.cursor = (st.kind === 'slide' || st.kind === 'point') ? 'pointer' : '';
       if(st.kind === 'slide'){
         place(null);
-        card.innerHTML = dots() + '<div style="font-size:54px;line-height:1;margin:4px 0 8px">' + (st.em || '') + '</div><div style="font-weight:900;font-size:24px;line-height:1.2;margin-bottom:8px">' + st.h + '</div><p style="margin:0;color:' + SOFT + ';font-size:17px">' + st.p + '</p>' + nav(st.first ? '▶ Start the tour' : 'Next ›');
+        card.innerHTML = dots() + '<div style="font-size:54px;line-height:1;margin:4px 0 8px">' + (st.em || '') + '</div><div style="font-weight:900;font-size:24px;line-height:1.2;margin-bottom:8px">' + st.h + '</div><p style="margin:0;color:' + SOFT + ';font-size:17px">' + st.p + '</p>' + nav(T.introOnly ? (st.last ? 'Have a look ›' : 'Next ›') : (st.first ? '▶ Start the tour' : 'Next ›'));
         wire(); if(!st.first || i > 0 || st.started) tourSpeak(st.h + '. ' + st.p);
         if(st.first){ var n0 = card.querySelector('#djTourN'); n0.onclick = function(){ st.started = true; i = 1; show(); }; tourSpeak(st.h + '. ' + st.p); }
         return;
@@ -3716,7 +3965,7 @@
       card.style.transform = 'translateX(-50%)';
       if(st.kind === 'ask'){
         place(null);
-        card.innerHTML = dots() + '<div style="font-weight:900;font-size:22px;margin-bottom:6px">' + st.h + '</div><p style="margin:0 0 12px;color:' + SOFT + '">' + st.p + '</p><button type="button" id="djTourY" style="' + BIG + 'width:100%;background:' + BR + ';border:0;color:#fff;margin-bottom:8px">' + st.yes + '</button><button type="button" id="djTourNo" style="' + BIG + 'width:100%;background:#fff;border:1.5px solid #C9C1AE;color:' + INK + '">' + st.no + '</button>';
+        card.innerHTML = dots() + '<div style="font-weight:900;font-size:22px;margin-bottom:6px">' + st.h + '</div><p style="margin:0 0 12px;color:' + SOFT + '">' + st.p + '</p><button type="button" id="djTourY" style="' + BIG + 'width:100%;background:' + BR + ';border:0;color:#fff;margin-bottom:8px">' + st.yes + '</button><button type="button" id="djTourNo" style="' + BIG + 'width:100%;background:rgba(255,255,255,.06);border:var(--gl1,1px solid rgba(242,178,91,.85));color:' + INK + '">' + st.no + '</button>';
         card.querySelector('#djTourY').onclick = function(){ i++; show(); };
         card.querySelector('#djTourNo').onclick = function(){ jump(st.onNo); };
         tourSpeak(st.h + '. ' + st.p); return;
@@ -3742,8 +3991,13 @@
       if(st.kind === 'choose'){
         place(null);
         card.innerHTML = dots() + '<div style="font-weight:900;font-size:22px;margin-bottom:6px">How do you want to start?</div><p style="margin:0 0 12px;color:' + SOFT + '">You can change your mind later. The tour is always under the <b>?</b> button.</p>'
-          + '<button type="button" id="djTourKeep" style="' + BIG + 'width:100%;text-align:left;background:#fff;border:1.5px solid ' + BR + ';color:' + INK + ';margin-bottom:8px">🧪 Keep the examples to play with<br><span style="font-weight:500;font-size:14px;color:' + SOFT + '">' + esc(T.keepNote || 'Try everything on pretend information. Clear it when you are ready.') + '</span></button>'
+          + '<button type="button" id="djTourKeep" style="' + BIG + 'width:100%;text-align:left;background:rgba(255,255,255,.06);border:var(--gl1,1px solid rgba(242,178,91,.85));color:' + INK + ';margin-bottom:8px">🧪 Keep the examples to play with<br><span style="font-weight:500;font-size:14px;color:' + SOFT + '">' + esc(T.keepNote || 'Try everything on pretend information. Clear it when you are ready.') + '</span></button>'
           + '<button type="button" id="djTourFresh" style="' + BIG + 'width:100%;text-align:left;background:' + BR + ';border:0;color:#fff">✨ Start fresh with my own<br><span style="font-weight:500;font-size:14px;opacity:.9">' + esc(T.freshNote || 'An empty app, ready for your real information.') + '</span></button>';
+        /* 30 Nov: this button kept background:#fff from before the card went dark in #882, while
+           INK became #EAF2F8 with the rest of the card -- white on white, unreadable, in every
+           app that offers examples. Found by the new screen walker reading real pixels, and
+           confirmed on a screenshot of Compass. It is the secondary button of the pair, so it now
+           matches the other secondary buttons in this card: the faint fill and the 1px gold. */
         card.querySelector('#djTourKeep').onclick = function(){ finish('keep'); };
         card.querySelector('#djTourFresh').onclick = function(){ if(!examplesThere() || confirm(force ? 'Start fresh? What is in this app now will be cleared.' : 'Start fresh? The examples will be cleared.')) finish('fresh'); };
         tourSpeak('How do you want to start? Keep the examples to play with, or start fresh with your own.'); return;
@@ -3843,7 +4097,280 @@
     }, tries ? 1000 : 1300);
   }
 
-  function seniorsPass(){ try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); try{ showMeLater(); }catch(e){} try{ purposeLater(); }catch(e){} setTimeout(homeScreenGuide, 2500); setTimeout(function(){ try{ dailyHello(); }catch(e){} try{ weeklyNote(); }catch(e){} try{ openPing(); }catch(e){} }, 1200); }
+
+  /* ── 17 · One colour per app ──────────────────────────────────────────────
+     Jerry, 29 Nov, on a mock-up he approved ("Yes, like this."):
+     "different color schemes, so they know if they're on a lavender one, it's ahead of it.
+      If they're on a green one, they're on a money one ... It should be subtle, light, and
+      not in your face so it doesn't cloud all the other buttons."
+     Mock-up: docs/mockups/app-colours-2026-11-29.png (#843).
+
+     A 20px strip across the very top in the app's colour, its name centred in small capitals,
+     and a faint wash of the same colour fading out over 170px below it.
+
+     THE TABLE IS BY HAND, NOT A HASH OF THE SLUG. Jerry asked for the money apps to stay in
+     the greens and the church apps in one family, and for neighbours to be distinct -- all
+     judgements a hash cannot make, and a hash can also land on an alarming colour for a calm
+     app. An app that is not in this table gets NO strip, which is why the store, the front
+     door and the other house pages stay plain: they are not apps. */
+  /* KEYED BY slugOf(), NOT BY FOLDER NAME. slugOf() strips every non-letter and then applies
+     its own aliases, so "ahead-of-it" is aheadofit, "np-receipts" is receipts, "church-serve"
+     is serve and "f1" is pitwall. My first table used the folder names and only the apps
+     without a hyphen in them got a strip at all -- caught by measuring on a page, not by
+     reading the code. */
+  var APP_TINT = {
+    /* the four Jerry saw and approved */
+    'aheadofit':'#B6A3EC', 'familydash':'#74C79B', 'ourtable':'#F2A672', 'safety':'#E9A3B6',
+    /* money and work: the greens, so "a green one" means a money one */
+    'breakeven':'#8FD3A8', 'businessmanager':'#6FBF9A', 'businessmanagerke':'#7FC9A4',
+    'duka':'#86CBA0', 'quickquote':'#93D2AC', 'receipts':'#9BD6B4', 'nextstep':'#78C59E',
+    'flipkit':'#A2DABB', 'jarbyjar':'#8ACBA6',
+    /* church: one family, the soft blues */
+    'churchkey':'#9FC4E8', 'serve':'#AACDEE', 'drive':'#B4D4F1', 'gameday':'#93BCE4',
+    'clubhouse':'#A4C8EB', 'churchhq':'#8CB6E0', 'churchdemo':'#BCDAF4',
+    /* home and the day: the warm ones */
+    'everyday':'#F3B98A', 'tripstab':'#EEC08A', 'thekey':'#E9B27C', 'circle':'#F0C49B',
+    'keepsake':'#E7BE96', 'storykeeper':'#EFCBA6', 'whoscoming':'#F2C09A', 'rafiki':'#F0B9A0',
+    /* planning and learning: the lavenders, with Ahead of It */
+    'compass':'#C0B0F0', 'nownext':'#AC98E8', 'academy':'#C7B8F3', 'drumbeat':'#B9A8EE',
+    'advent':'#C9A9D8',
+    /* the rest, each kept clear of its neighbours */
+    'pitwall':'#9FB8D4', 'ff':'#A8C3D9', 'feedback':'#BFC9D6', 'porchlight':'#A9C6C0',
+    'builtonfaith':'#CBB89A', 'zuri':'#A7D0CC', 'occ':'#B3C4D8'
+  };
+  function appTint(){ try{ return APP_TINT[slugOf()] || null; }catch(e){ return null; } }
+  function tintBar(){
+    try{
+      if(embedded || document.getElementById('djTint') || !document.body) return;
+      var c = appTint(); if(!c) return;
+      var name = (document.title || '').split(/\s+[—·|]\s+/)[0].trim();
+      if(!name) return;
+      var bar = document.createElement('div'); bar.id = 'djTint';
+      /* under the house's own sheets and the dock, over the app */
+      /* 29 Nov, from the My Scores chat, about a regression I caused in #873. Jerry, on his
+         iPhone with the app opened from his Home Screen: "The buttons on the top are lost under
+         the banner." Opened that way the page runs up under the clock, and apps allowed for it
+         with their own body padding-top. My strip's rule used !important and threw that
+         allowance away, so the top of the page sat under the status bar in EVERY app that had
+         made room for it. The strip itself was up there too, which is why neither of Jerry's
+         pictures shows it.
+         So the strip now OWNS that space: it is as tall as the status bar plus its own 20px,
+         its words sit below the clock, and the page is pushed down by the whole of it. On a
+         phone with no notch env() is 0 and everything is exactly as before. */
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:calc(20px + env(safe-area-inset-top,0px));'
+        + 'z-index:2147479000;'
+        + 'background:' + c + ';color:#1F2622;font:700 11px/20px -apple-system,system-ui,sans-serif;'
+        + 'letter-spacing:.08em;text-transform:uppercase;text-align:center;pointer-events:none;'
+        + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;'
+        /* the shorthand FIRST, then the top. 29 Nov: it was the other way round, so
+           padding:0 10px quietly reset the status-bar allowance to 0 and the app's name
+           sat in the first 20px -- under the clock. Jerry's screenshot showed the strip's
+           blue band with nothing in it, and the My Scores chat read the cause straight out
+           of this string. A shorthand after a longhand is one of the oldest ways to lose a
+           value in CSS and it is invisible in a browser with no notch, where both are 0. */
+        + 'padding:0 10px;padding-top:env(safe-area-inset-top,0px)';
+      bar.textContent = name;
+      /* the wash: it never takes a tap, so every button works exactly as before */
+      var wash = document.createElement('div'); wash.id = 'djTintWash';
+      wash.style.cssText = 'position:fixed;top:calc(20px + env(safe-area-inset-top,0px));left:0;right:0;height:170px;z-index:2147478999;'
+        + 'pointer-events:none;background:linear-gradient(180deg,' + c + '2E,' + c + '00)';
+      document.body.appendChild(wash); document.body.appendChild(bar);
+      /* 29 Nov, read off Jerry's screenshot by the My Scores chat: on an iPhone opened from the
+         Home Screen the phone paints the area behind the clock from the page's ROOT background
+         colour, over whatever a fixed element draws there. So a fixed strip can never colour it;
+         html has to. Only set when the app has not set one itself -- an app that paints its own
+         root keeps it, and this is measured rather than assumed, because replacing an app's root
+         colour could tint the whole page if its body is transparent. */
+      try{
+        var rootBg = getComputedStyle(document.documentElement).backgroundColor;
+        if(!rootBg || rootBg === 'transparent' || /rgba\(0,\s*0,\s*0,\s*0\)/.test(rootBg)){
+          document.documentElement.style.backgroundColor = c;
+        }
+      }catch(e){}
+      /* push the page down by the strip's own height, once */
+      var st = document.getElementById('djTintCSS');
+      if(!st){ st = document.createElement('style'); st.id = 'djTintCSS';
+        /* ON html, NOT body. Two reasons, both from the My Scores chat: the body carries the
+           text-size zoom, so room made there is stretched with it -- 47 points for the status
+           bar becomes about 61 at the largest size -- and a rule on body with !important
+           threw away the allowance apps had made for themselves, which is what hid the top of
+           every app in the first place. On html it does neither. */
+        st.textContent = 'html{padding-top:calc(20px + env(safe-area-inset-top,0px))}';
+        document.head.appendChild(st); }
+    }catch(e){}
+  }
+
+
+  /* ── 18 · Two looks, and only two ─────────────────────────────────────────
+     Jerry, 29 Nov, after seeing One Thing's four looks: "different people are gonna like
+     different things so I think we should pick two versions of lighter in the darker. Can you
+     have it part of the set up asking which version they like, and let them choose ... this a
+     lot to maintain ... let's decide on the two top UI versions and then have it in the set up
+     be toggle."
+
+     So: two looks, the same layout, the same gold line rule, only the colours swapped.
+     DARK is the cockpit from docs/app-design.md section 1 -- SLATE, never black, which Jerry
+     settled separately on the same day. LIGHT is the same cockpit in cream with white boxes.
+
+     ONE SETTING FOR ALL THE APPS, like dj_voice: choose it once and every Daraja app follows.
+     Until the person chooses, it follows the phone's own light/dark mode, so nobody has to
+     answer a question before they have seen anything. */
+  var LOOK_KEY = 'dj_look';
+  function lookPicked(){ try{ var v = localStorage.getItem(LOOK_KEY); return (v === 'light' || v === 'dark') ? v : null; }catch(e){ return null; } }
+  function lookNow(){
+    var p = lookPicked(); if(p) return p;
+    try{ return (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'; }catch(e){ return 'dark'; }
+  }
+  function lookCSS(){
+    if(document.getElementById('djLookCSS') || !document.head) return;
+    var st = document.createElement('style'); st.id = 'djLookCSS';
+    /* The gold is the same in both looks on purpose: the line rule means the same thing
+       whichever look you are in, and three weights of gold is the whole of it. */
+    st.textContent =
+      'body.dj-dark,html.dj-dark{--dj-bg:linear-gradient(180deg,#5B6B7A,#3E4C5A);--dj-bg-flat:#4A5866;'
+      + '--dj-box:#0F2233;--dj-ink:#EAF2F8;--dj-soft:#A9BDCC;--dj-label:#7FD3FF;'
+      + '--dj-track:rgba(255,255,255,.18);--dj-btn:#1F6BA8;--dj-btn-ink:#fff}'
+      + 'body.dj-light,html.dj-light{--dj-bg:linear-gradient(180deg,#F7F4EC,#EFEADE);--dj-bg-flat:#F7F4EC;'
+      + '--dj-box:#FFFFFF;--dj-ink:#1F2622;--dj-soft:#55605B;--dj-label:#1F6391;'
+      + '--dj-track:rgba(31,38,34,.14);--dj-btn:#1F6BA8;--dj-btn-ink:#fff}'
+      /* 29 Nov. Jerry opened the ?intro=1 link and sent two pictures: "The first one came up
+         and then went to the next one. So something's goofy here." The first was a full-screen
+         CREAM page -- #dsSplash, the app's own loading splash, which 17 apps carry with the same
+         markup -- and then the dark intro card landed on top of it. That is the white screen that
+         flashes and then jumps, which section 4 forbids, and it is what he has been calling
+         "3 or 4 screens before that are just blank, just white".
+         It is not removed: it is the app's own splash and it does a job while the page loads.
+         It just stops being a different colour from whatever comes next, so there is nothing to
+         flash. The inline background is beaten with !important because it is written on the
+         element itself. Fixed here rather than in 17 apps' index.html, which belong to their
+         own chats. */
+      /* CORRECTED 29 Nov, same day, by the front door checking before sending Jerry the link.
+         My first go tied the splash to the PHONE's light/dark preference, and my own check
+         asserted cream-in-light as correct -- which was my assumption written down as a
+         test, not a measurement. With the phone in light mode the splash went cream and
+         then the app drew DARK, because no app has adopted the light look yet. Same flash,
+         the other way round, and Jerry's Mac is almost certainly in light mode, which is
+         why he saw it and I did not.
+         THE SPLASH MUST MATCH WHAT THE APP WILL DRAW, NOT WHAT THE PHONE PREFERS. So it is
+         the slate until an app says it really draws in both looks, with window.DJ_LOOKS =
+         true. Then, and only then, it follows the chosen look. */
+      + '#dsSplash{background:linear-gradient(180deg,#5B6B7A,#3E4C5A)!important;color:#EAF2F8!important}'
+      + 'body.dj-looks.dj-dark #dsSplash{background:linear-gradient(180deg,#5B6B7A,#3E4C5A)!important;color:#EAF2F8!important}'
+      + 'body.dj-looks.dj-light #dsSplash{background:#F7F4EC!important;color:#1F2622!important}'
+      /* and the install button must not float over the splash while it is up */
+      /* 30 Nov. The walk-check found the small grey notes in the house's own sheets unreadable
+         on Family Money -- "asks twice before anything is erased", "now: not chosen yet", "a
+         fresh test copy in a new tab" -- at 1.94:1, in BOTH looks. The house writes them as
+         color:#55605B inline, which is right on its cream paper, so the colour on screen had
+         to be coming from somewhere else. It was: Family Money's own stylesheet carries
+
+             .sub, small { color: var(--soft) !important }
+
+         meant for its own pages, and an !important rule is the one thing an inline style
+         cannot beat. The house's sheets are the app's children, so they inherited it, and the
+         app's --soft is the DARK #A9BDCC while the sheet paper is cream.
+         The house defends its own sheets rather than asking every app to scope its CSS: an id
+         plus a type beats .sub or small, so this wins however an app writes that rule. The
+         colour is a variable because djMoreSheet really does go dark, and sets its own below. */
+      + '#djDockSheet small,#djDockSheet .sub,#djAISheet small,#djAISheet .sub,'
+      + '#djShowSheet small,#djShowSheet .sub,#djMoreSheet small,#djMoreSheet .sub'
+      + '{color:var(--dj-sheet-soft,#55605B)!important}'
+      + 'body.dj-splash #pwaInstall{display:none!important}';
+    document.head.insertBefore(st, document.head.firstChild);
+  }
+  function applyLook(){
+    try{
+      lookCSS();
+      if(!document.body) return;
+      /* while the app's own splash is up, mark the body so the install button keeps off it */
+      try{
+        var sp = document.getElementById('dsSplash');
+        var mark = function(){ var e = document.getElementById('dsSplash');
+          var up = !!e && getComputedStyle(e).display !== 'none' && +getComputedStyle(e).opacity > 0.02;
+          document.body.classList.toggle('dj-splash', up); };
+        mark();
+        if(sp){ var t = setInterval(function(){ mark(); if(!document.getElementById('dsSplash')) clearInterval(t); }, 400);
+                setTimeout(function(){ clearInterval(t); document.body.classList.remove('dj-splash'); }, 12000); }
+      }catch(e){}
+      var l = lookNow();
+      /* 30 Nov, from The Church App chat. The line-rule tokens (--gl1, --gl2, --glAI) are
+         declared on :root, so they resolve from the root AND from body. The two-look tokens were
+         declared only on body.dj-*, so an app probing getComputedStyle(document.documentElement)
+         got the gold and NOTHING ELSE -- which reads exactly like "the tokens were never built".
+         That cost another chat two wrong measurements before they found it. Two shapes for the
+         same kind of thing is a trap I built, so both now resolve the same way: the class goes on
+         html as well as body, and the tokens are declared for both. */
+      document.body.classList.remove('dj-light', 'dj-dark');
+      document.body.classList.add('dj-' + l);
+      document.documentElement.classList.remove('dj-light', 'dj-dark');
+      document.documentElement.classList.add('dj-' + l);
+      /* an app only joins the light look when it says it really draws in it */
+      document.body.classList.toggle('dj-looks', window.DJ_LOOKS === true);
+      document.documentElement.style.colorScheme = l;
+    }catch(e){}
+  }
+  /* 30 Nov, from the Church App chat via the front door: the house sets the class and the tokens
+     in all 55 apps, but an app only CHANGES LOOK if its own CSS reads its surfaces from those
+     tokens. So in an unmapped app the "Light or dark" row was a dead control -- Jerry taps it and
+     nothing happens, which is worse than not offering it.
+
+     Measured across five apps before choosing how to tell: window.DJ_LOOKS is not the signal
+     (church-hq is mapped and does not set it), and neither is "the app's CSS mentions a --dj-
+     token" (church-key mentions one and its page still does not change). The only honest test is
+     whether the look actually changes the page, so that is what this does: swap the classes, read
+     the page and root backgrounds under each, put them back. It is all SYNCHRONOUS, within one
+     task, so the browser never paints between the two -- reading a computed style forces a style
+     recalculation, not a frame. An app that maps its colours later gets the row with nothing to
+     declare, and an app that half-maps does not get it until the page really moves. */
+  function looksWork(){
+    try{
+      /* An app may also just SAY so, and some have to. My Scores really does change look and this
+         probe could not see it: it responds in a way a synchronous class swap does not move, so
+         measuring alone would have taken the row away from the app Jerry uses most. A declaration
+         or a measurement -- either is enough, and only an app with neither loses the row, which is
+         exactly the dead-control case this is for. */
+      if(window.DJ_LOOKS === true) return true;
+      if(!document.body) return false;
+      var hc = document.documentElement.className, bc = document.body.className;
+      var paint = function(){
+        var b = getComputedStyle(document.body), h = getComputedStyle(document.documentElement);
+        return (b.backgroundImage !== 'none' ? b.backgroundImage : b.backgroundColor)
+             + '|' + (h.backgroundImage !== 'none' ? h.backgroundImage : h.backgroundColor);
+      };
+      var put = function(l){
+        document.documentElement.classList.remove('dj-light','dj-dark');
+        document.body.classList.remove('dj-light','dj-dark');
+        document.documentElement.classList.add('dj-' + l);
+        document.body.classList.add('dj-' + l);
+      };
+      put('dark');  var d = paint();
+      put('light'); var l = paint();
+      document.documentElement.className = hc; document.body.className = bc;
+      return d !== l;
+    }catch(e){ try{ applyLook(); }catch(e2){} return false; }
+  }
+  function setLook(l){
+    if(l !== 'light' && l !== 'dark') return;
+    try{ localStorage.setItem(LOOK_KEY, l); }catch(e){}
+    applyLook();
+  }
+  window.djLook = { get: lookNow, set: setLook, chosen: lookPicked };
+  /* follow the phone until the person has chosen for themselves */
+  try{ if(window.matchMedia){ var mq = matchMedia('(prefers-color-scheme: light)');
+        var onMQ = function(){ if(!lookPicked()) applyLook(); };
+        if(mq.addEventListener) mq.addEventListener('change', onMQ); else if(mq.addListener) mq.addListener(onMQ); } }catch(e){}
+
+  function seniorsPass(){ try{ applyLook(); }catch(e){} try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); try{ showMeLater(); }catch(e){} try{ purposeLater(); }catch(e){} (function(){
+      /* 29 Nov, from the Business Manager chat: this card arrives about 3 seconds in on a second
+         visit and STAYS until it is tapped, so it is a box sitting over the opening screen, which
+         section 4 does not allow. The other house notes go away by themselves; this one does not,
+         so it waits for the person to actually start using the app instead of meeting them at the
+         door. If they never touch it, the ? menu still has the row. */
+      var done = false;
+      var go = function(){ if(done) return; done = true; setTimeout(homeScreenGuide, 1200); };
+      ['pointerdown','keydown'].forEach(function(ev){
+        document.addEventListener(ev, go, { once: true, passive: true, capture: true }); });
+    })(); setTimeout(function(){ try{ dailyHello(); }catch(e){} try{ weeklyNote(); }catch(e){} try{ openPing(); }catch(e){} }, 1200); }
 
   /* Inside Feedback Studio the app runs in a window within a page that already has
      its own help button and its own microphone. Running ours too put a second "?"

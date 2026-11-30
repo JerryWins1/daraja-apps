@@ -28,12 +28,22 @@ Seven hard rules. Check the reply against them before sending it.
    **The box holds the question and nothing else.** Anything he should know — an
    answer, an explanation, what a page was for — goes in the message text above the
    box, not inside it. The box itself is one short question about one thing, and if
-   doing that thing needs a link, the full link is in the question. **A link inside the box cannot be tapped, and while the box is open the message text above it is hidden**, so a step that needs Jerry to open a link ends with the tappable link in the message and *no* box. He replies when he has opened it, and the question comes after that. This is the one exception to ending in a box. Jerry, 28 November: *"Can you please remember to put in an actual active link in so i can go to the page you want me to."* Its options
+   doing that thing needs a link, the full link is in the question. **A link inside the box cannot be tapped, and while the box is open the message text above it is hidden**, so a step that needs Jerry to open a link ends with the tappable link in the message and *no* box. He replies when he has opened it, and the question comes after that. This is one of two exceptions to ending in a box. **The other is a screenshot test:** when Jerry is testing an app step by step, each step ends with "send me a screenshot" and no box; Claude reads the screenshot and works out what happened. Jerry, 29 November: *"you tell me what to do and I'll give you a screenshot and you figure it out. That should be your standard testing process."* Jerry, 28 November: *"Can you please remember to put in an actual active link in so i can go to the page you want me to."* Its options
    answer that question and only that question: never an option about something
    else, like "delete the old pages" under a question about a Stripe key. On
    13 November three things were packed into one box — an answer, a step, and
    options for both — and he said: *"They're all in one box. And then you give me
    options. I don't know what you're doing."*
+   **Never write "reply done", "tell me when it is done" or "then reply done".** There are only
+   two ways to end a step. If the step produces something Claude can read, it ends "send me a
+   screenshot" (no box, and a link or an arrow goes in the message). If it produces nothing to
+   read, it ends in a tappable box: one short question, options "Done" and "Something looks
+   different". Typed confirmation is never an option. Jerry, 29 November, after being told
+   "reply done" about eight times in one afternoon: *"You're supposed to either fill in the text
+   box with the answer, or give me the option to click done. That's standard operating
+   procedure."* A step that ends in typed instructions has broken this rule, even when the step
+   itself was perfect. Before sending a step, read its last line.
+
 4. **Say what was done, not how it was done.** The reasoning belongs in the commit
    message and the pull request, where he can go and read it if he wants it. A reply
    is for what changed and what he has to decide.
@@ -79,6 +89,24 @@ Seven hard rules. Check the reply against them before sending it.
 
    **Then wait.** Don't send the next step until he replies. Don't batch them, don't
    run ahead.
+
+   **But first do everything that does not need him at all.** This rule is about a wall
+   of steps he cannot follow. It is not a licence to hand back control after every click.
+   Jerry, 30 November, walked through a Cloudflare token one button at a time: *"I don't
+   like going back and forth, I want you to do as much as you can on your own. You
+   normally figure that out at some point, so let's just start with it."*
+
+   **The measure is how many times HE has to act, not how many lines you write.** Both of
+   his complaints that day were the same complaint. Later the same hour, handed a step
+   with three actions in it: *"You give me three things in once, it's supposed to be
+   one."* So the order is: finish every part a chat can do alone; work out the smallest
+   set of actions genuinely left to him; then give him those ONE at a time. Never pause
+   on a step that produced nothing for you to read, and never bundle two actions because
+   they feel small.
+
+   What that looked like when it finally worked: he pasted one token into one box, and
+   the deploy, six live gate checks, three end-to-end asks, a regression found and fixed,
+   four merges and the card update were all done without him.
 
 7. **End every reply with his next step, or say there is none.** The last line is
    either "**Your next step:** <the one thing>" or "**Nothing on you.**" Never leave him
@@ -280,7 +308,16 @@ Wall's calendar); and `script.google.com`, where every mailbox lives. So:
 - **Pit Wall's two videos cannot pass `shop/checkvideos.js` from a cloud chat, ever:** the app sits
   on "Loading the 2026 calendar…", so `pitwall-overview` steps 3 and 6 and `pitwall-firsttime` steps
   10, 14 and 15 fail. That is the container, not the app. Treat those five as expected failures.
-- **A cloud chat cannot read or write a mailbox.** Never report a mailbox's state as checked; ask Jerry.
+- **The two script CDNs are blocked, so an on-phone reader cannot be tested here.**
+Measured 29 November: `cdnjs.cloudflare.com` and `cdn.jsdelivr.net` both refuse the
+connection outright. That is where pdf.js and Tesseract are fetched from, so any app
+that reads a PDF or a photo on the phone — Family Money, Business Manager, Ahead of It —
+takes its "could not load the reader" path in a cloud chat, every time. That path is worth
+testing and is easy to mistake for a fault in the app. To test the rest, route the library's
+URL in Playwright to a stub that answers in the same shape; everything downstream of the
+library then runs for real. Whether the real library reads a real paper is Jerry's phone.
+
+**A cloud chat cannot read or write a mailbox.** Never report a mailbox's state as checked; ask Jerry.
 - Claude cannot read his fantasy leagues, open a link he pastes, or fill in a web form. Pasting page
   text into chat is the way to get page content to Claude.
 - A chat running through Remote Control on the Mac is archived when that host exits. Anything

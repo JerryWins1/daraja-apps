@@ -1,7 +1,7 @@
 # The Daraja app standard
 
 How every Daraja app looks, talks, and is tested. Agreed with Jerry on Family Money Dashboard, 26–29 Nov 2026.
-**Reference app:** Family Money v22.5 — https://jerrywins1.github.io/daraja-apps/familydash/ — copy its CSS and patterns
+**Reference app:** Family Money v22.8 — https://jerrywins1.github.io/daraja-apps/familydash/ — copy its CSS and patterns
 rather than re-inventing them. Each app's own chat fits this to its app; nothing here forces a screen an app doesn't need.
 
 ## 1 · The look: the cockpit
@@ -12,7 +12,7 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
 - **Boxes:** solid deep navy (`#0F2233`), rounded (18px), soft shadow. Light text (`#EAF2F8`, softer `#A9BDCC`).
 - **Labels and section names:** uppercase, letter-spaced, cyan (`#7FD3FF`).
 - **Colour carries meaning, and only these:** green `#3DDC97` fine / on track · gold `#F2B25B` needs you / near the limit ·
-  red `#FF6B5A` over / wrong · orange `#FF9A4D` the next thing to do · blue `#2E8FD6` the main button.
+  red `#FF6B5A` over / wrong · orange `#FF9A4D` the next thing to do · blue `#1F6BA8` the main button.
 - **The line rule — three weights of gold, nothing else.** Every box is outlined, so nothing floats.
   1. **1px gold** (`rgba(242,178,91,.85)`): something *inside* a box — a dial, a tile, a button, a status light, a typing box.
   2. **2px gold** (`#F2B25B`): a box that stands on its own — a section, a stand-alone button like "▶ Continue", the bottom bar's top edge.
@@ -29,6 +29,38 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
 - **Your tiles:** under the app's own tiles, **＋ Add a tile** lets people pin anything already in the menus, or a question
   for the AI, as a named tile; a small × takes it off. Choices only from what the app already has — nothing to build.
 - **Motion:** status lights blink, the ✨ pulses. All of it stops when the phone is set to reduce motion.
+- **Two looks, and only two.** Jerry, 29 November: *"different people are gonna like different things ... let's
+  decide on the two top UI versions and then have it in the set up be toggle."* Same layout, same gold line rule,
+  only the colours swapped. Dark is the cockpit above. Light is the same cockpit in cream with white boxes.
+  The house provides the setting, the question and the body class; an app only has to use the tokens.
+
+  | token | `body.dj-dark` | `body.dj-light` |
+  | --- | --- | --- |
+  | `--dj-bg` | `#5B6B7A` to `#3E4C5A` | `#F7F4EC` to `#EFEADE` |
+  | `--dj-box` | `#0F2233` | `#FFFFFF` |
+  | `--dj-ink` | `#EAF2F8` | `#1F2622` |
+  | `--dj-soft` | `#A9BDCC` | `#55605B` |
+  | `--dj-label` | `#7FD3FF` | `#1F6391` |
+  | `--dj-track` | `rgba(255,255,255,.18)` | `rgba(31,38,34,.14)` |
+  | `--dj-btn` | `#1F6BA8` | `#1F6BA8` |
+
+  **The gold is the same in both.** The line rule means the same thing whichever look you are in, and three
+  weights of gold is the whole of it. The blue main button is the same in both for the same reason.
+
+  **Do not lighten the blue.** It was `#2E8FD6` until 30 November, where white text on it measured 3.49:1 —
+  enough for large text, not enough to be comfortable. Jerry, asked: *"yes make the blue darker."* `#1F6BA8`
+  measures 5.63:1, which clears the bar for ordinary text as well, so a label on a main button can be any
+  size. The house suite's `readable` group holds the line at 4.5:1 and will go red if it is lightened again.
+
+  **The class and the tokens are on both `html` and `body`**, so they resolve wherever you read them.
+  Until 30 November the two-look tokens were on `body` only while the line-rule gold was on `:root`, and an app
+  probing `getComputedStyle(document.documentElement)` got the gold and nothing else -- which reads exactly like
+  the tokens never having been built. That cost another chat two wrong measurements, so the two now match.
+
+  It is **one setting for every Daraja app**, like the voice: `window.djLook.get()` / `.set('light'|'dark')`,
+  stored as `dj_look`. Until the person chooses, it follows the phone's own light/dark mode, so nobody has to
+  answer a question before they have seen anything. It is asked once as the fifth set-up question, and changed
+  any time from the **?** menu. Older extra looks are retired: two, and only two.
 - Keep text big and contrast high. If a look and readability disagree, readability wins.
 
 ## 2 · Levels: start simple
@@ -53,9 +85,32 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
 - **Typed answers work without the AI:** typing a button's words taps that button ("level 2", "simple", "just me").
   Anything else, with no AI connected, gets "I didn't catch that — tap one of the answers below", never an error.
 - A button that only opens a screen is not an answer; closing that screen doesn't repeat the question.
+- **If your app has its own sheets, set `--djg-z` below them.** The chat's default is 1000, which sits above most
+  apps' own sheets (My Circle's are at 50), so an answer that opens one of your screens opens it *behind* the chat.
+- The house keeps the set-up offer, the greeting and the "Show me" pill off an open chat, so you don't have to turn
+  them off yourself. An app that still needs to opt out has `window.DJ_MINE = false` and `window.DJ_INTRO = false`,
+  and an app that knows its own set-up is finished says so with `window.DJ_SETUP = { done: () => true }`.
 
 ## 4 · Getting around
 
+- **Opening the app: one screen, steady.** The first thing drawn is the screen the person will use, and it stays put:
+  - a first-time visitor → the first page (what it does, and the ✨ AI "set it up with me" button)
+  - someone set up → the dashboard, with the co-pilot strip and dials already there
+  - someone mid-setup → the first page with ▶ Continue where we left off
+
+  Nothing flashes up and then jumps back, and no welcome or "updated" box opens over it first.
+
+  **The greeting is part of a normal opening, not a change of screen.** Settled house-wide on 29 November, because
+  the entry check was reporting a returning visitor as changing, and app chats were starting to suppress the
+  greeting one app at a time - which would have removed it everywhere without anyone deciding to. The house's own
+  small self-dismissing notes (the daily hello, the saved tick) sit at the top, cover nothing and go away by
+  themselves, so they do not count as the screen moving and the entry check should ignore them. A full screen over
+  the app still counts, and still is not allowed.
+ Check it by screenshotting
+  at 0.15, 0.4, 0.8, 1.5 and 3 seconds after opening, fresh and returning: all five must show the same screen.
+  Jerry, 29 Nov: *"All of them seem to go to a screen, then they go back to the first screen."*
+- **The background is the same on every screen** of an app: the slate page behind, navy boxes on it. No screen falls back
+  to white or black.
 - **A bar always at the bottom** with the 4–5 places used most. Nothing important at the foot of a long page.
 - **Every screen has a one-tap way back:** Close, Done or Looks right. ← Back steps back one screen.
 - **The most direct way:** a button never opens a screen with only one thing on it — open that thing.
@@ -79,6 +134,14 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
 1. **Same ID** (transaction ID, FITID, confirmation number) already recorded → the same item. Skip it silently.
 2. **Already recorded** from another file or an overlapping period → skip it silently.
 3. **Identical, no ID** → can both be real (two coffees): keep both, ask the user once, one tap removes the copy.
+   A line that carries its own running balance is a separate real line, never a copy (ten 529 contributions on one
+   day, one per grandchild). Only identical lines with no ID and no balance are asked about.
+
+**One month at a time — standard procedure** (Jerry, 29 Nov: "we force the user to do 1 month at a time … just do
+1 month at a time, straight through everything, and then go to the next month"). The picker takes several files at
+once; every file is read first, then the lines are sorted into months. The review opens the oldest month first
+("📅 Month 1 of N: October 2026. Check this month, then Save."), Save goes straight on to the next month, and a month
+with nothing new is skipped. Reference: Business Manager v2.9 (#870).
 
 Watch for one file holding two views of the same activity (PayPal's PDF repeats balance payments in a second section) —
 read one view only. A file that can't be read (a PDF that needs the AI) never vanishes: it shows, named, with
