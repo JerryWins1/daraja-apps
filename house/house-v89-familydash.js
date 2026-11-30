@@ -1576,6 +1576,31 @@
   /* Per app, not shared. The four questions ask about THIS app ("what will you mostly use this
      for"), so one answer cannot stand for all of them — and a per-app key goes with that app's
      own Start fresh, which a shared one must not. myKeys() is told to own both names. */
+  /* 30 Nov. djRefKey was called in seven places in this build and defined in none of them,
+     and familydash/index.html -- the only page that loads this file -- does not define it
+     either. Every call threw a ReferenceError into a try/catch that answers "no" and moves on,
+     so nothing ever appeared in the console and nothing looked broken. What it actually cost:
+     setupPending() always said false and setupOffer() returned early, so FAMILY MONEY NEVER
+     OFFERED TO SET ITSELF UP -- the very thing Jerry asked about on 29 Nov ("shouldn't it go
+     to the, shall I set it up for you first?") and guessed at with "maybe that's what's
+     happening on all of them". It was happening on this one. djProfileKey and djReportsKey
+     threw to their callers for the same reason.
+     Same definition as v89's, which is where this copy drifted from. */
+  function djRefKey(k){ return String(k || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 60) || 'app'; }
+  /* djSandbox was missing from this build the same way, and cost more. djMineOff() calls it
+     unguarded inside a try/catch that returns TRUE, so the ReferenceError turned Make-it-mine
+     OFF on Family Money -- and setupOffer() opens with `if(!force && djMineOff()) return;`,
+     so this blocked the set-up offer on its own, whatever djRefKey did. Two missing functions,
+     one silent symptom: fixing only the first would have changed nothing a person could see.
+     Same definition as v89's. This build already sets window.__djSandbox the same way. */
+  function djSandbox(){ try{ return window.sessionStorage.getItem('dj_sandbox') === '1' || /[?&]dj_sandbox=1/.test(location.search); }catch(e){ return false; } }
+  /* and the give link, which Jerry asked for on 30 Nov so Family Money carries the same line as
+     every other app. DONATE_LINK comes from the store catalogue the More sheet loads, so this
+     returns '' until it is there -- the caller already checks for that. */
+  function djGiveHref(k){
+    if(typeof DONATE_LINK !== 'string' || !/^https:\/\/[^\s"<>]+$/.test(DONATE_LINK)) return '';
+    return DONATE_LINK + (DONATE_LINK.indexOf('?') < 0 ? '?' : '&') + 'client_reference_id=' + encodeURIComponent(djRefKey(k));
+  }
   function djProfileKey(){ return 'dj_profile_' + djRefKey(slugOf()); }
   function djProfile(){ try{ return JSON.parse(localStorage.getItem(djProfileKey()) || '{}') || {}; }catch(e){ return {}; } }
   function djProfileSet(p){ try{ localStorage.setItem(djProfileKey(), JSON.stringify(p || {})); }catch(e){} }
@@ -2777,6 +2802,9 @@
         else acts += btn('See it · ' + esc(a.price || ''), 'https://jerrywins1.github.io/daraja-apps/shop/#' + k, true);
         return '<div style="display:flex;gap:12px;align-items:flex-start;background:' + card + ';border:1.5px solid ' + line + ';border-radius:16px;padding:12px;margin-bottom:10px"><div style="font-size:34px;line-height:1;flex:none;width:44px;text-align:center">' + (a.em || '\u{1F4F1}') + '</div><div style="flex:1;min-width:0"><div style="font-weight:900;font-size:17px;color:' + ink + '">' + esc(a.name) + (a.fresh ? ' <span style="font-size:11px;background:#C9982A;color:#1F2622;border-radius:999px;padding:2px 7px;vertical-align:middle">NEW</span>' : '') + '</div><div style="font-size:14.5px;color:' + soft + ';margin:2px 0 8px">' + esc(a.sub || a.tag || '') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap">' + acts + '</div></div></div>'; }).join('');
       if(!rows) rows = '<p style="color:' + soft + '">Nothing else on this shelf yet.</p>';
+      /* 30 Nov. Jerry asked for this: Family Money was the only app without it. Same words and
+         same link as every other app, so a gift from here is recorded against this app's key. */
+      if(donate){ var giveLink = (typeof DONATE_LINK === 'string' && /^https:\/\/[^\s"<>]+$/.test(DONATE_LINK)) ? '<a href="' + esc(djGiveHref(me || slugOf())) + '" target="_blank" rel="noopener" style="color:' + brand + ';font-weight:800">give a little</a>' : 'give a little'; rows += '<p id="djMoreGive" style="font-size:13.5px;color:' + soft + ';margin:4px 0 0;text-align:center">Free for everyone. If an app helps you, you can ' + giveLink + ' \u2014 it goes to Loving InDeed, which helps orphans and students in Kenya.</p>'; }
       wrap.innerHTML = '<div style="background:' + paper + ';color:' + ink + ';width:100%;max-width:640px;margin:0 auto;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)">'
         + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><div style="font-size:26px">\u{1F309}</div><div style="flex:1"><div style="font-weight:900;font-size:19px">More from Daraja</div><div style="font-size:14px;color:' + soft + '">' + (cat ? esc(NAMES[cat] || '') + ' · the other apps on this shelf' : 'the whole family of apps') + '</div></div><button type="button" id="djMoreClose" aria-label="Close" style="width:44px;height:44px;min-height:44px;border-radius:50%;border:1.5px solid ' + line + ';background:' + card + ';color:' + ink + ';font:800 18px/1 sans-serif;cursor:pointer">✕</button></div>'
         + '<p style="font-size:14px;color:' + soft + ';margin:6px 0 12px">' + (donate ? 'Same idea as this one: free, no account, no ads, and your data stays on your phone.' : 'Same idea as this one: one price, no subscription, no account, your data stays on your phone. Every purchase keeps a student in Kenya in school.') + '</p>'
