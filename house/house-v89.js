@@ -3838,7 +3838,7 @@
        now wears the app standard instead of being a white pop-up over it: the cockpit's deep
        navy box on a slate backdrop, light text, the cyan section label, the blue main button,
        and the 2px gold edge of a box that stands on its own (docs/app-design.md section 1). */
-    var INK = '#EAF2F8', SOFT = '#A9BDCC', BR = '#2E8FD6';
+    var INK = '#EAF2F8', SOFT = '#A9BDCC', BR = '#1F6BA8';
     var BIG = 'font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:10px 16px;border-radius:14px;cursor:pointer;';
     var wrap = document.createElement('div'); wrap.id = 'djTour'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-label','Welcome tour');
     wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;font:17px/1.45 -apple-system,system-ui,sans-serif;color:' + INK;
@@ -4226,10 +4226,10 @@
     st.textContent =
       'body.dj-dark,html.dj-dark{--dj-bg:linear-gradient(180deg,#5B6B7A,#3E4C5A);--dj-bg-flat:#4A5866;'
       + '--dj-box:#0F2233;--dj-ink:#EAF2F8;--dj-soft:#A9BDCC;--dj-label:#7FD3FF;'
-      + '--dj-track:rgba(255,255,255,.18);--dj-btn:#2E8FD6;--dj-btn-ink:#fff}'
+      + '--dj-track:rgba(255,255,255,.18);--dj-btn:#1F6BA8;--dj-btn-ink:#fff}'
       + 'body.dj-light,html.dj-light{--dj-bg:linear-gradient(180deg,#F7F4EC,#EFEADE);--dj-bg-flat:#F7F4EC;'
       + '--dj-box:#FFFFFF;--dj-ink:#1F2622;--dj-soft:#55605B;--dj-label:#1F6391;'
-      + '--dj-track:rgba(31,38,34,.14);--dj-btn:#2E8FD6;--dj-btn-ink:#fff}'
+      + '--dj-track:rgba(31,38,34,.14);--dj-btn:#1F6BA8;--dj-btn-ink:#fff}'
       /* 29 Nov. Jerry opened the ?intro=1 link and sent two pictures: "The first one came up
          and then went to the next one. So something's goofy here." The first was a full-screen
          CREAM page -- #dsSplash, the app's own loading splash, which 17 apps carry with the same

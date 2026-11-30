@@ -1416,10 +1416,14 @@ async function readable(b, port){
     return out;
   });
   ck('the start card is reached', !!seen.djTourKeep && !!seen.djTourFresh, seen);
-  /* both are 17px at weight 800, so they are large text and 3:1 is the bar. Keep the examples
-     measured 12.12 after the fix and about 1 before it. */
+  /* Both are 17px at weight 800, so they count as large text, where 3:1 is the bar. The bar
+     here is 4.5 anyway -- the one for ordinary text -- because on 30 Nov Jerry said "yes make
+     the blue darker" about the blue primary beside them, which measured 3.49 and passed the
+     large-text bar without being comfortable. --dj-btn went to #1F6BA8 and the button now
+     measures 5.63; Keep the examples measures 12.12. Holding the line at 4.5 means a future
+     lightening of that blue comes back red here instead of squeaking through. */
   for (const id of ['djTourKeep', 'djTourFresh'])
-    if (seen[id]) ck('  ' + id + ' can be read against what is behind it', seen[id].contrast >= 3, seen[id]);
+    if (seen[id]) ck('  ' + id + ' can be read against what is behind it', seen[id].contrast >= 4.5, seen[id]);
   await p.close(); await ctx.close();
 }
 
