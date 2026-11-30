@@ -1369,6 +1369,29 @@ async function reach(b, port){
       const card = Array.from(t.children).find(c => c.contains(n)); if (!card) return null;
       return Math.round(card.getBoundingClientRect().top); });
     ck('  and the welcome tour keeps its top, at ' + size, tour !== null && tour >= -2, tour);
+
+    /* 30 Nov. Jerry, of the ❓ menu opened in My Scores: "I would put an x on the top of the
+       screen for help. There is a close button but you ... Can't see it, it's Barried below."
+       At his text size the menu is about two and a half screens long -- measured here at 935px
+       of scroll at 1.3 -- and Close was the last thing in it. The X is STICKY rather than merely
+       first in the list: first would scroll away with everything else, which is the same fault
+       one step along, so the check scrolls the menu to the bottom before looking. */
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(800);
+    const seeX = () => p.evaluate(() => { const sh = document.getElementById('djDockSheet');
+      if (!sh) return null;
+      const x = Array.from(sh.querySelectorAll('button')).find(bt => (bt.getAttribute('aria-label') || '') === 'Close');
+      if (!x) return null; const r = x.getBoundingClientRect();
+      return { top: Math.round(r.top), on: r.top >= 0 && r.bottom <= innerHeight }; });
+    const xBefore = await seeX();
+    ck('  the ❓ menu has an ✕ at the top, at ' + size, !!xBefore && xBefore.on, xBefore);
+    await p.evaluate(() => { const sh = document.getElementById('djDockSheet');
+      if (sh && sh.firstElementChild) sh.firstElementChild.scrollTop = 99999; });
+    await p.waitForTimeout(400);
+    const xAfter = await seeX();
+    ck('  and it is still there at the bottom of it, at ' + size, !!xAfter && xAfter.on, xAfter);
     await p.close(); await ctx.close();
   }
 }
