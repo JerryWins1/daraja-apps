@@ -957,6 +957,50 @@ function icons(){
   ck('the store itself can be put on a Home Screen', fs.existsSync(sm) && /rel=["']manifest["']/.test(fs.readFileSync(path.join(ROOT, 'shop', 'index.html'), 'utf8')));
 }
 
+function wired(){
+  console.log('\nEvery house function a build calls, that build also defines');
+  /* 30 Nov. Chasing the give line into Family Money, djRefKey turned out to be called in
+     seven places in house-v89-familydash.js and defined in none of them -- and familydash's
+     index.html, the only page that loads that file, does not define it either. Then djSandbox
+     turned out to be missing the same way.
+     Nothing looked broken, because every call site sits in a try/catch that answers "no":
+       · setupPending() -> false, setupOffer() -> early return  (djRefKey)
+       · djMineOff() -> TRUE, which setupOffer() checks first   (djSandbox)
+     so Family Money quietly never offered to set itself up. That is exactly what Jerry asked
+     about on 29 November -- "shouldn't it go to the, shall I set it up for you first?" -- and
+     guessed at with "maybe that's what's happening on all of them". It was happening on one.
+     Two missing functions, one silent symptom: fixing only the first would have changed
+     nothing a person could see, which is why this check reports ALL of them, not the first.
+     Comments are stripped first (a date in prose read as a call), and a name that is
+     typeof-guarded anywhere is allowed -- djOnShelf and djSend are optional on purpose and
+     their call sites check for them. Every build in house/ is checked, so a new one cannot
+     drift in unnoticed. */
+  const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, ' ').split('\n').map(l => {
+    let q = null, out = '';
+    for (let i = 0; i < l.length; i++) { const c = l[i], n = l[i + 1];
+      if (q) { out += c; if (c === '\\') { out += n || ''; i++; continue; } if (c === q) q = null; continue; }
+      if (c === '"' || c === "'" || c === '`') { q = c; out += c; continue; }
+      if (c === '/' && n === '/') break;
+      out += c; }
+    return out; }).join('\n');
+  const dir = path.join(ROOT, 'house');
+  const builds = fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort();
+  ck('there is a house build to check', builds.length > 0, builds);
+  for (const f of builds) {
+    const src = strip(fs.readFileSync(path.join(dir, f), 'utf8'));
+    const def = new Set(), guarded = new Set();
+    for (const m of src.matchAll(/function\s+(dj[A-Za-z0-9_]*)\s*\(/g)) def.add(m[1]);
+    for (const m of src.matchAll(/(?:var|let|const)\s+(dj[A-Za-z0-9_]*)\s*=/g)) def.add(m[1]);
+    for (const m of src.matchAll(/window\.(dj[A-Za-z0-9_]*)\s*=/g)) def.add(m[1]);
+    for (const m of src.matchAll(/typeof\s+(dj[A-Za-z0-9_]*)/g)) guarded.add(m[1]);
+    const missing = new Map();
+    for (const m of src.matchAll(/(^|[^\w.$])(dj[A-Z][A-Za-z0-9_]*)\s*\(/g))
+      if (!def.has(m[2]) && !guarded.has(m[2])) missing.set(m[2], (missing.get(m[2]) || 0) + 1);
+    ck('  ' + f.replace(/^house-|\.js$/g, '') + ': calls nothing it has not defined',
+      missing.size === 0, missing.size ? [...missing.entries()] : null);
+  }
+}
+
 function standard(){
   console.log('\nThe app standard on the shared pieces (docs/app-design.md)');
   /* Section 1's line rule has three weights of gold and nothing else: 1px for something
@@ -2194,6 +2238,7 @@ async function guide(b, port){
     if (!only || only === 'readable') await readable(b, s.port);
     if (!only || only === 'sheets') await sheets(b, s.port);
     if (!only || only === 'same') await same();
+    if (!only || only === 'wired') wired();
     if (!only || only === 'standard') standard();
   } finally { await b.close(); s.stop(); }
   console.log(`\n${ok.length} passed, ${bad.length} failed`);
