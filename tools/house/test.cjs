@@ -1282,11 +1282,24 @@ async function tint(b, port){
     const r = await p.evaluate(async () => {
       const sh = document.getElementById('djDockSheet');
       const row = !!sh && Array.from(sh.querySelectorAll('button')).some(x => /Light or dark/.test(x.innerText));
+      /* 30 Nov. The name band now follows the look, and it pins an inline background on html so
+         an iPhone paints the area behind the clock to match it. That makes html's colour move in
+         EVERY app with a tint, including ones whose own surfaces never move -- so this probe
+         started reading the band and calling it the look, and three apps whose looks genuinely
+         do nothing came back as "changes". A 20px strip moving while the whole app stays dark is
+         still a dead control, and arguably a worse one, so the row must stay hidden there. The
+         band is not the look: it is set aside for the measurement and put straight back, exactly
+         as looksWork() does it in the house. */
       const paint = () => { const bd = getComputedStyle(document.body), h = getComputedStyle(document.documentElement);
         return (bd.backgroundImage !== 'none' ? bd.backgroundImage : bd.backgroundColor)
              + '|' + (h.backgroundImage !== 'none' ? h.backgroundImage : h.backgroundColor); };
-      window.djLook.set('dark'); await new Promise(r2 => setTimeout(r2, 300)); const d = paint();
-      window.djLook.set('light'); await new Promise(r2 => setTimeout(r2, 300)); const l = paint();
+      const measure = () => { const keep = document.documentElement.style.backgroundColor;
+        document.documentElement.style.backgroundColor = '';
+        const v = paint();
+        document.documentElement.style.backgroundColor = keep;
+        return v; };
+      window.djLook.set('dark'); await new Promise(r2 => setTimeout(r2, 300)); const d = measure();
+      window.djLook.set('light'); await new Promise(r2 => setTimeout(r2, 300)); const l = measure();
       return { row, changes: d !== l, classIntact: /dj-(light|dark)/.test(document.body.className) };
     });
     ck('the look row is offered exactly where it works: ' + app, r.row === r.changes, r);
@@ -1526,6 +1539,42 @@ async function sheets(b, port){
       worst.contrast >= 4.5, worst);
     await p.close(); await ctx.close();
   }
+}
+
+async function shouting(b, port){
+  console.log('\nThe house own labels are never shouted by an app CSS');
+  /* 30 Nov, raised by the My Circle chat. docs/app-design.md section 1 said "Labels and section
+     names: uppercase" and stopped there, so SEVEN apps implemented it as a blanket
+     `label { text-transform:uppercase }`, one of them with !important. The house's Keep-me-posted
+     checkbox is a SENTENCE inside a <label>, so on Duka it rendered
+
+         ALSO SEND ME NEWS FROM LOVING INDEED ABOUT THE CHILDREN AND STUDENTS IN KENYA.
+
+     Duka is the app to test on for the same reason Family Money is the one for the sheet colours:
+     it is the one whose CSS is hostile, so it is the only one that would catch this. Section 1 now
+     says uppercase is for a label and never a sentence, which is the cause; the house scoping its
+     own labels by id is the belt, and this is what holds the belt on. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const p = await ctx.newPage();
+  await p.addInitScript(() => { try { localStorage.setItem('dj_tour_duka', 'done'); } catch (e) {} });
+  await p.goto(`http://localhost:${port}/duka/`, { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(3200);
+  for (const id of ['djDockToggle', 'djMore']) {
+    await p.evaluate(i => { const t = document.getElementById(i); if (t) t.click(); }, id);
+    await p.waitForTimeout(1100);
+  }
+  const labels = await p.evaluate(() => {
+    const o = [];
+    document.querySelectorAll('#djMoreSheet label, #djDockSheet label, #djAISheet label').forEach(l => {
+      const t = (l.innerText || '').trim(); if (!t) return;
+      o.push({ transform: getComputedStyle(l).textTransform, chars: t.length, text: t.slice(0, 46) });
+    });
+    return o;
+  });
+  ck('a house label is on screen to check', labels.length > 0, labels);
+  const shouted = labels.filter(l => l.transform === 'uppercase');
+  ck('  none of the ' + labels.length + ' is turned into capitals by the app', shouted.length === 0, shouted);
+  await p.close(); await ctx.close();
 }
 
 async function reach(b, port){
@@ -2237,6 +2286,7 @@ async function guide(b, port){
     if (!only || only === 'reach') await reach(b, s.port);
     if (!only || only === 'readable') await readable(b, s.port);
     if (!only || only === 'sheets') await sheets(b, s.port);
+    if (!only || only === 'shouting') await shouting(b, s.port);
     if (!only || only === 'same') await same();
     if (!only || only === 'wired') wired();
     if (!only || only === 'standard') standard();
