@@ -46,7 +46,8 @@ async function walk(b, app, size, dev, scheme){
   });
   const p = await c.newPage();
   p.on('pageerror', e => errs.add(e.message.slice(0, 140)));
-  p.on('dialog', d => { issues.add('a browser pop-up appeared: ' + d.message().slice(0, 80)); d.accept().catch(() => {}); });
+  let popped = false;
+  p.on('dialog', d => { popped = true; (d.type() === 'prompt' ? d.accept('Test') : d.dismiss()).catch(() => {}); });   /* apps ask in pop-ups on purpose; answer like a person (a name, or Cancel to anything that would erase) */
   p.on('response', r => { if(r.status() >= 400 && r.url().startsWith('http://127.0.0.1')) issues.add('a file did not load (' + r.status() + '): ' + r.url().replace(/.*:8766/, '')); });
   p.on('popup', q => q.close().catch(() => {}));
   const start = BASE + app.url.slice(LIVE.length);
@@ -54,7 +55,7 @@ async function walk(b, app, size, dev, scheme){
   await p.waitForTimeout(2500);
 
   const text = () => p.evaluate(() => (document.body ? document.body.innerText : '').replace(/\s+/g, ' ').trim()).catch(() => '');
-  const sig = () => p.evaluate(() => { let h = 5381; const s = document.body.innerHTML + '|' + [...document.querySelectorAll('input,select,textarea')].map(e => (e.checked ? 1 : 0) + e.value).join(',') + '|' + location.href; for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h; }).catch(() => 0);
+  const sig = () => p.evaluate(() => { let h = 5381; const de = document.documentElement; const s = document.body.innerHTML + '|' + document.body.className + (document.body.getAttribute('style') || '') + de.className + (de.getAttribute('style') || '') + getComputedStyle(document.body).fontSize + '|' + [...document.querySelectorAll('input,select,textarea')].map(e => (e.checked ? 1 : 0) + e.value).join(',') + '|' + location.href; for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h; }).catch(() => 0);
   const check = async (label) => {
     const t = await text();
     if(t.length < 20) issues.add(label + ': the screen is nearly empty');
@@ -62,6 +63,11 @@ async function walk(b, app, size, dev, scheme){
     const x = await p.evaluate(() => {
       const L = c => { const m = String(c).match(/[\d.]+/g); if(!m || m.length < 3) return null; if(m.length > 3 && +m[3] < 0.9) return null; const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(+m[0]) + 0.7152 * f(+m[1]) + 0.0722 * f(+m[2]); };
       const bgOf = e => { for(let n = e; n && n.nodeType === 1; n = n.parentElement){ const s = getComputedStyle(n); if(s.backgroundImage && s.backgroundImage !== 'none') return null; if(+s.opacity < 1) return null; const l = L(s.backgroundColor); if(l !== null) return l; } return L(getComputedStyle(document.documentElement).backgroundColor) ?? 1; };
+      /* a dimming layer that lets taps through (pointer-events:none) is invisible to elementFromPoint, so
+         text behind it reads as unreadable. Find every fixed layer covering most of the screen; text that is
+         not inside the top one is behind it, and is not what the person is being asked to read. */
+      const covers = [...document.querySelectorAll('body *')].filter(n => { const s = getComputedStyle(n); if(s.position !== 'fixed' || s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; const r = n.getBoundingClientRect(); return r.width * r.height > innerWidth * innerHeight * 0.5; });
+      const behind = e => covers.some(cv => !cv.contains(e) && !e.contains(cv) && (cv.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_PRECEDING || +getComputedStyle(cv).zIndex > 0));
       const bad = [];
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       const done = new Set();
@@ -70,18 +76,48 @@ async function walk(b, app, size, dev, scheme){
         const r = e.getBoundingClientRect(); if(!r.width || !r.height || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
         const s = getComputedStyle(e); if(s.visibility === 'hidden' || +s.opacity < 0.9 || s.display === 'none') continue;
         if(e.closest('[aria-hidden=true],svg,[hidden]')) continue;
+        if(behind(e)) continue;
         const top = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
         if(!top || !(top === e || e.contains(top) || top.contains(e))) continue;   /* covered by something: not what the person sees */
-        const fg = L(s.color), bg = bgOf(e); if(fg === null || bg === null) continue;
-        const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
-        if(ratio < 3) bad.push(t.textContent.trim().replace(/\s+/g, ' ').slice(0, 40) + ' (' + ratio.toFixed(1) + ':1)');
+        /* candidates only: the colours CSS reports cannot see glass panels, gradients or dimming, so the
+           verdict comes from the real pixels below. Anything CSS cannot vouch for is a candidate too. */
+        const fg = L(s.color), bg = bgOf(e);
+        const est = fg === null || bg === null ? 0 : (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+        if(est < 4.5 && bad.length < 80) bad.push({ t: t.textContent.trim().replace(/\s+/g, ' ').slice(0, 40), x: Math.max(0, r.left), y: Math.max(0, r.top), w: Math.min(r.width, innerWidth - Math.max(0, r.left)), h: Math.min(r.height, innerHeight - Math.max(0, r.top)) });
       }
       const off = [...document.querySelectorAll('button,a,[role=button]')].filter(e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && (r.right > innerWidth + 2 || r.left < -2) && r.top < innerHeight && r.bottom > 0 && getComputedStyle(document.documentElement).overflowX !== 'auto' && !e.closest('[style*="overflow"],.scroll,.chips,nav'); }).map(e => (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 30)).filter(Boolean);
       return { wide: document.documentElement.scrollWidth > innerWidth + 3, img: [...document.images].filter(i => i.complete && i.naturalWidth === 0 && i.getBoundingClientRect().width > 0).length, bad, off };
     }).catch(() => ({ wide: false, img: 0, bad: [], off: [] }));
     if(x.wide) issues.add(label + ': the page scrolls sideways');
     if(x.img) issues.add(label + ': ' + x.img + ' picture(s) did not load');
-    for(const t of x.bad.slice(0, 6)) issues.add('hard to read, text too close to its background: "' + t + '"');
+    if(x.bad.length){
+      /* measure what is really on screen: inside each box, the commonest colour is the background, and the
+         pixels furthest from it are the letters. */
+      const png = await p.screenshot().catch(() => null);
+      const real = png ? await p.evaluate(async ([src, boxes]) => {
+        const img = new Image(); img.src = src; await img.decode();
+        const k = img.width / innerWidth, cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+        const g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+        const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        const Y = (r, gg, b) => 0.2126 * lin(r) + 0.7152 * lin(gg) + 0.0722 * lin(b);
+        const out = [];
+        for(const bx of boxes){
+          const w = Math.max(1, Math.round(bx.w * k)), h = Math.max(1, Math.round(bx.h * k)); if(w * h < 40) continue;
+          const d = g.getImageData(Math.round(bx.x * k), Math.round(bx.y * k), w, h).data;
+          const count = new Map(); for(let i = 0; i < d.length; i += 4){ const q = (d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | d[i + 2] >> 4; count.set(q, (count.get(q) || 0) + 1); }
+          let mode = 0, best = 0; for(const [q, n] of count) if(n > best){ best = n; mode = q; }
+          const bgY = Y(((mode >> 8) & 15) * 17, ((mode >> 4) & 15) * 17, (mode & 15) * 17);
+          const ys = []; for(let i = 0; i < d.length; i += 4) ys.push(Y(d[i], d[i + 1], d[i + 2]));
+          const far = ys.map(y => [Math.abs(y - bgY), y]).sort((a, b) => b[0] - a[0]); const top = far.slice(0, Math.max(3, Math.floor(far.length * 0.02)));
+          if(!top.length || top[0][0] === 0) continue;
+          const fgY = top.reduce((a, b) => a + b[1], 0) / top.length;
+          const ratio = (Math.max(fgY, bgY) + 0.05) / (Math.min(fgY, bgY) + 0.05);
+          if(ratio < 3) out.push(bx.t);
+        }
+        return out;
+      }, ['data:image/png;base64,' + png.toString('base64'), x.bad]).catch(() => []) : [];
+      for(const t of real.slice(0, 6)) issues.add('hard to read, text too close to its background: "' + t + '"');
+    }
     for(const t of x.off.slice(0, 4)) issues.add('button off the edge of the screen: "' + t + '"');
     return t;
   };
@@ -101,12 +137,13 @@ async function walk(b, app, size, dev, scheme){
     if(!pick) pick = cs.find(x => !x.skip && !x.dismiss && !tried.has(x.lab));
     if(!pick){ const back = cs.find(x => /^(‹|←|back|close|home|menu|done)/i.test(x.lab) && !tried.has('B' + s + x.lab)); if(back){ tried.add('B' + s + back.lab); pick = back; } else break; }
     tried.add(pick.lab);
+    popped = false;
     const ok = await tap(pick.i); await p.waitForTimeout(600); steps++;
     const label = 'tapping "' + pick.lab + '"';
     if(!ok){ issues.add(label + ': could not be tapped'); continue; }
     let afterSig = await sig();
     if(afterSig === beforeSig && !pick.dismiss){ await p.waitForTimeout(1200); afterSig = await sig(); }
-    if(afterSig === beforeSig && !pick.dismiss) issues.add(label + ' changed nothing on screen');
+    if(afterSig === beforeSig && !pick.dismiss && !popped) issues.add(label + ' changed nothing on screen');
     await check(label);
     beforeSig = afterSig;
   }
