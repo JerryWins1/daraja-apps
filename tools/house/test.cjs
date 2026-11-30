@@ -1427,6 +1427,63 @@ async function readable(b, port){
   await p.close(); await ctx.close();
 }
 
+async function sheets(b, port){
+  console.log('\nEvery small note in the house own sheets can be read');
+  /* 30 Nov, found by tools/walk/walk_deep.js and relayed through the Store Manager. The small
+     grey notes under the rows of the ? sheet measured 1.94:1 on Family Money -- "asks twice
+     before anything is erased", "now: not chosen yet", "a fresh test copy in a new tab" -- in
+     BOTH looks, which was the clue. The house writes them as color:#55605B inline, right on its
+     cream paper, so the colour on screen was coming from somewhere else.
+     It was. Family Money's own stylesheet carries
+
+         .sub, small { color: var(--soft) !important }
+
+     for its own pages, and an !important rule is the one thing an inline style cannot beat. The
+     house's sheets are built inside the app, so they inherited it, and that app's --soft is the
+     DARK #A9BDCC sitting on cream paper.
+     The lesson is the same one the readable group was written for: every other check in this
+     suite asks whether a row is THERE. This one asks whether a person could read it, from the
+     real pixels, on the app whose CSS is hostile -- which is the only app that would have
+     caught it. */
+  for (const scheme of ['dark', 'light']) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+    const p = await ctx.newPage();
+    await p.addInitScript(() => { try { localStorage.setItem('dj_tour_familydash', 'done'); } catch (e) {} });
+    await p.goto(`http://localhost:${port}/familydash/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3200);
+    await p.evaluate(() => { const t = document.getElementById('djDockToggle'); if (t) t.click(); });
+    await p.waitForTimeout(1000);
+    const r = await p.evaluate(() => {
+      const lum = c => { const m = c.match(/[\d.]+/g).map(Number);
+        const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+      const ratio = (a, c) => { const L1 = lum(a), L2 = lum(c);
+        return +(((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)).toFixed(2)); };
+      /* the first solid thing behind the note is what a person actually sees it against */
+      const solid = el => { let n = el;
+        while (n && n !== document.documentElement) {
+          const m = getComputedStyle(n).backgroundColor
+            .match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);
+          if (m && (m[4] === undefined || +m[4] >= 0.95)) return 'rgb(' + m[1] + ',' + m[2] + ',' + m[3] + ')';
+          n = n.parentElement; }
+        return 'rgb(255,255,255)'; };
+      const sh = document.getElementById('djDockSheet');
+      if (!sh) return { open: false, notes: [] };
+      const notes = [];
+      sh.querySelectorAll('small, .sub').forEach(e => { const t = (e.innerText || '').trim(); if (!t) return;
+        notes.push({ text: t.slice(0, 44), contrast: ratio(getComputedStyle(e).color, solid(e)) }); });
+      return { open: true, notes };
+    });
+    ck('the ? sheet opens with the phone in ' + scheme, r.open && r.notes.length > 0, r);
+    /* 4.5 is the bar for ordinary text, and these notes are ordinary text: small and not bold-
+       enough to count as large. They measured 1.94 before the fix and 6.54 after it. */
+    const worst = r.notes.reduce((w, n) => (!w || n.contrast < w.contrast) ? n : w, null);
+    if (worst) ck('  the faintest of its ' + r.notes.length + ' notes can still be read in ' + scheme,
+      worst.contrast >= 4.5, worst);
+    await p.close(); await ctx.close();
+  }
+}
+
 async function reach(b, port){
   console.log('\nEvery sheet can still be closed at every text size');
   /* 29 Nov, found by the My Scores chat. Jerry, on his iPhone: "I chose the option on the
@@ -2135,6 +2192,7 @@ async function guide(b, port){
     if (!only || only === 'look') await look(b, s.port);
     if (!only || only === 'reach') await reach(b, s.port);
     if (!only || only === 'readable') await readable(b, s.port);
+    if (!only || only === 'sheets') await sheets(b, s.port);
     if (!only || only === 'same') await same();
     if (!only || only === 'standard') standard();
   } finally { await b.close(); s.stop(); }
