@@ -167,7 +167,7 @@ body.djglass .srow button{ background:rgba(255,255,255,.14) !important; color:#f
  <div class="goalrow">🎯 The drive's goal: <input type="number" id="goal" min="0" inputmode="numeric" onchange="setGoal(this.value)"><b class="ponly" id="goalP"></b> sets</div>
  <h3 id="hBox">Everything, A to Z</h3><p class="hintline">Type how many in the box, then tap <b>＋</b>. Leave the box empty to add one. Tap the number itself to fix the total.</p><div class="card" id="listBox"></div>
  <div class="add"><input id="newN" placeholder="＋ add an item (e.g. Jump rope)" onkeydown="if(event.key==='Enter')addIt()"><button onclick="addIt()">Add</button></div>
- <p class="foot">Shoebox Counter v1.22 · 2026-11-30 · counts save on this device · Daraja Studio · <button onclick="newYear()">↻ start a new drive</button></p>
+ <p class="foot">Shoebox Counter v1.23 · 2026-11-30 · counts save on this device · Daraja Studio · <button onclick="newYear()">↻ start a new drive</button></p>
 </main>
 <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div class="sbox">
  <h2 id="sName"></h2><div style="color:var(--faint);font-size:13px" id="sSub"></div>
@@ -1156,7 +1156,7 @@ body.djglass .goalrow, body.djglass button{ border:var(--gl1) !important; }
    version stamp this app already carries in its footer, so the two can never disagree —
    bump the footer stamp as usual and this follows. If the stamp is ever removed, nothing
    appears beside the title rather than something stale. */
-.djTitleVer{ font-size:12px; font-weight:700; opacity:.72; vertical-align:middle;
+.djTitleVer{ font-size:12px; font-weight:700; vertical-align:middle;
              white-space:nowrap; margin-left:8px; letter-spacing:0; }
 </style>
 <script id="dj-titlever-js">
@@ -1179,8 +1179,61 @@ body.djglass .goalrow, body.djglass button{ border:var(--gl1) !important; }
       if(!best) return;
       var s = document.createElement('span');
       s.className = 'djTitleVer';
+      /* 30 Nov, later: this used to inherit the title's colour at reduced opacity, and in two
+         apps that was unreadable — gold on cream in The Key (2.43:1) and grey on the blue band
+         in Receipt Maker (3.25:1), both under the 4.5:1 small text needs. The right colour is
+         different in every app and in each look, so it is MEASURED here rather than guessed:
+         read what is actually behind the title and take black or white, whichever wins. */
+      s.__fit = function(){
+        try{
+          var lum = function(c){ var m = String(c).match(/[\d.]+/g); if(!m || m.length < 3) return null;
+            if(m.length > 3 && +m[3] === 0) return null;
+            var a = m.slice(0,3).map(function(v){ v = v/255;
+              return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); });
+            return 0.2126*a[0] + 0.7152*a[1] + 0.0722*a[2]; };
+          var bg = null;
+          for(var n = s.parentElement; n; n = n.parentElement){
+            var l = lum(getComputedStyle(n).backgroundColor);
+            if(l !== null){ bg = l; break; }
+          }
+          if(bg === null) bg = lum(getComputedStyle(document.body).backgroundColor);
+          if(bg === null) return;
+          /* Contrast is computed for the colours actually APPLIED, not for pure black.
+             This used to do the sum for #000 and then set #121212, whose luminance is
+             0.0055 rather than 0 — so a backdrop that the sum called 4.69:1 really gave
+             4.22:1 and slipped under the 4.5 line unnoticed. Pure black and white now. */
+          var vsBlack = (bg + 0.05) / 0.05, vsWhite = 1.05 / (bg + 0.05);
+          var best = Math.max(vsBlack, vsWhite);
+          /* setProperty with 'important', not s.style.color: The Clubhouse's title is
+             <h1>🏠 The <span>Clubhouse</span></h1> and it colours "h1 span" gold. This badge
+             is also a span inside that h1, so it matched that rule, which beat the inline
+             style — the measured colour was set and then quietly overridden. */
+          s.style.setProperty('color', vsBlack >= vsWhite ? '#000000' : '#FFFFFF', 'important');
+          s.style.setProperty('opacity', best >= 7 ? '0.72' : '1', 'important');
+          /* On a MID-TONE band neither black nor white reaches 4.5 — The Clubhouse's blue
+             header gave 4.18:1 with the better of the two. Colour alone cannot fix that, so
+             the version gets its own small chip and stops depending on what is behind it. */
+          if(best < 4.5){
+            s.style.setProperty('color', '#FFFFFF', 'important');
+            s.style.setProperty('opacity', '1', 'important');
+            s.style.setProperty('background', 'rgba(0,0,0,.62)', 'important');
+            s.style.setProperty('padding', '1px 7px', 'important');
+            s.style.setProperty('border-radius', '999px', 'important');
+          } else {
+            s.style.setProperty('background', 'transparent', 'important');
+            s.style.setProperty('padding', '0', 'important');
+          }
+        }catch(e){}
+      };
       s.textContent = 'v' + best;
       h1.appendChild(s);
+      s.__fit();
+      /* run again once layout has settled: the first call can land before the app has
+         painted its header, and then there is no opaque ancestor to read. */
+      setTimeout(function(){ s.__fit(); }, 400);
+      setTimeout(function(){ s.__fit(); }, 1500);
+      try{ new MutationObserver(function(){ s.__fit(); })
+             .observe(document.body, { attributes:true, attributeFilter:['class'] }); }catch(e){}
     }catch(e){}
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
