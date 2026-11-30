@@ -58,6 +58,24 @@ const ALLOWED = ['https://jerrywins1.github.io'];
  * moment Jerry sets TURNSTILE_SECRET. In between, every app keeps working. Without
  * that, whichever half shipped first would have broken the door for everyone.
  */
+/* AND THE APPS THAT ARE NOT WEB PAGES. Jerry, 30 Nov 2026, asked how the door should
+ * let the devotion app in and chose: "Trust the app, keep the limits."
+ *
+ * An installed app has no origin and no browser, so it can make no Turnstile token.
+ * It is recognised by having NO Origin header at all and naming itself in `app`.
+ *
+ * WHY THAT IS SAFE ENOUGH, AND WHERE IT IS NOT. A browser always sets Origin on a
+ * cross-origin POST and a page cannot remove it, so no web page can take this path —
+ * which is the thing the 24 Nov fix was actually about. A script CAN: curl with no
+ * Origin and app:'devotion' is through. That is the trade Jerry took, and what stands
+ * behind it is everything below — the 20-a-minute brake, the per-address daily cap,
+ * the 1,000-a-day ceiling over everyone, and the spend limit on the key itself. The
+ * cost of abuse is bounded; it is not zero.
+ *
+ * A NAMED LIST, never a wildcard: an app is added here deliberately, one line, and the
+ * name is the same `app` the apps already send. */
+const NATIVE_APPS = ['devotion'];
+
 const TURNSTILE_VERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const TURNSTILE_HOST = 'jerrywins1.github.io';   /* siteverify says where the token was made; it must be here */
 const MAX_TOKEN_CHARS = 2048;
@@ -137,7 +155,9 @@ const WEB_TOOL = {
 };
 
 const cors = (origin) => ({
-  'Access-Control-Allow-Origin': origin,
+  /* An installed app sends no Origin and does not care what comes back, but an empty
+     header is not a thing worth putting on the wire. */
+  'Access-Control-Allow-Origin': origin || ALLOWED[0],
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Access-Control-Max-Age': '86400',
@@ -153,20 +173,29 @@ const say = (obj, status, origin) =>
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
-    const ok = ALLOWED.includes(origin);
+    const site = ALLOWED.includes(origin);
 
-    /* The browser asks permission before it will POST across origins. */
+    /* The browser asks permission before it will POST across origins. Only a browser
+       ever preflights, so this stays exactly as strict as it was. */
     if (request.method === 'OPTIONS') {
-      return ok ? new Response(null, { status: 204, headers: cors(origin) })
-                : new Response(null, { status: 403 });
+      return site ? new Response(null, { status: 204, headers: cors(origin) })
+                  : new Response(null, { status: 403 });
     }
-    if (!ok) return say({ error: 'not an allowed site' }, 403, ALLOWED[0]);
+    /* A request that HAS an Origin and is not on the list is a site that should not be
+       here: refused without reading its body, as before. An EMPTY Origin is a caller
+       that is not a browser, which is what an installed Daraja app is — judged a few
+       lines down, once we can see which app it says it is. */
+    if (origin && !site) return say({ error: 'not an allowed site' }, 403, ALLOWED[0]);
     if (request.method !== 'POST') return say({ error: 'POST only' }, 405, origin);
     if (!env.ANTHROPIC_API_KEY) return say({ error: 'the door has no key yet' }, 503, origin);
 
     let body;
     try { body = await request.json(); }
     catch { return say({ error: 'that was not JSON' }, 400, origin); }
+
+    /* An installed Daraja app: no Origin, and it names itself. See NATIVE_APPS. */
+    const native = !origin && NATIVE_APPS.includes(String(body.app || ''));
+    if (!site && !native) return say({ error: 'not an allowed site' }, 403, ALLOWED[0]);
 
     /* The brake first, because it is the cheapest thing here. */
     const who = request.headers.get('CF-Connecting-IP') || 'unknown';
@@ -179,7 +208,7 @@ export default {
 
     /* Then the proof that this came from a Daraja app at all. Before the daily counters,
        so a forged ask cannot burn a real family's slots, and well before anything is spent. */
-    if (env.TURNSTILE_SECRET) {
+    if (env.TURNSTILE_SECRET && !native) {
       const token = String(body.token || '');
       if (!token || token.length > MAX_TOKEN_CHARS) {
         return say({ error: 'this did not come from a Daraja app' }, 403, origin);
