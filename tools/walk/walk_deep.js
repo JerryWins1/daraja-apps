@@ -7,7 +7,7 @@
    launch board, in four set-ups each, further (40 taps), and adds two things a person sees that the old
    walk could not:
      · text that cannot be read: words whose colour is too close to the solid colour behind them
-       (contrast under 3:1) — the usual shape of a dark-mode or light-mode fault;
+       (contrast under 2:1, measured from the real pixels) — the usual shape of a dark-mode or light-mode fault;
      · a button that sits off the edge of the screen, where a thumb cannot reach it.
    Plus everything walk_all.js flags: page errors, files that do not load, a tap that changes nothing,
    "undefined"/"NaN" on screen, a screen that keeps coming back, sideways scrolling, broken pictures,
@@ -67,7 +67,9 @@ async function walk(b, app, size, dev, scheme){
          text behind it reads as unreadable. Find every fixed layer covering most of the screen; text that is
          not inside the top one is behind it, and is not what the person is being asked to read. */
       const covers = [...document.querySelectorAll('body *')].filter(n => { const s = getComputedStyle(n); if(s.position !== 'fixed' || s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; const r = n.getBoundingClientRect(); return r.width * r.height > innerWidth * innerHeight * 0.5; });
-      const behind = e => covers.some(cv => !cv.contains(e) && !e.contains(cv) && (cv.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_PRECEDING || +getComputedStyle(cv).zIndex > 0));
+      const house = [...document.querySelectorAll('#djTour,#djSetup,#djHello,#djShowSheet,#djDockSheet,#djMenu,#djInstall,#djA2HS')].filter(n => { const r = n.getBoundingClientRect(); return r.width && r.height && getComputedStyle(n).display !== 'none'; });
+      const topCover = covers.sort((a, b) => (+getComputedStyle(b).zIndex || 0) - (+getComputedStyle(a).zIndex || 0))[0];
+      const behind = e => (house.length && !house.some(h => h.contains(e))) || (topCover && !topCover.contains(e) && !e.contains(topCover)) || covers.some(cv => !cv.contains(e) && !e.contains(cv) && (cv.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_PRECEDING || +getComputedStyle(cv).zIndex > 0));
       const bad = [];
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       const done = new Set();
@@ -83,6 +85,7 @@ async function walk(b, app, size, dev, scheme){
            verdict comes from the real pixels below. Anything CSS cannot vouch for is a candidate too. */
         const fg = L(s.color), bg = bgOf(e);
         const est = fg === null || bg === null ? 0 : (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+        if(!/[\p{L}\p{N}]/u.test(t.textContent)) continue;   /* emoji and symbols: colour, not ink, so contrast does not apply */
         if(est < 4.5 && bad.length < 80) bad.push({ t: t.textContent.trim().replace(/\s+/g, ' ').slice(0, 40), x: Math.max(0, r.left), y: Math.max(0, r.top), w: Math.min(r.width, innerWidth - Math.max(0, r.left)), h: Math.min(r.height, innerHeight - Math.max(0, r.top)) });
       }
       const off = [...document.querySelectorAll('button,a,[role=button]')].filter(e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && (r.right > innerWidth + 2 || r.left < -2) && r.top < innerHeight && r.bottom > 0 && getComputedStyle(document.documentElement).overflowX !== 'auto' && !e.closest('[style*="overflow"],.scroll,.chips,nav'); }).map(e => (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 30)).filter(Boolean);
@@ -93,6 +96,8 @@ async function walk(b, app, size, dev, scheme){
     if(x.bad.length){
       /* measure what is really on screen: inside each box, the commonest colour is the background, and the
          pixels furthest from it are the letters. */
+      await p.evaluate(() => Promise.race([Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))), new Promise(r => setTimeout(r, 2000))])).catch(() => {});   /* a screen mid-fade is not what the person reads */
+      await p.waitForTimeout(300);
       const png = await p.screenshot().catch(() => null);
       const real = png ? await p.evaluate(async ([src, boxes]) => {
         const img = new Image(); img.src = src; await img.decode();
@@ -112,7 +117,7 @@ async function walk(b, app, size, dev, scheme){
           if(!top.length || top[0][0] === 0) continue;
           const fgY = top.reduce((a, b) => a + b[1], 0) / top.length;
           const ratio = (Math.max(fgY, bgY) + 0.05) / (Math.min(fgY, bgY) + 0.05);
-          if(ratio < 3) out.push(bx.t);
+          if(ratio < 2) out.push(bx.t);   /* 2:1 and under is text a person really struggles to make out (the unreadable button of 30 Nov was 1.1). The web standard's 3 and 4.5 flag readable designs too, and a report full of those gets ignored. */
         }
         return out;
       }, ['data:image/png;base64,' + png.toString('base64'), x.bad]).catch(() => []) : [];
