@@ -3296,7 +3296,34 @@
          fresh:"js to start from scratch", keep:"js to keep the example", isNew:"js → true on a first open" } */
   var TOUR_DONE = function(sl){ return 'dj_tour_' + sl; };
   function tourRun(code){ if(!code) return; try{ (new Function(code))(); }catch(e){} }
-  function tourSpeak(t){ try{ if(!window.speechSynthesis || localStorage.getItem('dj_tour_quiet') !== '0') return;   /* 4 Oct: silent unless the person turns the voice on (Jerry: "turn them all off") */ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.rate = 0.95; var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); var pick = vs.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || vs[0]; if(pick) u.voice = pick; speechSynthesis.speak(u); }catch(e){} }
+  /* ── the tour's spoken text ──────────────────────────────────────────────
+     1 Dec, from Jerry testing Advent Together on his phone, through the Store Manager.
+
+     IT READ THE BUTTONS OUT. Advent's sixth card ends "...keeping students in Kenya in
+     school." and is followed by two links, so the voice carried straight on into
+     "All the free apps. Give to the fund." Jerry: "it should stop after Kenya in school."
+     tourSpeak only stripped TAGS, which leaves the text inside them, so every link and
+     button on a card was read as if it were prose. A link is something to tap, not
+     something to say, so the whole of <a>...</a> and <button>...</button> goes before
+     the tags are stripped. The videos card ("Prefer to watch?") has links too and had
+     the same fault.
+
+     IT SAID "DAJAJA". Jerry: "teach it to say Daraja". The respelling is applied to the
+     SPOKEN string only -- never to anything on screen, which still reads Daraja.
+     THE SPELLING IS A GUESS AND HAS NOT BEEN HEARD. A cloud chat has no audio: it can
+     prove the voice is handed "Dah-rah-jah" instead of "Daraja", and nothing more.
+     Whether it SOUNDS right is Jerry on a real phone, with the voices iOS gives him.
+     It is one constant on purpose, so changing it after hearing it is a one-word edit. */
+  var SAY_DARAJA = 'Dah-rah-jah';
+  function tourVoiceText(t){
+    return String(t)
+      .replace(/<(a|button)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')   /* a thing to tap is not a thing to say */
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\bDaraja\b/g, SAY_DARAJA)
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function tourSpeak(t){ try{ if(!window.speechSynthesis || localStorage.getItem('dj_tour_quiet') !== '0') return;   /* 4 Oct: silent unless the person turns the voice on (Jerry: "turn them all off") */ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(tourVoiceText(t)); u.rate = 0.95; var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); var pick = vs.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || vs[0]; if(pick) u.voice = pick; speechSynthesis.speak(u); }catch(e){} }
   function tourHush(){ try{ speechSynthesis.cancel(); }catch(e){} }
   /* 29 Nov. Jerry, after opening Ahead of It from a link: "It took me to a little page. It
      didn't say anything or I couldn't read it. Can we get a little better introduction to
@@ -3354,7 +3381,7 @@
      this only governs the intro the house makes up. */
   function tourT(){ if(window.DJ_TOUR) return window.DJ_TOUR; if(window.DJ_INTRO === false) return null; if(INTRO_T === undefined) INTRO_T = pageIntro() || null; return INTRO_T; }
   function tourRun(code){ if(!code) return; try{ (new Function(code))(); }catch(e){} }
-  function tourSpeak(t){ try{ if(!window.speechSynthesis || localStorage.getItem('dj_tour_quiet') !== '0') return;   /* 4 Oct: silent unless the person turns the voice on (Jerry: "turn them all off") */ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.rate = 0.95; var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); var pick = vs.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || vs[0]; if(pick) u.voice = pick; speechSynthesis.speak(u); }catch(e){} }
+  function tourSpeak(t){ try{ if(!window.speechSynthesis || localStorage.getItem('dj_tour_quiet') !== '0') return;   /* 4 Oct: silent unless the person turns the voice on (Jerry: "turn them all off") */ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(tourVoiceText(t)); u.rate = 0.95; var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); var pick = vs.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || vs[0]; if(pick) u.voice = pick; speechSynthesis.speak(u); }catch(e){} }
   function tourHush(){ try{ speechSynthesis.cancel(); }catch(e){} }
   function startTour(force){
     var T = tourT(); if(!T || !document.body) return;
