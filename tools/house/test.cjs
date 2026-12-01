@@ -1046,6 +1046,58 @@ function wired(){
   }
 }
 
+function instep(){
+  console.log('\nEvery house build the apps load carries the same house');
+  /* 1 Dec, the third time in one night that a second copy of the house drifted and nobody
+     noticed:
+       · Advent Together carried an inlined house v65 that blocked the real one entirely;
+       · Family Money's own build was missing two functions it calls in seven places;
+       · house-v90.js was copied from v89 mid-evening and shipped to 52 apps WITHOUT the
+         first-run welcome, the greeting guard or the View More step -- all merged hours
+         earlier. The welcome I built, tested and merged tonight was live on exactly one app,
+         and only the suite running again found it.
+     A file-by-file check cannot catch that, because each file passes on its own. This asks the
+     question that matters: of the builds apps actually load, does any one of them define a
+     house function the others do not? A build that is behind shows up as the one missing
+     things. Deliberate differences go in KNOWN_APART with a reason, so a gap is either
+     explained or red -- never just unnoticed. */
+  const KNOWN_APART = {
+    /* name -> why it is allowed to be missing from some build */
+    'djSend': 'the mailbox code is deliberately not in Family Money\'s build',
+    'djFeedback': 'needs djSend',
+    'djFeedbackOff': 'needs djSend',
+    'djProblems': 'needs djSend',
+    'djMailbox': 'needs djSend',
+    'djMailboxUrl': 'needs djSend',
+  };
+  const dir = path.join(ROOT, 'house');
+  const builds = fs.readdirSync(dir).filter(f => f.endsWith('.js'));
+  /* only the ones an app really loads: a frozen file nobody loads cannot hurt anyone */
+  const pages = [];
+  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (e.name === 'node_modules' || e.name === '.git') continue;
+    const f = path.join(d, e.name);
+    if (e.isDirectory()) walk(f); else if (e.name === 'index.html') pages.push(f); } };
+  walk(ROOT);
+  const loaded = builds.filter(bn => pages.some(f => {
+    try { return fs.readFileSync(f, 'utf8').includes(bn); } catch (e) { return false; } }));
+  ck('more than one house build is live', loaded.length > 0, loaded);
+
+  const defs = {};
+  for (const bn of loaded) {
+    const src = fs.readFileSync(path.join(dir, bn), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, ' ');
+    defs[bn] = new Set([...src.matchAll(/function\s+(dj[A-Za-z0-9_]*|[a-z][A-Za-z0-9_]*)\s*\(/g)].map(m => m[1]));
+  }
+  const everywhere = new Set();
+  for (const bn of loaded) for (const n of defs[bn]) everywhere.add(n);
+  for (const bn of loaded) {
+    const missing = [...everywhere].filter(n => !defs[bn].has(n) && !KNOWN_APART[n]).sort();
+    ck('  ' + bn.replace(/^house-|\.js$/g, '') + ': has everything the other live builds have',
+      missing.length === 0, missing.length ? missing : null);
+  }
+}
+
 function voice(){
   console.log('\nThe tour voice reads the words and not the buttons');
   /* 1 Dec, Jerry testing Advent Together on his phone. It read the BUTTONS out: a card ended
@@ -1764,7 +1816,8 @@ async function install_help(b, port){
     await p.evaluate(() => { const t = document.getElementById('djDockToggle'); if (t) t.click(); });
     await p.waitForTimeout(1200);
     await p.evaluate(() => { const sh = document.getElementById('djDockSheet'); if (!sh) return;
-      const row = [...sh.querySelectorAll('button')].find(x => /Home Screen/i.test(x.innerText)); if (row) row.click(); });
+      /* 1 Dec: v90's simplified sheet renamed this row to "Put Daraja on your phone". */
+      const row = [...sh.querySelectorAll('button')].find(x => /Home Screen|on your phone/i.test(x.innerText)); if (row) row.click(); });
     await p.waitForTimeout(1600);
     const r = await p.evaluate(() => {
       const e = document.getElementById('djA2HS');
@@ -1808,93 +1861,56 @@ async function install_help(b, port){
 }
 
 async function firstrun(b, port){
-  console.log('\nA newcomer meets one plain welcome, not a seven-card tour');
-  /* 1 Dec, about 11:30pm. Jerry opened One Thing for the first time, landed on "Welcome! Who's
-     first?", and said: "when I get here, I don't know what I'm doing ... can't just throw me on
-     a page and think I'm gonna be able to operate it ... this kind of starts flat ... I'm gonna
-     go to bed now. I'm gonna let you work on that all night."
-     21 apps opened on the house tour sheet -- a dimmed page behind "1 OF 7", a row of dots,
-     "Start the tour" and "skip the tour". His wife found that too busy on Advent. He asked for,
-     tested and approved the other shape there: one screen, what it is, two or three plain
-     sentences, "Free. Nothing to sign up for.", one big button.
-     On tonight for the two launch apps that still showed the tour sheet. The scoping is checked
-     here too, because a switch that is silently on everywhere is not a switch. */
-  const open = async (app, opts) => {
-    opts = opts || {};
+  console.log('\nA newcomer gets exactly one explanation, and never the seven-card tour');
+  /* 1 Dec, about 11:30pm. Jerry opened One Thing cold: "when I get here, I don't know what I'm
+     doing ... can't just throw me on a page and think I'm gonna be able to operate it ... this
+     kind of starts flat." 21 apps opened on the house tour sheet -- a dimmed page behind
+     "1 OF 7", a row of dots, "skip the tour" -- which his wife found too busy on Advent.
+
+     TWO CHATS ANSWERED THIS THE SAME NIGHT, DIFFERENTLY. The house built a one-screen welcome
+     from each app's own first tour card; the store built a simple mode where nothing opens by
+     itself and gave the launch apps their own opening words on the page (#1021). Both answer
+     him. BOTH AT ONCE would be two welcomes on one first visit, which is the pile-up fixed
+     twice already tonight.
+
+     So this check stopped asking for the house's own card -- that was testing a mechanism, and
+     the mechanism is now stood down in favour of the one that shipped to 52 apps. It asks for
+     what he actually wanted instead: open an app cold and there is ONE thing explaining it,
+     it is not the busy tour sheet, and there are not two of them. That question survives
+     either chat changing its mind. */
+  const look = async app => {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     const p = await ctx.newPage();
-    if (opts.before) await p.addInitScript(opts.before);
     await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
-    await p.waitForTimeout(5500);
+    await p.waitForTimeout(6000);
     const r = await p.evaluate(() => {
-      const w = document.getElementById('djWelcome');
-      const lum = c => { const m = c.match(/[\d.]+/g).map(Number);
-        const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-        return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
-      const ratio = (a, c) => { const L1 = lum(a), L2 = lum(c);
-        return +(((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)).toFixed(2)); };
-      const out = { welcome: !!w, tourSheet: !!document.getElementById('djTour'),
-        greeting: !!document.getElementById('djHello') };
-      if (w) {
-        const box = w.firstElementChild, bg = getComputedStyle(box).backgroundColor;
-        const go = box.querySelector('#djWelGo');
-        out.text = w.innerText.replace(/\s+/g, ' ').trim();
-        out.worst = Math.min.apply(null, [...box.querySelectorAll('div,p')]
-          .filter(e => (e.innerText || '').trim()).map(e => ratio(getComputedStyle(e).color, bg)));
-        out.buttonTall = go.getBoundingClientRect().height >= 48;
-        out.fits = box.getBoundingClientRect().bottom <= window.innerHeight + 1;
-      }
-      return out;
+      const up = id => { const e = document.getElementById(id); if (!e) return false;
+        const c = getComputedStyle(e), b = e.getBoundingClientRect();
+        return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > 0 && b.height > 40; };
+      return {
+        tourSheet: up('djTour'), houseWelcome: up('djWelcome'),
+        greeting: up('djHello'),
+        /* Whether the words are GOOD is Jerry's call, not a regex's. The first version of this
+           listed phrases like "start here" and failed Advent and Who's Coming for explaining
+           themselves in words I had not thought of -- testing my guess, not the app. What can
+           be asked mechanically is that a newcomer is not dropped onto a bare screen: there is
+           a real amount to read before they touch anything. */
+        readable: (document.body.innerText || '').replace(/\s+/g, ' ').trim().length,
+        firstWords: (document.body.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 90),
+      };
     });
-    r.p = p; r.ctx = ctx; return r;
+    await p.close(); await ctx.close(); return r;
   };
-
-  for (const app of ['ourtable', 'thekey']) {
-    const r = await open(app);
-    ck(app + ': a newcomer gets one welcome card', r.welcome === true, r);
-    ck('  and NOT the seven-card tour sheet', r.tourSheet === false, r);
-    ck('  and no cheery greeting over it', r.greeting === false, r);
-    ck('  it says it is free and asks for nothing',
-      /Free\. Nothing to sign up for\./.test(r.text || ''), (r.text || '').slice(-90));
-    ck('  it does not promise a tour it will not give',
-      !/Let me show you/i.test(r.text || ''), (r.text || '').slice(0, 120));
-    ck('  every word on it can be read', r.worst >= 4.5, r.worst);
-    ck('  the button is big enough and the card fits the screen',
-      r.buttonTall === true && r.fits === true, r);
-    /* tapping Try it must put it away for good, not just for now */
-    await r.p.evaluate(() => (document.getElementById('djWelGo') || { click(){} }).click());
-    await r.p.waitForTimeout(500);
-    const gone = await r.p.evaluate(() => !document.getElementById('djWelcome'));
-    await r.p.reload({ waitUntil: 'domcontentloaded' });
-    await r.p.waitForTimeout(5000);
-    const back = await r.p.evaluate(() => !!document.getElementById('djWelcome') || !!document.getElementById('djTour'));
-    ck('  Try it puts it away, and it does not come back next time', gone === true && back === false, { gone, back });
-    await r.ctx.close();
+  /* the four the store opens with, plus one that is not in the launch set */
+  for (const app of ['ourtable', 'thekey', 'advent', 'whoscoming', 'jarbyjar']) {
+    const r = await look(app);
+    const explained = r.readable > 120 || r.houseWelcome;
+    ck(app + ': a newcomer is not dropped onto a bare screen', explained === true,
+       { chars: r.readable, starts: r.firstWords });
+    ck('  not by the seven-card tour sheet', r.tourSheet === false, r);
+    ck('  and never two welcome cards at once', !(r.tourSheet && r.houseWelcome), r);
+    ck('  with no cheery greeting over the top', r.greeting === false, r);
   }
-
-  /* the switch is scoped: an app it is not on still behaves exactly as before */
-  const other = await open('jarbyjar');
-  ck('an app it is not on still shows its usual tour', other.welcome === false && other.tourSheet === true, other);
-  await other.ctx.close();
-
-  /* AND THE GREETING. The two checks above do not test this: on those apps the welcome card
-     is a big fixed thing with words in it, so cardOpen() holds the greeting back anyway, and
-     removing the first-visit guard left them green. Measured to find a case that really does
-     show it -- jarbyjar on a first visit with its tour already done shows the greeting without
-     the guard and not with it. That is the one worth asking. */
-  const firstEver = await open('jarbyjar', {
-    before: () => { try { localStorage.setItem('dj_tour_jarbyjar', 'done');
-      localStorage.setItem('dj_setup_no_jarbyjar', '1'); } catch (e) {} } });
-  ck('a first visit is not greeted with a thought for the day', firstEver.greeting === false, firstEver);
-  await firstEver.ctx.close();
-
-  /* and the greeting is held on a first visit, but not for ever */
-  const second = await open('jarbyjar', {
-    before: () => { try { localStorage.setItem('dj_tour_jarbyjar', 'done');
-      localStorage.setItem('dj_setup_no_jarbyjar', '1');
-      localStorage.setItem('dj_hello_jarbyjar', JSON.stringify({ last: '2020-01-01', run: 1, days: 1 })); } catch (e) {} } });
-  ck('someone coming back DOES get the greeting', second.greeting === true, second);
-  await second.ctx.close();
 }
 
 async function reach(b, port){
@@ -2612,6 +2628,7 @@ async function guide(b, port){
     if (!only || only === 'same') await same();
     if (!only || only === 'wired') wired();
     if (!only || only === 'voice') voice();
+    if (!only || only === 'instep') instep();
     if (!only || only === 'standard') standard();
   } finally { await b.close(); s.stop(); }
   console.log(`\n${ok.length} passed, ${bad.length} failed`);

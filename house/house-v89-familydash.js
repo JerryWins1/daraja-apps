@@ -3720,7 +3720,20 @@
      in the App Store and have to redo them later." The store now opens with four, two of which
      still show the tour sheet. Those two are the two here. An app can also ask for it with
      window.DJ_WELCOME = true, or refuse it with false. */
-  var DJ_WELCOME_ON = ['ourtable', 'thekey'];
+  /* STOOD DOWN at 7am, 1 Dec, and here is why, so nobody turns it on without reading this.
+     While this was being built the store chat answered the SAME complaint a different way, and
+     shipped it to 52 apps: house v90 added a simple mode where nothing opens by itself, and
+     Our Table and The Key were given their own opening words on the page (#1021). Measured on
+     a true first visit just now:
+       Our Table  "Start here. Type the name of one dinner you cook."
+       The Key    "Start here: tap + Add it next to Will and write where it is kept."
+     That IS the explanation Jerry asked for, and it is on the page rather than over it. Putting
+     this card on top of it would be two welcomes on one first visit -- the exact pile-up that
+     has been fixed twice tonight already.
+     So the list is empty: the card is built, tested and ready, and is for an app that opens
+     with nothing to read. An app asks for it with window.DJ_WELCOME = true. Which answer Jerry
+     prefers is his to settle in the morning; what must not happen is both at once. */
+  var DJ_WELCOME_ON = [];
   function oneWelcome(){
     try{
       if(window.DJ_WELCOME === false) return false;
