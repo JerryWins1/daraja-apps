@@ -1001,6 +1001,56 @@ function wired(){
   }
 }
 
+function voice(){
+  console.log('\nThe tour voice reads the words and not the buttons');
+  /* 1 Dec, Jerry testing Advent Together on his phone. Two faults, both in tourSpeak().
+     It read the BUTTONS out: Advent's sixth intro card ends "...keeping students in Kenya in
+     school." and is followed by two links, so the voice carried on into "All the free apps.
+     Give to the fund." Jerry: "it should stop after Kenya in school." tourSpeak stripped tags
+     and kept the text inside them, so every link on a card was spoken as prose.
+     And it said "DAJAJA" for Daraja. Jerry: "teach it to say Daraja."
+     This checks the real fault on the REAL card, by reading Advent's own DJ_TOUR out of its
+     page rather than a sentence I made up -- the first version of this check used my own
+     approximation of that card, which is a way of testing that I guessed right.
+     WHAT THIS CANNOT CHECK: whether "Dah-rah-jah" SOUNDS right. A cloud chat has no audio.
+     It proves the voice is handed the respelling; Jerry's phone proves the rest. */
+  const builds = fs.readdirSync(path.join(ROOT, 'house')).filter(f => /^house-v89/.test(f)).sort();
+  ck('there is a build with the tour voice in it', builds.length === 2, builds);
+  for (const f of builds) {
+    const src = fs.readFileSync(path.join(ROOT, 'house', f), 'utf8');
+    const m = src.match(/var SAY_DARAJA[\s\S]*?\n {2}\}\n/);
+    /* ck() returns nothing, so branching on it skipped every assertion below while the group
+       still reported green -- a check that tests nothing and says ok is worse than no check
+       at all. Decide on the condition, then call ck with it. */
+    const hasRule = !!m;
+    ck('  ' + f.replace(/^house-|\.js$/g, '') + ': has the spoken-text rule', hasRule);
+    if (!hasRule) continue;
+    /* wrapped in a function so the build's own `var`s stay inside it: declaring them out here
+       as `let` collided with them and the eval threw SyntaxError, which this check then stepped
+       over in silence -- a check that skips itself is worse than no check. */
+    let made;
+    try { made = (0, eval)('(function(){ ' + m[0] + ' return { t: tourVoiceText, say: SAY_DARAJA }; })()'); }
+    catch (e) { ck('  ' + f + ': the rule runs at all', false, String(e)); continue; }
+    const tourVoiceText = made.t, SAY_DARAJA = made.say;
+
+    /* Advent's own sixth card, read off the app */
+    const html = fs.readFileSync(path.join(ROOT, 'advent', 'index.html'), 'utf8');
+    const T = JSON.parse(html.match(/window\.DJ_TOUR = (\{[\s\S]*?\});?\s*<\/script>/)[1]);
+    const card = (T.intro || []).find(c => /Give to the fund/.test(c.p || ''));
+    const gotCard = !!card;
+    ck('  ' + f.replace(/^house-|\.js$/g, '') + ": Advent's gift card is still the one with the links", gotCard);
+    if (gotCard) {
+      const said = tourVoiceText(card.p);
+      ck('    it stops after "Kenya in school."', /Kenya in school\.$/.test(said), said.slice(-70));
+      ck('    and never says the link text', !/All the free apps|Give to the fund/.test(said), said.slice(-70));
+    }
+    const name = tourVoiceText('This is Daraja.');
+    ck('    Daraja is respelled for the voice', name.indexOf('Daraja') < 0 && name.indexOf(SAY_DARAJA) > -1, name);
+    const prose = 'Nothing catches you by surprise.';
+    ck('    and ordinary words are left exactly alone', tourVoiceText(prose) === prose, tourVoiceText(prose));
+  }
+}
+
 function standard(){
   console.log('\nThe app standard on the shared pieces (docs/app-design.md)');
   /* Section 1's line rule has three weights of gold and nothing else: 1px for something
@@ -2239,6 +2289,7 @@ async function guide(b, port){
     if (!only || only === 'sheets') await sheets(b, s.port);
     if (!only || only === 'same') await same();
     if (!only || only === 'wired') wired();
+    if (!only || only === 'voice') voice();
     if (!only || only === 'standard') standard();
   } finally { await b.close(); s.stop(); }
   console.log(`\n${ok.length} passed, ${bad.length} failed`);
