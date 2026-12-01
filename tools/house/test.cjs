@@ -666,8 +666,19 @@ async function install(b, port){
   p = await ctx.newPage();
   await p.goto(`http://localhost:${port}/shop/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(4000);
-  const links = await p.evaluate(() => Array.from(document.querySelectorAll('a.btn.get, a.btn.try'))
-    .map(a => a.getAttribute('href') || '').filter(h => h && !/^mailto:/.test(h)));
+  /* 1 Dec: BY WHERE THE LINK GOES, not by the class it wears. This read `a.btn.get, a.btn.try`,
+     and the store has since been rebuilt with `a.go` -- so it found NOTHING, and the two checks
+     under it passed on an empty list. "Every store link goes through the front door" and "each
+     carries the v= stamp" are the real rules here, and both were green while testing nothing at
+     all. That is worse than the red, and it is the third time tonight a check anchored to
+     another chat's markup has quietly stopped being a check.
+     An app link is one that opens an app on the site. Found that way, the store's own pages
+     (faq, apply, policies), the 988 phone line and the Stripe gift link are not app links and
+     do not belong in the list. */
+  const links = await p.evaluate(() => Array.from(document.querySelectorAll('a'))
+    .map(a => a.getAttribute('href') || '')
+    .filter(h => /jerrywins1\.github\.io\/daraja-apps\//.test(h))
+    .filter(h => !/\/(shop|store)\/?(\?|#|$)/.test(h)));
   /* 1 Dec: this demanded more than 20. Jerry narrowed the launch tonight -- "It's okay if we
      start the store with just 2 or 3 apps ... I'd rather keep adding apps that work than throw
      them all in the App Store and have to redo them later" -- so the store opens with four and
@@ -1547,6 +1558,35 @@ async function tint(b, port){
   ck('neither the strip nor the wash can take a tap',
      a.stripTaps === 'none' && a.washTaps === 'none', a);
 
+  /* 1 Dec. THE BAND FOLLOWS THE SCREEN, NOT THE STORED PREFERENCE, and this is the check that
+     would have caught what measuring caught. The look is stored for every Daraja app -- the row
+     says so -- so a person who sets dark on ff and then opens Jar by Jar, whose look does not
+     move and which is never even offered the row, was given a navy band across a cream app.
+     #992 read lookNow(); its own words say the test is "a bright pastel bar across the top of a
+     DARK SCREEN", so the screen is what is measured. Jar by Jar is the app for this because its
+     body stays rgb(247,244,236) in both looks -- measured, not assumed. */
+  {
+    const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    const r = await p.evaluate(async () => {
+      try { window.djLook.set('dark'); } catch (e) {}
+      await new Promise(r2 => setTimeout(r2, 900));
+      const t = document.getElementById('djTint'); if (!t) return { strip: false };
+      const cs = getComputedStyle(t);
+      const lum = c => { const m = (c || '').match(/[\d.]+/g).map(Number);
+        const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+      const body = getComputedStyle(document.body).backgroundColor;
+      return { strip: true, fill: cs.backgroundColor, fillLum: +lum(cs.backgroundColor).toFixed(3),
+               bodyLum: +lum(body).toFixed(3) };
+    });
+    await p.close(); await ctx.close();
+    ck('with dark stored, an app that stays light keeps its light band',
+       r.strip && r.bodyLum > 0.5 && r.fillLum > 0.5, r);
+  }
+
   const shop = await look('shop');
   ck('the store is not an app, so it has no strip', !shop.strip, shop);
 
@@ -1626,8 +1666,21 @@ async function tint(b, port){
       const paint = () => { const bd = getComputedStyle(document.body), h = getComputedStyle(document.documentElement);
         return (bd.backgroundImage !== 'none' ? bd.backgroundImage : bd.backgroundColor)
              + '|' + (h.backgroundImage !== 'none' ? h.backgroundImage : h.backgroundColor); };
-      window.djLook.set('dark'); await new Promise(r2 => setTimeout(r2, 300)); const d = paint();
-      window.djLook.set('light'); await new Promise(r2 => setTimeout(r2, 300)); const l = paint();
+      /* 30 Nov. The name band now follows the look, and it pins an inline background on html so
+         an iPhone paints the area behind the clock to match it. That makes html's colour move in
+         EVERY app with a tint, including ones whose own surfaces never move -- so this probe
+         started reading the band and calling it the look, and three apps whose looks genuinely
+         do nothing came back as "changes". A strip moving while the whole app stays dark is
+         still a dead control, and arguably a worse one, so the row must stay hidden there. The
+         band is not the look: it is set aside for the measurement and put straight back, exactly
+         as looksWork() does it in the house. */
+      const measure = () => { const keep = document.documentElement.style.backgroundColor;
+        document.documentElement.style.backgroundColor = '';
+        const v = paint();
+        document.documentElement.style.backgroundColor = keep;
+        return v; };
+      window.djLook.set('dark'); await new Promise(r2 => setTimeout(r2, 300)); const d = measure();
+      window.djLook.set('light'); await new Promise(r2 => setTimeout(r2, 300)); const l = measure();
       return { row, changes: d !== l, classIntact: /dj-(light|dark)/.test(document.body.className) };
     });
     ck('the look row is offered exactly where it works: ' + app, r.row === r.changes, r);
@@ -2807,6 +2860,55 @@ async function guide(b, port){
   await ctx.close();
 }
 
+async function shouting(b, port){
+  console.log('\nThe house\u2019s own labels are never shouted by an app\u2019s CSS');
+  /* 30 Nov, raised by the My Circle chat. docs/app-design.md section 1 said "Labels and section
+     names: uppercase" and stopped there, so SEVEN apps implemented it as a blanket
+     `label { text-transform:uppercase }`, one of them with !important. The house's Keep-me-posted
+     checkbox is a SENTENCE inside a <label>, so on Duka it rendered
+
+         ALSO SEND ME NEWS FROM LOVING INDEED ABOUT THE CHILDREN AND STUDENTS IN KENYA.
+
+     Duka is the app to test on for the same reason Family Money is the one for the sheet colours:
+     it is the one whose CSS is hostile, so it is the only one that would catch this. Section 1 now
+     says uppercase is for a label and never a sentence, which is the cause; the house scoping its
+     own labels by id is the belt, and this is what holds the belt on. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const p = await ctx.newPage();
+  /* the house label carrying a real sentence is the one that offers to send recent problem
+     messages, and it is only built when there ARE some -- so one is put there. Without it the
+     sheet has no label at all and the check measured nothing: "none of the 0 is turned into
+     capitals" passes perfectly while the guard is gone. That is what the first check below is
+     for, and it is the one that caught this. */
+  await p.addInitScript(() => { try { localStorage.setItem('dj_tour_duka', 'done');
+    localStorage.setItem('dj_problems', JSON.stringify([{ t: '9:01', m: 'AI: no answer' }])); } catch (e) {} });
+  await p.goto(`http://localhost:${port}/duka/`, { waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(3200);
+  /* 1 Dec: the house label that carries the long sentence is the one in the message sheet, and
+     on v90 that sheet is reached from the \u2753 menu's own row rather than from djMore, which
+     that mode does not build. Driven the way a person reaches it. */
+  await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+  await p.waitForTimeout(700);
+  await p.evaluate(() => {
+    const r = document.querySelector('#djDockSheet [data-row="msg"]')
+      || [...document.querySelectorAll('#djDockSheet button')].find(e => /Send us a message/i.test(e.textContent || ''));
+    if (r) r.click();
+  });
+  await p.waitForTimeout(1100);
+  const labels = await p.evaluate(() => {
+    const o = [];
+    document.querySelectorAll('#djMoreSheet label, #djDockSheet label, #djAISheet label').forEach(l => {
+      const t = (l.innerText || '').trim(); if (!t) return;
+      o.push({ transform: getComputedStyle(l).textTransform, chars: t.length, text: t.slice(0, 46) });
+    });
+    return o;
+  });
+  ck('a house label is on screen to check', labels.length > 0, labels);
+  const shouted = labels.filter(l => l.transform === 'uppercase');
+  ck('  none of the ' + labels.length + ' is turned into capitals by the app', shouted.length === 0, shouted);
+  await p.close(); await ctx.close();
+}
+
 async function wayback(b, port){
   console.log('\nThe way back \u2014 the bar across the top of every app');
   /* 1 Dec. Jerry was given three mock-ups of a way back from inside an app -- the floating
@@ -2918,6 +3020,7 @@ async function wayback(b, port){
     ['setup', () => setup(b, s.port)],
     ['tint', () => tint(b, s.port)],
     ['wayback', () => wayback(b, s.port)],
+    ['shouting', () => shouting(b, s.port)],
     ['look', () => look(b, s.port)],
     ['reach', () => reach(b, s.port)],
     ['readable', () => readable(b, s.port)],
