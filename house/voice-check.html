@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>How should Daraja sound?</title>
+<style>
+  :root{ --bg:#4A5866; --box:#0F2233; --ink:#EAF2F8; --soft:#A9BDCC; --label:#7FD3FF;
+         --btn:#1F6BA8; --gold:rgba(242,178,91,.85); }
+  *{ box-sizing:border-box }
+  body{ margin:0; padding:16px 16px calc(24px + env(safe-area-inset-bottom));
+        background:linear-gradient(180deg,#5B6B7A,#3E4C5A); background-attachment:fixed;
+        color:var(--ink); font:16px/1.45 -apple-system,system-ui,sans-serif; }
+  h1{ font-size:22px; font-weight:900; margin:4px 0 2px }
+  .lead{ color:var(--soft); margin:0 0 16px }
+  .card{ background:var(--box); border:2px solid #F2B25B; border-radius:18px;
+         padding:14px; margin-bottom:12px }
+  .row{ display:flex; align-items:center; gap:12px; padding:10px 0;
+        border-bottom:1px solid rgba(255,255,255,.10) }
+  .row:last-child{ border-bottom:0 }
+  .spell{ flex:1; min-width:0; font-weight:800; font-size:18px }
+  .spell small{ display:block; font-weight:500; font-size:13px; color:var(--soft) }
+  button{ font:inherit; font-weight:800; min-height:48px; padding:0 18px; border-radius:14px;
+          border:0; background:var(--btn); color:#fff; cursor:pointer; flex:none }
+  .lab{ font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+        color:var(--label); margin:0 0 6px }
+  .note{ color:var(--soft); font-size:14.5px }
+  .voice{ width:100%; min-height:48px; font:inherit; border-radius:12px;
+          border:1px solid var(--gold); background:rgba(255,255,255,.06); color:var(--ink); padding:0 10px }
+</style>
+</head>
+<body>
+<h1>How should Daraja sound?</h1>
+<p class="lead">Tap each one and tell me which is closest to how you say it. Nothing here changes the apps — it just speaks.</p>
+
+<div class="card">
+  <p class="lab">The voice your phone will use</p>
+  <select class="voice" id="v"></select>
+  <p class="note" id="vn" style="margin:8px 0 0"></p>
+</div>
+
+<div class="card">
+  <p class="lab">The spellings</p>
+  <div id="rows"></div>
+</div>
+
+<div class="card">
+  <p class="lab">In a real sentence</p>
+  <p class="note" id="sent">Everything here is free, and it helps keep students in Kenya in school. They are always in the Daraja store too.</p>
+  <p class="note" id="using" style="margin:6px 0 10px"></p>
+  <button id="say" style="width:100%">▶ Hear the whole sentence</button>
+</div>
+
+<script>
+/* The candidates. "Dah-rah-jah" is what the house ships today; the rest are here because a
+   respelling that one voice gets right another gets wrong, and only a real phone can tell.
+   Jerry, 1 Dec: "both A's are short. There's ah, not a." */
+var TRY = [
+  ['Daraja',        'as written — this is what said "Dajaja"'],
+  ['Dah-rah-jah',   'what the apps use now'],
+  ['Darahja',       'one word, middle A opened out'],
+  ['Dah rah jah',   'three separate words'],
+  ['Dararja',       'a harder R'],
+  ['Duh-RAH-juh',   'stress on the middle']
+];
+var voices = [], chosen = null;
+
+function pickDefault(vs){
+  var en = vs.filter(function(v){ return /^en/i.test(v.lang); });
+  return en.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || en[0] || vs[0];
+}
+function fill(){
+  voices = speechSynthesis.getVoices() || [];
+  var sel = document.getElementById('v');
+  sel.innerHTML = '';
+  var def = pickDefault(voices);
+  voices.filter(function(v){ return /^en/i.test(v.lang); }).forEach(function(v, i){
+    var o = document.createElement('option');
+    o.value = v.name; o.textContent = v.name + ' · ' + v.lang;
+    if (def && v.name === def.name) o.selected = true;
+    sel.appendChild(o);
+  });
+  chosen = def;
+  document.getElementById('vn').textContent = def
+    ? 'The apps pick this one on your phone. You can try the others.'
+    : 'Your browser offered no voices — the tour would be silent here too.';
+  sel.onchange = function(){ chosen = voices.filter(function(v){ return v.name === sel.value; })[0] || def; };
+}
+function speak(text){
+  try{
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.95;
+    if (chosen) u.voice = chosen;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+var rows = document.getElementById('rows');
+TRY.forEach(function(t){
+  var d = document.createElement('div'); d.className = 'row';
+  var s = document.createElement('div'); s.className = 'spell';
+  s.innerHTML = t[0].replace(/&/g,'&amp;').replace(/</g,'&lt;') + '<small>' + t[1] + '</small>';
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = '▶ Hear it';
+  b.onclick = function(){ using = t[0]; showUsing(); speak(t[0]); };
+  d.appendChild(s); d.appendChild(b); rows.appendChild(d);
+});
+/* The sentence speaks with whichever spelling was tapped last, because a name can sound right
+   on its own and wrong in a sentence -- that is where Jerry heard "Dajaja" in the first place.
+   It shows Daraja on screen throughout, which is what the tour does: only the SPOKEN string
+   ever carries a respelling. */
+document.getElementById('say').onclick = function(){
+  var txt = document.getElementById('sent').textContent;
+  speak(txt.replace(/\bDaraja\b/g, using));
+};
+function showUsing(){
+  document.getElementById('using').textContent = (using === 'Daraja')
+    ? 'Reading it as written \u2014 tap a spelling above to hear that one in the sentence.'
+    : 'Reading Daraja as \u201c' + using + '\u201d \u2014 tap another above to swap it.';
+}
+var using = 'Dah-rah-jah';
+showUsing();
+fill();
+if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = fill;
+</script>
+</body>
+</html>

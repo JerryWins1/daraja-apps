@@ -1309,12 +1309,222 @@
      the shortcut… for the app." The card above still appears on its own, once, on a second visit;
      this is the way to ask for it deliberately, any time. Not offered where there is nothing to
      add it to: already installed, inside a frame, or a browser with no Home Screen at all. */
+  /* 1 Dec. Every Home Screen card used to sit at z-index 2147481003 while the Start menu
+     sits at 2147482950, so tapping "Put Daraja on your Home Screen" in the ? menu drew the
+     card UNDERNEATH the Start menu: measured, invisible and untappable, with elementFromPoint
+     landing outside the card. A person asked for this card and got a blank screen, which is
+     part of what Jerry watched happen. They are now at 2147482990 -- above the Start menu,
+     below the tour at 2147483000 and the store's install screen at 2147483100, both of which
+     still come first on purpose. */
+  /* ── Where is this page actually running? ────────────────────────────────
+     1 Dec. Jerry watched a first-time person open Advent Together from a test email and
+     called it "the biggest problem I have in the whole App Store":
+
+       "no one's going to know how to load the app on their phone and create an icon ...
+        on hers, it says hit the share button, but there's no share button on her screen ...
+        there's going to be a lot of old people and a lot of people that aren't familiar."
+
+     There was no Share button because she was not in Safari. A link opened from Gmail,
+     Facebook or Messenger runs inside THAT app's own browser, where iOS offers no Add to
+     Home Screen at all. The house was showing Safari's three steps to someone who could not
+     possibly follow them, and the steps were the only thing on offer.
+
+     So the first question is not "which phone" but "which browser", and the honest answer in
+     a web view is: you cannot do it here, let me get you somewhere you can.
+
+     Returns one of:
+       installed      already on the Home Screen -- never ask again
+       ios-safari     iPhone or iPad in Safari: the Share steps really work
+       ios-inapp      iPhone or iPad in anything else (Gmail, Facebook, Chrome, Instagram...)
+       android        Android in a real browser
+       android-inapp  Android inside another app's web view
+       desktop        a computer, where there is no Home Screen to add to
+       unknown        a phone we cannot name -- ask the person instead of guessing */
+  function djWhere(){
+    try{
+      if(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) return 'installed';
+      var ua = navigator.userAgent || '';
+      var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      var android = /Android/.test(ua);
+      /* the apps people actually arrive from */
+      var social = /(FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|LinkedInApp|Line\/|Twitter|WhatsApp|Snapchat|Pinterest|MicroMessenger|YJApp)/i.test(ua);
+      var googleApp = /\bGSA\/|\bGoogleApp\//.test(ua);                 /* the Google / Gmail app */
+      /* On iOS every browser is Safari underneath, but only Safari ITSELF offers Add to Home
+         Screen in a way an older person will find. Chrome, Firefox and Edge on iPhone are
+         treated as "open it in Safari" -- that advice is never wrong, and a wrong instruction
+         here is the whole fault being fixed. */
+      var otherIosBrowser = ios && /\bCriOS\/|\bFxiOS\/|\bEdgiOS\/|\bOPT\/|\bDuckDuckGo\//.test(ua);
+      var androidWebView = android && /\bwv\b|Version\/[\d.]+ Chrome/.test(ua);
+      if(ios) return (social || googleApp || otherIosBrowser) ? 'ios-inapp' : 'ios-safari';
+      if(android) return (social || googleApp || androidWebView) ? 'android-inapp' : 'android';
+      if(/Mobi|Tablet/i.test(ua)) return 'unknown';
+      return 'desktop';
+    }catch(e){ return 'unknown'; }
+  }
+  /* ── the steps, written once and used by BOTH install paths ──────────────
+     1 Dec, second round. Jerry on his own iPhone: "What button do you hit". The screen showed
+     "Tap the Share button at the bottom of Safari" and his toolbar has no Share button at all:
+     a back arrow, an address pill with a lines button at its left and reload at its right, and
+     the tabs button. That is iOS 26's COMPACT layout, which is the default, and Share moved
+     behind the button beside the address.
+     Checked rather than taken on trust: Apple's own support page calls that the Page Menu
+     button; another guide calls it More on iOS 26 and Page Menu on 27. Since its NAME is not
+     dependable, the step describes where it sits and what it looks like instead, and names
+     Share only once it is open. The Bottom and Top layouts still show Share in the toolbar,
+     so the old wording is kept for older iOS.
+
+     AND IT LIVES IN ONE PLACE NOW. The screen Jerry saw was installScreen() -- the one a store
+     link opens -- while #1004 rebuilt homeScreenGuide(). Two copies of the same instructions,
+     and I fixed one of them. That is the same shape as Advent carrying its own house. */
+  function djIosMajor(){
+    try{ var m = (navigator.userAgent || '').match(/(?:iPhone )?OS (\d+)[_ ]/); return m ? +m[1] : 0; }catch(e){ return 0; }
+  }
+  function djStepsHTML(opts){
+    opts = opts || {};
+    var ua = navigator.userAgent || '';
+    var shareAtBottom = /iPhone|iPod/.test(ua);            /* iPad puts the toolbar at the top */
+    var hidden = djIosMajor() >= 26;                        /* Compact layout: Share is behind the page menu */
+    var blue = opts.blue || '#1F6BA8';
+    var row = function(n, html){
+      return '<div style="display:flex;gap:12px;align-items:flex-start;margin:0 0 10px;text-align:left">'
+        + '<div aria-hidden="true" style="flex:none;width:30px;height:30px;border-radius:50%;background:' + blue + ';'
+        + 'color:#fff;font-weight:900;font-size:16px;line-height:30px;text-align:center">' + n + '</div>'
+        + '<div style="flex:1;min-width:0">' + html + '</div></div>';
+    };
+    var small = function(t){ return '<div style="color:#55605B;font-size:14.5px">' + t + '</div>'; };
+    var out = '<div style="margin:0 0 10px">';
+    if(hidden){
+      out += row(1, 'At the ' + (shareAtBottom ? 'bottom' : 'top') + ' of the screen, find the bar with the web '
+              + 'address in it. Tap the small button just to its <b>left</b> '
+              + '<span style="color:' + blue + '">' + djMenuIcon(22) + '</span>.'
+              + small('It has a few short lines on it, or three dots.'))
+        + row(2, 'In the list that opens, tap <b>Share</b>.'
+              + small('It has a square with an arrow coming out of it ' + djShareIcon(18) + '.'))
+        + row(3, 'Slide that list up until you see <b>Add to Home Screen</b>, and tap it.')
+        + row(4, 'Tap <b>Add</b>, at the top right.' + small('The icon appears with your other apps.'));
+    } else {
+      out += row(1, 'Tap this button <span style="color:' + blue + '">' + djShareIcon(24) + '</span> '
+              + (shareAtBottom ? 'at the <b>bottom middle</b> of the screen.' : 'at the <b>top</b> of the screen.')
+              + small('It is a square with an arrow coming out of it.'))
+        + row(2, 'Slide the list that comes up until you see <b>Add to Home Screen</b>, and tap it.')
+        + row(3, 'Tap <b>Add</b>, at the top right.' + small('The icon appears with your other apps.'));
+    }
+    return out + '</div>';
+  }
+  /* the page-menu button beside the address bar: short lines, drawn rather than named */
+  function djMenuIcon(size){
+    var s = size || 22;
+    return '<svg aria-hidden="true" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none"'
+      + ' stroke="currentColor" stroke-width="2" stroke-linecap="round"'
+      + ' style="vertical-align:-5px"><path d="M5 8h14"/><path d="M5 12h14"/><path d="M5 16h9"/></svg>';
+  }
+
+  /* the real iOS Share glyph, drawn rather than described, because "the share button" means
+     nothing to someone who has never noticed it. */
+  function djShareIcon(size){
+    var s = size || 26;
+    return '<svg aria-hidden="true" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none"'
+      + ' stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+      + ' style="vertical-align:-6px">'
+      + '<path d="M12 15V3"/><path d="M8 7l4-4 4 4"/>'
+      + '<path d="M7 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/>'
+      + '</svg>';
+  }
+  /* A link that jumps out of a web view into the real browser. x-safari-https:// is Apple's
+     own scheme and works from most web views; the intent:// form is Chrome's on Android.
+     Neither is guaranteed, which is why Copy the link is always offered beside it. */
+  function djEscapeHref(where){
+    try{
+      var u = location.href.split('#')[0];
+      if(where === 'ios-inapp') return 'x-safari-' + u;
+      if(where === 'android-inapp') return 'intent://' + u.replace(/^https?:\/\//, '')
+        + '#Intent;scheme=https;package=com.android.chrome;end';
+      return u;
+    }catch(e){ return location.href; }
+  }
+
+  /* The card for someone who cannot do it where they are standing. This is the one Jerry's
+     tester needed: a link opened from an email runs inside that app's own browser, where iOS
+     offers no Add to Home Screen at all. Telling her to "tap the Share button" was asking for
+     something that was not on her screen.
+     So it says so plainly and gives ONE action. Copy the link sits beside it because neither
+     escape scheme is guaranteed from every web view, and a dead button would be the same
+     fault again. */
+  function djInAppCard(where, onLater){
+    if(document.getElementById('djA2HS')) return;
+    var inSafari = where === 'ios-inapp';
+    var browser = inSafari ? 'Safari' : 'Chrome';
+    var w = document.createElement('div'); w.id = 'djA2HS';
+    w.setAttribute('role','dialog'); w.setAttribute('aria-label','Open this in ' + browser);
+    w.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(64px + env(safe-area-inset-bottom));'
+      + 'z-index:2147482990;max-width:620px;margin:0 auto;background:#FFFDF8;color:#1F2622;'
+      + 'border:2px solid #C9982A;border-radius:16px;padding:14px;'
+      + 'font:16px/1.5 -apple-system,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+    var big = 'display:flex;align-items:center;justify-content:center;gap:8px;width:100%;'
+      + 'font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:10px 14px;'
+      + 'border-radius:14px;border:0;background:#1F6BA8;color:#fff;cursor:pointer;text-decoration:none';
+    var plain = 'font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;'
+      + 'border:1.5px solid #C9C1AE;background:#fff;color:#1F2622;cursor:pointer';
+    w.innerHTML = '<div style="font-weight:900;font-size:19px;margin-bottom:6px">First, open this in ' + browser + '</div>'
+      + '<p style="margin:0 0 12px">You are looking at this inside another app, and a phone will only '
+      + 'add an icon from ' + browser + '. It takes one tap and you will be in the same place.</p>'
+      + '<a href="' + esc(djEscapeHref(where)) + '" style="' + big + '">Open in ' + browser + ' ›</a>'
+      + '<p style="margin:12px 0 8px;color:#55605B;font-size:14.5px">If that does nothing, copy the link, '
+      + 'open ' + browser + ' yourself and paste it in.</p>'
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+      + '<button type="button" data-a="copy" style="' + plain + '">Copy the link</button>'
+      + '<button type="button" data-a="later" style="' + plain + '">Not now</button></div>';
+    w.addEventListener('click', function(e){
+      var b = e.target && e.target.closest && e.target.closest('button[data-a]'); if(!b) return;
+      if(b.getAttribute('data-a') === 'copy'){
+        var done = function(){ b.textContent = '✅ Copied'; };
+        try{
+          var cp = navigator.clipboard && navigator.clipboard.writeText(location.href.split('#')[0]);
+          if(cp && cp.then) cp.then(done, function(){ prompt('Copy this link:', location.href.split('#')[0]); });
+          else prompt('Copy this link:', location.href.split('#')[0]);
+        }catch(err){ try{ prompt('Copy this link:', location.href.split('#')[0]); }catch(e2){} }
+        return;
+      }
+      w.remove(); if(typeof onLater === 'function') onLater();
+    });
+    document.body.appendChild(w);
+  }
+  /* And the card for a phone we could not name: one question, two big buttons, no guessing.
+     Jerry: "maybe ask them what they have, if it's an iPhone... as an Android, do another one?" */
+  function djWhichPhoneCard(onPick){
+    if(document.getElementById('djA2HS')) return;
+    var w = document.createElement('div'); w.id = 'djA2HS';
+    w.setAttribute('role','dialog'); w.setAttribute('aria-label','Which phone do you have?');
+    w.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(64px + env(safe-area-inset-bottom));'
+      + 'z-index:2147482990;max-width:620px;margin:0 auto;background:#FFFDF8;color:#1F2622;'
+      + 'border:2px solid #C9982A;border-radius:16px;padding:14px;'
+      + 'font:16px/1.5 -apple-system,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+    var big = 'width:100%;font:inherit;font-weight:800;font-size:18px;min-height:56px;margin-bottom:8px;'
+      + 'border-radius:14px;border:0;background:#1F6BA8;color:#fff;cursor:pointer';
+    w.innerHTML = '<div style="font-weight:900;font-size:19px;margin-bottom:8px">Which phone do you have?</div>'
+      + '<button type="button" data-p="ios-safari" style="' + big + '">iPhone or iPad</button>'
+      + '<button type="button" data-p="android" style="' + big + '">Android</button>'
+      + '<button type="button" data-p="later" style="font:inherit;font-weight:700;min-height:44px;'
+      + 'padding:8px 14px;border-radius:12px;border:1.5px solid #C9C1AE;background:#fff;color:#1F2622;cursor:pointer">Not now</button>';
+    w.addEventListener('click', function(e){
+      var b = e.target && e.target.closest && e.target.closest('button[data-p]'); if(!b) return;
+      var p = b.getAttribute('data-p'); w.remove();
+      if(p !== 'later' && typeof onPick === 'function') onPick(p);
+    });
+    document.body.appendChild(w);
+  }
+
   function djHomeScreenOff(){
     try{
       if(embedded) return true;
       if(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) return true;
       var ua = navigator.userAgent || '';
       var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      /* 1 Dec: a phone we cannot name still has a Home Screen. It used to be refused outright,
+         so the ? menu row vanished for anyone on a browser this list has not met -- and the
+         person least likely to be on a browser we recognise is exactly the person Jerry is
+         worried about. It asks them instead. A computer is still refused: nothing to add to. */
+      if(!ios && !/Android/.test(ua) && /Mobi|Tablet/i.test(ua)) return false;
       return !(ios || /Android/.test(ua));
     }catch(e){ return true; }
   }
@@ -1330,15 +1540,49 @@
       /* v66 (15 Oct, Jerry: "there should be a way to load it on their Home Screen easier"): Android too. Chrome hands us
          its install prompt, so there it is ONE tap (Install); without it, the card shows Chrome's own two taps. */
       var android = /Android/.test(ua), bip = window.__djBIP || null;
+      /* if they told us which phone they have, that answer beats anything the user agent says */
+      try{ if(window.__djPhone === 'ios-safari'){ ios = true; android = false; }
+           else if(window.__djPhone === 'android'){ android = true; ios = false; } }catch(err){}
       var installed = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-      if(embedded || installed || (!ios && !android) || (!force && !ios && !bip)) return;
+      /* 1 Dec: a phone we cannot name used to be turned away here, before it could be asked
+         what it was. That is the wrong way round: the person on an unrecognised browser is
+         exactly the person who most needs the help. A computer is still turned away. */
+      var unknownPhone = (!ios && !android && /Mobi|Tablet/i.test(ua));
+      if(embedded || installed || (!ios && !android && !unknownPhone) || (!force && !ios && !unknownPhone && !bip)) return;
       if(!force && guestVisit()) return;
       if(!force && /\/(welcome|watch\.html|feedback-studio|testers|help|testday|control|safety)(\/|$)/.test(location.pathname)) return;   /* v47: tester and helper pages are visited, not kept */
+      /* 1 Dec, from the store: this card slid up over the app cards the moment Jerry tapped a
+         group button. The store is where a person is CHOOSING; interrupting them there is the
+         opposite of helping. So it never comes up by itself on the store, and any page can say
+         window.DJ_A2HS = false to the same effect. The ? menu's own entry is untouched: asking
+         for it still works everywhere. */
+      try{ if(!force && window.DJ_A2HS === false) return; }catch(err){}
+      if(!force && /\/shop(\/|$)/.test(location.pathname)) return;
       var key = 'dj_a2hs_' + DJ_HOME_SLUG, st = localStorage.getItem(key) || '';   /* 22 Nov: one icon, one record */
       if(st === 'done' || st === 'no') return;
       var visits = parseInt(st || '0', 10) || 0;
       if(!force && visits < 1){ if(!window.__djA2C){ window.__djA2C = 1; localStorage.setItem(key, String(visits + 1)); } return; }   /* first visit: just count (once, even if Chrome's prompt calls again) */
       if(!force && cardOpen()){ setTimeout(function(){ homeScreenGuide(force); }, 4000); return; }   /* v47: wait until the welcome card is closed */
+      /* 1 Dec. BEFORE anything else: can they even do it from where they are standing?
+         In a web view -- a link opened from Gmail, Facebook, Messenger -- there is no Add to
+         Home Screen, so neither the steps NOR the walk to the front door is any use. This is
+         the fault Jerry watched happen: "it says hit the share button, but there's no share
+         button on her screen." Say so, and give one way out.
+         'later' leaves the counter alone so it offers again next time, because they have not
+         refused anything -- they have been sent somewhere else to do it. */
+      var whereNow = djWhere();
+      if(whereNow === 'ios-inapp' || whereNow === 'android-inapp'){
+        djInAppCard(whereNow, function(){ try{ localStorage.setItem(key, '0'); }catch(err){} });
+        return;
+      }
+      /* and if we cannot name the phone, ask rather than guess wrong at them */
+      if(whereNow === 'unknown'){
+        djWhichPhoneCard(function(pick){
+          try{ window.__djPhone = pick; }catch(err){}
+          homeScreenGuide(true);
+        });
+        return;
+      }
       var name = (document.title || 'this app').split(/ [—·|-] /)[0].trim();
       var shareAtBottom = /iPhone|iPod/.test(ua);   /* iPad puts Share at the top */
       /* 22 Nov: one Daraja icon. Inside an app this card cannot do the job itself - Safari's Add
@@ -1350,13 +1594,19 @@
         var bkb = document.getElementById('djBackup'), bkbs = bkb ? bkb.querySelectorAll('button') : [];
         var wA = document.createElement('div'); wA.id = 'djA2HS'; wA.setAttribute('role','dialog'); wA.setAttribute('aria-label','Put Daraja on your Home Screen');
         wA.style.cssText = 'position:fixed;left:10px;right:10px;' + (shareAtBottom ? 'bottom:calc(64px + env(safe-area-inset-bottom));' : 'top:calc(64px + env(safe-area-inset-top));')
-          + 'z-index:2147481003;background:#FFFDF8;color:#1F2622;border:1.5px solid #C9982A;border-radius:16px;padding:14px 14px 12px;'
+          + 'z-index:2147482990;background:#FFFDF8;color:#1F2622;border:1.5px solid #C9982A;border-radius:16px;padding:14px 14px 12px;'
           + 'font:15px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';
         var btnA = 'font:inherit;font-weight:800;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:#2F6E52;color:#fff;cursor:pointer';
         var plain = 'font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #C9C1AE;background:#fff;color:#1F2622;cursor:pointer';
         var nameA = (document.title || 'this app').split(/ [\u2014\u00b7|-] /)[0].trim().replace(/[<>&]/g, '');
-        wA.innerHTML = '<div style="font-weight:800;font-size:17px;margin-bottom:6px">One icon for all your Daraja apps</div>'
-          + '<p style="margin:0 0 10px">Daraja holds ' + esc(nameA) + ' and the rest behind one icon. Add it once and they all open from there, full screen.</p>'
+        /* 1 Dec, Jerry's standard for tonight: "simple words, no slang, assume they do not know
+           what an app or an icon is." The old line was "Daraja holds X and the rest behind one
+           icon. Add it once and they all open from there, full screen." -- which asks you to
+           already know what an icon is and what holding apps behind one means. */
+        wA.innerHTML = '<div style="font-weight:800;font-size:17px;margin-bottom:6px">Keep this on your phone</div>'
+          + '<p style="margin:0 0 10px">You can put a picture of Daraja on your phone screen, next to your other things. '
+          + 'Tap it and ' + esc(nameA) + ' opens straight away \u2014 and everything else we make is in there too. '
+          + 'You only do this once.</p>'
           /* the line Jerry asked for after choosing one icon. To undo it, say "take the save-a-copy
              line off the Home Screen card". Only where the app really has a Save a copy button to
              offer, and it says "can" because whether a Home Screen app starts with its own clean
@@ -1380,7 +1630,7 @@
       }
       var w = document.createElement('div'); w.id = 'djA2HS'; w.setAttribute('role','dialog'); w.setAttribute('aria-label','Put this app on your Home Screen');
       w.style.cssText = 'position:fixed;left:10px;right:10px;' + (shareAtBottom ? 'bottom:calc(64px + env(safe-area-inset-bottom));' : 'top:calc(64px + env(safe-area-inset-top));')
-        + 'z-index:2147481003;background:#FFFDF8;color:#1F2622;border:1.5px solid #C9982A;border-radius:16px;padding:14px 14px 12px;'
+        + 'z-index:2147482990;background:#FFFDF8;color:#1F2622;border:1.5px solid #C9982A;border-radius:16px;padding:14px 14px 12px;'
         + 'font:15px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';
       var btn = 'font:inherit;font-weight:800;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:#2F6E52;color:#fff;cursor:pointer';
       w.innerHTML = '<div style="font-weight:800;font-size:17px;margin-bottom:6px">Keep ' + name.replace(/[<>&]/g,'') + ' on your Home Screen</div>'
@@ -1390,8 +1640,15 @@
             + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-a="done" style="' + btn + '">I did it</button>')
           + '<button type="button" data-a="later" style="font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #C9C1AE;background:#fff;color:#1F2622;cursor:pointer">Later</button>'
           + '<button type="button" data-a="no" style="font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:transparent;color:#55605B;cursor:pointer">Don’t ask again</button></div>' : '')
-        + (!ios ? '' : '<ol style="margin:0 0 10px 20px;padding:0"><li>Tap the <b>Share</b> button <span aria-hidden="true">&#x2B06;&#xFE0F;</span> ' + (shareAtBottom ? 'at the bottom of Safari' : 'at the top of Safari') + '</li>'
-        + '<li>Scroll the list and tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b>. It opens like any other app, full screen.</li></ol>'
+        /* 1 Dec. The steps were an <ol> of three lines with an emoji arrow standing in for the
+           Share button. Jerry, watching a first-time person: "there's going to be a lot of old
+           people and a lot of people that aren't familiar... we got to make sure we get it
+           right." So each step is its own row with a big number, the Share button is DRAWN as
+           the glyph iOS actually shows rather than named, and the step says where on the screen
+           to look -- bottom middle on an iPhone, top on an iPad. */
+        /* 1 Dec: the same one copy the store's install screen uses. It was written out twice
+           here and there, and only one of them learned about iOS 26. */
+        + (!ios ? '' : djStepsHTML()
         + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-a="done" style="font:inherit;font-weight:800;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:#2F6E52;color:#fff;cursor:pointer">I did it</button>'
         + '<button type="button" data-a="later" style="font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #C9C1AE;background:#fff;color:#1F2622;cursor:pointer">Later</button>'
         + '<button type="button" data-a="no" style="font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:transparent;color:#55605B;cursor:pointer">Don’t ask again</button></div>')
@@ -1500,8 +1757,20 @@
     var shareAtBottom = /iPhone|iPod/.test(ua);
     var name = 'Daraja';
     var goTo = djGoParam(), goName = '';
-    try{ if(goTo){ var seg = goTo.replace(/[?#].*$/, '').replace(/\/$/, '').split('/').pop();
-      goName = decodeURIComponent(seg || '').replace(/[-_]+/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); }); } }catch(e){}
+    /* 1 Dec. Jerry, from a store link: "One icon for every Daraja app, Index.Html included."
+       go= pointed at shop/index.html and the name was taken off the FILE. Drop a trailing file
+       name first, then ask the catalogue what the app is really called, and say nothing at all
+       rather than something that looks like a mistake. */
+    try{ if(goTo){
+      var path = goTo.replace(/[?#].*$/, '').replace(/\/[^\/]*\.[a-z0-9]+$/i, '').replace(/\/$/, '');
+      var seg = path.split('/').pop() || '';
+      if(/^(shop|store)$/i.test(seg)) goName = 'the Daraja store';
+      else if(/^[a-z0-9][a-z0-9-]*$/i.test(seg)){
+        var known = '';
+        try{ if(typeof APPS !== 'undefined' && APPS[seg] && APPS[seg].name) known = APPS[seg].name; }catch(e2){}
+        goName = known || seg.replace(/[-_]+/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
+      }
+    } }catch(e){}
     var w = document.createElement('div'); w.id = 'djInstall';
     w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
     w.setAttribute('aria-label', 'Put ' + name + ' on your Home Screen');
@@ -1516,11 +1785,11 @@
       var BTN = 'font:inherit;font-weight:800;font-size:18px;min-height:56px;padding:12px 18px;border-radius:14px;border:0;background:#2F6E52;color:#fff;cursor:pointer;width:100%;max-width:340px';
       var LNK = 'font:inherit;font-size:15px;font-weight:700;color:#55605B;background:none;border:0;min-height:48px;padding:10px;cursor:pointer;text-decoration:underline';
       var OL = 'text-align:left;margin:0 auto 18px;padding-left:24px;max-width:340px';
+      /* 1 Dec: the same steps the ? menu uses, from djStepsHTML, instead of a second copy.
+         This screen is the one Jerry met from a store link, and it still said "Tap the Share
+         button at the bottom of Safari" after #1004 rebuilt the other path. */
       var steps = ios
-        ? '<ol style="' + OL + '"><li style="margin-bottom:8px">Tap the <b>Share</b> button <span aria-hidden="true">&#x2B06;&#xFE0F;</span> '
-          + (shareAtBottom ? 'at the bottom of Safari' : 'at the top of Safari') + '</li>'
-          + '<li style="margin-bottom:8px">Scroll down and tap <b>Add to Home Screen</b></li>'
-          + '<li>Tap <b>Add</b></li></ol>'
+        ? djStepsHTML({ blue: '#2F6E52' })
         : (bip ? '' : '<ol style="' + OL + '"><li style="margin-bottom:8px">Tap the <b>&#x22EE;</b> menu at the top right of Chrome</li>'
           + '<li style="margin-bottom:8px">Tap <b>Add to Home screen</b> (or <b>Install app</b>)</li>'
           + '<li>Tap <b>Install</b></li></ol>');
@@ -2873,7 +3142,16 @@
         + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><div style="font-size:26px">\u{1F309}</div><div style="flex:1"><div style="font-weight:900;font-size:19px">More from Daraja</div><div style="font-size:14px;color:' + soft + '">' + (cat ? esc(NAMES[cat] || '') + ' · the other apps on this shelf' : 'the whole family of apps') + '</div></div><button type="button" id="djMoreClose" aria-label="Close" style="width:44px;height:44px;min-height:44px;border-radius:50%;border:1.5px solid ' + line + ';background:' + card + ';color:' + ink + ';font:800 18px/1 sans-serif;cursor:pointer">✕</button></div>'
         + '<p style="font-size:14px;color:' + soft + ';margin:6px 0 12px">' + (donate ? 'Same idea as this one: free, no account, no ads, and your data stays on your phone.' : 'Same idea as this one: one price, no subscription, no account, your data stays on your phone. Every purchase keeps a student in Kenya in school.') + '</p>'
         + rows
-        + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">' + btn('\u2753 Help with this app', 'https://jerrywins1.github.io/daraja-apps/help/' + (me ? '?app=' + me : ''), false) + btn('\u{1F4EC} Tell me when things change', 'https://jerrywins1.github.io/daraja-apps/whats-new/#tellme', false) + btn('\u{1F309} Every shelf \u2014 the door', 'https://jerrywins1.github.io/daraja-apps/home/', false) + '<button type="button" id="djShare" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:12px;font:800 15px -apple-system,system-ui,sans-serif;border:1.5px solid ' + line + ';background:' + card + ';color:' + ink + ';cursor:pointer">\u{1F4E4} Share this app with a friend</button></div></div>';
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">' + btn('\u2753 Help with this app', 'https://jerrywins1.github.io/daraja-apps/help/' + (me ? '?app=' + me : ''), false) + btn('\u{1F4EC} Tell me when things change', 'https://jerrywins1.github.io/daraja-apps/whats-new/#tellme', false) + btn('\u{1F309} Every shelf \u2014 the door', 'https://jerrywins1.github.io/daraja-apps/home/', false) + '<button type="button" id="djShare" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:12px;font:800 15px -apple-system,system-ui,sans-serif;border:1.5px solid ' + line + ';background:' + card + ';color:' + ink + ';cursor:pointer">\u{1F4E4} Share this app with a friend</button></div>'
+        /* 30 Nov. Jerry settled the wording for who makes these apps and where the money
+           goes, and asked for it everywhere we say it. The house says it in exactly ONE
+           user-facing place -- this sheet, which is the one screen that is about Daraja
+           rather than about an app -- so it goes here, at the foot, under the buttons.
+           Relayed through the Store Manager, which changed the store's own pages in #981. */
+        + '<p style="font-size:12.5px;line-height:1.45;color:' + soft + ';margin:14px 0 2px;text-align:center">'
+        + 'Daraja Studio, an affiliate of Loving InDeed, run by Jerry Winslow. Its purpose is to make '
+        + 'small personal apps and raise donations for the Kenyan Scholarship Program.</p>'
+        + '</div>';
       document.body.appendChild(wrap);
       document.getElementById('djMoreClose').onclick = function(){ wrap.remove(); };
       try{ djInterestWire(me, cat); }catch(e){}
@@ -3797,7 +4075,38 @@
      this only governs the intro the house makes up. */
   function tourT(){ if(window.DJ_TOUR) return window.DJ_TOUR; if(window.DJ_INTRO === false) return null; if(INTRO_T === undefined) INTRO_T = pageIntro() || null; return INTRO_T; }
   function tourRun(code){ if(!code) return; try{ (new Function(code))(); }catch(e){} }
-  function tourSpeak(t){ try{ if(!window.speechSynthesis || localStorage.getItem('dj_tour_quiet') !== '0') return;   /* 4 Oct: silent unless the person turns the voice on (Jerry: "turn them all off") */ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.rate = 0.95; var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); var pick = vs.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || vs[0]; if(pick) u.voice = pick; speechSynthesis.speak(u); }catch(e){} }
+  /* ── the tour's spoken text ──────────────────────────────────────────────
+     1 Dec, from Jerry testing Advent Together on his phone, through the Store Manager.
+
+     IT READ THE BUTTONS OUT. Advent's sixth card ends "...keeping students in Kenya in
+     school." and is followed by two links, so the voice carried straight on into
+     "All the free apps. Give to the fund." Jerry: "it should stop after Kenya in school."
+     tourSpeak only stripped TAGS, which leaves the text inside them, so every link and
+     button on a card was read as if it were prose. A link is something to tap, not
+     something to say, so the whole of <a>...</a> and <button>...</button> goes before
+     the tags are stripped. The videos card ("Prefer to watch?") has links too and had
+     the same fault.
+
+     IT SAID "DAJAJA". Jerry: "teach it to say Daraja", and then how it should sound:
+     "both A's are short. There's ah, not a." The respelling is applied to the SPOKEN
+     string only -- never to anything on screen, which still reads Daraja.
+     CONFIRMED BY EAR, 1 December. It began as a guess, because a cloud chat has no audio:
+     it can prove the voice is handed "Dah-rah-jah" instead of "Daraja" and nothing more.
+     So rather than guess a second time, house/voice-check.html speaks six spellings through
+     the voice the house actually picks. Jerry listened on Samantha and chose this one.
+     It is not a guess any more, and not to be "improved" without someone hearing it first.
+     It is one constant on purpose, so changing it is a one-word edit, and that page is still
+     there if another word ever needs the same treatment. */
+  var SAY_DARAJA = 'Dah-rah-jah';
+  function tourVoiceText(t){
+    return String(t)
+      .replace(/<(a|button)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')   /* a thing to tap is not a thing to say */
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\bDaraja\b/g, SAY_DARAJA)
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function tourSpeak(t){ try{ if(!window.speechSynthesis || localStorage.getItem('dj_tour_quiet') !== '0') return;   /* 4 Oct: silent unless the person turns the voice on (Jerry: "turn them all off") */ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(tourVoiceText(t)); u.rate = 0.95; var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); var pick = vs.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || vs[0]; if(pick) u.voice = pick; speechSynthesis.speak(u); }catch(e){} }
   function tourHush(){ try{ speechSynthesis.cancel(); }catch(e){} }
   function startTour(force){
     var T = tourT(); if(!T || !document.body) return;
@@ -4360,7 +4669,164 @@
         var onMQ = function(){ if(!lookPicked()) applyLook(); };
         if(mq.addEventListener) mq.addEventListener('change', onMQ); else if(mq.addListener) mq.addListener(onMQ); } }catch(e){}
 
-  function seniorsPass(){ try{ applyLook(); }catch(e){} try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); try{ showMeLater(); }catch(e){} try{ purposeLater(); }catch(e){} (function(){
+  /* ── 16 · The message board ──────────────────────────────────────────────
+     1 Dec, Jerry, through the Store Manager: "do we have a mechanism to communicate out to
+     the app? If someone's got an Advent app and we want to send them a Merry Christmas on
+     Christmas Day, can we do that?" There was none. This is it.
+
+     shop/notices.json is a list. The house reads it when an app opens and shows AT MOST ONE
+     notice that is in date, meant for this app, and not already dismissed. Posting is then a
+     one-file edit; nothing here needs a server, an account or a push certificate.
+
+     What it deliberately does NOT do:
+      · nothing is sent from the phone. It is a GET of a static file and nothing else. No id,
+        no app name, no count, no "seen" ping. Dismissals live in localStorage and stay there.
+      · it never blocks. One small card above the dock, with its own ✕. No overlay, no focus
+        trap, nothing behind it is covered or made untappable.
+      · it never speaks over something else. If a welcome card, a tour, an install screen or a
+        set-up offer is open it waits for the next open rather than stacking on top -- section 4
+        of the standard, and the pile-up of 21 November.
+      · it is never shown in the crisis tool, on a children's page, to a guest answering a reply
+        link, or inside another page. A person in My Safety Plan is not an audience.
+      · the text is never read as HTML. title and text go in as textContent, and a link must
+        start with https:// or it is dropped. A file in the repo is still a file that could be
+        edited badly, and a notice must not be able to run anything.
+
+     A notice with no end date is IGNORED, on purpose: nothing should be able to stick to 55
+     apps for ever because somebody forgot. Dates are compared as the person's own YYYY-MM-DD
+     through djYMD(), not UTC, so Christmas Day means their Christmas. */
+  var NOTICE_URL = 'https://jerrywins1.github.io/daraja-apps/shop/notices.json';
+  function noticeSeenKey(id){ return 'dj_notice_' + id; }
+  function noticeDismissed(id){ try{ return localStorage.getItem(noticeSeenKey(id)) === '1'; }catch(e){ return false; } }
+  function noticeOk(n){
+    try{
+      if(!n || typeof n !== 'object') return false;
+      if(!/^[a-z0-9][a-z0-9-]{0,40}$/.test(String(n.id || ''))) return false;   /* it becomes a storage key */
+      var today = window.djYMD();
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(String(n.to || ''))) return false;         /* no end date, no notice */
+      if(today > String(n.to)) return false;
+      if(n.from && today < String(n.from)) return false;
+      var apps = n.apps;
+      if(Array.isArray(apps) && apps.length && apps.indexOf('*') < 0 && apps.indexOf(slugOf()) < 0) return false;
+      if(!String(n.title || '').trim() || !String(n.text || '').trim()) return false;
+      if(noticeDismissed(n.id)) return false;
+      return true;
+    }catch(e){ return false; }
+  }
+  function noticeCard(n){
+    if(document.getElementById('djNotice') || !document.body) return;
+    var w = document.createElement('div'); w.id = 'djNotice'; w.setAttribute('role','status');
+    /* above the dock, never over it; the dock is z-index 2147481000 */
+    w.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));'
+      + 'z-index:2147480900;max-width:620px;margin:0 auto;'
+      + 'background:#0F2233;color:#EAF2F8;border:var(--gl2,2px solid #F2B25B);border-radius:18px;'
+      + 'padding:12px 12px 12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);'
+      + 'font:16px/1.45 -apple-system,system-ui,sans-serif;display:flex;gap:10px;align-items:flex-start';
+    var body = document.createElement('div'); body.style.cssText = 'flex:1;min-width:0';
+    var h = document.createElement('div'); h.style.cssText = 'font-weight:900;font-size:17px;margin-bottom:2px';
+    h.textContent = String(n.title);                       /* never innerHTML */
+    var p = document.createElement('div'); p.style.cssText = 'color:#A9BDCC;font-size:15px';
+    p.textContent = String(n.text);                        /* never innerHTML */
+    body.appendChild(h); body.appendChild(p);
+    var href = String(n.link || '');
+    if(/^https:\/\/[^\s"<>]+$/.test(href)){
+      var a = document.createElement('a');
+      a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = 'Have a look ›';
+      a.style.cssText = 'display:inline-flex;align-items:center;min-height:44px;margin-top:4px;'
+        + 'font-weight:800;color:#7FD3FF';
+      body.appendChild(a);
+    }
+    var x = document.createElement('button'); x.type = 'button';
+    x.setAttribute('aria-label', 'Close this message');
+    x.textContent = '✕';
+    x.style.cssText = 'flex:0 0 auto;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;'
+      + 'border:var(--gl1,1px solid rgba(242,178,91,.85));background:rgba(255,255,255,.06);color:#EAF2F8;'
+      + 'font:800 16px/1 -apple-system,system-ui,sans-serif;cursor:pointer';
+    x.onclick = function(){
+      try{ localStorage.setItem(noticeSeenKey(n.id), '1'); }catch(e){}
+      noticeHide();
+    };
+    w.appendChild(body); w.appendChild(x);
+    document.body.appendChild(w);
+    /* and it MAKES ROOM for itself rather than lying on top of the app. Measured on Jar by
+       Jar: the card covered the lower half of "Start my own month". "It never blocks the app"
+       has to mean the app's own buttons too, not just that there is no overlay. The page gets
+       the card's height as extra bottom padding while it is up, and gets it back when it goes
+       -- the same trick the name band uses at the top. */
+    try{
+      var base = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+      DJ_NOTICE_PAD = document.body.style.paddingBottom;
+      document.body.style.paddingBottom = (base + w.getBoundingClientRect().height + 16) + 'px';
+    }catch(e){}
+  }
+  var DJ_NOTICE_PAD = null;
+  function noticeHide(){
+    try{
+      var w = document.getElementById('djNotice');
+      if(w && w.parentNode) w.parentNode.removeChild(w);
+      if(DJ_NOTICE_PAD !== null){ document.body.style.paddingBottom = DJ_NOTICE_PAD; DJ_NOTICE_PAD = null; }
+    }catch(e){}
+  }
+  function noticeBusy(){
+    /* NOT cardOpen(). That one also counts any big fixed element with words in it, because it
+       guards the Home Screen CARD, which would cover an app's own welcome screen. Jar by Jar's
+       own layout is such an element, so cardOpen() is true there for ever and the notice never
+       came -- measured, after the card refused to appear with nothing open.
+       This is a small strip at the bottom that covers nothing, so the question is narrower:
+       is one of the house's own opening screens, or a guided chat, on screen right now. */
+    try{
+      var up = function(e){ if(!e) return false;
+        var c = getComputedStyle(e), r = e.getBoundingClientRect();
+        return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > 0 && r.height > 40; };
+      var ids = ['djTour','djSetup','djInstall','djMenu','djDockSheet','djAISheet','djMoreSheet','djShowSheet',
+                 'djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard'];
+      for(var i = 0; i < ids.length; i++) if(up(document.getElementById(ids[i]))) return true;
+      return up(document.querySelector('.gdc'));
+    }catch(e){ return true; }
+  }
+  function noticeLater(){
+    try{
+      if(embedded || crisisPage() || kidsPage() || guestVisit()) return;
+      if(/\/(control|testers|testday|inspect|shop|home|welcome|whats-new)\//.test(location.pathname)) return;
+      setTimeout(function(){
+        try{
+          /* Fetch FIRST, wait second. The first version did it the other way round and the
+             notice never appeared at all: the set-up offer opens at 2.5 seconds and is still
+             up at six, so the one check happened while the screen was busy and that was that.
+             Asking the file first costs one GET of a tiny static file and tells us whether
+             there is anything worth waiting for. */
+          fetch(NOTICE_URL + '?cb=' + Math.floor(Date.now() / 600000))
+            .then(function(r){ return r.json(); })
+            .then(function(d){
+              var list = (d && Array.isArray(d.notices)) ? d.notices : [], mine = null;
+              for(var i = 0; i < list.length && !mine; i++) if(noticeOk(list[i])) mine = list[i];
+              if(!mine) return;
+              /* Then it waits for a clear screen rather than stacking on one -- and it keeps
+                 watching after it appears, because the Start menu opens LATER than this does.
+                 Measured on Jar by Jar: the card was drawn, the menu opened over it, and its
+                 close button could not be tapped at all -- "there is no way to get off of it",
+                 which is the exact fault Jerry hit on 29 November with a sheet. A card you can
+                 see and cannot dismiss is worse than no card, so if anything opens over it the
+                 notice steps aside and comes back when the screen is clear.
+                 Bounded: it gives up after five minutes and leaves the person alone. */
+              var t = setInterval(function(){
+                try{
+                  var up = document.getElementById('djNotice');
+                  if(noticeDismissed(mine.id)){ clearInterval(t); return; }
+                  if(noticeBusy()){ noticeHide(); return; }
+                  if(!up) noticeCard(mine);
+                }catch(e){ clearInterval(t); }
+              }, 1200);
+              setTimeout(function(){ clearInterval(t); }, 300000);
+            })
+            .catch(function(){});     /* offline, or no file yet: say nothing at all */
+        }catch(e){}
+      }, 6000);
+    }catch(e){}
+  }
+
+  function seniorsPass(){ try{ applyLook(); }catch(e){} try{ noticeLater(); }catch(e){} try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); try{ showMeLater(); }catch(e){} try{ purposeLater(); }catch(e){} (function(){
       /* 29 Nov, from the Business Manager chat: this card arrives about 3 seconds in on a second
          visit and STAYS until it is tapped, so it is a box sitting over the opening screen, which
          section 4 does not allow. The other house notes go away by themselves; this one does not,
