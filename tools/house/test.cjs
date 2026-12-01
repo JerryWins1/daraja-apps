@@ -500,14 +500,20 @@ async function install(b, port){
   await p.waitForTimeout(1500);
   const before = await p.evaluate(() => (document.querySelector('#djInstall button[data-a]')||{}).innerText);
   ck('before Chrome offers anything it shows Chrome\'s own steps', /added it/.test(before), before);
+  /* 1 Dec: the flag lived on window, and answering this screen now moves the page on to the
+     store (#1017), which wipes it -- so "the tap really calls Chrome" went red for a tap that
+     really did call Chrome. sessionStorage survives a same-origin move, so the check still
+     asks exactly what it asked before and no longer depends on standing still. */
   await p.evaluate(() => { const e = new Event('beforeinstallprompt');
-    e.prompt = () => { window.__called = 1; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
+    e.prompt = () => { try { sessionStorage.setItem('__called', '1'); } catch (err) {} };
+    e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
   await p.waitForTimeout(600);
   const after = await p.evaluate(() => (document.querySelector('#djInstall button[data-a]')||{}).innerText);
   ck('a prompt arriving LATE turns it into one tap', /Install Daraja/.test(after), after);
   await p.evaluate(() => (document.querySelector('#djInstall button[data-a="install"]')||{click(){}}).click());
   await p.waitForTimeout(600);
-  ck('and that tap really calls Chrome, not our own steps', await p.evaluate(() => !!window.__called));
+  ck('and that tap really calls Chrome, not our own steps',
+     await p.evaluate(() => { try { return sessionStorage.getItem('__called') === '1'; } catch (e) { return false; } }));
   ck('accepting it is remembered, so the screen never comes back', await p.evaluate(() => localStorage.getItem('dj_a2hs_home')) === 'done');
   await p.close(); await ctx.close();
 
@@ -528,8 +534,14 @@ async function install(b, port){
   const wasAt = p.url();
   await p.evaluate(() => (document.querySelector('#djInstall button[data-a="skip"]')||{click(){}}).click());
   await p.waitForTimeout(2500);
+  /* 1 Dec: this used to demand the URL be UNCHANGED. home/ now hands on to the store when
+     dj_install=1 arrives with no go= (#1017), so moving on is the intended behaviour and the
+     old assertion failed for the right thing happening. What it was really guarding against is
+     a LOOP -- the comment above says "it sent them back to the same URL, marker and all". So it
+     now asks the question it meant: the screen is gone, and we are not standing on another
+     install marker waiting to show it again. */
   ck('answering it with nowhere to go on to does not loop',
-     !(await seen(p)).includes('djInstall') && p.url() === wasAt, p.url());
+     !(await seen(p)).includes('djInstall') && !/[?&]dj_install=1/.test(p.url()), p.url());
   await p.close(); await ctx.close();
 
   /* someone who already added it */
