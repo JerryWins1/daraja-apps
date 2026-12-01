@@ -3942,7 +3942,164 @@
         var onMQ = function(){ if(!lookPicked()) applyLook(); };
         if(mq.addEventListener) mq.addEventListener('change', onMQ); else if(mq.addListener) mq.addListener(onMQ); } }catch(e){}
 
-  function seniorsPass(){ try{ applyLook(); }catch(e){} try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); (function(){
+  /* ── 16 · The message board ──────────────────────────────────────────────
+     1 Dec, Jerry, through the Store Manager: "do we have a mechanism to communicate out to
+     the app? If someone's got an Advent app and we want to send them a Merry Christmas on
+     Christmas Day, can we do that?" There was none. This is it.
+
+     shop/notices.json is a list. The house reads it when an app opens and shows AT MOST ONE
+     notice that is in date, meant for this app, and not already dismissed. Posting is then a
+     one-file edit; nothing here needs a server, an account or a push certificate.
+
+     What it deliberately does NOT do:
+      · nothing is sent from the phone. It is a GET of a static file and nothing else. No id,
+        no app name, no count, no "seen" ping. Dismissals live in localStorage and stay there.
+      · it never blocks. One small card above the dock, with its own ✕. No overlay, no focus
+        trap, nothing behind it is covered or made untappable.
+      · it never speaks over something else. If a welcome card, a tour, an install screen or a
+        set-up offer is open it waits for the next open rather than stacking on top -- section 4
+        of the standard, and the pile-up of 21 November.
+      · it is never shown in the crisis tool, on a children's page, to a guest answering a reply
+        link, or inside another page. A person in My Safety Plan is not an audience.
+      · the text is never read as HTML. title and text go in as textContent, and a link must
+        start with https:// or it is dropped. A file in the repo is still a file that could be
+        edited badly, and a notice must not be able to run anything.
+
+     A notice with no end date is IGNORED, on purpose: nothing should be able to stick to 55
+     apps for ever because somebody forgot. Dates are compared as the person's own YYYY-MM-DD
+     through djYMD(), not UTC, so Christmas Day means their Christmas. */
+  var NOTICE_URL = 'https://jerrywins1.github.io/daraja-apps/shop/notices.json';
+  function noticeSeenKey(id){ return 'dj_notice_' + id; }
+  function noticeDismissed(id){ try{ return localStorage.getItem(noticeSeenKey(id)) === '1'; }catch(e){ return false; } }
+  function noticeOk(n){
+    try{
+      if(!n || typeof n !== 'object') return false;
+      if(!/^[a-z0-9][a-z0-9-]{0,40}$/.test(String(n.id || ''))) return false;   /* it becomes a storage key */
+      var today = window.djYMD();
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(String(n.to || ''))) return false;         /* no end date, no notice */
+      if(today > String(n.to)) return false;
+      if(n.from && today < String(n.from)) return false;
+      var apps = n.apps;
+      if(Array.isArray(apps) && apps.length && apps.indexOf('*') < 0 && apps.indexOf(slugOf()) < 0) return false;
+      if(!String(n.title || '').trim() || !String(n.text || '').trim()) return false;
+      if(noticeDismissed(n.id)) return false;
+      return true;
+    }catch(e){ return false; }
+  }
+  function noticeCard(n){
+    if(document.getElementById('djNotice') || !document.body) return;
+    var w = document.createElement('div'); w.id = 'djNotice'; w.setAttribute('role','status');
+    /* above the dock, never over it; the dock is z-index 2147481000 */
+    w.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));'
+      + 'z-index:2147480900;max-width:620px;margin:0 auto;'
+      + 'background:#0F2233;color:#EAF2F8;border:var(--gl2,2px solid #F2B25B);border-radius:18px;'
+      + 'padding:12px 12px 12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);'
+      + 'font:16px/1.45 -apple-system,system-ui,sans-serif;display:flex;gap:10px;align-items:flex-start';
+    var body = document.createElement('div'); body.style.cssText = 'flex:1;min-width:0';
+    var h = document.createElement('div'); h.style.cssText = 'font-weight:900;font-size:17px;margin-bottom:2px';
+    h.textContent = String(n.title);                       /* never innerHTML */
+    var p = document.createElement('div'); p.style.cssText = 'color:#A9BDCC;font-size:15px';
+    p.textContent = String(n.text);                        /* never innerHTML */
+    body.appendChild(h); body.appendChild(p);
+    var href = String(n.link || '');
+    if(/^https:\/\/[^\s"<>]+$/.test(href)){
+      var a = document.createElement('a');
+      a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = 'Have a look ›';
+      a.style.cssText = 'display:inline-flex;align-items:center;min-height:44px;margin-top:4px;'
+        + 'font-weight:800;color:#7FD3FF';
+      body.appendChild(a);
+    }
+    var x = document.createElement('button'); x.type = 'button';
+    x.setAttribute('aria-label', 'Close this message');
+    x.textContent = '✕';
+    x.style.cssText = 'flex:0 0 auto;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;'
+      + 'border:var(--gl1,1px solid rgba(242,178,91,.85));background:rgba(255,255,255,.06);color:#EAF2F8;'
+      + 'font:800 16px/1 -apple-system,system-ui,sans-serif;cursor:pointer';
+    x.onclick = function(){
+      try{ localStorage.setItem(noticeSeenKey(n.id), '1'); }catch(e){}
+      noticeHide();
+    };
+    w.appendChild(body); w.appendChild(x);
+    document.body.appendChild(w);
+    /* and it MAKES ROOM for itself rather than lying on top of the app. Measured on Jar by
+       Jar: the card covered the lower half of "Start my own month". "It never blocks the app"
+       has to mean the app's own buttons too, not just that there is no overlay. The page gets
+       the card's height as extra bottom padding while it is up, and gets it back when it goes
+       -- the same trick the name band uses at the top. */
+    try{
+      var base = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+      DJ_NOTICE_PAD = document.body.style.paddingBottom;
+      document.body.style.paddingBottom = (base + w.getBoundingClientRect().height + 16) + 'px';
+    }catch(e){}
+  }
+  var DJ_NOTICE_PAD = null;
+  function noticeHide(){
+    try{
+      var w = document.getElementById('djNotice');
+      if(w && w.parentNode) w.parentNode.removeChild(w);
+      if(DJ_NOTICE_PAD !== null){ document.body.style.paddingBottom = DJ_NOTICE_PAD; DJ_NOTICE_PAD = null; }
+    }catch(e){}
+  }
+  function noticeBusy(){
+    /* NOT cardOpen(). That one also counts any big fixed element with words in it, because it
+       guards the Home Screen CARD, which would cover an app's own welcome screen. Jar by Jar's
+       own layout is such an element, so cardOpen() is true there for ever and the notice never
+       came -- measured, after the card refused to appear with nothing open.
+       This is a small strip at the bottom that covers nothing, so the question is narrower:
+       is one of the house's own opening screens, or a guided chat, on screen right now. */
+    try{
+      var up = function(e){ if(!e) return false;
+        var c = getComputedStyle(e), r = e.getBoundingClientRect();
+        return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > 0 && r.height > 40; };
+      var ids = ['djTour','djSetup','djInstall','djMenu','djDockSheet','djAISheet','djMoreSheet','djShowSheet',
+                 'djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard'];
+      for(var i = 0; i < ids.length; i++) if(up(document.getElementById(ids[i]))) return true;
+      return up(document.querySelector('.gdc'));
+    }catch(e){ return true; }
+  }
+  function noticeLater(){
+    try{
+      if(embedded || crisisPage() || kidsPage() || guestVisit()) return;
+      if(/\/(control|testers|testday|inspect|shop|home|welcome|whats-new)\//.test(location.pathname)) return;
+      setTimeout(function(){
+        try{
+          /* Fetch FIRST, wait second. The first version did it the other way round and the
+             notice never appeared at all: the set-up offer opens at 2.5 seconds and is still
+             up at six, so the one check happened while the screen was busy and that was that.
+             Asking the file first costs one GET of a tiny static file and tells us whether
+             there is anything worth waiting for. */
+          fetch(NOTICE_URL + '?cb=' + Math.floor(Date.now() / 600000))
+            .then(function(r){ return r.json(); })
+            .then(function(d){
+              var list = (d && Array.isArray(d.notices)) ? d.notices : [], mine = null;
+              for(var i = 0; i < list.length && !mine; i++) if(noticeOk(list[i])) mine = list[i];
+              if(!mine) return;
+              /* Then it waits for a clear screen rather than stacking on one -- and it keeps
+                 watching after it appears, because the Start menu opens LATER than this does.
+                 Measured on Jar by Jar: the card was drawn, the menu opened over it, and its
+                 close button could not be tapped at all -- "there is no way to get off of it",
+                 which is the exact fault Jerry hit on 29 November with a sheet. A card you can
+                 see and cannot dismiss is worse than no card, so if anything opens over it the
+                 notice steps aside and comes back when the screen is clear.
+                 Bounded: it gives up after five minutes and leaves the person alone. */
+              var t = setInterval(function(){
+                try{
+                  var up = document.getElementById('djNotice');
+                  if(noticeDismissed(mine.id)){ clearInterval(t); return; }
+                  if(noticeBusy()){ noticeHide(); return; }
+                  if(!up) noticeCard(mine);
+                }catch(e){ clearInterval(t); }
+              }, 1200);
+              setTimeout(function(){ clearInterval(t); }, 300000);
+            })
+            .catch(function(){});     /* offline, or no file yet: say nothing at all */
+        }catch(e){}
+      }, 6000);
+    }catch(e){}
+  }
+
+  function seniorsPass(){ try{ applyLook(); }catch(e){} try{ noticeLater(); }catch(e){} try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); (function(){
       /* 29 Nov, from the Business Manager chat: this card arrives about 3 seconds in on a second
          visit and STAYS until it is tapped, so it is a box sitting over the opening screen, which
          section 4 does not allow. The other house notes go away by themselves; this one does not,

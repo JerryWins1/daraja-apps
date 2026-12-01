@@ -1578,6 +1578,96 @@ async function sheets(b, port){
   }
 }
 
+async function notices(b, port){
+  console.log('\nThe message board: it reaches people, and it never traps them');
+  /* 1 Dec, Jerry through the Store Manager: "do we have a mechanism to communicate out to the
+     app? If someone's got an Advent app and we want to send them a Merry Christmas on Christmas
+     Day, can we do that?" There was none; shop/notices.json is it.
+     Three things went wrong building it, and each is a check here.
+      · It never appeared at all. The first version asked "is the screen busy?" once, six
+        seconds in -- while the set-up offer, which opens at 2.5s, was still up. It now fetches
+        first and waits for a clear screen instead of giving up.
+      · Then it appeared UNDER the Start menu, which opens later, and its close button could
+        not be tapped. A card you can see and cannot dismiss is worse than no card -- the same
+        fault Jerry hit on 29 November with a sheet. It now steps aside and comes back.
+      · Then it lay on top of "Start my own month". It now adds its own height as bottom
+        padding, so the page can always be scrolled clear of it.
+     The dates are the PERSON'S, through djYMD(), so Christmas Day means their Christmas. */
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+  const N = x => Object.assign({ id: 'check-note', to: day(2), apps: ['*'],
+    title: 'Merry Christmas', text: 'From all of us at Daraja Studio.' }, x || {});
+
+  const run = async (app, notice, opts) => {
+    opts = opts || {};
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    if (opts.offline) await p.route('**/shop/notices.json*', r => r.abort('failed'));
+    else await p.route('**/shop/notices.json*', r => r.fulfill({ status: 200,
+      contentType: 'application/json', body: JSON.stringify({ notices: notice ? [notice] : [] }) }));
+    await p.addInitScript(a => { try { localStorage.setItem('dj_tour_' + a[0], 'done');
+      localStorage.setItem('dj_setup_no_' + a[0], '1');
+      if (a[1]) localStorage.setItem(a[1], '1'); } catch (e) {} }, [app, opts.dismissed || '']);
+    const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 90)));
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(10000);
+    /* a person would close the Start menu; the notice waits behind it until they do.
+       opts.menuStaysOpen leaves it up, which is how the trap is actually tested. */
+    if (!opts.menuStaysOpen) {
+      await p.evaluate(() => { const m = document.getElementById('djMenu'); if (m) m.remove(); });
+      await p.waitForTimeout(2600);
+    }
+    const got = await p.evaluate(() => {
+      const e = document.getElementById('djNotice');
+      if (!e) return { card: false };
+      const btn = e.querySelector('button'), r = btn.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const link = e.querySelector('a');
+      return { card: true, text: e.innerText.replace(/\s+/g, ' ').trim().slice(0, 60),
+        closeReachable: !!top && (top === btn || btn.contains(top)),
+        script: !!e.querySelector('script'), href: link ? link.href : null,
+        padded: (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) > 40 };
+    });
+    got.errs = errs; got.ctx = ctx; return got;
+  };
+
+  let r = await run('jarbyjar', N());
+  ck('a notice in date arrives', r.card === true, r);
+  ck('  its close button can actually be tapped', r.closeReachable === true, r);
+  ck('  and it makes room for itself instead of lying on the app', r.padded === true, r);
+  await r.ctx.close();
+
+  /* THE ONE THAT MATTERS, and the reason the three above are not enough. With the Start menu
+     left open the card must not be on screen at all -- because when it WAS drawn under the
+     menu, its close button could not be tapped and there was no way off it. Removing the
+     step-aside makes exactly this check go red; the three above stay green, because by then
+     the menu has been closed and nothing is covering anything. */
+  r = await run('jarbyjar', N(), { menuStaysOpen: true });
+  ck('while the Start menu is open it waits, rather than appearing under it', r.card === false, r);
+  await r.ctx.close();
+
+  r = await run('jarbyjar', N({ from: day(-9), to: day(-1) }));
+  ck('one whose day has passed stays away', r.card === false, r); await r.ctx.close();
+
+  r = await run('jarbyjar', N({ to: undefined }));
+  ck('one with no end date is ignored, so nothing sticks for ever', r.card === false, r); await r.ctx.close();
+
+  r = await run('jarbyjar', N(), { dismissed: 'dj_notice_check-note' });
+  ck('one already dismissed never comes back', r.card === false, r); await r.ctx.close();
+
+  r = await run('jarbyjar', N(), { offline: true });
+  ck('offline it says nothing, and throws nothing', r.card === false && r.errs.length === 0, r); await r.ctx.close();
+
+  r = await run('jarbyjar', N({ text: '<img src=x onerror=alert(1)><' + 'script>alert(2)</' + 'script>' }));
+  ck('html in a notice is shown as words, never run', r.card === true && r.script === false, r); await r.ctx.close();
+
+  r = await run('jarbyjar', N({ link: 'javascript:alert(1)' }));
+  ck('a link that is not https is dropped', r.card === true && r.href === null, r); await r.ctx.close();
+
+  r = await run('safety', N());
+  ck('and it is never shown in the crisis tool', r.card === false, r); await r.ctx.close();
+}
+
 async function reach(b, port){
   console.log('\nEvery sheet can still be closed at every text size');
   /* 29 Nov, found by the My Scores chat. Jerry, on his iPhone: "I chose the option on the
@@ -2287,6 +2377,7 @@ async function guide(b, port){
     if (!only || only === 'reach') await reach(b, s.port);
     if (!only || only === 'readable') await readable(b, s.port);
     if (!only || only === 'sheets') await sheets(b, s.port);
+    if (!only || only === 'notices') await notices(b, s.port);
     if (!only || only === 'same') await same();
     if (!only || only === 'wired') wired();
     if (!only || only === 'voice') voice();
