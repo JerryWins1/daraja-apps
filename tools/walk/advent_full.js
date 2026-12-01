@@ -69,18 +69,18 @@ const out=[];const ok=(n,c,x)=>{out.push((c?'PASS ':'FAIL ')+n+(x?' — '+x:''))
   for(const x of bs){const a=sig();x.click();await new Promise(r=>setTimeout(r,450));const bb=sig();if(a===bb)res.push((x.id||x.textContent.trim().slice(0,24)));document.querySelectorAll('.sheet.on .x, #dayClose').forEach(c=>c.click());document.querySelectorAll('#djDockSheet,#djMenu').forEach(e=>e.remove());await new Promise(r=>setTimeout(r,150));}
   return [bs.length,res];});
  ok('no dead taps on main page ('+dead[0]+' controls)',dead[1].length===0,dead[1].join(', '));
- ok('A: zero page errors',errs.length===0,errs.join(' ; '));await p.screenshot({path:'af_main.png'});await c.close();}
+ ok('A: zero page errors',errs.length===0,errs.join(' ; '));await p.screenshot({path:require('os').tmpdir()+'/af_main.png'});await c.close();}
 // B. catch-up: 5 Dec nothing done
 {const c=await ctx(b,'2026-12-05T09:00:00','dark');const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto(U);await p.waitForTimeout(1200);await p.click('#firstGo');await p.waitForTimeout(500);
  ok('late start begins at Day 1',(await p.textContent('#todayBtn')).includes('Day 1'));ok('hero says days waiting',/waiting/i.test(await p.textContent('#hero')),(await p.textContent('#hero')).slice(0,90));
- await p.screenshot({path:'af_dark.png'});ok('B: zero errors',errs.length===0,errs.join(';'));await c.close();}
+ await p.screenshot({path:require('os').tmpdir()+'/af_dark.png'});ok('B: zero errors',errs.length===0,errs.join(';'));await c.close();}
 // C. before Advent, Christmas, after, and wide
 for(const [nm,iso] of [['before','2026-11-20T09:00:00'],['xmas','2026-12-25T09:00:00'],['after','2027-01-10T09:00:00']]){const c=await ctx(b,iso);const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto(U);await p.waitForTimeout(1200);await p.click('#firstGo');await p.waitForTimeout(600);
  await p.evaluate(()=>document.querySelectorAll('.tip button,[id*=xmas] button').forEach(x=>x.click()));
- const t=await p.textContent('#todayBtn');await p.screenshot({path:`af_${nm}.png`});
+ const t=await p.textContent('#todayBtn');await p.screenshot({path:require('os').tmpdir()+`/af_${nm}.png`});
  await p.evaluate(()=>document.querySelectorAll('[role=dialog] button').forEach(x=>{if(/close|thank|amen|merry|✕/i.test(x.textContent))x.click()}));
  await p.click('#todayBtn',{timeout:4000}).catch(e=>errs.push('todayBtn not clickable'));await p.waitForTimeout(400);
  ok(nm+': top button works',await p.isVisible('#dayBody'),t);ok(nm+': zero errors',errs.length===0,errs.join(';'));await c.close();}
-{const c=await ctx(b,'2026-12-02T09:00:00','light',{width:1280,height:800});const p=await c.newPage();await p.goto(U);await p.waitForTimeout(1200);await p.click('#firstGo');await p.waitForTimeout(600);await p.screenshot({path:'af_wide.png'});
+{const c=await ctx(b,'2026-12-02T09:00:00','light',{width:1280,height:800});const p=await c.newPage();await p.goto(U);await p.waitForTimeout(1200);await p.click('#firstGo');await p.waitForTimeout(600);await p.screenshot({path:require('os').tmpdir()+'/af_wide.png'});
  ok('wide: no sideways scroll',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await c.close();}
 console.log(out.join('\n'));console.log(out.filter(x=>x.startsWith('FAIL')).length+' failed of '+out.length);await b.close();})();
