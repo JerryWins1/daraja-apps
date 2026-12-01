@@ -1862,11 +1862,21 @@ async function notices(b, port){
       if (a[1]) localStorage.setItem(a[1], '1'); } catch (e) {} }, [app, opts.dismissed || '']);
     const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 90)));
     await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
-    await p.waitForTimeout(10000);
-    /* a person would close the Start menu; the notice waits behind it until they do.
-       opts.menuStaysOpen leaves it up, which is how the trap is actually tested. */
-    if (!opts.menuStaysOpen) {
-      await p.evaluate(() => { const m = document.getElementById('djMenu'); if (m) m.remove(); });
+    /* 1 Dec. THE TRAP IS NOW SET WITH THE ? MENU, not the house's Start menu. v90 never opens
+       the Start menu by itself, so "leave it up" left nothing up at all: the notice came, as it
+       should with a clear screen, and the check went red for the house behaving correctly.
+       What the rule actually says is that the notice waits while ANY of the house's own screens
+       is on top -- noticeBusy() lists them, djDockSheet among them -- so it is tested with the
+       one a person can always have open. It has to be opened BEFORE the notice is due, or the
+       card is already up and nothing is being tested. */
+    if (opts.menuStaysOpen) {
+      await p.waitForTimeout(1800);
+      await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+      await p.waitForTimeout(9000);
+    } else {
+      await p.waitForTimeout(10000);
+      await p.evaluate(() => { const m = document.getElementById('djMenu'); if (m) m.remove();
+        try { djHouseClose(); } catch (e) {} });
       await p.waitForTimeout(2600);
     }
     const got = await p.evaluate(() => {

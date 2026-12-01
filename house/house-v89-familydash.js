@@ -2401,6 +2401,15 @@
        one leaves without recording a refusal and asks again when that card has gone. Once they
        have tapped "Yes, ask me" it stays put — pulling a question out from under somebody
        half way through answering it would be worse than the overlap. */
+    /* 1 Dec: ONLY WHEN IT CAME UNINVITED. Stepping aside for the app's own welcome is right
+       for a card that opened by itself; it is wrong for one a person asked for. Measured on
+       Ahead of It, where cardOpen() stays true: tapping ? → Make it mine → Set it up now put
+       the questions up at 200ms and this guard took them away by 600ms, then handed back to
+       setupOffer(false), which v90 refuses -- so the questions vanished and never returned.
+       Before v90 the row was one of several ways in and the fault was easy to miss. Now it is
+       the only way in, so it meant the five questions could not be answered at all on such an
+       app. Nothing is weakened for the uninvited case, which is the one the guard was for. */
+    if(force) return;
     var guard = setInterval(function(){
       if(!w.parentNode || at >= 0){ clearInterval(guard); return; }
       var o = false; try{ o = cardOpen(); }catch(e){}
