@@ -3579,6 +3579,17 @@
       + '<p style="margin:0 0 10px;color:#55605B;font-size:14.5px">It comes straight to the people who look after these apps. Nothing is sent until you tap Send it.</p>'
       + '<div style="display:flex;gap:6px">' + DJ_FB.map(kindBtn).join('') + '</div>'
       + '<textarea id="djFbText" aria-label="Your message" style="' + fld + ';min-height:112px"></textarea>'
+      /* 1 Dec. This line was written on 24 Nov for the Tell it sheet, after Jerry sat at his
+         desktop with "no microphone anywhere" -- a desktop keyboard has none -- and chose
+         "Computers only". v90 took the Tell it button away, so the only place in the house
+         that said where the microphone is became unreachable, and the answer he asked for
+         lived on in code nobody could get to. It belongs on any house box worth dictating
+         into, and this is the one a person can still reach: the longest thing we ask anyone
+         to type. Measured on both: the button really is beside the box on a computer and
+         really is absent on a phone, so each half of the sentence is true where it is shown. */
+      + '<p id="djFbSay" style="margin:6px 0 0;color:#55605B;font-size:13.5px">' + (djComputer()
+          ? 'Click the box, then the \u{1F3A4} beside it \u2014 or just type it.'
+          : 'Tap the box, then the \u{1F3A4} on your keyboard \u2014 or just type it.') + '</p>'
       + '<input id="djFbName" type="text" autocomplete="name" maxlength="40" placeholder="Your name — not needed" aria-label="Your name" value="' + esc(djName()) + '" style="' + fld + '">'
       + '<input id="djFbContact" type="text" autocomplete="email" maxlength="80" placeholder="Email or phone, if you would like an answer" aria-label="Email or phone" style="' + fld + '">'
       + (probs.length ? '<label id="djFbProbWrap" style="display:flex;gap:10px;align-items:flex-start;font-size:14.5px;margin:10px 0 0;cursor:pointer"><input id="djFbProb" type="checkbox" checked style="width:22px;height:22px;min-height:22px;flex:none;accent-color:#23504F"><span>Send the ' + probs.length + ' recent problem message' + (probs.length === 1 ? '' : 's') + ' as well<br><small style="color:#55605B">the ones this app wrote down for you — they help us find the fault</small></span></label>' : '')

@@ -1029,6 +1029,18 @@
     var big = row('text', 'Aa', 'Bigger text <small style="font-weight:600;color:#55605B">(now ' + sizeWord() + ')</small>', function(e, r){
       var i = (SIZES.indexOf(textSize()) + 1) % SIZES.length; try{ localStorage.setItem('dj_textsize', String(SIZES[i])); }catch(x){} applyTextSize();
       r.innerHTML = '<span style="font-size:24px;width:34px;text-align:center" aria-hidden="true">Aa</span><span style="flex:1">Bigger text <small style="font-weight:600;color:#55605B">(now ' + sizeWord() + ')</small></span>'; });
+    /* 1 Dec, and the same argument as the two rows below: nothing opens by itself, but a
+       control a person needs has to be somewhere. Light or dark is the one on this list that
+       is not a feature but an accessibility setting -- the suite's rule is that the row is
+       offered EXACTLY where the look actually changes, and on v90 it was offered nowhere while
+       still changing on ff and church-hq (measured). looksWork() is the same guard v89 uses,
+       so an app where the row would do nothing still does not get it. */
+    if(looksWork()){
+      var curLook = lookNow();
+      row('look', curLook === 'light' ? '\u2600\ufe0f' : '\u{1F319}',
+          'Light or dark <small style="font-weight:600;color:#55605B">(now ' + curLook + ', for every Daraja app)</small>',
+          function(){ setLook(lookNow() === 'light' ? 'dark' : 'light'); djHouseClose(); });
+    }
     var helpUrl = 'https://jerrywins1.github.io/daraja-apps/help/?app=' + encodeURIComponent(djRefKey(slugOf()));
     if(!djFeedbackOff()) row('msg', '✉️', 'Send us a message', function(){ w.remove(); djBackPush(simpleSheet); djFeedback(); });
     else row('msg', '✉️', 'Send us a message', null, helpUrl);
@@ -1041,6 +1053,35 @@
        installed, which is why it looked absent in a plain desktop browser. */
     if(!djHomeScreenOff()) row('a2hs', '\u{1F4F2}', 'Put Daraja on your phone',
       function(){ w.remove(); djBackClear(); homeScreenGuide(true); });
+    /* 1 Dec, the same argument as the Home Screen row above, and the same fix.
+       "NOTHING OPENS BY ITSELF" IS NOT "THERE IS NO WAY TO REACH IT". The simplified sheet
+       answered Jerry's complaint about being interrupted by taking the interruption AND the
+       door away, so on the 52 apps on this build neither of these could be reached at all:
+         · Make it mine -- the setup questions and the report they build. setupOffer() is
+           gated on !force && DJ_SIMPLE, so it never came up, and no row called it.
+         · Tell it -- say a date or a job and it lands in the app that owns it. Its only
+           two ways in were the floating 🎤 and this menu, and v90 has neither.
+       Measured, not assumed: the mine group went 17/42 and the tell box could not be opened
+       on any route. Both still work -- the tell routing passes with DJ_SIMPLE off, and the
+       interview passes when it is forced -- so this was reach, not function.
+       A float is NOT the answer. Jerry had the house's floating 🎤 taken out of every app
+       on 24 Nov, and v90 is right to leave it out. The menu is where a door belongs: it opens
+       only when he taps the ❓, so nothing interrupts anyone and nothing is lost.
+       To undo either, delete its row. */
+    if(!djMineOff()){
+      row('mine', '✨', 'Make it mine',
+          function(){ w.remove(); djBackPush(simpleSheet); setupSheet(); });
+      /* setupSheet, not setupOffer, and this is the difference that matters: setupSheet is the
+         whole door -- it shows how the app is set up for you, offers the five questions, AND
+         offers "ask for something", which is the half that builds a report. Wiring the row
+         straight to setupOffer reached the questions and left the asking unreachable. */
+      var rpN = djReports().length;
+      if(rpN) row('rp', '\u{1F4CA}', 'My reports <small style="font-weight:600;color:#55605B">(' + rpN + ' kept on this phone)</small>',
+                  function(){ w.remove(); djBackPush(simpleSheet); reportsSheet(); });
+    }
+    if(!(kidsPage() || crisisPage() || /\/control\//.test(location.pathname)))
+      row('tell', '✍️', 'Tell it a date or a job',
+          function(){ w.remove(); djBackPush(simpleSheet); openTell(); });
     row('apps', '🌉', 'All Daraja apps', null, 'https://jerrywins1.github.io/daraja-apps/shop/');
     if(window.__djSandbox){   /* a tester's test copy: the way back out stays */
       row('sbx', '🧪', 'Leave the test copy', function(){ djHouseClose(); try{ window.djSandboxLeave(); }catch(e){} });
@@ -3706,6 +3747,17 @@
       + '<p style="margin:0 0 10px;color:#55605B;font-size:14.5px">It comes straight to the people who look after these apps. Nothing is sent until you tap Send it.</p>'
       + '<div style="display:flex;gap:6px">' + DJ_FB.map(kindBtn).join('') + '</div>'
       + '<textarea id="djFbText" aria-label="Your message" style="' + fld + ';min-height:112px"></textarea>'
+      /* 1 Dec. This line was written on 24 Nov for the Tell it sheet, after Jerry sat at his
+         desktop with "no microphone anywhere" -- a desktop keyboard has none -- and chose
+         "Computers only". v90 took the Tell it button away, so the only place in the house
+         that said where the microphone is became unreachable, and the answer he asked for
+         lived on in code nobody could get to. It belongs on any house box worth dictating
+         into, and this is the one a person can still reach: the longest thing we ask anyone
+         to type. Measured on both: the button really is beside the box on a computer and
+         really is absent on a phone, so each half of the sentence is true where it is shown. */
+      + '<p id="djFbSay" style="margin:6px 0 0;color:#55605B;font-size:13.5px">' + (djComputer()
+          ? 'Click the box, then the \u{1F3A4} beside it \u2014 or just type it.'
+          : 'Tap the box, then the \u{1F3A4} on your keyboard \u2014 or just type it.') + '</p>'
       + '<input id="djFbName" type="text" autocomplete="name" maxlength="40" placeholder="Your name — not needed" aria-label="Your name" value="' + esc(djName()) + '" style="' + fld + '">'
       + '<input id="djFbContact" type="text" autocomplete="email" maxlength="80" placeholder="Email or phone, if you would like an answer" aria-label="Email or phone" style="' + fld + '">'
       + (probs.length ? '<label id="djFbProbWrap" style="display:flex;gap:10px;align-items:flex-start;font-size:14.5px;margin:10px 0 0;cursor:pointer"><input id="djFbProb" type="checkbox" checked style="width:22px;height:22px;min-height:22px;flex:none;accent-color:#23504F"><span>Send the ' + probs.length + ' recent problem message' + (probs.length === 1 ? '' : 's') + ' as well<br><small style="color:#55605B">the ones this app wrote down for you — they help us find the fault</small></span></label>' : '')

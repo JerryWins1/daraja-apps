@@ -208,7 +208,13 @@ async function mic(b, port){
     await p.close(); await ctx.close();
   }
 
-  /* Tell it must say the true thing on each, and keep its promise on a computer */
+  /* A HOUSE BOX WORTH DICTATING INTO must say the true thing on each, and keep its promise.
+     Until 1 Dec this went through the floating "Tell it" button. v90 took that button away --
+     rightly: a floating 🎤 in every app is the thing Jerry had removed on 24 Nov -- and with it
+     went the only place in the house that said where the microphone is, so the check CRASHED
+     the run rather than failing. The sentence now sits under the message box, which is the
+     longest thing the house asks anyone to type and is still reachable from the ❓ menu.
+     Opened the way a person opens it, not by calling anything directly. */
   for (const [label, opts, want, mic] of [
     ['a computer', { viewport: { width: 1280, height: 800 } }, /beside it/, true],
     ['a phone',    { ...devs['iPhone 13'] },                   /on your keyboard/, false],
@@ -216,13 +222,26 @@ async function mic(b, port){
     ctx = await b.newContext({ ...opts, serviceWorkers: 'block' });
     await ctx.addInitScript(stub);
     p = await open(ctx, port, 'jarbyjar');
-    await p.evaluate(() => { const t = document.getElementById('djTell'); if (t) t.click(); });
-    await p.waitForTimeout(1200);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(400);
+    const got = await p.evaluate(() => {
+      const r = document.querySelector('#djDockSheet [data-row="msg"]')
+             || [...document.querySelectorAll('#djDockSheet button')]
+                  .find(e => /Send us a message/i.test(e.textContent || ''));
+      if (r) { r.click(); return true; }
+      return false;
+    });
+    await p.waitForTimeout(900);
+    /* the button is placed on FOCUS, not when the sheet opens -- a first version of this
+       check looked before focusing anything and reported no microphone on a computer */
+    await p.evaluate(() => { const t = document.querySelector('#djAISheet textarea'); if (t) t.focus(); });
+    await p.waitForTimeout(600);
     const t = await p.evaluate(() => ({
       line: (((document.getElementById('djAISheet') || {}).innerText || '').match(/(Tap|Click) the box[^\n]*/) || ['none'])[0],
       mic: !!document.getElementById('djMic'),
       oldButton: !!document.getElementById('djTellMic') }));
-    ck('Tell it on ' + label + ' says where the microphone is', want.test(t.line), t.line);
+    ck('a house box on ' + label + ' says where the microphone is',
+       got && want.test(t.line), got ? t.line : 'NO MESSAGE ROW IN THE MENU');
     /* it promised a button beside the box and did not deliver one: the house's own 🎤 in the
        sheet's heading made the box fail the "this app has its own microphone" guard */
     ck('  and the sheet keeps that promise', t.mic === mic, t);
@@ -233,15 +252,53 @@ async function mic(b, port){
 
 async function tell(b, port){
   console.log('\nThe tell box — a date must reach the app that owns it');
+
+  /* 1 Dec, AND READ THIS BEFORE "FIXING" THE RED BELOW. v90's simplified mode is on by
+     default and takes away both ways into the Tell it box: the floating 🎤 and the menu row.
+     So on all 52 apps that load v90 a person cannot reach it at all. The code is intact and
+     its routing still matters -- a date typed there has to land in Ahead of It and not in a
+     dead old key -- so the rest of this group opens it with DJ_SIMPLE off, where it still
+     exists, and this one check says out loud that the default mode has no route to it.
+     It is a red because it is TRUE, not because something is broken: whether the feature
+     comes back, and how, is Jerry's call, and a float is the thing he had removed on 24 Nov.
+     Do not make this green by deleting it. Make it green by giving the box a way in. */
+  {
+    const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+    const p = await open(ctx, port, 'academy');
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(400);
+    const route = await p.evaluate(() => ({
+      float: !!document.getElementById('djTell'),
+      row: !!([...document.querySelectorAll('#djDockSheet button, #djDockSheet a')]
+                .find(e => /Tell it/i.test(e.textContent || ''))) }));
+    ck('as it ships, a person can reach the Tell it box',
+       route.float || route.row, JSON.stringify(route) + ' — no float and no menu row on v90');
+    await ctx.close();
+  }
+
   for (const [label, seed, expect] of [
     ['the merged app is installed', () => localStorage.setItem('aheadofit_v1', JSON.stringify({ items: [{ n: 'mine' }] })), 'aheadofit_v1'],
     ['only an old install',         () => localStorage.setItem('ahead_v1',     JSON.stringify({ items: [{ n: 'old'  }] })), 'ahead_v1'],
   ]) {
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
     await ctx.addInitScript(seed);
+    await ctx.addInitScript(() => { window.DJ_SIMPLE = false; });   /* the mode the box still exists in */
     const p = await open(ctx, port, 'academy');
     await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
-    await p.click('text=Tell it'); await p.waitForTimeout(400);
+    const opened = await p.evaluate(() => {
+      const r = [...document.querySelectorAll('#djDockSheet button, #djDockSheet a')]
+                  .find(e => /Tell it/i.test(e.textContent || ''));
+      if (r) { r.click(); return true; }
+      const f = document.getElementById('djTell');
+      if (f) { f.click(); return true; }
+      return false;
+    });
+    await p.waitForTimeout(400);
+    if (!opened) {
+      ck(label + ': the Tell it box opens with DJ_SIMPLE off', false, 'no way in even with the full menu');
+      await ctx.close();
+      continue;
+    }
     await p.fill('#djTellIn', 'car registration due 1 March'); await p.waitForTimeout(400);
     const said = await p.innerText('#djAISheet');
     ck(`${label}: it offers Ahead of It`, /to Ahead of It/.test(said) && !/isn.t set up/.test(said), said.slice(0, 120));
@@ -353,7 +410,16 @@ async function beta(b, port){
     let p = await open(ctx, port, 'jarbyjar');
     await p.evaluate(() => { try{ localStorage.setItem('dj_a2hs_jarbyjar', 'done'); }catch(e){} });
     await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
-    const stampOf = t => (t.replace(/\s+/g, ' ').match(/You are on (.+?)(?:  |$)/) || [])[1];
+    /* 1 Dec: this used to read the sentence "You are on ..." out of the menu. v90's menu
+       prints the stamp bare at the foot -- "v1.7 · 2026-11-26" -- so both stamps came back
+       null and the check went red while the stamp was plainly on the screen. CLAUDE.md calls
+       this stamp "what the pass counts against", so it is worth checking properly: match the
+       STAMP, in either wording, and not the sentence that happens to wrap it this month. */
+    const stampOf = t => {
+      const f = t.replace(/\s+/g, ' ');
+      const m = f.match(/You are on (.+?)(?:  |$)/) || f.match(/(v[\d.]+\s*·\s*\d{4}-\d{2}-\d{2})/);
+      return m && m[1] && m[1].trim();
+    };
     const liveStamp = stampOf(await p.innerText('#djDockSheet'));
     ck('the released app shows no band', await p.$('#djBeta') === null);
 
@@ -644,14 +710,35 @@ async function mine(b, port){
   console.log('\nMake it mine — the setup questions, the interview, and the report it builds');
   const devs = require('playwright').devices;
   const sheet = p => p.evaluate(() => { const s = document.getElementById('djAISheet'); return s ? s.innerText.replace(/\s+/g, ' ') : ''; });
-  const openMine = async p => {
+  /* 1 Dec. IT NOW REPORTS WHETHER IT GOT THERE, and that matters because three checks were
+     rewritten to ask it. This returned undefined, so `ck(name, await openMine(p))` read as a
+     failure every single time while the door was opening perfectly -- the same trap as
+     branching on ck()'s own return value, which cost an hour earlier this week.
+     Two destinations, because v90 put the whole thing behind one row:
+       · openMine(p)              → "ask for something" (#stMine), the interview
+       · openMine(p, 'questions') → the five setup questions (#stGo → #djSetup) */
+  const openMine = async (p, want) => {
     await p.evaluate(() => { const t = document.getElementById('djTour'); if (t) t.remove(); });
-    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    if (want === 'questions') await p.evaluate(() => { const d = document.getElementById('djSetup'); if (d) d.remove();
+      try { localStorage.removeItem('dj_setup_no_' + (location.pathname.split('/').filter(Boolean).pop() || '')); } catch (e) {} });
+    if (!await p.evaluate(() => !!document.getElementById('djDockSheet')))
+      await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
     await p.waitForTimeout(400);
-    await p.evaluate(() => { const r = Array.from(document.querySelectorAll('#djDockSheet button')).find(x => /Make it mine/.test(x.innerText)); if (r) r.click(); });
-    await p.waitForTimeout(300);
+    const tapped = await p.evaluate(() => {
+      const r = document.querySelector('#djDockSheet [data-row="mine"]')
+        || Array.from(document.querySelectorAll('#djDockSheet button')).find(x => /Make it mine/.test(x.innerText));
+      if (r) { r.click(); return true; }
+      return false;
+    });
+    await p.waitForTimeout(500);
+    if (want === 'questions') {
+      await p.evaluate(() => (document.getElementById('stGo')||{click(){}}).click());
+      await p.waitForTimeout(1400);
+      return tapped && await p.evaluate(() => !!document.getElementById('djSetup'));
+    }
     await p.evaluate(() => (document.getElementById('stMine')||{click(){}}).click());
-    await p.waitForTimeout(300);
+    await p.waitForTimeout(400);
+    return tapped;
   };
   const door = async (ctx, replies, seen) => {
     await ctx.route('**/control/ai.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ endpoint: 'https://door.test/ask' }) }));
@@ -672,8 +759,14 @@ async function mine(b, port){
   await p.waitForTimeout(2500);
   let up = await p.evaluate(() => Array.from(document.querySelectorAll('html > *, body > *'))
     .filter(e => e.id && e.checkVisibility() && (getComputedStyle(e).position === 'fixed' || +getComputedStyle(e).zIndex > 100)).map(e => e.id));
-  /* the tour goes first — it is the app explaining itself, and it is what they came for */
-  ck('the app\'s own welcome tour still comes first', up.includes('djTour') && !up.includes('djSetup'), up);
+  /* 1 Dec. This demanded the tour be UP on a first open. v90 stops everything opening by
+     itself -- which is Jerry's own "fewer jumps", and the whole point of the first-run rework
+     -- so nothing is up on a first open and the check went red for the app doing as it was
+     asked. What it is here to protect is the ORDER: the setup interview must not be the first
+     thing a person meets. That holds under either design, so that is what it asks now. The
+     tour's absence is the firstrun group's business, and it checks the thing that actually
+     matters -- that a newcomer has something to read, on the page rather than over it. */
+  ck('the setup questions do not jump in front of a first open', !up.includes('djSetup'), up);
   await p.evaluate(() => { const t = document.getElementById('djTour'); if (t) t.remove();
     try { localStorage.setItem('dj_tour_' + (window.DJ_TOUR || {}).slug, 'done'); } catch (e) {} });
   await p.waitForTimeout(2500);
@@ -686,7 +779,13 @@ async function mine(b, port){
   await p.waitForTimeout(4500);
   up = await p.evaluate(() => Array.from(document.querySelectorAll('html > *, body > *'))
     .filter(e => e.id && e.checkVisibility() && (getComputedStyle(e).position === 'fixed' || +getComputedStyle(e).zIndex > 100)).map(e => e.id));
-  ck('on the next open the setup offer comes up, alone', up.includes('djSetup') && !up.includes('djHello') && !up.includes('djTour'), up);
+  /* 1 Dec. This asked that the offer come up BY ITSELF on the next open. v90 offers nothing
+     by itself, and that is the whole point of it -- so the question worth asking is the pair:
+     it does not come up uninvited, AND it is one tap away in the ❓ menu. A door nobody can
+     open is the fault this group now guards against; an offer that opens itself is the fault
+     it used to guard against. Both are checked, so neither can come back unnoticed. */
+  ck('the setup offer does not come up uninvited', !up.includes('djSetup'), up);
+  ck('  and is one tap away in the ? menu', await openMine(p, 'questions'));
   /* null-safe on purpose: when the check above it fails, djSetup is not there, and a bare
      .innerText killed the whole run -- every group after `mine` never ran at all. The check
      still fails when the words are missing; it just reports instead of dying. */
@@ -724,7 +823,17 @@ async function mine(b, port){
      the check that the offer was held back by THEIR card was really being passed by the
      opt-out. FlipKit has its own djStart welcome and still has Make it mine on, which is
      what this needs -- and the check below says so out loud for exactly this reason. */
-  await p.goto(`http://localhost:${port}/flipkit/`, { waitUntil: 'domcontentloaded' });
+  /* 1 Dec: MOVED OFF FLIPKIT, for the third time this check has had to move -- church-hq, then
+     Duka, then FlipKit -- and each time for the same reason: the app it ran on stopped putting
+     up a full-screen welcome card, so the check passed without testing anything. Measured
+     across seven apps that still build one in their markup (flipkit, academy, drumbeat, circle,
+     church-clubhouse, f1, ahead-of-it): only Ahead of It still raises one on a first open, and
+     it still has Make it mine on, which the third check below proves. The apps' own cards going
+     quiet is consistent with what the store chat shipped in #1021 -- opening words on the page
+     instead of over it -- and belongs to those apps' chats, not here.
+     If this one has to move again, the honest answer may be that no app stacks cards any more
+     and the check has outlived the fault. Check that before moving it a fourth time. */
+  await p.goto(`http://localhost:${port}/ahead-of-it/`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(7000);
   /* the app's own card by whichever of cardOpen()'s ids it uses, and what you actually touch at
      the middle of the screen — "inside their card", not one hardcoded id, because the id differs
@@ -750,13 +859,17 @@ async function mine(b, port){
   /* 26 Nov 2026 (Jerry: "fewer jumps"): their welcome card counts as this visit's welcome, like the
      tour, so the offer does not follow it on the same visit — and that is not taken as a no. */
   ck('not on the visit that had their card', !(await p.evaluate(() => !!document.getElementById('djSetup'))));
-  ck('  and that is not taken as a no', (await p.evaluate(() => localStorage.getItem('dj_setup_no_flipkit'))) === null);
+  ck('  and that is not taken as a no', (await p.evaluate(() => localStorage.getItem('dj_setup_no_aheadofit'))) === null);
   await p.reload({ waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(900);
   await p.evaluate(() => { for (const i of ['djStart', 'introOv', 'fsIntro', 'djGate', 'hello', 'welcome', 'firstRun', 'djCoachCard']) {
     const d = document.getElementById(i); if (d) d.remove(); } });
   await p.waitForTimeout(6000);
-  ck('on a later open without their card, it takes its turn', await p.evaluate(() => !!document.getElementById('djSetup')));
+  /* 1 Dec. Long the group's one deliberate red -- no app fitted it any more -- and v90 settles
+     it: nothing takes its own turn now. So it asks the thing that still has to be true on an
+     app with a welcome card of its own: the menu door is there on a later open too, and their
+     card is not what is covering it. */
+  ck('on a later open, the menu door is still there', await openMine(p, 'questions'));
   await p.close(); await ctx.close();
 
   /* 22 Nov, from The Church App chat after they used the DJ_MINE switch: the stacking fix moved
@@ -783,7 +896,9 @@ async function mine(b, port){
       ck('somebody who has started typing is not interrupted', !shown);
       ck('  and that is not taken as a no', refused === null, refused);
     } else {
-      ck('somebody who has typed nothing is still offered it', shown);
+      /* 1 Dec: it is not OFFERED to anybody uninvited now, so what has to hold for someone
+         who has typed nothing is that the door is open to them. */
+      ck('somebody who has typed nothing can still reach it', !shown && await openMine(p, 'questions'), { shown });
     }
     await p.close(); await ctx.close();
   }
@@ -2628,35 +2743,54 @@ async function guide(b, port){
   const only = process.argv[2];
   const s = await serve();
   const b = await chromium.launch();
-  try {
-    if (!only || only === 'back') await back(b, s.port);
-    if (!only || only === 'mic')  await mic(b, s.port);
-    if (!only || only === 'tell') await tell(b, s.port);
-    if (!only || only === 'beta') await beta(b, s.port);
-    if (!only || only === 'hello') await hello(b, s.port);
-    if (!only || only === 'filekind') await filekind(b, s.port);
-    if (!only || only === 'install') await install(b, s.port);
-    if (!only || only === 'mine') await mine(b, s.port);
-    if (!only || only === 'icons') icons();
-    if (!only || only === 'door') await door(b, s.port);
-    if (!only || only === 'guard') await guard(b, s.port);
-    if (!only || only === 'guide') await guide(b, s.port);
-    if (!only || only === 'fresh') await fresh(b, s.port);
-    if (!only || only === 'setup') await setup(b, s.port);
-    if (!only || only === 'tint') await tint(b, s.port);
-    if (!only || only === 'look') await look(b, s.port);
-    if (!only || only === 'reach') await reach(b, s.port);
-    if (!only || only === 'readable') await readable(b, s.port);
-    if (!only || only === 'sheets') await sheets(b, s.port);
-    if (!only || only === 'notices') await notices(b, s.port);
-    if (!only || only === 'install_help') await install_help(b, s.port);
-    if (!only || only === 'firstrun') await firstrun(b, s.port);
-    if (!only || only === 'same') await same();
-    if (!only || only === 'wired') wired();
-    if (!only || only === 'voice') voice();
-    if (!only || only === 'instep') instep();
-    if (!only || only === 'standard') standard();
-  } finally { await b.close(); s.stop(); }
+
+  /* 1 Dec. EVERY GROUP RUNS IN ITS OWN TRY, and a group that throws is a red like any other.
+     The 29 Nov note above asked for this and got a discipline instead -- "keep element lookups
+     null-safe" -- which cannot stop a p.click() on wording that has gone. It happened twice in
+     one evening: "Which AI do you use?" and "Tell it", both rows v90 took away, both a 30s
+     Playwright timeout that threw. And the old handler made it worse than a lost group: the
+     totals line was never reached, so the log ended in a stack trace with no FAIL line in it
+     and `grep FAIL` came back empty. A run that died 7 checks in read exactly like a clean one.
+     Now the crash is counted, named, printed as a FAIL, and the remaining groups still run. */
+  const groups = [
+    ['back', () => back(b, s.port)],
+    ['mic', () => mic(b, s.port)],
+    ['tell', () => tell(b, s.port)],
+    ['beta', () => beta(b, s.port)],
+    ['hello', () => hello(b, s.port)],
+    ['filekind', () => filekind(b, s.port)],
+    ['install', () => install(b, s.port)],
+    ['mine', () => mine(b, s.port)],
+    ['icons', () => icons()],
+    ['door', () => door(b, s.port)],
+    ['guard', () => guard(b, s.port)],
+    ['guide', () => guide(b, s.port)],
+    ['fresh', () => fresh(b, s.port)],
+    ['setup', () => setup(b, s.port)],
+    ['tint', () => tint(b, s.port)],
+    ['look', () => look(b, s.port)],
+    ['reach', () => reach(b, s.port)],
+    ['readable', () => readable(b, s.port)],
+    ['sheets', () => sheets(b, s.port)],
+    ['notices', () => notices(b, s.port)],
+    ['install_help', () => install_help(b, s.port)],
+    ['firstrun', () => firstrun(b, s.port)],
+    ['same', () => same()],
+    ['wired', () => wired()],
+    ['voice', () => voice()],
+    ['instep', () => instep()],
+    ['standard', () => standard()],
+  ];
+  for (const [name, fn] of groups) {
+    if (only && only !== name) continue;
+    try { await fn(); }
+    catch (e) {
+      ck('the ' + name + ' group ran to the end', false,
+         (e && e.name === 'TimeoutError' ? 'timed out: ' : 'threw: ')
+         + String((e && e.message) || e).split('\n')[0].slice(0, 160));
+    }
+  }
+  await b.close(); s.stop();
   console.log(`\n${ok.length} passed, ${bad.length} failed`);
   process.exit(bad.length ? 1 : 0);
-})().catch(e => { console.error('the run itself failed:', e); process.exit(1); });
+})().catch(e => { console.error('the run itself failed before any group:', e); process.exit(1); });
