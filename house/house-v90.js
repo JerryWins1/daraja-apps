@@ -1029,9 +1029,59 @@
     var big = row('text', 'Aa', 'Bigger text <small style="font-weight:600;color:#55605B">(now ' + sizeWord() + ')</small>', function(e, r){
       var i = (SIZES.indexOf(textSize()) + 1) % SIZES.length; try{ localStorage.setItem('dj_textsize', String(SIZES[i])); }catch(x){} applyTextSize();
       r.innerHTML = '<span style="font-size:24px;width:34px;text-align:center" aria-hidden="true">Aa</span><span style="flex:1">Bigger text <small style="font-weight:600;color:#55605B">(now ' + sizeWord() + ')</small></span>'; });
+    /* 1 Dec, and the same argument as the two rows below: nothing opens by itself, but a
+       control a person needs has to be somewhere. Light or dark is the one on this list that
+       is not a feature but an accessibility setting -- the suite's rule is that the row is
+       offered EXACTLY where the look actually changes, and on v90 it was offered nowhere while
+       still changing on ff and church-hq (measured). looksWork() is the same guard v89 uses,
+       so an app where the row would do nothing still does not get it. */
+    if(looksWork()){
+      var curLook = lookNow();
+      row('look', curLook === 'light' ? '\u2600\ufe0f' : '\u{1F319}',
+          'Light or dark <small style="font-weight:600;color:#55605B">(now ' + curLook + ', for every Daraja app)</small>',
+          function(){ setLook(lookNow() === 'light' ? 'dark' : 'light'); djHouseClose(); });
+    }
     var helpUrl = 'https://jerrywins1.github.io/daraja-apps/help/?app=' + encodeURIComponent(djRefKey(slugOf()));
     if(!djFeedbackOff()) row('msg', '✉️', 'Send us a message', function(){ w.remove(); djBackPush(simpleSheet); djFeedback(); });
     else row('msg', '✉️', 'Send us a message', null, helpUrl);
+    /* 1 Dec, put back by the house-layer chat. The simplified sheet dropped the Home Screen
+       row. Measured on an iPhone user agent across the 52 apps on this build: there was no way
+       to reach the install help from the menu at all. That help is the thing Jerry calls "the
+       biggest problem I have in the whole App Store", and it was rebuilt twice tonight -- for
+       web views (#1004) and for the iOS 26 Share button (#1015) -- so leaving it unreachable
+       would have quietly undone both. It hides itself on a computer and once the app is
+       installed, which is why it looked absent in a plain desktop browser. */
+    if(!djHomeScreenOff()) row('a2hs', '\u{1F4F2}', 'Put Daraja on your phone',
+      function(){ w.remove(); djBackClear(); homeScreenGuide(true); });
+    /* 1 Dec, the same argument as the Home Screen row above, and the same fix.
+       "NOTHING OPENS BY ITSELF" IS NOT "THERE IS NO WAY TO REACH IT". The simplified sheet
+       answered Jerry's complaint about being interrupted by taking the interruption AND the
+       door away, so on the 52 apps on this build neither of these could be reached at all:
+         · Make it mine -- the setup questions and the report they build. setupOffer() is
+           gated on !force && DJ_SIMPLE, so it never came up, and no row called it.
+         · Tell it -- say a date or a job and it lands in the app that owns it. Its only
+           two ways in were the floating 🎤 and this menu, and v90 has neither.
+       Measured, not assumed: the mine group went 17/42 and the tell box could not be opened
+       on any route. Both still work -- the tell routing passes with DJ_SIMPLE off, and the
+       interview passes when it is forced -- so this was reach, not function.
+       A float is NOT the answer. Jerry had the house's floating 🎤 taken out of every app
+       on 24 Nov, and v90 is right to leave it out. The menu is where a door belongs: it opens
+       only when he taps the ❓, so nothing interrupts anyone and nothing is lost.
+       To undo either, delete its row. */
+    if(!djMineOff()){
+      row('mine', '✨', 'Make it mine',
+          function(){ w.remove(); djBackPush(simpleSheet); setupSheet(); });
+      /* setupSheet, not setupOffer, and this is the difference that matters: setupSheet is the
+         whole door -- it shows how the app is set up for you, offers the five questions, AND
+         offers "ask for something", which is the half that builds a report. Wiring the row
+         straight to setupOffer reached the questions and left the asking unreachable. */
+      var rpN = djReports().length;
+      if(rpN) row('rp', '\u{1F4CA}', 'My reports <small style="font-weight:600;color:#55605B">(' + rpN + ' kept on this phone)</small>',
+                  function(){ w.remove(); djBackPush(simpleSheet); reportsSheet(); });
+    }
+    if(!(kidsPage() || crisisPage() || /\/control\//.test(location.pathname)))
+      row('tell', '✍️', 'Tell it a date or a job',
+          function(){ w.remove(); djBackPush(simpleSheet); openTell(); });
     row('apps', '🌉', 'All Daraja apps', null, 'https://jerrywins1.github.io/daraja-apps/shop/');
     if(window.__djSandbox){   /* a tester's test copy: the way back out stays */
       row('sbx', '🧪', 'Leave the test copy', function(){ djHouseClose(); try{ window.djSandboxLeave(); }catch(e){} });
@@ -1523,8 +1573,11 @@
               + small('It has a few short lines on it, or three dots.'))
         + row(2, 'In the list that opens, tap <b>Share</b>.'
               + small('It has a square with an arrow coming out of it ' + djShareIcon(18) + '.'))
-        + row(3, 'Slide that list up until you see <b>Add to Home Screen</b>, and tap it.')
-        + row(4, 'Tap <b>Add</b>, at the top right.' + small('The icon appears with your other apps.'));
+        + row(3, 'In the row of round buttons, tap <b>View More</b> \u2014 the one at the end, '
+              + 'with a small arrow pointing down.'
+              + small('If you can already see <b>Add to Home Screen</b>, just tap that and skip this.'))
+        + row(4, 'Tap <b>Add to Home Screen</b>.')
+        + row(5, 'Tap <b>Add</b>, at the top right.' + small('The icon appears with your other apps.'));
     } else {
       out += row(1, 'Tap this button <span style="color:' + blue + '">' + djShareIcon(24) + '</span> '
               + (shareAtBottom ? 'at the <b>bottom middle</b> of the screen.' : 'at the <b>top</b> of the screen.')
@@ -2519,6 +2572,15 @@
        one leaves without recording a refusal and asks again when that card has gone. Once they
        have tapped "Yes, ask me" it stays put — pulling a question out from under somebody
        half way through answering it would be worse than the overlap. */
+    /* 1 Dec: ONLY WHEN IT CAME UNINVITED. Stepping aside for the app's own welcome is right
+       for a card that opened by itself; it is wrong for one a person asked for. Measured on
+       Ahead of It, where cardOpen() stays true: tapping ? → Make it mine → Set it up now put
+       the questions up at 200ms and this guard took them away by 600ms, then handed back to
+       setupOffer(false), which v90 refuses -- so the questions vanished and never returned.
+       Before v90 the row was one of several ways in and the fault was easy to miss. Now it is
+       the only way in, so it meant the five questions could not be answered at all on such an
+       app. Nothing is weakened for the uninvited case, which is the one the guard was for. */
+    if(force) return;
     var guard = setInterval(function(){
       if(!w.parentNode || at >= 0){ clearInterval(guard); return; }
       var o = false; try{ o = cardOpen(); }catch(e){}
@@ -3694,6 +3756,17 @@
       + '<p style="margin:0 0 10px;color:#55605B;font-size:14.5px">It comes straight to the people who look after these apps. Nothing is sent until you tap Send it.</p>'
       + '<div style="display:flex;gap:6px">' + DJ_FB.map(kindBtn).join('') + '</div>'
       + '<textarea id="djFbText" aria-label="Your message" style="' + fld + ';min-height:112px"></textarea>'
+      /* 1 Dec. This line was written on 24 Nov for the Tell it sheet, after Jerry sat at his
+         desktop with "no microphone anywhere" -- a desktop keyboard has none -- and chose
+         "Computers only". v90 took the Tell it button away, so the only place in the house
+         that said where the microphone is became unreachable, and the answer he asked for
+         lived on in code nobody could get to. It belongs on any house box worth dictating
+         into, and this is the one a person can still reach: the longest thing we ask anyone
+         to type. Measured on both: the button really is beside the box on a computer and
+         really is absent on a phone, so each half of the sentence is true where it is shown. */
+      + '<p id="djFbSay" style="margin:6px 0 0;color:#55605B;font-size:13.5px">' + (djComputer()
+          ? 'Click the box, then the \u{1F3A4} beside it \u2014 or just type it.'
+          : 'Tap the box, then the \u{1F3A4} on your keyboard \u2014 or just type it.') + '</p>'
       + '<input id="djFbName" type="text" autocomplete="name" maxlength="40" placeholder="Your name — not needed" aria-label="Your name" value="' + esc(djName()) + '" style="' + fld + '">'
       + '<input id="djFbContact" type="text" autocomplete="email" maxlength="80" placeholder="Email or phone, if you would like an answer" aria-label="Email or phone" style="' + fld + '">'
       + (probs.length ? '<label id="djFbProbWrap" style="display:flex;gap:10px;align-items:flex-start;font-size:14.5px;margin:10px 0 0;cursor:pointer"><input id="djFbProb" type="checkbox" checked style="width:22px;height:22px;min-height:22px;flex:none;accent-color:#23504F"><span>Send the ' + probs.length + ' recent problem message' + (probs.length === 1 ? '' : 's') + ' as well<br><small style="color:#55605B">the ones this app wrote down for you — they help us find the fault</small></span></label>' : '')
@@ -3789,6 +3862,17 @@
     var slug = slugOf(), key = 'dj_hello_' + slug, today = djYMD(), rec = {};
     try{ rec = JSON.parse(localStorage.getItem(key) || '{}'); }catch(e){}
     if(rec.last === today) return;
+    /* 1 Dec. Jerry, opening One Thing for the first time: "when I get here, I don't know what
+       I'm doing ... can't just throw me on a page and think I'm gonna be able to operate it."
+       A cheery "Good morning" with a thought for the day is for someone who already knows the
+       app. On a FIRST visit it is one more thing in the way, and the store found it landing on
+       top of an app's own welcome card on four apps.
+       So the first visit is counted and nothing is said. The greeting starts from the next
+       day, when there is something to come back to. */
+    if(!rec.last){
+      try{ localStorage.setItem(key, JSON.stringify({ last: today, run: 1, days: 1 })); }catch(e){}
+      return;
+    }
     var y = new Date(); y.setDate(y.getDate() - 1);
     var run = (rec.last === djYMD(y)) ? (rec.run || 1) + 1 : 1;
     try{ localStorage.setItem(key, JSON.stringify({ last: today, run: run, days: (rec.days||0) + 1 })); }catch(e){}
@@ -4244,6 +4328,104 @@
   }
   function tourSpeak(t){ try{ if(!window.speechSynthesis || localStorage.getItem('dj_tour_quiet') !== '0') return;   /* 4 Oct: silent unless the person turns the voice on (Jerry: "turn them all off") */ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(tourVoiceText(t)); u.rate = 0.95; var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); var pick = vs.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || vs[0]; if(pick) u.voice = pick; speechSynthesis.speak(u); }catch(e){} }
   function tourHush(){ try{ speechSynthesis.cancel(); }catch(e){} }
+  /* ── 17 · One welcome, not a tour ────────────────────────────────────────
+     1 Dec, about 11:30pm, Jerry opening One Thing for the first time and landing on
+     "Welcome! Who's first?":
+
+       "when I get here, I don't know what I'm doing. If it's the first time I've been here,
+        then I should have an explanation of what's going on, some training, but can't just
+        throw me on a page and think I'm gonna be able to operate it ... this kind of starts
+        flat ... I'm gonna go to bed now. I'm gonna let you work on that all night."
+
+     What 21 of the apps show a newcomer today is the house's tour sheet: a dimmed page behind
+     "X · WHAT IT DOES · 1 OF 7", a row of dots, "Start the tour", "Turn the voice on" and
+     "skip the tour". His wife found that too busy on Advent, and "skip the tour" drops someone
+     flat into an app they have never seen. He asked for, tested and approved the other shape
+     on Advent this evening -- "I think it's better":
+
+       one screen, what the app is, two or three plain sentences, "Free. Nothing to sign up
+       for. Everything stays on this phone.", one big button.
+
+     So on a first visit the house shows THAT, built from the app's own first tour card -- its
+     own chat's words, not invented here. The rest of the tour is not thrown away: it moves to
+     "Show me around" under the ? button, where someone who wants it can take it.
+
+     WHAT THIS DOES NOT DO, and why. The other half of the pattern is a short tip the first
+     time each part of the screen is reached. That needs each tour step to name something on
+     the screen, and MEASURED ON BOTH APPS IT IS ON TONIGHT, not one step does: Our Table has
+     8 intro cards and The Key 7, with no target between them. The data is prose about the app,
+     not pointers at it. Building tips with nothing to point at would mean inventing where
+     things are, so the tips wait until an app's own chat says where its parts are.
+
+     ON TONIGHT FOR: the apps in DJ_WELCOME_ON. Jerry, before bed: "It's okay if we start the
+     store with just 2 or 3 apps ... I'd rather keep adding apps that work than throw them all
+     in the App Store and have to redo them later." The store now opens with four, two of which
+     still show the tour sheet. Those two are the two here. An app can also ask for it with
+     window.DJ_WELCOME = true, or refuse it with false. */
+  /* STOOD DOWN at 7am, 1 Dec, and here is why, so nobody turns it on without reading this.
+     While this was being built the store chat answered the SAME complaint a different way, and
+     shipped it to 52 apps: house v90 added a simple mode where nothing opens by itself, and
+     Our Table and The Key were given their own opening words on the page (#1021). Measured on
+     a true first visit just now:
+       Our Table  "Start here. Type the name of one dinner you cook."
+       The Key    "Start here: tap + Add it next to Will and write where it is kept."
+     That IS the explanation Jerry asked for, and it is on the page rather than over it. Putting
+     this card on top of it would be two welcomes on one first visit -- the exact pile-up that
+     has been fixed twice tonight already.
+     So the list is empty: the card is built, tested and ready, and is for an app that opens
+     with nothing to read. An app asks for it with window.DJ_WELCOME = true. Which answer Jerry
+     prefers is his to settle in the morning; what must not happen is both at once. */
+  var DJ_WELCOME_ON = [];
+  function oneWelcome(){
+    try{
+      if(window.DJ_WELCOME === false) return false;
+      if(window.DJ_WELCOME === true) return true;
+      return DJ_WELCOME_ON.indexOf(slugOf()) > -1;
+    }catch(e){ return false; }
+  }
+  function welcomeCard(T){
+    if(document.getElementById('djTour') || document.getElementById('djWelcome') || !document.body) return;
+    var first = (T.intro || T.cards || [])[0] || {};
+    var head = String(first.h || ('Welcome to ' + (T.name || 'this app'))).replace(/<[^>]+>/g, '');
+    var body = String(first.p || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    /* Their first card was written to open a TOUR, so both apps it is on tonight end with a
+       promise this screen does not keep -- "Let me show you what it does before you set
+       anything up." / "Let me show you what it does first." A sentence that offers something
+       the button does not do is worse than no sentence, and "Show me around first" is right
+       there underneath for anyone who wants exactly that. So a trailing offer-to-show is
+       dropped, and nothing else of the app's own words is touched. */
+    body = body.replace(/\s*(Let me show you|I.ll show you|Let.s take a look)[^.!?]*[.!?]\s*$/i, '').trim();
+    if(!body) return;                      /* nothing true to say: leave the app alone */
+    var w = document.createElement('div'); w.id = 'djWelcome';
+    w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+    w.setAttribute('aria-label', head);
+    w.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:linear-gradient(180deg,#5B6B7A,#3E4C5A);'
+      + 'display:flex;align-items:center;justify-content:center;padding:20px;'
+      + 'font:17px/1.55 -apple-system,system-ui,sans-serif;overflow:auto';
+    var box = document.createElement('div');
+    box.style.cssText = 'background:#0F2233;color:#EAF2F8;border:var(--gl2,2px solid #F2B25B);'
+      + 'border-radius:22px;padding:22px 20px;max-width:460px;width:100%;'
+      + 'box-shadow:0 14px 40px rgba(0,0,0,.4)';
+    var BIG = 'display:block;width:100%;font:inherit;font-weight:800;font-size:19px;min-height:58px;'
+      + 'padding:14px;border-radius:16px;border:0;background:#1F6BA8;color:#fff;cursor:pointer;margin-top:18px';
+    box.innerHTML = '<div style="font-weight:900;font-size:25px;line-height:1.25;margin-bottom:10px">' + esc(head) + '</div>'
+      + '<p style="margin:0 0 12px;color:#EAF2F8">' + esc(body) + '</p>'
+      /* the three things he wanted said plainly, every time */
+      + '<p style="margin:0;color:#A9BDCC;font-size:15.5px">Free. Nothing to sign up for. '
+      + 'Everything stays on this phone.</p>'
+      + '<button type="button" id="djWelGo" style="' + BIG + '">Try it ›</button>'
+      + '<button type="button" id="djWelTour" style="display:block;width:100%;font:inherit;font-weight:700;'
+      + 'font-size:15px;min-height:48px;margin-top:8px;background:none;border:0;color:#A9BDCC;'
+      + 'text-decoration:underline;cursor:pointer">Show me around first</button>';
+    w.appendChild(box); document.body.appendChild(w);
+    var done = function(){
+      try{ localStorage.setItem(TOUR_DONE(T.slug || slugOf()), 'welcomed'); }catch(e){}
+      if(w.parentNode) w.parentNode.removeChild(w);
+    };
+    box.querySelector('#djWelGo').onclick = done;
+    box.querySelector('#djWelTour').onclick = function(){ done(); try{ startTour(true); }catch(e){} };
+  }
+
   function startTour(force){
     var T = tourT(); if(!T || !document.body) return;
     /* so the front door can send Jerry a link that shows the intro even though he has
@@ -4278,6 +4460,15 @@
     /* v62 (7 Oct deep check): One Thing's code lock (#djGate) came up AFTER the tour, which ended "pick who the
        list is for" and then met a lock. While a lock is showing, the tour waits for it to be passed. */
     if(!force){ var gt = document.getElementById('djGate'); if(gt){ var gs = getComputedStyle(gt); if(gs.display !== 'none' && gs.visibility !== 'hidden' && gt.getBoundingClientRect().height > 40){ setTimeout(function(){ try{ startTour(false); }catch(e){} }, 1500); return; } } }
+    /* 1 Dec: on the apps the one-welcome first run is on for, a first visit gets ONE plain
+       card instead of the 1-OF-7 tour sheet. Forced starts -- the ? menu, ?intro=1 -- still
+       get the full tour, so nothing is lost, it just stops being the first thing a newcomer
+       meets. The done key is written either way, so this and the tour cannot both happen. */
+    if(!force && oneWelcome()){
+      try{ if(localStorage.getItem(TOUR_DONE(T.slug))) return; }catch(e){ return; }
+      welcomeCard(T);
+      return;
+    }
     if(!force){ try{ if(localStorage.getItem(TOUR_DONE(T.slug))) return; }catch(e){ return; } var isNew = true; if(T.isNew){ try{ isNew = !!(new Function('return (' + T.isNew + ')'))(); }catch(e){} } if(!isNew){ try{ localStorage.setItem(TOUR_DONE(T.slug), 'returning'); }catch(e){} return; } }
     if(document.getElementById('djTour')) return;
     DJ_TOURED = 1;   /* the setup offer waits for another visit */

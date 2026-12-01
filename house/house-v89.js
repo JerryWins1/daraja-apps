@@ -2405,6 +2405,15 @@
        one leaves without recording a refusal and asks again when that card has gone. Once they
        have tapped "Yes, ask me" it stays put — pulling a question out from under somebody
        half way through answering it would be worse than the overlap. */
+    /* 1 Dec: ONLY WHEN IT CAME UNINVITED. Stepping aside for the app's own welcome is right
+       for a card that opened by itself; it is wrong for one a person asked for. Measured on
+       Ahead of It, where cardOpen() stays true: tapping ? → Make it mine → Set it up now put
+       the questions up at 200ms and this guard took them away by 600ms, then handed back to
+       setupOffer(false), which v90 refuses -- so the questions vanished and never returned.
+       Before v90 the row was one of several ways in and the fault was easy to miss. Now it is
+       the only way in, so it meant the five questions could not be answered at all on such an
+       app. Nothing is weakened for the uninvited case, which is the one the guard was for. */
+    if(force) return;
     var guard = setInterval(function(){
       if(!w.parentNode || at >= 0){ clearInterval(guard); return; }
       var o = false; try{ o = cardOpen(); }catch(e){}
@@ -3579,6 +3588,17 @@
       + '<p style="margin:0 0 10px;color:#55605B;font-size:14.5px">It comes straight to the people who look after these apps. Nothing is sent until you tap Send it.</p>'
       + '<div style="display:flex;gap:6px">' + DJ_FB.map(kindBtn).join('') + '</div>'
       + '<textarea id="djFbText" aria-label="Your message" style="' + fld + ';min-height:112px"></textarea>'
+      /* 1 Dec. This line was written on 24 Nov for the Tell it sheet, after Jerry sat at his
+         desktop with "no microphone anywhere" -- a desktop keyboard has none -- and chose
+         "Computers only". v90 took the Tell it button away, so the only place in the house
+         that said where the microphone is became unreachable, and the answer he asked for
+         lived on in code nobody could get to. It belongs on any house box worth dictating
+         into, and this is the one a person can still reach: the longest thing we ask anyone
+         to type. Measured on both: the button really is beside the box on a computer and
+         really is absent on a phone, so each half of the sentence is true where it is shown. */
+      + '<p id="djFbSay" style="margin:6px 0 0;color:#55605B;font-size:13.5px">' + (djComputer()
+          ? 'Click the box, then the \u{1F3A4} beside it \u2014 or just type it.'
+          : 'Tap the box, then the \u{1F3A4} on your keyboard \u2014 or just type it.') + '</p>'
       + '<input id="djFbName" type="text" autocomplete="name" maxlength="40" placeholder="Your name — not needed" aria-label="Your name" value="' + esc(djName()) + '" style="' + fld + '">'
       + '<input id="djFbContact" type="text" autocomplete="email" maxlength="80" placeholder="Email or phone, if you would like an answer" aria-label="Email or phone" style="' + fld + '">'
       + (probs.length ? '<label id="djFbProbWrap" style="display:flex;gap:10px;align-items:flex-start;font-size:14.5px;margin:10px 0 0;cursor:pointer"><input id="djFbProb" type="checkbox" checked style="width:22px;height:22px;min-height:22px;flex:none;accent-color:#23504F"><span>Send the ' + probs.length + ' recent problem message' + (probs.length === 1 ? '' : 's') + ' as well<br><small style="color:#55605B">the ones this app wrote down for you — they help us find the fault</small></span></label>' : '')
@@ -4172,7 +4192,20 @@
      in the App Store and have to redo them later." The store now opens with four, two of which
      still show the tour sheet. Those two are the two here. An app can also ask for it with
      window.DJ_WELCOME = true, or refuse it with false. */
-  var DJ_WELCOME_ON = ['ourtable', 'thekey'];
+  /* STOOD DOWN at 7am, 1 Dec, and here is why, so nobody turns it on without reading this.
+     While this was being built the store chat answered the SAME complaint a different way, and
+     shipped it to 52 apps: house v90 added a simple mode where nothing opens by itself, and
+     Our Table and The Key were given their own opening words on the page (#1021). Measured on
+     a true first visit just now:
+       Our Table  "Start here. Type the name of one dinner you cook."
+       The Key    "Start here: tap + Add it next to Will and write where it is kept."
+     That IS the explanation Jerry asked for, and it is on the page rather than over it. Putting
+     this card on top of it would be two welcomes on one first visit -- the exact pile-up that
+     has been fixed twice tonight already.
+     So the list is empty: the card is built, tested and ready, and is for an app that opens
+     with nothing to read. An app asks for it with window.DJ_WELCOME = true. Which answer Jerry
+     prefers is his to settle in the morning; what must not happen is both at once. */
+  var DJ_WELCOME_ON = [];
   function oneWelcome(){
     try{
       if(window.DJ_WELCOME === false) return false;
