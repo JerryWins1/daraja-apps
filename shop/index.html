@@ -48,7 +48,7 @@
   .jobs .job span{ font-size:24px; flex:0 0 30px; text-align:center; } .jobs .job b{ flex:1; font-weight:800; text-align:left; } .jobs .job small{ display:block; font-weight:500; font-size:14.5px; color:var(--soft); margin-top:2px; }
   .jobs button.job{ font-family:inherit; width:100%; cursor:pointer; } .jobs .job.on{ border-color:var(--gold); box-shadow:0 0 0 2px var(--gold) inset; }
   #catBar{ display:none; align-items:center; gap:10px; margin:18px -16px 6px; padding:8px 16px; position:sticky; top:0; z-index:50; background:var(--paper); border-bottom:1px solid var(--line); }   /* always on screen: there is always a way back */ #catBar button{ font:800 16px inherit; font-family:inherit; min-height:48px; padding:0 16px; border-radius:999px; border:1.5px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
-  #catAll{ display:block; margin:6px auto 0; background:none; border:0; color:var(--blue); font:700 16px inherit; font-family:inherit; text-decoration:underline; min-height:44px; cursor:pointer; } .jobs .job i{ font-style:normal; font-size:22px; color:var(--soft); }
+  #catAll{ display:block; margin:6px auto 0; background:none; border:0; color:var(--blue); font:700 16px inherit; font-family:inherit; text-decoration:underline; min-height:44px; cursor:pointer; } .jobs .job i{ font-style:normal; font-size:22px; color:var(--soft); } .jobs a[data-mine] i{ font-size:15px; font-weight:800; color:var(--blue); white-space:nowrap; }
   /* 1 Dec, Jerry: two things to tap on a card. The comparison, the gift, 'Explain it to me' and the training sit behind one link. */
   .app details.more{ margin-top:2px; } .app details.more summary{ justify-content:center; font-size:14px; font-weight:700; color:var(--soft); cursor:pointer; text-decoration:underline; list-style:none; }
   .app details.more summary::-webkit-details-marker{ display:none; }
@@ -131,6 +131,7 @@
   <p data-donate hidden>Small helpers for your phone.</p>
   <div class="open" data-donate hidden>
     <p class="openp"><b>What is an app?</b> It is a small tool on your phone. Each one here does one job. You tap it, and it helps you with that one thing.</p>
+    <div id="mine" hidden><p class="openh">My apps</p><p class="openp" style="font-size:15.5px;color:var(--soft);margin:-4px 0 8px">The ones you have opened. Tap one to go back to it.</p><div class="jobs" id="mineList"></div></div>
     <p class="openh">What do you need help with?</p>
     <div class="jobs" id="cats"><button type="button" class="job" data-cat="home"><span aria-hidden="true">🏠</span><b>Run your home<small>Meals, money, bills, and where things are</small></b><i aria-hidden="true">›</i></button><button type="button" class="job" data-cat="later"><span aria-hidden="true">👵</span><b>Care for an older loved one<small>Daily habits, safe email, and saving their stories</small></b><i aria-hidden="true">›</i></button><button type="button" class="job" data-cat="church"><span aria-hidden="true">⛪</span><b>Help your church<small>Volunteers, sermons, children, and year-end letters</small></b><i aria-hidden="true">›</i></button><button type="button" class="job" data-cat="work"><span aria-hidden="true">🧰</span><b>Run a small business or charity<small>Prices, quotes, sales and projects</small></b><i aria-hidden="true">›</i></button><button type="button" class="job" data-cat="self"><span aria-hidden="true">💛</span><b>Help for yourself<small>One thing at a time, a plan for a hard day, a plan for your future</small></b><i aria-hidden="true">›</i></button><button type="button" class="job" data-cat="kenya"><span aria-hidden="true">🇰🇪</span><b>Made for Kenya<small>A shop on your phone, and a plan for students</small></b><i aria-hidden="true">›</i></button></div>
     <p class="openp"><b>Why look?</b> They are free. There is nothing to sign up for and nothing to pay each month. Tap a line above to see the apps for it. Then tap <b>Get it free</b>.</p>
@@ -604,7 +605,31 @@ document.addEventListener('click', function(e){
   if(t.closest('#catAll')){ djPickCat('all'); return; }
   if(t.closest('#catBack')){ try{ if(window.djBack && djBack.depth() && djBack.go()) return; }catch(e2){} djPickCat(null); return; }
 });
+/* 1 Dec 2026, Jerry: 'How does a user manage apps they are using?' He chose a 'My apps' section: the apps
+   this person has already opened, at the top, one tap back to each. An app counts once 'Get it free' has
+   been tapped here, or once it has been opened from the Daraja front door (which keeps its own record in
+   dj_home_v1.opened). It is this phone's own list; nothing is sent anywhere. */
+var DJ_MINE_KEY = 'dj_store_mine';
+function djMineGet(){ var m = {}; try{ m = JSON.parse(localStorage.getItem(DJ_MINE_KEY) || '{}') || {}; }catch(e){}
+  try{ var h = JSON.parse(localStorage.getItem('dj_home_v1') || '{}') || {}; Object.keys(h.opened || {}).forEach(function(k){ if(!m[k]) m[k] = h.opened[k]; }); }catch(e){}
+  return m; }
+function djMinePaint(){
+  var box = document.getElementById('mine'), list = document.getElementById('mineList'); if(!box || !list) return;
+  var m = djMineGet(), ks = Object.keys(m).filter(function(k){ return APPS[k] && APPS[k].try && k !== 'home' && (typeof LAUNCH === 'undefined' || LAUNCH.indexOf(k) >= 0); })
+    .sort(function(a, b){ return String(m[b]).localeCompare(String(m[a])); });
+  box.hidden = !ks.length; if(!ks.length) return;
+  list.innerHTML = ks.map(function(k){ var a = APPS[k];
+    return '<a class="job" data-mine="' + k + '" href="' + openApp(a.try) + '" target="_blank"><span aria-hidden="true">' + (a.em || '📱') + '</span><b>' + a.name + '<small>' + (a.sub || '') + '</small></b><i aria-hidden="true">Open ›</i></a>'; }).join('');
+}
+document.addEventListener('click', function(e){
+  var g = e.target.closest && e.target.closest('.app[data-id] a.btn.get, .jobs a[data-mine]'); if(!g) return;
+  var card = g.closest('.app[data-id]'), k = card ? card.getAttribute('data-id') : g.getAttribute('data-mine'); if(!k) return;
+  try{ var m = JSON.parse(localStorage.getItem(DJ_MINE_KEY) || '{}') || {}; m[k] = new Date().toISOString(); localStorage.setItem(DJ_MINE_KEY, JSON.stringify(m)); }catch(e2){}
+  setTimeout(djMinePaint, 300);
+}, true);
+window.addEventListener('pageshow', djMinePaint); document.addEventListener('visibilitychange', function(){ if(!document.hidden) djMinePaint(); });
 if(typeof PHASE !== 'undefined' && PHASE === 'donate'){ (function(){
+  djMinePaint();
   /* One Thing has a shelf to itself; in the groups it belongs with 'Help for yourself'. */
   var od = document.getElementById('shelf-ownday'), fr = document.getElementById('shelf-free');
   if(od && fr) while(od.firstChild) fr.insertBefore(od.firstChild, fr.firstChild);
