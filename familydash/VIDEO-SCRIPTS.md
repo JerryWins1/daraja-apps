@@ -25,7 +25,7 @@ app uses AI; the pretend Henderson family only.
 
 | # | says | points at |
 | --- | --- | --- |
-| 1 | Tap Set it up with me, in a chat. The AI asks one question at a time. | `#chatBtn` |
+| 1 | Tap Set it up with me. The AI asks one question at a time. | `#chatBtn` |
 | 2 | First, how much should the app do. Most families start at Level 1. | `.gdc .lvb` |
 | 3 | Then a short list of what to get ready — only the folders your level needs. | `.gdc ol` |
 | 4 | Make the empty folders for me builds the Family Money folder for you. | button "Make the empty folders for me" |

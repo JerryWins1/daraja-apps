@@ -1796,3 +1796,12 @@ the slate background, under 2:1. Now cyan, the label colour. Its other five flag
 The house found two functions its Family Money build never defined (#988). With them in place, the house's own "Shall I set this up
 for you?" began opening over the first page for new visitors, a second set-up on top of the app's chat. `window.DJ_MINE = false`
 turns it off here. Checked: new and returning visitors, watched 12 seconds, no house set-up; walk-through 54/0; opening steady.
+
+## v23.3 · 1 Dec — the first screen, for someone who has never seen it
+
+Jerry, 1 Dec (relayed overnight): "can't just throw me on a page and think I'm gonna be able to operate it … Think simple. Thorough. Clear."
+- One line what it is ("See where your money goes, every month."), two lines why, one big **Set it up with me** button, then
+  **Show me an example family first** so a newcomer can look before finding any file, and one line: no bank login, nothing leaves this device.
+- "Set up ours, screen by screen" is off the first screen (one way to set up); its questions stay in Settings.
+- "PDF or CSV" became "the files you download from your bank's website, PDF or spreadsheet".
+- The green "Good morning" greeting over the first screen is the house's, passed back to the front door.
