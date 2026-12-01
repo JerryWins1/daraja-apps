@@ -1362,6 +1362,13 @@
      Share only once it is open. The Bottom and Top layouts still show Share in the toolbar,
      so the old wording is kept for older iOS.
 
+     CORRECTED AGAIN 1 Dec, from Jerry's own screenshots walking it through on his iPhone:
+     after Share, "Add to Home Screen" was NOT in the list he could slide to. The share
+     sheet showed a row of round buttons -- Copy, Print, Add to Bookmarks, View More -- and
+     only tapping View More opened the list that has it. Five taps, two of them hidden. The
+     step now names View More and says what it looks like, with a line for the phones where
+     Add to Home Screen is already on screen, because that is not the same on every iPhone.
+
      AND IT LIVES IN ONE PLACE NOW. The screen Jerry saw was installScreen() -- the one a store
      link opens -- while #1004 rebuilt homeScreenGuide(). Two copies of the same instructions,
      and I fixed one of them. That is the same shape as Advent carrying its own house. */
@@ -1389,8 +1396,11 @@
               + small('It has a few short lines on it, or three dots.'))
         + row(2, 'In the list that opens, tap <b>Share</b>.'
               + small('It has a square with an arrow coming out of it ' + djShareIcon(18) + '.'))
-        + row(3, 'Slide that list up until you see <b>Add to Home Screen</b>, and tap it.')
-        + row(4, 'Tap <b>Add</b>, at the top right.' + small('The icon appears with your other apps.'));
+        + row(3, 'In the row of round buttons, tap <b>View More</b> \u2014 the one at the end, '
+              + 'with a small arrow pointing down.'
+              + small('If you can already see <b>Add to Home Screen</b>, just tap that and skip this.'))
+        + row(4, 'Tap <b>Add to Home Screen</b>.')
+        + row(5, 'Tap <b>Add</b>, at the top right.' + small('The icon appears with your other apps.'));
     } else {
       out += row(1, 'Tap this button <span style="color:' + blue + '">' + djShareIcon(24) + '</span> '
               + (shareAtBottom ? 'at the <b>bottom middle</b> of the screen.' : 'at the <b>top</b> of the screen.')
@@ -3265,6 +3275,17 @@
     var slug = slugOf(), key = 'dj_hello_' + slug, today = djYMD(), rec = {};
     try{ rec = JSON.parse(localStorage.getItem(key) || '{}'); }catch(e){}
     if(rec.last === today) return;
+    /* 1 Dec. Jerry, opening One Thing for the first time: "when I get here, I don't know what
+       I'm doing ... can't just throw me on a page and think I'm gonna be able to operate it."
+       A cheery "Good morning" with a thought for the day is for someone who already knows the
+       app. On a FIRST visit it is one more thing in the way, and the store found it landing on
+       top of an app's own welcome card on four apps.
+       So the first visit is counted and nothing is said. The greeting starts from the next
+       day, when there is something to come back to. */
+    if(!rec.last){
+      try{ localStorage.setItem(key, JSON.stringify({ last: today, run: 1, days: 1 })); }catch(e){}
+      return;
+    }
     var y = new Date(); y.setDate(y.getDate() - 1);
     var run = (rec.last === djYMD(y)) ? (rec.run || 1) + 1 : 1;
     try{ localStorage.setItem(key, JSON.stringify({ last: today, run: run, days: (rec.days||0) + 1 })); }catch(e){}
@@ -3665,6 +3686,91 @@
   function tourRun(code){ if(!code) return; try{ (new Function(code))(); }catch(e){} }
   function tourSpeak(t){ try{ if(!window.speechSynthesis || localStorage.getItem('dj_tour_quiet') !== '0') return;   /* 4 Oct: silent unless the person turns the voice on (Jerry: "turn them all off") */ speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(tourVoiceText(t)); u.rate = 0.95; var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); }); var pick = vs.filter(function(v){ return /Samantha|Karen|Moira|Serena|Google US English/i.test(v.name); })[0] || vs[0]; if(pick) u.voice = pick; speechSynthesis.speak(u); }catch(e){} }
   function tourHush(){ try{ speechSynthesis.cancel(); }catch(e){} }
+  /* ── 17 · One welcome, not a tour ────────────────────────────────────────
+     1 Dec, about 11:30pm, Jerry opening One Thing for the first time and landing on
+     "Welcome! Who's first?":
+
+       "when I get here, I don't know what I'm doing. If it's the first time I've been here,
+        then I should have an explanation of what's going on, some training, but can't just
+        throw me on a page and think I'm gonna be able to operate it ... this kind of starts
+        flat ... I'm gonna go to bed now. I'm gonna let you work on that all night."
+
+     What 21 of the apps show a newcomer today is the house's tour sheet: a dimmed page behind
+     "X · WHAT IT DOES · 1 OF 7", a row of dots, "Start the tour", "Turn the voice on" and
+     "skip the tour". His wife found that too busy on Advent, and "skip the tour" drops someone
+     flat into an app they have never seen. He asked for, tested and approved the other shape
+     on Advent this evening -- "I think it's better":
+
+       one screen, what the app is, two or three plain sentences, "Free. Nothing to sign up
+       for. Everything stays on this phone.", one big button.
+
+     So on a first visit the house shows THAT, built from the app's own first tour card -- its
+     own chat's words, not invented here. The rest of the tour is not thrown away: it moves to
+     "Show me around" under the ? button, where someone who wants it can take it.
+
+     WHAT THIS DOES NOT DO, and why. The other half of the pattern is a short tip the first
+     time each part of the screen is reached. That needs each tour step to name something on
+     the screen, and MEASURED ON BOTH APPS IT IS ON TONIGHT, not one step does: Our Table has
+     8 intro cards and The Key 7, with no target between them. The data is prose about the app,
+     not pointers at it. Building tips with nothing to point at would mean inventing where
+     things are, so the tips wait until an app's own chat says where its parts are.
+
+     ON TONIGHT FOR: the apps in DJ_WELCOME_ON. Jerry, before bed: "It's okay if we start the
+     store with just 2 or 3 apps ... I'd rather keep adding apps that work than throw them all
+     in the App Store and have to redo them later." The store now opens with four, two of which
+     still show the tour sheet. Those two are the two here. An app can also ask for it with
+     window.DJ_WELCOME = true, or refuse it with false. */
+  var DJ_WELCOME_ON = ['ourtable', 'thekey'];
+  function oneWelcome(){
+    try{
+      if(window.DJ_WELCOME === false) return false;
+      if(window.DJ_WELCOME === true) return true;
+      return DJ_WELCOME_ON.indexOf(slugOf()) > -1;
+    }catch(e){ return false; }
+  }
+  function welcomeCard(T){
+    if(document.getElementById('djTour') || document.getElementById('djWelcome') || !document.body) return;
+    var first = (T.intro || T.cards || [])[0] || {};
+    var head = String(first.h || ('Welcome to ' + (T.name || 'this app'))).replace(/<[^>]+>/g, '');
+    var body = String(first.p || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    /* Their first card was written to open a TOUR, so both apps it is on tonight end with a
+       promise this screen does not keep -- "Let me show you what it does before you set
+       anything up." / "Let me show you what it does first." A sentence that offers something
+       the button does not do is worse than no sentence, and "Show me around first" is right
+       there underneath for anyone who wants exactly that. So a trailing offer-to-show is
+       dropped, and nothing else of the app's own words is touched. */
+    body = body.replace(/\s*(Let me show you|I.ll show you|Let.s take a look)[^.!?]*[.!?]\s*$/i, '').trim();
+    if(!body) return;                      /* nothing true to say: leave the app alone */
+    var w = document.createElement('div'); w.id = 'djWelcome';
+    w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+    w.setAttribute('aria-label', head);
+    w.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:linear-gradient(180deg,#5B6B7A,#3E4C5A);'
+      + 'display:flex;align-items:center;justify-content:center;padding:20px;'
+      + 'font:17px/1.55 -apple-system,system-ui,sans-serif;overflow:auto';
+    var box = document.createElement('div');
+    box.style.cssText = 'background:#0F2233;color:#EAF2F8;border:var(--gl2,2px solid #F2B25B);'
+      + 'border-radius:22px;padding:22px 20px;max-width:460px;width:100%;'
+      + 'box-shadow:0 14px 40px rgba(0,0,0,.4)';
+    var BIG = 'display:block;width:100%;font:inherit;font-weight:800;font-size:19px;min-height:58px;'
+      + 'padding:14px;border-radius:16px;border:0;background:#1F6BA8;color:#fff;cursor:pointer;margin-top:18px';
+    box.innerHTML = '<div style="font-weight:900;font-size:25px;line-height:1.25;margin-bottom:10px">' + esc(head) + '</div>'
+      + '<p style="margin:0 0 12px;color:#EAF2F8">' + esc(body) + '</p>'
+      /* the three things he wanted said plainly, every time */
+      + '<p style="margin:0;color:#A9BDCC;font-size:15.5px">Free. Nothing to sign up for. '
+      + 'Everything stays on this phone.</p>'
+      + '<button type="button" id="djWelGo" style="' + BIG + '">Try it ›</button>'
+      + '<button type="button" id="djWelTour" style="display:block;width:100%;font:inherit;font-weight:700;'
+      + 'font-size:15px;min-height:48px;margin-top:8px;background:none;border:0;color:#A9BDCC;'
+      + 'text-decoration:underline;cursor:pointer">Show me around first</button>';
+    w.appendChild(box); document.body.appendChild(w);
+    var done = function(){
+      try{ localStorage.setItem(TOUR_DONE(T.slug || slugOf()), 'welcomed'); }catch(e){}
+      if(w.parentNode) w.parentNode.removeChild(w);
+    };
+    box.querySelector('#djWelGo').onclick = done;
+    box.querySelector('#djWelTour').onclick = function(){ done(); try{ startTour(true); }catch(e){} };
+  }
+
   function startTour(force){
     var T = tourT(); if(!T || !document.body) return;
     /* so the front door can send Jerry a link that shows the intro even though he has
@@ -3699,6 +3805,15 @@
     /* v62 (7 Oct deep check): One Thing's code lock (#djGate) came up AFTER the tour, which ended "pick who the
        list is for" and then met a lock. While a lock is showing, the tour waits for it to be passed. */
     if(!force){ var gt = document.getElementById('djGate'); if(gt){ var gs = getComputedStyle(gt); if(gs.display !== 'none' && gs.visibility !== 'hidden' && gt.getBoundingClientRect().height > 40){ setTimeout(function(){ try{ startTour(false); }catch(e){} }, 1500); return; } } }
+    /* 1 Dec: on the apps the one-welcome first run is on for, a first visit gets ONE plain
+       card instead of the 1-OF-7 tour sheet. Forced starts -- the ? menu, ?intro=1 -- still
+       get the full tour, so nothing is lost, it just stops being the first thing a newcomer
+       meets. The done key is written either way, so this and the tour cannot both happen. */
+    if(!force && oneWelcome()){
+      try{ if(localStorage.getItem(TOUR_DONE(T.slug))) return; }catch(e){ return; }
+      welcomeCard(T);
+      return;
+    }
     if(!force){ try{ if(localStorage.getItem(TOUR_DONE(T.slug))) return; }catch(e){ return; } var isNew = true; if(T.isNew){ try{ isNew = !!(new Function('return (' + T.isNew + ')'))(); }catch(e){} } if(!isNew){ try{ localStorage.setItem(TOUR_DONE(T.slug), 'returning'); }catch(e){} return; } }
     if(document.getElementById('djTour')) return;
     /* 29 Nov. Jerry: "the 3 or 4 screens before that are just blank, just white. So maybe
