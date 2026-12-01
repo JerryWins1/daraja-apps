@@ -3308,12 +3308,16 @@
      the tags are stripped. The videos card ("Prefer to watch?") has links too and had
      the same fault.
 
-     IT SAID "DAJAJA". Jerry: "teach it to say Daraja". The respelling is applied to the
-     SPOKEN string only -- never to anything on screen, which still reads Daraja.
-     THE SPELLING IS A GUESS AND HAS NOT BEEN HEARD. A cloud chat has no audio: it can
-     prove the voice is handed "Dah-rah-jah" instead of "Daraja", and nothing more.
-     Whether it SOUNDS right is Jerry on a real phone, with the voices iOS gives him.
-     It is one constant on purpose, so changing it after hearing it is a one-word edit. */
+     IT SAID "DAJAJA". Jerry: "teach it to say Daraja", and then how it should sound:
+     "both A's are short. There's ah, not a." The respelling is applied to the SPOKEN
+     string only -- never to anything on screen, which still reads Daraja.
+     CONFIRMED BY EAR, 1 December. It began as a guess, because a cloud chat has no audio:
+     it can prove the voice is handed "Dah-rah-jah" instead of "Daraja" and nothing more.
+     So rather than guess a second time, house/voice-check.html speaks six spellings through
+     the voice the house actually picks. Jerry listened on Samantha and chose this one.
+     It is not a guess any more, and not to be "improved" without someone hearing it first.
+     It is one constant on purpose, so changing it is a one-word edit, and that page is still
+     there if another word ever needs the same treatment. */
   var SAY_DARAJA = 'Dah-rah-jah';
   function tourVoiceText(t){
     return String(t)
