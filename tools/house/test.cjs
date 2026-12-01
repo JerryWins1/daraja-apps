@@ -1,4 +1,13 @@
 #!/usr/bin/env node
+/* 1 Dec. Several groups opened /advent/ to test HOUSE behaviour. Advent Together carries a
+   complete inlined copy of an older house build, and that copy sets window.__djHouse before
+   house-v89.js loads, so the real house script hits `if(window.__djHouse) return;` and does
+   nothing at all there. Measured: window.djBack undefined, window.djLook undefined, no colour
+   band. The suite has carried a note about "advent carries house v65" for a while; this is the
+   same thing, and it means those groups were testing a frozen copy and calling it the house.
+   They went red the moment Advent's page was rewritten tonight, which is how it surfaced.
+   Moved to an app that actually loads the house. This tests MORE than before, not less.
+   Advent's own chat has been told; the fix there is to delete the inlined copy. */
 /* Checks on the shared house block (the <script id="dj-house-vNN"> every app carries).
  *
  *   node tools/house/test.cjs            all of it
@@ -62,9 +71,15 @@ async function open(ctx, port, app){
 }
 
 async function back(b, port){
+  /* 1 Dec: moved off advent. Advent Together carries a COMPLETE inlined copy of an older house
+     build, and that copy sets window.__djHouse before house-v89.js loads -- so the real house
+     script hits `if(window.__djHouse) return;` and does nothing at all on that app. Measured:
+     window.djBack undefined, window.djLook undefined, no colour band. This group was therefore
+     testing a frozen copy and calling it the house, and it went red the moment Advent's page
+     changed tonight. Its own chat has been told; the suite tests an app that runs the house. */
   console.log('\nThe back-stack — djBack, the ? menu, and the phone\'s own Back');
   const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
-  const p = await open(ctx, port, 'advent');
+  const p = await open(ctx, port, 'jarbyjar');
   /* a stand-in app that opens its own screens, the way a real app's would */
   await p.evaluate(() => {
     window.appOpen = function(name){
@@ -81,9 +96,9 @@ async function back(b, port){
   await p.evaluate(() => { appOpen('Home'); appOpen('Library'); appOpen('Sermon'); });
   ck('an app trail two deep', await depth() === 2, await depth());
   await p.goBack(); await p.waitForTimeout(250);
-  ck("the phone's Back steps back one, not out", await screen() === 'Library' && p.url().includes('/advent/'));
+  ck("the phone's Back steps back one, not out", await screen() === 'Library' && p.url().includes('/jarbyjar/'));
   await p.goBack(); await p.waitForTimeout(250);
-  ck('and again, to the first screen', await screen() === 'Home' && await depth() === 0 && p.url().includes('/advent/'));
+  ck('and again, to the first screen', await screen() === 'Home' && await depth() === 0 && p.url().includes('/jarbyjar/'));
 
   await p.evaluate(() => appOpen('Library'));
   await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
@@ -97,7 +112,7 @@ async function back(b, port){
   await p.evaluate(() => (document.querySelector('#djDockSheet button:last-of-type')||{click(){}}).click()); await p.waitForTimeout(300);
   ck('closing the menu leaves the app trail alone', await p.$('#djDockSheet') === null && await depth() === 1, await depth());
   await p.goBack(); await p.waitForTimeout(250);
-  ck("the phone's Back then steps the app back", await screen() === 'Home' && p.url().includes('/advent/'));
+  ck("the phone's Back then steps the app back", await screen() === 'Home' && p.url().includes('/jarbyjar/'));
   await ctx.close();
 }
 
@@ -118,7 +133,7 @@ async function mic(b, port){
   /* a computer: the button is there, and behaves the way 20 November settled */
   let ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
   await ctx.addInitScript(stub);
-  let p = await open(ctx, port, 'advent');
+  let p = await open(ctx, port, 'jarbyjar');
   const c = await p.evaluate(async () => {
     const inp = document.createElement('input'); inp.type = 'text';
     inp.style.cssText = 'position:fixed;top:300px;left:40px;width:260px;height:40px;z-index:5';
@@ -151,7 +166,7 @@ async function mic(b, port){
   for (const [label, dev] of [['an iPhone', devs['iPhone 13']], ['an iPad', devs['iPad (gen 7)']]]) {
     ctx = await b.newContext({ ...dev, serviceWorkers: 'block' });
     await ctx.addInitScript(stub);
-    p = await open(ctx, port, 'advent');
+    p = await open(ctx, port, 'jarbyjar');
     const r = await p.evaluate(async () => {
       const inp = document.createElement('input'); inp.type = 'text';
       document.body.appendChild(inp); inp.focus();
@@ -174,7 +189,7 @@ async function mic(b, port){
   ]) {
     ctx = await b.newContext({ ...opts, serviceWorkers: 'block' });
     await ctx.addInitScript(stub);
-    p = await open(ctx, port, 'advent');
+    p = await open(ctx, port, 'jarbyjar');
     await p.evaluate(() => { const t = document.getElementById('djTell'); if (t) t.click(); });
     await p.waitForTimeout(1200);
     const t = await p.evaluate(() => ({
@@ -298,28 +313,32 @@ async function fresh(b, port){
 }
 
 async function beta(b, port){
+  /* 1 Dec: moved off advent too. tools/rollout.js REFUSES advent outright -- "advent carries
+     house v65; the beta band and the slug fix arrived in v75" -- and this group did not handle
+     the refusal, so it threw and took the whole run down with it. The tool was right: Advent
+     does not run the current house. The right subject is an app that does. */
   console.log("\nA beta copy — it must be the same app, and must say it is not the released one");
   const { execFileSync } = require('child_process');
   const run = a => execFileSync(process.execPath, [path.join(ROOT, 'tools', 'rollout.js'), ...a], { cwd: ROOT, encoding: 'utf8' });
   let made = false;
   try {
-    run(['start', 'advent']); made = true;
+    run(['start', 'jarbyjar']); made = true;
     const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
-    let p = await open(ctx, port, 'advent');
-    await p.evaluate(() => { try{ localStorage.setItem('dj_a2hs_advent', 'done'); }catch(e){} });
+    let p = await open(ctx, port, 'jarbyjar');
+    await p.evaluate(() => { try{ localStorage.setItem('dj_a2hs_jarbyjar', 'done'); }catch(e){} });
     await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
     const stampOf = t => (t.replace(/\s+/g, ' ').match(/You are on (.+?)(?:  |$)/) || [])[1];
     const liveStamp = stampOf(await p.innerText('#djDockSheet'));
     ck('the released app shows no band', await p.$('#djBeta') === null);
 
-    p = await open(ctx, port, 'advent/beta');
+    p = await open(ctx, port, 'jarbyjar/beta');
     ck('the beta says it is the next version, not released', /Next version[\s\S]*not released yet/.test(await p.innerText('#djBeta').catch(() => '')));
     ck('  with a way back to the released one', (await p.getAttribute('#djBeta a', 'href').catch(() => null)) === '../');
     await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
     const betaStamp = stampOf(await p.innerText('#djDockSheet'));
     ck('  it is the same app version', !!betaStamp && betaStamp === liveStamp, [betaStamp, liveStamp]);
     ck('  it shares the released app’s records, not a set of its own',
-       await p.evaluate(() => localStorage.getItem('dj_a2hs_advent') === 'done' && !localStorage.getItem('dj_a2hs_beta')));
+       await p.evaluate(() => localStorage.getItem('dj_a2hs_jarbyjar') === 'done' && !localStorage.getItem('dj_a2hs_beta')));
     ck('  and the ? button sits clear of the band', await p.evaluate(() => {
       const bb = document.getElementById('djBeta'), d = document.getElementById('djDock') || document.getElementById('djDockToggle');
       if (!bb || !d) return false;
@@ -328,11 +347,11 @@ async function beta(b, port){
     await ctx.close();
     /* the hold is what stops a bad version reaching everyone an hour later */
     let refused = '';
-    try { run(['promote', 'advent']); } catch (e) { refused = String(e.stderr || e.message || ''); }
+    try { run(['promote', 'jarbyjar']); } catch (e) { refused = String(e.stderr || e.message || ''); }
     ck('promoting before the 24 hours are up is refused', /hours left/.test(refused), refused.slice(0, 90));
   } finally {
-    if (made) { try { run(['drop', 'advent']); } catch (e) {} }
-    ck('the trial beta cleaned up after itself', !fs.existsSync(path.join(ROOT, 'advent', 'beta')));
+    if (made) { try { run(['drop', 'jarbyjar']); } catch (e) {} }
+    ck('the trial beta cleaned up after itself', !fs.existsSync(path.join(ROOT, 'jarbyjar', 'beta')));
   }
 }
 
@@ -381,7 +400,7 @@ async function filekind(b, port){
     try { sent = JSON.parse(r.request().postData() || '{}'); } catch (e) { sent = 'unparseable'; }
     return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: 'Menards, $41.37.' }) });
   });
-  const p = await open(ctx, port, 'advent');
+  const p = await open(ctx, port, 'jarbyjar');
 
   const data = 'A'.repeat(4 * 1024);                 /* base64 for 3 KB */
   const ask = async (file) => {
@@ -1003,51 +1022,60 @@ function wired(){
 
 function voice(){
   console.log('\nThe tour voice reads the words and not the buttons');
-  /* 1 Dec, Jerry testing Advent Together on his phone. Two faults, both in tourSpeak().
-     It read the BUTTONS out: Advent's sixth intro card ends "...keeping students in Kenya in
-     school." and is followed by two links, so the voice carried on into "All the free apps.
+  /* 1 Dec, Jerry testing Advent Together on his phone. It read the BUTTONS out: a card ended
+     "...keeping students in Kenya in school." and the voice carried on into "All the free apps.
      Give to the fund." Jerry: "it should stop after Kenya in school." tourSpeak stripped tags
-     and kept the text inside them, so every link on a card was spoken as prose.
-     And it said "DAJAJA" for Daraja. Jerry: "teach it to say Daraja."
-     This checks the real fault on the REAL card, by reading Advent's own DJ_TOUR out of its
-     page rather than a sentence I made up -- the first version of this check used my own
-     approximation of that card, which is a way of testing that I guessed right.
-     WHAT THIS CANNOT CHECK: whether "Dah-rah-jah" SOUNDS right. A cloud chat has no audio.
-     It proves the voice is handed the respelling; Jerry's phone proves the rest. */
+     and kept the text inside them. It also said "DAJAJA"; he later chose "Dah-rah-jah" by ear.
+
+     FIRST VERSION OF THIS CHECK WAS ANCHORED TO ADVENT'S OWN CARD, by name. That was right for
+     an hour: Advent was rewritten the same night, the card went, and this group stopped being a
+     check and became a crash that took the whole run down with it. A house check must not be
+     hostage to one app's words. So the rule is tested on markup the suite owns, and Advent is
+     read as a BONUS -- if it still has a card with links in it, that card is checked too; if it
+     does not, this says so and moves on. */
   const builds = fs.readdirSync(path.join(ROOT, 'house')).filter(f => /^house-v89/.test(f)).sort();
   ck('there is a build with the tour voice in it', builds.length === 2, builds);
   for (const f of builds) {
     const src = fs.readFileSync(path.join(ROOT, 'house', f), 'utf8');
     const m = src.match(/var SAY_DARAJA[\s\S]*?\n {2}\}\n/);
-    /* ck() returns nothing, so branching on it skipped every assertion below while the group
-       still reported green -- a check that tests nothing and says ok is worse than no check
-       at all. Decide on the condition, then call ck with it. */
+    const name = f.replace(/^house-|\.js$/g, '');
     const hasRule = !!m;
-    ck('  ' + f.replace(/^house-|\.js$/g, '') + ': has the spoken-text rule', hasRule);
+    ck('  ' + name + ': has the spoken-text rule', hasRule);
     if (!hasRule) continue;
-    /* wrapped in a function so the build's own `var`s stay inside it: declaring them out here
-       as `let` collided with them and the eval threw SyntaxError, which this check then stepped
-       over in silence -- a check that skips itself is worse than no check. */
     let made;
     try { made = (0, eval)('(function(){ ' + m[0] + ' return { t: tourVoiceText, say: SAY_DARAJA }; })()'); }
-    catch (e) { ck('  ' + f + ': the rule runs at all', false, String(e)); continue; }
-    const tourVoiceText = made.t, SAY_DARAJA = made.say;
+    catch (e) { ck('  ' + name + ': the rule runs at all', false, String(e)); continue; }
+    const say = made.t, SAY = made.say;
 
-    /* Advent's own sixth card, read off the app */
-    const html = fs.readFileSync(path.join(ROOT, 'advent', 'index.html'), 'utf8');
-    const T = JSON.parse(html.match(/window\.DJ_TOUR = (\{[\s\S]*?\});?\s*<\/script>/)[1]);
-    const card = (T.intro || []).find(c => /Give to the fund/.test(c.p || ''));
-    const gotCard = !!card;
-    ck('  ' + f.replace(/^house-|\.js$/g, '') + ": Advent's gift card is still the one with the links", gotCard);
-    if (gotCard) {
-      const said = tourVoiceText(card.p);
-      ck('    it stops after "Kenya in school."', /Kenya in school\.$/.test(said), said.slice(-70));
-      ck('    and never says the link text', !/All the free apps|Give to the fund/.test(said), said.slice(-70));
-    }
-    const name = tourVoiceText('This is Daraja.');
-    ck('    Daraja is respelled for the voice', name.indexOf('Daraja') < 0 && name.indexOf(SAY_DARAJA) > -1, name);
+    /* the shape of the real fault, in markup this suite owns */
+    const card = 'Everything here is free, and it helps keep students in Kenya in school.'
+      + '<div><a href="/shop/">\u{1F6CD} All the free apps</a> <a href="/give">\u{1F49B} Give to the fund</a></div>';
+    const said = say(card);
+    ck('    a card ending in a sentence stops at the full stop', /Kenya in school\.$/.test(said), said.slice(-60));
+    ck('    and the link text is never spoken', !/All the free apps|Give to the fund/.test(said), said.slice(-60));
+    ck('    a button label is not spoken either',
+      !/Next/.test(say('Tap below.<button type="button">Next ›</button>')), say('Tap below.<button type="button">Next ›</button>'));
+    const nm = say('This is Daraja.');
+    ck('    Daraja is respelled for the voice', nm.indexOf('Daraja') < 0 && nm.indexOf(SAY) > -1, nm);
     const prose = 'Nothing catches you by surprise.';
-    ck('    and ordinary words are left exactly alone', tourVoiceText(prose) === prose, tourVoiceText(prose));
+    ck('    and ordinary words are left exactly alone', say(prose) === prose, say(prose));
+
+    /* and Advent, if its tour still has a card with links in it */
+    if (f.indexOf('familydash') > -1) continue;
+    let withLinks = null;
+    try {
+      const html = fs.readFileSync(path.join(ROOT, 'advent', 'index.html'), 'utf8');
+      const j = html.match(/window\.DJ_TOUR = (\{[\s\S]*?\});?\s*<\/script>/);
+      const T = j ? JSON.parse(j[1]) : null;
+      const all = T ? [].concat(T.intro || [], T.demo || [], T.screens || []) : [];
+      withLinks = all.map(c => c.p || c.say || '').find(x => /<a |<button/i.test(x)) || null;
+    } catch (e) { withLinks = null; }
+    if (withLinks === null) {
+      console.log("     (Advent's tour has no card with links in it just now -- nothing to check there)");
+    } else {
+      const sp = say(withLinks);
+      ck("    Advent's own card with links says none of them", !/<a |<button/i.test(sp) && sp.length > 0, sp.slice(-70));
+    }
   }
 }
 
@@ -1668,6 +1696,86 @@ async function notices(b, port){
   ck('and it is never shown in the crisis tool', r.card === false, r); await r.ctx.close();
 }
 
+async function install_help(b, port){
+  console.log('\nPutting the app on the Home Screen, from wherever they opened it');
+  /* 1 Dec. Jerry watched a first-time person open Advent Together from a test email and called
+     it "the biggest problem I have in the whole App Store":
+       "no one's going to know how to load the app on their phone and create an icon ... on
+        hers, it says hit the share button, but there's no share button on her screen ...
+        there's going to be a lot of old people and a lot of people that aren't familiar."
+     There was no Share button because she was not in Safari. A link opened from Gmail or
+     Facebook runs inside THAT app's browser, where iOS offers no Add to Home Screen at all.
+     The house was showing Safari's steps to someone who could not follow them.
+     Two faults, both checked here:
+      · the steps assumed iOS meant Safari. It now asks which BROWSER first, and in a web view
+        says so plainly and gives one way out.
+      · every Home Screen card sat at z-index 2147481003 while the Start menu sits at
+        2147482950, so asking for the card from the ? menu drew it UNDERNEATH -- measured
+        invisible and untappable. A person asked for help and got a blank screen. */
+  const UA = {
+    safari: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+    gmail:  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/320.0 Mobile/15E148 Safari/604.1',
+    facebook:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/450.0]',
+    androidFb:'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 [FBAN/EMA;FBAV/450.0]',
+    unknown:'Mozilla/5.0 (Linux; U; SomePhone 9) AppleWebKit/537.36 Mobile Safari/537.36',
+  };
+  /* jarbyjar, NOT advent: Advent carries its own inlined copy of an older homeScreenGuide, so
+     testing there would measure that copy and say nothing about the house. That copy is why
+     the fault reached Jerry at all, and its own chat has been told. */
+  const ask = async (ua, app) => {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, userAgent: ua, serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.addInitScript(a => { try { localStorage.setItem('dj_tour_' + a, 'done');
+      localStorage.setItem('dj_setup_no_' + a, '1'); localStorage.setItem('dj_a2hs_daraja', '1'); } catch (e) {} }, app);
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(6000);
+    /* the way a person reaches it: the ? menu, then the Home Screen row */
+    await p.evaluate(() => { const t = document.getElementById('djDockToggle'); if (t) t.click(); });
+    await p.waitForTimeout(1200);
+    await p.evaluate(() => { const sh = document.getElementById('djDockSheet'); if (!sh) return;
+      const row = [...sh.querySelectorAll('button')].find(x => /Home Screen/i.test(x.innerText)); if (row) row.click(); });
+    await p.waitForTimeout(1600);
+    const r = await p.evaluate(() => {
+      const e = document.getElementById('djA2HS');
+      if (!e) return { card: false };
+      const a = e.querySelector('a[href]'), box = e.getBoundingClientRect();
+      const mid = document.elementFromPoint(box.left + box.width / 2, box.top + 30);
+      return { card: true, text: e.innerText.replace(/\s+/g, ' ').trim().slice(0, 170),
+        escape: a ? a.getAttribute('href') : null,
+        drawnShareIcon: !!e.querySelector('svg'),
+        onTop: !!mid && e.contains(mid),
+        allTappable: [...e.querySelectorAll('button,a')].every(x => x.getBoundingClientRect().height >= 44) };
+    });
+    r.ctx = ctx; return r;
+  };
+
+  let r = await ask(UA.gmail, 'jarbyjar');
+  ck('opened from an email, it does not tell them to tap Share', r.card === true && !/Share button/i.test(r.text), r);
+  ck('  it says to open it in Safari instead', /open this in Safari/i.test(r.text || ''), r);
+  ck('  and gives a way out of the web view', /^x-safari-http/.test(r.escape || ''), r);
+  ck('  nothing is covering it', r.onTop === true, r);
+  ck('  and every button on it is big enough to tap', r.allTappable === true, r);
+  await r.ctx.close();
+
+  r = await ask(UA.facebook, 'jarbyjar');
+  ck('opened from Facebook, the same', /open this in Safari/i.test(r.text || ''), r); await r.ctx.close();
+
+  r = await ask(UA.androidFb, 'jarbyjar');
+  ck('on Android inside another app, it says Chrome', /open this in Chrome/i.test(r.text || ''), r);
+  ck('  with an intent link that leaves the web view', /^intent:\/\//.test(r.escape || ''), r); await r.ctx.close();
+
+  r = await ask(UA.unknown, 'jarbyjar');
+  ck('a phone we cannot name is asked, not guessed at', /Which phone do you have/i.test(r.text || ''), r);
+  await r.ctx.close();
+
+  r = await ask(UA.safari, 'home');
+  ck('in Safari it shows the steps, not the web-view card', r.card === true && !/open this in Safari/i.test(r.text), r);
+  ck('  the Share button is DRAWN, not just named', r.drawnShareIcon === true, r);
+  ck('  and it says where on the screen to look', /bottom middle|at the top/i.test(r.text || ''), r);
+  ck('  nothing is covering it', r.onTop === true, r);
+  await r.ctx.close();
+}
+
 async function reach(b, port){
   console.log('\nEvery sheet can still be closed at every text size');
   /* 29 Nov, found by the My Scores chat. Jerry, on his iPhone: "I chose the option on the
@@ -1834,7 +1942,7 @@ async function door(b, port){
     try { sent = JSON.parse(r.request().postData() || '{}'); } catch (e) { sent = 'unparseable'; }
     return r.fulfill({ contentType: 'application/json', body: JSON.stringify(reply) });
   });
-  const p = await open(ctx, port, 'advent');
+  const p = await open(ctx, port, 'jarbyjar');
 
   /* stand in for the on-device model, so "was it skipped" is a real measurement and not just
      the absence of a browser that has one. It answers instantly and says so. */
@@ -1924,7 +2032,7 @@ async function guard(b, port){
     });
     let script = 0;
     await ctx.route('https://challenges.cloudflare.com/**', r => { script++; return r.fulfill({ body: '' }); });
-    const p = await open(ctx, port, 'advent');
+    const p = await open(ctx, port, 'jarbyjar');
     await p.evaluate(() => {
       window.__ts = { renders: 0, resets: 0, execs: 0, n: 0, cb: null, el: null };
       window.turnstile = {
@@ -2035,7 +2143,7 @@ async function guard(b, port){
 async function guide(b, port){
   console.log('\nThe guided chat \u2014 one engine, every app');
   const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
-  const p = await open(ctx, port, 'advent');
+  const p = await open(ctx, port, 'jarbyjar');
 
   /* a job of our own, with every shape of step the engine claims to handle */
   const setup = async (over = {}) => p.evaluate((o) => {
@@ -2378,6 +2486,7 @@ async function guide(b, port){
     if (!only || only === 'readable') await readable(b, s.port);
     if (!only || only === 'sheets') await sheets(b, s.port);
     if (!only || only === 'notices') await notices(b, s.port);
+    if (!only || only === 'install_help') await install_help(b, s.port);
     if (!only || only === 'same') await same();
     if (!only || only === 'wired') wired();
     if (!only || only === 'voice') voice();

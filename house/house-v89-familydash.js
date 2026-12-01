@@ -1298,12 +1298,164 @@
      the shortcut… for the app." The card above still appears on its own, once, on a second visit;
      this is the way to ask for it deliberately, any time. Not offered where there is nothing to
      add it to: already installed, inside a frame, or a browser with no Home Screen at all. */
+  /* 1 Dec. Every Home Screen card used to sit at z-index 2147481003 while the Start menu
+     sits at 2147482950, so tapping "Put Daraja on your Home Screen" in the ? menu drew the
+     card UNDERNEATH the Start menu: measured, invisible and untappable, with elementFromPoint
+     landing outside the card. A person asked for this card and got a blank screen, which is
+     part of what Jerry watched happen. They are now at 2147482990 -- above the Start menu,
+     below the tour at 2147483000 and the store's install screen at 2147483100, both of which
+     still come first on purpose. */
+  /* ── Where is this page actually running? ────────────────────────────────
+     1 Dec. Jerry watched a first-time person open Advent Together from a test email and
+     called it "the biggest problem I have in the whole App Store":
+
+       "no one's going to know how to load the app on their phone and create an icon ...
+        on hers, it says hit the share button, but there's no share button on her screen ...
+        there's going to be a lot of old people and a lot of people that aren't familiar."
+
+     There was no Share button because she was not in Safari. A link opened from Gmail,
+     Facebook or Messenger runs inside THAT app's own browser, where iOS offers no Add to
+     Home Screen at all. The house was showing Safari's three steps to someone who could not
+     possibly follow them, and the steps were the only thing on offer.
+
+     So the first question is not "which phone" but "which browser", and the honest answer in
+     a web view is: you cannot do it here, let me get you somewhere you can.
+
+     Returns one of:
+       installed      already on the Home Screen -- never ask again
+       ios-safari     iPhone or iPad in Safari: the Share steps really work
+       ios-inapp      iPhone or iPad in anything else (Gmail, Facebook, Chrome, Instagram...)
+       android        Android in a real browser
+       android-inapp  Android inside another app's web view
+       desktop        a computer, where there is no Home Screen to add to
+       unknown        a phone we cannot name -- ask the person instead of guessing */
+  function djWhere(){
+    try{
+      if(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) return 'installed';
+      var ua = navigator.userAgent || '';
+      var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      var android = /Android/.test(ua);
+      /* the apps people actually arrive from */
+      var social = /(FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|LinkedInApp|Line\/|Twitter|WhatsApp|Snapchat|Pinterest|MicroMessenger|YJApp)/i.test(ua);
+      var googleApp = /\bGSA\/|\bGoogleApp\//.test(ua);                 /* the Google / Gmail app */
+      /* On iOS every browser is Safari underneath, but only Safari ITSELF offers Add to Home
+         Screen in a way an older person will find. Chrome, Firefox and Edge on iPhone are
+         treated as "open it in Safari" -- that advice is never wrong, and a wrong instruction
+         here is the whole fault being fixed. */
+      var otherIosBrowser = ios && /\bCriOS\/|\bFxiOS\/|\bEdgiOS\/|\bOPT\/|\bDuckDuckGo\//.test(ua);
+      var androidWebView = android && /\bwv\b|Version\/[\d.]+ Chrome/.test(ua);
+      if(ios) return (social || googleApp || otherIosBrowser) ? 'ios-inapp' : 'ios-safari';
+      if(android) return (social || googleApp || androidWebView) ? 'android-inapp' : 'android';
+      if(/Mobi|Tablet/i.test(ua)) return 'unknown';
+      return 'desktop';
+    }catch(e){ return 'unknown'; }
+  }
+  /* the real iOS Share glyph, drawn rather than described, because "the share button" means
+     nothing to someone who has never noticed it. */
+  function djShareIcon(size){
+    var s = size || 26;
+    return '<svg aria-hidden="true" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none"'
+      + ' stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+      + ' style="vertical-align:-6px">'
+      + '<path d="M12 15V3"/><path d="M8 7l4-4 4 4"/>'
+      + '<path d="M7 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/>'
+      + '</svg>';
+  }
+  /* A link that jumps out of a web view into the real browser. x-safari-https:// is Apple's
+     own scheme and works from most web views; the intent:// form is Chrome's on Android.
+     Neither is guaranteed, which is why Copy the link is always offered beside it. */
+  function djEscapeHref(where){
+    try{
+      var u = location.href.split('#')[0];
+      if(where === 'ios-inapp') return 'x-safari-' + u;
+      if(where === 'android-inapp') return 'intent://' + u.replace(/^https?:\/\//, '')
+        + '#Intent;scheme=https;package=com.android.chrome;end';
+      return u;
+    }catch(e){ return location.href; }
+  }
+
+  /* The card for someone who cannot do it where they are standing. This is the one Jerry's
+     tester needed: a link opened from an email runs inside that app's own browser, where iOS
+     offers no Add to Home Screen at all. Telling her to "tap the Share button" was asking for
+     something that was not on her screen.
+     So it says so plainly and gives ONE action. Copy the link sits beside it because neither
+     escape scheme is guaranteed from every web view, and a dead button would be the same
+     fault again. */
+  function djInAppCard(where, onLater){
+    if(document.getElementById('djA2HS')) return;
+    var inSafari = where === 'ios-inapp';
+    var browser = inSafari ? 'Safari' : 'Chrome';
+    var w = document.createElement('div'); w.id = 'djA2HS';
+    w.setAttribute('role','dialog'); w.setAttribute('aria-label','Open this in ' + browser);
+    w.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(64px + env(safe-area-inset-bottom));'
+      + 'z-index:2147482990;max-width:620px;margin:0 auto;background:#FFFDF8;color:#1F2622;'
+      + 'border:2px solid #C9982A;border-radius:16px;padding:14px;'
+      + 'font:16px/1.5 -apple-system,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+    var big = 'display:flex;align-items:center;justify-content:center;gap:8px;width:100%;'
+      + 'font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:10px 14px;'
+      + 'border-radius:14px;border:0;background:#1F6BA8;color:#fff;cursor:pointer;text-decoration:none';
+    var plain = 'font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;'
+      + 'border:1.5px solid #C9C1AE;background:#fff;color:#1F2622;cursor:pointer';
+    w.innerHTML = '<div style="font-weight:900;font-size:19px;margin-bottom:6px">First, open this in ' + browser + '</div>'
+      + '<p style="margin:0 0 12px">You are looking at this inside another app, and a phone will only '
+      + 'add an icon from ' + browser + '. It takes one tap and you will be in the same place.</p>'
+      + '<a href="' + esc(djEscapeHref(where)) + '" style="' + big + '">Open in ' + browser + ' ›</a>'
+      + '<p style="margin:12px 0 8px;color:#55605B;font-size:14.5px">If that does nothing, copy the link, '
+      + 'open ' + browser + ' yourself and paste it in.</p>'
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+      + '<button type="button" data-a="copy" style="' + plain + '">Copy the link</button>'
+      + '<button type="button" data-a="later" style="' + plain + '">Not now</button></div>';
+    w.addEventListener('click', function(e){
+      var b = e.target && e.target.closest && e.target.closest('button[data-a]'); if(!b) return;
+      if(b.getAttribute('data-a') === 'copy'){
+        var done = function(){ b.textContent = '✅ Copied'; };
+        try{
+          var cp = navigator.clipboard && navigator.clipboard.writeText(location.href.split('#')[0]);
+          if(cp && cp.then) cp.then(done, function(){ prompt('Copy this link:', location.href.split('#')[0]); });
+          else prompt('Copy this link:', location.href.split('#')[0]);
+        }catch(err){ try{ prompt('Copy this link:', location.href.split('#')[0]); }catch(e2){} }
+        return;
+      }
+      w.remove(); if(typeof onLater === 'function') onLater();
+    });
+    document.body.appendChild(w);
+  }
+  /* And the card for a phone we could not name: one question, two big buttons, no guessing.
+     Jerry: "maybe ask them what they have, if it's an iPhone... as an Android, do another one?" */
+  function djWhichPhoneCard(onPick){
+    if(document.getElementById('djA2HS')) return;
+    var w = document.createElement('div'); w.id = 'djA2HS';
+    w.setAttribute('role','dialog'); w.setAttribute('aria-label','Which phone do you have?');
+    w.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(64px + env(safe-area-inset-bottom));'
+      + 'z-index:2147482990;max-width:620px;margin:0 auto;background:#FFFDF8;color:#1F2622;'
+      + 'border:2px solid #C9982A;border-radius:16px;padding:14px;'
+      + 'font:16px/1.5 -apple-system,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+    var big = 'width:100%;font:inherit;font-weight:800;font-size:18px;min-height:56px;margin-bottom:8px;'
+      + 'border-radius:14px;border:0;background:#1F6BA8;color:#fff;cursor:pointer';
+    w.innerHTML = '<div style="font-weight:900;font-size:19px;margin-bottom:8px">Which phone do you have?</div>'
+      + '<button type="button" data-p="ios-safari" style="' + big + '">iPhone or iPad</button>'
+      + '<button type="button" data-p="android" style="' + big + '">Android</button>'
+      + '<button type="button" data-p="later" style="font:inherit;font-weight:700;min-height:44px;'
+      + 'padding:8px 14px;border-radius:12px;border:1.5px solid #C9C1AE;background:#fff;color:#1F2622;cursor:pointer">Not now</button>';
+    w.addEventListener('click', function(e){
+      var b = e.target && e.target.closest && e.target.closest('button[data-p]'); if(!b) return;
+      var p = b.getAttribute('data-p'); w.remove();
+      if(p !== 'later' && typeof onPick === 'function') onPick(p);
+    });
+    document.body.appendChild(w);
+  }
+
   function djHomeScreenOff(){
     try{
       if(embedded) return true;
       if(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) return true;
       var ua = navigator.userAgent || '';
       var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      /* 1 Dec: a phone we cannot name still has a Home Screen. It used to be refused outright,
+         so the ? menu row vanished for anyone on a browser this list has not met -- and the
+         person least likely to be on a browser we recognise is exactly the person Jerry is
+         worried about. It asks them instead. A computer is still refused: nothing to add to. */
+      if(!ios && !/Android/.test(ua) && /Mobi|Tablet/i.test(ua)) return false;
       return !(ios || /Android/.test(ua));
     }catch(e){ return true; }
   }
@@ -1318,8 +1470,15 @@
       /* v66 (15 Oct, Jerry: "there should be a way to load it on their Home Screen easier"): Android too. Chrome hands us
          its install prompt, so there it is ONE tap (Install); without it, the card shows Chrome's own two taps. */
       var android = /Android/.test(ua), bip = window.__djBIP || null;
+      /* if they told us which phone they have, that answer beats anything the user agent says */
+      try{ if(window.__djPhone === 'ios-safari'){ ios = true; android = false; }
+           else if(window.__djPhone === 'android'){ android = true; ios = false; } }catch(err){}
       var installed = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-      if(embedded || installed || (!ios && !android) || (!force && !ios && !bip)) return;
+      /* 1 Dec: a phone we cannot name used to be turned away here, before it could be asked
+         what it was. That is the wrong way round: the person on an unrecognised browser is
+         exactly the person who most needs the help. A computer is still turned away. */
+      var unknownPhone = (!ios && !android && /Mobi|Tablet/i.test(ua));
+      if(embedded || installed || (!ios && !android && !unknownPhone) || (!force && !ios && !unknownPhone && !bip)) return;
       if(!force && guestVisit()) return;
       if(!force && /\/(welcome|watch\.html|feedback-studio|testers|help|testday|control|safety)(\/|$)/.test(location.pathname)) return;   /* v47: tester and helper pages are visited, not kept */
       var key = 'dj_a2hs_' + DJ_HOME_SLUG, st = localStorage.getItem(key) || '';   /* 22 Nov: one icon, one record */
@@ -1327,6 +1486,26 @@
       var visits = parseInt(st || '0', 10) || 0;
       if(!force && visits < 1){ if(!window.__djA2C){ window.__djA2C = 1; localStorage.setItem(key, String(visits + 1)); } return; }   /* first visit: just count (once, even if Chrome's prompt calls again) */
       if(!force && cardOpen()){ setTimeout(function(){ homeScreenGuide(force); }, 4000); return; }   /* v47: wait until the welcome card is closed */
+      /* 1 Dec. BEFORE anything else: can they even do it from where they are standing?
+         In a web view -- a link opened from Gmail, Facebook, Messenger -- there is no Add to
+         Home Screen, so neither the steps NOR the walk to the front door is any use. This is
+         the fault Jerry watched happen: "it says hit the share button, but there's no share
+         button on her screen." Say so, and give one way out.
+         'later' leaves the counter alone so it offers again next time, because they have not
+         refused anything -- they have been sent somewhere else to do it. */
+      var whereNow = djWhere();
+      if(whereNow === 'ios-inapp' || whereNow === 'android-inapp'){
+        djInAppCard(whereNow, function(){ try{ localStorage.setItem(key, '0'); }catch(err){} });
+        return;
+      }
+      /* and if we cannot name the phone, ask rather than guess wrong at them */
+      if(whereNow === 'unknown'){
+        djWhichPhoneCard(function(pick){
+          try{ window.__djPhone = pick; }catch(err){}
+          homeScreenGuide(true);
+        });
+        return;
+      }
       var name = (document.title || 'this app').split(/ [—·|-] /)[0].trim();
       var shareAtBottom = /iPhone|iPod/.test(ua);   /* iPad puts Share at the top */
       /* 22 Nov: one Daraja icon. Inside an app this card cannot do the job itself - Safari's Add
@@ -1338,7 +1517,7 @@
         var bkb = document.getElementById('djBackup'), bkbs = bkb ? bkb.querySelectorAll('button') : [];
         var wA = document.createElement('div'); wA.id = 'djA2HS'; wA.setAttribute('role','dialog'); wA.setAttribute('aria-label','Put Daraja on your Home Screen');
         wA.style.cssText = 'position:fixed;left:10px;right:10px;' + (shareAtBottom ? 'bottom:calc(64px + env(safe-area-inset-bottom));' : 'top:calc(64px + env(safe-area-inset-top));')
-          + 'z-index:2147481003;background:#FFFDF8;color:#1F2622;border:1.5px solid #C9982A;border-radius:16px;padding:14px 14px 12px;'
+          + 'z-index:2147482990;background:#FFFDF8;color:#1F2622;border:1.5px solid #C9982A;border-radius:16px;padding:14px 14px 12px;'
           + 'font:15px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';
         var btnA = 'font:inherit;font-weight:800;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:#2F6E52;color:#fff;cursor:pointer';
         var plain = 'font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #C9C1AE;background:#fff;color:#1F2622;cursor:pointer';
@@ -1368,7 +1547,7 @@
       }
       var w = document.createElement('div'); w.id = 'djA2HS'; w.setAttribute('role','dialog'); w.setAttribute('aria-label','Put this app on your Home Screen');
       w.style.cssText = 'position:fixed;left:10px;right:10px;' + (shareAtBottom ? 'bottom:calc(64px + env(safe-area-inset-bottom));' : 'top:calc(64px + env(safe-area-inset-top));')
-        + 'z-index:2147481003;background:#FFFDF8;color:#1F2622;border:1.5px solid #C9982A;border-radius:16px;padding:14px 14px 12px;'
+        + 'z-index:2147482990;background:#FFFDF8;color:#1F2622;border:1.5px solid #C9982A;border-radius:16px;padding:14px 14px 12px;'
         + 'font:15px/1.45 -apple-system,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';
       var btn = 'font:inherit;font-weight:800;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:#2F6E52;color:#fff;cursor:pointer';
       w.innerHTML = '<div style="font-weight:800;font-size:17px;margin-bottom:6px">Keep ' + name.replace(/[<>&]/g,'') + ' on your Home Screen</div>'
@@ -1378,8 +1557,25 @@
             + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-a="done" style="' + btn + '">I did it</button>')
           + '<button type="button" data-a="later" style="font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #C9C1AE;background:#fff;color:#1F2622;cursor:pointer">Later</button>'
           + '<button type="button" data-a="no" style="font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:transparent;color:#55605B;cursor:pointer">Don’t ask again</button></div>' : '')
-        + (!ios ? '' : '<ol style="margin:0 0 10px 20px;padding:0"><li>Tap the <b>Share</b> button <span aria-hidden="true">&#x2B06;&#xFE0F;</span> ' + (shareAtBottom ? 'at the bottom of Safari' : 'at the top of Safari') + '</li>'
-        + '<li>Scroll the list and tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b>. It opens like any other app, full screen.</li></ol>'
+        /* 1 Dec. The steps were an <ol> of three lines with an emoji arrow standing in for the
+           Share button. Jerry, watching a first-time person: "there's going to be a lot of old
+           people and a lot of people that aren't familiar... we got to make sure we get it
+           right." So each step is its own row with a big number, the Share button is DRAWN as
+           the glyph iOS actually shows rather than named, and the step says where on the screen
+           to look -- bottom middle on an iPhone, top on an iPad. */
+        + (!ios ? '' : (function(){
+            var row = function(n, html){ return '<div style="display:flex;gap:12px;align-items:flex-start;margin:0 0 10px">'
+              + '<div aria-hidden="true" style="flex:none;width:30px;height:30px;border-radius:50%;background:#1F6BA8;'
+              + 'color:#fff;font-weight:900;font-size:16px;line-height:30px;text-align:center">' + n + '</div>'
+              + '<div style="flex:1;min-width:0">' + html + '</div></div>'; };
+            return '<div style="margin:0 0 10px">'
+              + row(1, 'Tap this button <span style="color:#1F6BA8">' + djShareIcon(24) + '</span> '
+                     + (shareAtBottom ? 'at the <b>bottom middle</b> of the screen.' : 'at the <b>top</b> of the screen.')
+                     + '<div style="color:#55605B;font-size:14.5px">It is a square with an arrow coming out of it.</div>')
+              + row(2, 'Slide the list that comes up until you see <b>Add to Home Screen</b>, and tap it.')
+              + row(3, 'Tap <b>Add</b>, at the top right.'
+                     + '<div style="color:#55605B;font-size:14.5px">The icon appears on your Home Screen with your other apps.</div>')
+              + '</div>'; })()
         + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-a="done" style="font:inherit;font-weight:800;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:#2F6E52;color:#fff;cursor:pointer">I did it</button>'
         + '<button type="button" data-a="later" style="font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #C9C1AE;background:#fff;color:#1F2622;cursor:pointer">Later</button>'
         + '<button type="button" data-a="no" style="font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:transparent;color:#55605B;cursor:pointer">Don’t ask again</button></div>')
