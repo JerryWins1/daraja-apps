@@ -1361,6 +1361,64 @@
       return 'desktop';
     }catch(e){ return 'unknown'; }
   }
+  /* ── the steps, written once and used by BOTH install paths ──────────────
+     1 Dec, second round. Jerry on his own iPhone: "What button do you hit". The screen showed
+     "Tap the Share button at the bottom of Safari" and his toolbar has no Share button at all:
+     a back arrow, an address pill with a lines button at its left and reload at its right, and
+     the tabs button. That is iOS 26's COMPACT layout, which is the default, and Share moved
+     behind the button beside the address.
+     Checked rather than taken on trust: Apple's own support page calls that the Page Menu
+     button; another guide calls it More on iOS 26 and Page Menu on 27. Since its NAME is not
+     dependable, the step describes where it sits and what it looks like instead, and names
+     Share only once it is open. The Bottom and Top layouts still show Share in the toolbar,
+     so the old wording is kept for older iOS.
+
+     AND IT LIVES IN ONE PLACE NOW. The screen Jerry saw was installScreen() -- the one a store
+     link opens -- while #1004 rebuilt homeScreenGuide(). Two copies of the same instructions,
+     and I fixed one of them. That is the same shape as Advent carrying its own house. */
+  function djIosMajor(){
+    try{ var m = (navigator.userAgent || '').match(/(?:iPhone )?OS (\d+)[_ ]/); return m ? +m[1] : 0; }catch(e){ return 0; }
+  }
+  function djStepsHTML(opts){
+    opts = opts || {};
+    var ua = navigator.userAgent || '';
+    var shareAtBottom = /iPhone|iPod/.test(ua);            /* iPad puts the toolbar at the top */
+    var hidden = djIosMajor() >= 26;                        /* Compact layout: Share is behind the page menu */
+    var blue = opts.blue || '#1F6BA8';
+    var row = function(n, html){
+      return '<div style="display:flex;gap:12px;align-items:flex-start;margin:0 0 10px;text-align:left">'
+        + '<div aria-hidden="true" style="flex:none;width:30px;height:30px;border-radius:50%;background:' + blue + ';'
+        + 'color:#fff;font-weight:900;font-size:16px;line-height:30px;text-align:center">' + n + '</div>'
+        + '<div style="flex:1;min-width:0">' + html + '</div></div>';
+    };
+    var small = function(t){ return '<div style="color:#55605B;font-size:14.5px">' + t + '</div>'; };
+    var out = '<div style="margin:0 0 10px">';
+    if(hidden){
+      out += row(1, 'At the ' + (shareAtBottom ? 'bottom' : 'top') + ' of the screen, find the bar with the web '
+              + 'address in it. Tap the small button just to its <b>left</b> '
+              + '<span style="color:' + blue + '">' + djMenuIcon(22) + '</span>.'
+              + small('It has a few short lines on it, or three dots.'))
+        + row(2, 'In the list that opens, tap <b>Share</b>.'
+              + small('It has a square with an arrow coming out of it ' + djShareIcon(18) + '.'))
+        + row(3, 'Slide that list up until you see <b>Add to Home Screen</b>, and tap it.')
+        + row(4, 'Tap <b>Add</b>, at the top right.' + small('The icon appears with your other apps.'));
+    } else {
+      out += row(1, 'Tap this button <span style="color:' + blue + '">' + djShareIcon(24) + '</span> '
+              + (shareAtBottom ? 'at the <b>bottom middle</b> of the screen.' : 'at the <b>top</b> of the screen.')
+              + small('It is a square with an arrow coming out of it.'))
+        + row(2, 'Slide the list that comes up until you see <b>Add to Home Screen</b>, and tap it.')
+        + row(3, 'Tap <b>Add</b>, at the top right.' + small('The icon appears with your other apps.'));
+    }
+    return out + '</div>';
+  }
+  /* the page-menu button beside the address bar: short lines, drawn rather than named */
+  function djMenuIcon(size){
+    var s = size || 22;
+    return '<svg aria-hidden="true" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none"'
+      + ' stroke="currentColor" stroke-width="2" stroke-linecap="round"'
+      + ' style="vertical-align:-5px"><path d="M5 8h14"/><path d="M5 12h14"/><path d="M5 16h9"/></svg>';
+  }
+
   /* the real iOS Share glyph, drawn rather than described, because "the share button" means
      nothing to someone who has never noticed it. */
   function djShareIcon(size){
@@ -1493,6 +1551,13 @@
       if(embedded || installed || (!ios && !android && !unknownPhone) || (!force && !ios && !unknownPhone && !bip)) return;
       if(!force && guestVisit()) return;
       if(!force && /\/(welcome|watch\.html|feedback-studio|testers|help|testday|control|safety)(\/|$)/.test(location.pathname)) return;   /* v47: tester and helper pages are visited, not kept */
+      /* 1 Dec, from the store: this card slid up over the app cards the moment Jerry tapped a
+         group button. The store is where a person is CHOOSING; interrupting them there is the
+         opposite of helping. So it never comes up by itself on the store, and any page can say
+         window.DJ_A2HS = false to the same effect. The ? menu's own entry is untouched: asking
+         for it still works everywhere. */
+      try{ if(!force && window.DJ_A2HS === false) return; }catch(err){}
+      if(!force && /\/shop(\/|$)/.test(location.pathname)) return;
       var key = 'dj_a2hs_' + DJ_HOME_SLUG, st = localStorage.getItem(key) || '';   /* 22 Nov: one icon, one record */
       if(st === 'done' || st === 'no') return;
       var visits = parseInt(st || '0', 10) || 0;
@@ -1534,8 +1599,14 @@
         var btnA = 'font:inherit;font-weight:800;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:#2F6E52;color:#fff;cursor:pointer';
         var plain = 'font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #C9C1AE;background:#fff;color:#1F2622;cursor:pointer';
         var nameA = (document.title || 'this app').split(/ [\u2014\u00b7|-] /)[0].trim().replace(/[<>&]/g, '');
-        wA.innerHTML = '<div style="font-weight:800;font-size:17px;margin-bottom:6px">One icon for all your Daraja apps</div>'
-          + '<p style="margin:0 0 10px">Daraja holds ' + esc(nameA) + ' and the rest behind one icon. Add it once and they all open from there, full screen.</p>'
+        /* 1 Dec, Jerry's standard for tonight: "simple words, no slang, assume they do not know
+           what an app or an icon is." The old line was "Daraja holds X and the rest behind one
+           icon. Add it once and they all open from there, full screen." -- which asks you to
+           already know what an icon is and what holding apps behind one means. */
+        wA.innerHTML = '<div style="font-weight:800;font-size:17px;margin-bottom:6px">Keep this on your phone</div>'
+          + '<p style="margin:0 0 10px">You can put a picture of Daraja on your phone screen, next to your other things. '
+          + 'Tap it and ' + esc(nameA) + ' opens straight away \u2014 and everything else we make is in there too. '
+          + 'You only do this once.</p>'
           /* the line Jerry asked for after choosing one icon. To undo it, say "take the save-a-copy
              line off the Home Screen card". Only where the app really has a Save a copy button to
              offer, and it says "can" because whether a Home Screen app starts with its own clean
@@ -1575,19 +1646,9 @@
            right." So each step is its own row with a big number, the Share button is DRAWN as
            the glyph iOS actually shows rather than named, and the step says where on the screen
            to look -- bottom middle on an iPhone, top on an iPad. */
-        + (!ios ? '' : (function(){
-            var row = function(n, html){ return '<div style="display:flex;gap:12px;align-items:flex-start;margin:0 0 10px">'
-              + '<div aria-hidden="true" style="flex:none;width:30px;height:30px;border-radius:50%;background:#1F6BA8;'
-              + 'color:#fff;font-weight:900;font-size:16px;line-height:30px;text-align:center">' + n + '</div>'
-              + '<div style="flex:1;min-width:0">' + html + '</div></div>'; };
-            return '<div style="margin:0 0 10px">'
-              + row(1, 'Tap this button <span style="color:#1F6BA8">' + djShareIcon(24) + '</span> '
-                     + (shareAtBottom ? 'at the <b>bottom middle</b> of the screen.' : 'at the <b>top</b> of the screen.')
-                     + '<div style="color:#55605B;font-size:14.5px">It is a square with an arrow coming out of it.</div>')
-              + row(2, 'Slide the list that comes up until you see <b>Add to Home Screen</b>, and tap it.')
-              + row(3, 'Tap <b>Add</b>, at the top right.'
-                     + '<div style="color:#55605B;font-size:14.5px">The icon appears on your Home Screen with your other apps.</div>')
-              + '</div>'; })()
+        /* 1 Dec: the same one copy the store's install screen uses. It was written out twice
+           here and there, and only one of them learned about iOS 26. */
+        + (!ios ? '' : djStepsHTML()
         + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-a="done" style="font:inherit;font-weight:800;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:#2F6E52;color:#fff;cursor:pointer">I did it</button>'
         + '<button type="button" data-a="later" style="font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #C9C1AE;background:#fff;color:#1F2622;cursor:pointer">Later</button>'
         + '<button type="button" data-a="no" style="font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:0;background:transparent;color:#55605B;cursor:pointer">Don’t ask again</button></div>')
@@ -1696,8 +1757,20 @@
     var shareAtBottom = /iPhone|iPod/.test(ua);
     var name = 'Daraja';
     var goTo = djGoParam(), goName = '';
-    try{ if(goTo){ var seg = goTo.replace(/[?#].*$/, '').replace(/\/$/, '').split('/').pop();
-      goName = decodeURIComponent(seg || '').replace(/[-_]+/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); }); } }catch(e){}
+    /* 1 Dec. Jerry, from a store link: "One icon for every Daraja app, Index.Html included."
+       go= pointed at shop/index.html and the name was taken off the FILE. Drop a trailing file
+       name first, then ask the catalogue what the app is really called, and say nothing at all
+       rather than something that looks like a mistake. */
+    try{ if(goTo){
+      var path = goTo.replace(/[?#].*$/, '').replace(/\/[^\/]*\.[a-z0-9]+$/i, '').replace(/\/$/, '');
+      var seg = path.split('/').pop() || '';
+      if(/^(shop|store)$/i.test(seg)) goName = 'the Daraja store';
+      else if(/^[a-z0-9][a-z0-9-]*$/i.test(seg)){
+        var known = '';
+        try{ if(typeof APPS !== 'undefined' && APPS[seg] && APPS[seg].name) known = APPS[seg].name; }catch(e2){}
+        goName = known || seg.replace(/[-_]+/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
+      }
+    } }catch(e){}
     var w = document.createElement('div'); w.id = 'djInstall';
     w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
     w.setAttribute('aria-label', 'Put ' + name + ' on your Home Screen');
@@ -1712,11 +1785,11 @@
       var BTN = 'font:inherit;font-weight:800;font-size:18px;min-height:56px;padding:12px 18px;border-radius:14px;border:0;background:#2F6E52;color:#fff;cursor:pointer;width:100%;max-width:340px';
       var LNK = 'font:inherit;font-size:15px;font-weight:700;color:#55605B;background:none;border:0;min-height:48px;padding:10px;cursor:pointer;text-decoration:underline';
       var OL = 'text-align:left;margin:0 auto 18px;padding-left:24px;max-width:340px';
+      /* 1 Dec: the same steps the ? menu uses, from djStepsHTML, instead of a second copy.
+         This screen is the one Jerry met from a store link, and it still said "Tap the Share
+         button at the bottom of Safari" after #1004 rebuilt the other path. */
       var steps = ios
-        ? '<ol style="' + OL + '"><li style="margin-bottom:8px">Tap the <b>Share</b> button <span aria-hidden="true">&#x2B06;&#xFE0F;</span> '
-          + (shareAtBottom ? 'at the bottom of Safari' : 'at the top of Safari') + '</li>'
-          + '<li style="margin-bottom:8px">Scroll down and tap <b>Add to Home Screen</b></li>'
-          + '<li>Tap <b>Add</b></li></ol>'
+        ? djStepsHTML({ blue: '#2F6E52' })
         : (bip ? '' : '<ol style="' + OL + '"><li style="margin-bottom:8px">Tap the <b>&#x22EE;</b> menu at the top right of Chrome</li>'
           + '<li style="margin-bottom:8px">Tap <b>Add to Home screen</b> (or <b>Install app</b>)</li>'
           + '<li>Tap <b>Install</b></li></ol>');
