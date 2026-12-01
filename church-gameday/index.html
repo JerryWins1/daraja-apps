@@ -15,7 +15,7 @@ window.DJ_SETUP = { done: function(){ return true; } }; /* the house's own switc
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>GameDay</title>
+<title>Team Schedule</title>
 <style>
   /* 30 Nov 2026 · THE SWIPE STANDARD (Daraja Studio/_build tools/Swipe Standard). Jerry: "When you have
      a list down, it seems like they get lost. I would like it to be a swipe." So: a stranger sees one
@@ -137,22 +137,37 @@ window.DJ_SETUP = { done: function(){ return true; } }; /* the house's own switc
 
 <meta name="description" content="The league schedule that replaces the 40-family phone tree — Daraja Studio. Works on any phone, nothing to sign up for.">
 <meta name="theme-color" content="#1C2B29">
+<style id="ui-1201">
+@keyframes uiBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.c.cur .bobme,
+#gdPick .point{animation:uiBob 1.5s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){ .c.cur .bobme,
+#gdPick .point{animation:none;box-shadow:0 0 0 3px #fff,0 0 0 7px #F2B25B,0 0 18px 8px rgba(242,178,91,.55) !important} }
+.point{display:inline-block}
+.peek{flex:none;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg);border-left:5px solid var(--gold)}
+.peek small{display:block;font-size:14px;font-weight:700;color:var(--soft)}
+.peek b{display:block;font-size:18px;line-height:1.3}
+.card>*{flex-shrink:0}
+.card>.grow{flex-shrink:1}
+.all{align-self:center;width:auto;max-width:100%;text-align:center;text-decoration:none;padding:8px 24px;border-radius:999px !important;border:2px solid var(--navy) !important}
+@media (max-height:700px){ .peek{margin-top:7px;padding:6px 10px} }
+</style>
 </head>
 <body>
 
 <header>
   <button type="button" id="gdHome" aria-label="Home">‹ Home</button>
-  <h1>🏀 GameDay</h1>
+  <h1>🏀 Team Schedule</h1>
 </header>
 <div id="banner"></div>
 <main id="main">
   <section id="gdPick" hidden></section>
   <div id="gdDeckWrap" hidden>
     <div class="bars" id="gdBars" aria-hidden="true"></div>
-    <div class="deck" id="gdDeck" tabindex="0" aria-label="GameDay cards. Swipe sideways."></div>
+    <div class="deck" id="gdDeck" tabindex="0" aria-label="Team Schedule cards. Swipe sideways."></div>
     <div class="foot">
       <button type="button" id="gdBack">‹ Back</button>
-      <span class="hint" id="gdHint"><i></i><span>← swipe →</span></span>
+      <span class="hint" id="gdHint"><i></i><span>swipe →</span></span>
       <button type="button" id="gdNext">Next ›</button>
     </div>
   </div>
@@ -164,7 +179,7 @@ window.DJ_SETUP = { done: function(){ return true; } }; /* the house's own switc
 <footer id="gdFooter" hidden>
   One page for the whole league. No accounts, no group texts, no phone tree.
   When a game is cancelled, a red banner says so at the top.<br>
-  <span style="opacity:.8">GameDay v1.14 · 2026-12-01 · Daraja Studio · donations help orphans and students in Kenya</span>
+  <span style="opacity:.8">Team Schedule v1.15 · 2026-12-01 · Daraja Studio · donations help orphans and students in Kenya</span>
 </footer>
 
 <script>
@@ -218,7 +233,7 @@ const LEAGUE = {
 
 const $=s=>document.querySelector(s);
 if(LEAGUE.alert){ const b=$('#banner'); b.textContent=LEAGUE.alert; b.classList.add('show'); }
-document.title = "GameDay · " + LEAGUE.name;
+document.title = "Team Schedule · " + LEAGUE.name;
 
 /* ── what this phone remembers: only the team. One key, gameday_v1 = {"team":"Blue Thunder"} ── */
 const KEY = 'gameday_v1';
@@ -245,12 +260,13 @@ const FITS = 4;   /* rows a card shows before the rest go behind "See all" */
 function showPick(){
   const mine = myTeam();
   $('#gdPick').innerHTML = `<div class="card">
-    <div class="big">Pick your team</div>
+    <div class="big">Pick your team <span class="point" aria-hidden="true">👇</span></div>
     <p class="mid" style="font-size:19px;font-weight:600">Tap your team. You will see its next game.</p>
     ${LEAGUE.teams.map((t,i)=>`<button type="button" class="team${t.n===mine?' on':''}" data-team="${i}">${esc(t.n)}${t.n===mine?' ✓':''}</button>`).join('')}
     ${EXAMPLE}
   </div>`;
   $('#gdDeckWrap').hidden = true; $('#gdSheet').hidden = true; $('#gdPick').hidden = false;
+  $('#gdHome').style.visibility = mine ? '' : 'hidden';
 }
 $('#gdPick').addEventListener('click', function(e){
   const b = e.target.closest ? e.target.closest('[data-team]') : null; if(!b) return;
@@ -271,6 +287,13 @@ function cards(){
   const g = my[0], other = g ? (g.a===mine ? g.b : g.a) : '';
   const prac = LEAGUE.practices.filter(p=>p.team===mine);
   const map = 'https://maps.apple.com/?q=' + encodeURIComponent(LEAGUE.gym.name + ', ' + LEAGUE.gym.addr);
+  const peek=(label,text)=>`<div class="peek"><small>${esc(label)}</small><b>${esc(text)}</b></div>`;
+  const vs=x=>'vs '+(x.a===mine?x.b:x.a);
+  const me=standings.find(t=>t.n===mine);
+  const record=me ? peek('Your record', `${me.w} ${me.w===1?'win':'wins'}, ${me.l} ${me.l===1?'loss':'losses'}`) : '';
+  const nextUp=g ? peek('Your next game', `${dayShort(g.d)} · ${g.t} · vs ${other}`) : '';
+  const prWhen=prac.length ? peek('Your practice', prac.map(p=>p.when).join(' · ')) : '';
+  const others=LEAGUE.practices.filter(p=>p.team!==mine);
   return [
     /* 1 · Today */
     `<div class="k">${esc(mine)}</div>
@@ -281,32 +304,38 @@ function cards(){
        <p class="soft">At ${esc(LEAGUE.gym.name)}</p>`
      : `<div class="big">No games coming up</div><p class="mid" style="font-weight:600">When the league posts the next schedule, it shows here.</p>`}
      ${LEAGUE.alert ? '' : (g ? '<p class="soft">No red banner at the top means the game is on.</p>' : '')}
+     ${my[1] ? peek('After that', `${dayShort(my[1].d)} · ${my[1].t} · ${vs(my[1])}`) : ''}
+     ${record}
      <div class="grow"></div>
-     <button type="button" class="go" data-go="next">${g ? 'See my games ›' : 'Next ›'}</button>`,
+     <button type="button" class="go bobme" data-go="next">${g ? 'See my games ›' : 'Next ›'}</button>`,
     /* 2 · My games */
     `<div class="k">My games</div>
      ${my.length ? my.slice(0,FITS).map(x=>`<div class="row"><div><b>${esc(dayShort(x.d))}</b><br>vs ${esc(x.a===mine?x.b:x.a)}</div><span>${esc(x.t)}</span></div>`).join('')
        : '<p class="mid" style="font-weight:600">No games coming up.</p>'}
+     ${prWhen}${peek('Where', LEAGUE.gym.name)}
      <div class="grow"></div>
-     <button type="button" class="all" data-sheet="games">See all games</button>`,
+     <button type="button" class="all bobme" data-sheet="games">See all games</button>`,
     /* 3 · Standings */
     `<div class="k">🏆 Standings</div>
      ${standingsTable(standings.slice(0,8), mine)}
+     ${standings.length>6 ? '' : nextUp}
      <div class="grow"></div>
      ${standings.length>8 ? '<button type="button" class="all" data-sheet="standings">See all teams</button>' : ''}`,
     /* 4 · Practice */
     `<div class="k">⏰ Practice</div>
      ${prac.length ? prac.map(p=>`<div class="big">${esc(p.when)}</div>`).join('') + `<p class="mid" style="font-weight:600">${esc(mine)}</p><p class="soft">At ${esc(LEAGUE.gym.name)}</p>`
        : '<div class="big">No practice posted</div>'}
+     ${others.length ? '<div class="day">Other teams</div>' + others.slice(0,5).map(p=>`<div class="row"><div>${esc(p.team)}</div><span>${esc(p.when)}</span></div>`).join('') : ''}
      <div class="grow"></div>
-     <button type="button" class="all" data-sheet="practice">See all practice times</button>`,
+     ${others.length>5 || !prac.length ? '<button type="button" class="all bobme" data-sheet="practice">See all practice times</button>' : ''}`,
     /* 5 · The gym */
     `<div class="k">📍 The gym</div>
      <div class="big">${esc(LEAGUE.gym.name)}</div>
      <p class="mid" style="font-weight:600">${esc(LEAGUE.gym.addr)}</p>
      ${String(LEAGUE.gym.notes||'').split(' · ').filter(Boolean).map(n=>`<p class="soft">${esc(n.charAt(0).toUpperCase()+n.slice(1))}</p>`).join('')}
+     ${nextUp}
      <div class="grow"></div>
-     <a class="go" href="${esc(map)}" target="_blank" rel="noopener">Open in Maps</a>`,
+     <a class="go bobme" href="${esc(map)}" target="_blank" rel="noopener">Open in Maps</a>`,
     /* 6 · More */
     `<div class="k">More</div>
      <button type="button" class="alt" data-act="pick">🔁 Change my team</button>
@@ -328,7 +357,10 @@ let AT = 0, N = 0;
 function paint(){
   for(let i=0;i<bars.children.length;i++) bars.children[i].className = i<=AT ? 'on' : '';
   $('#gdBack').disabled = AT<=0; $('#gdNext').disabled = AT>=N-1;
-  $('#gdHint').className = 'hint' + (SWIPES >= 6 ? ' off' : '');
+  $('#gdHint').className = 'hint' + (SWIPES >= 6 || N < 2 ? ' off' : '');
+  $('#gdHint').lastElementChild.textContent = AT<=0 ? 'swipe →' : AT>=N-1 ? '← swipe' : '← swipe →';
+  $('#gdHome').style.visibility = AT<=0 ? 'hidden' : '';   /* on the first card there is nowhere to go back to */
+  for(let i=0;i<deck.children.length;i++) deck.children[i].classList.toggle('cur', i===AT);
 }
 function goTo(i, now){
   i = Math.max(0, Math.min(N-1, i));
@@ -391,7 +423,7 @@ $('#gdSheetBack').addEventListener('click', function(){ $('#gdSheet').hidden = t
 
 if(myTeam()) showDeck(0); else showPick();
 </script>
-<script>window.DJ_START = {"slug": "gameday", "em": "🏀", "title": "How GameDay works", "lede": "Your league on your phone: your team’s next game first, then the rest, one card at a time.", "cta": "OK", "dataKeys": ["gameday_v1", "church_gameday_v1"], "steps": ["<b>Pick your team</b> once. The app opens on its next game.", "<b>Swipe sideways</b> for your games, the standings, practice and the gym. <b>‹ Home</b> takes you back.", "<b>Look at the top.</b> If a game is cancelled, a red banner says so there."]};</script>
+<script>window.DJ_START = {"slug": "gameday", "em": "🏀", "title": "How Team Schedule works", "lede": "Your league on your phone: your team’s next game first, then the rest, one card at a time.", "cta": "OK", "dataKeys": ["gameday_v1", "church_gameday_v1"], "steps": ["<b>Pick your team</b> once. The app opens on its next game.", "<b>Swipe sideways</b> for your games, the standings, practice and the gym. <b>‹ Home</b> takes you back.", "<b>Look at the top.</b> If a game is cancelled, a red banner says so there."]};</script>
 
 <!-- ═══════════ START HERE — first-run guide (v1.7 · 2026-10-11) ═══════════ -->
 <style>
