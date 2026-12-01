@@ -178,7 +178,7 @@
     </div>
   </section>
 
-  <p class="foot">Our Table v1.24 · 2026-11-25 · Daraja Studio · everything stays on this phone · donations help orphans and students in Kenya</p>
+  <p class="foot">Our Table v1.25 · 2026-12-01 · Daraja Studio · everything stays on this phone · donations help orphans and students in Kenya</p>
 </div>
 
 <nav>
@@ -255,6 +255,8 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 (function(){ const mon=ymd(mondayOf(new Date())); if(db.weekOf!==mon){ db.weekOf=mon; db.week={}; db.nightServ={}; save(); } })();
 
 /* starter recipes so the shelf isn't empty (marked as examples; easy to delete) */
+/* 1 Dec 2026, Jerry: 'this kind of starts flat' — remember that this visit is the very first one, so nothing is offered on top of the welcome */
+window.__otFirstVisit=!localStorage.getItem('dj_ourtable_seen');
 if(!db.recipes.length && !localStorage.getItem('dj_ourtable_seen')){
   db.recipes=[
     {id:uid(),name:'Sunday roast chicken (example)',em:'🍗',tags:['Sunday','Company'],ing:['1 whole chicken','potatoes','carrots','1 onion','butter','rosemary'],steps:'Rub the chicken with butter and rosemary. Roast at 425° for 1 hr 15. Vegetables in the pan for the last 45 min.',time:'1 hr 30',made:0},
@@ -274,7 +276,10 @@ function hostLine(){
   const todayIdx=(new Date().getDay()+6)%7; const tonight=db.week[DAYS[todayIdx]]; const r=tonight&&db.recipes.find(x=>x.id===tonight);
   const planned=DAYS.filter(d=>db.week[d]).length; const unticked=db.shop.filter(x=>!x.done&&!atHome(x)).length; try{ const sr=$('servRow'); if(sr) sr.style.display=L>=2?'':'none'; }catch(e){}
   let b,p,act;
-  if(!db.recipes.length){ b=g+'.'; p='Let’s start with one dinner you actually make. What is it?'; act='<button onclick="go(\'recipes\');openEdit()">Add a recipe</button>'; }
+  /* 1 Dec 2026, Jerry: 'this kind of starts flat' — a newcomer (only the examples, nothing of their own yet) gets one plain start line and one button, until they add a dinner of their own */
+  const newcomer=db.recipes.length && !db.qaDone && db.recipes.every(x=>isExample(x)&&!(x.made>0)) && !Object.values(db.week||{}).some(v=>String(v).indexOf('txt:')===0);
+  if(newcomer){ b='Start here.'; p='Type the name of one dinner you cook. The three dinners already here are examples, so you can see how it looks.'; act='<button onclick="otStartHere()">Type my first dinner</button>'; }
+  else if(!db.recipes.length){ b=g+'.'; p='Let’s start with one dinner you actually make. What is it?'; act='<button onclick="go(\'recipes\');openEdit()">Add a recipe</button>'; }
   else if(r && h<16){ b=g+'. Tonight is '+r.em+' '+esc(r.name)+'.'; p=(r.time?'About '+esc(r.time)+'. ':'')+'Got everything, or should I show the list?'; act=`<button onclick="openView('${r.id}')">Show me how</button>`+(L>=2?` <button onclick="go('shop')">See the shopping list</button>`:''); if(L<2) p=(r.time?'About '+esc(r.time)+'. ':'')+'Want the steps?'; }
   else if(planned<4 && todayIdx<5){ b=g+'.'; p=planned?`Only ${planned} of 7 nights planned. Want me to fill in the rest from your favorites?`:'No dinners planned this week yet. Want me to fill the week from your favorites?'; act='<button onclick="fillWeek()">Fill the week</button> <button onclick="pickFirstNight()">I’ll pick the nights</button>'; }
   else if(L>=2 && planned>=4 && !db.shop.length){ b='The week looks good.'; p='Shall I build the shopping list from those dinners?'; act='<button onclick="buildList()">Build the list</button>'; }
@@ -291,6 +296,7 @@ window.quickAdd=function(){ const n=$('qaName').value.trim(); if(!n) return;
   save(); $('qaName').value=''; render(); $('qaName').focus();
   const mine=db.recipes.filter(r=>!isExample(r)).length;
   $('qaList').textContent=mine+' of your own so far'+(mine>=3?' — that is plenty to start.':''); };
+window.otStartHere=function(){ go('recipes'); const i=$('qaName'); if(!i||$('quickAdd').style.display==='none'){ openEdit(); return; } try{ $('quickAdd').scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){} setTimeout(()=>{ try{ i.focus({preventScroll:true}); }catch(e){ i.focus(); } },350); };
 window.dropExamples=function(){ const ex=db.recipes.filter(isExample); if(!ex.length){ toast('The examples are already gone'); return; }
   const u=otSnap(); const ids=new Set(ex.map(r=>r.id)); db.recipes=db.recipes.filter(r=>!ids.has(r.id));
   DAYS.forEach(d=>{ if(ids.has(db.week[d])) delete db.week[d]; });
@@ -866,8 +872,8 @@ window.djLevels = function(C){
   function pill(L){ var p = document.getElementById('djLevelPill'); var h = document.querySelector(C.anchor || 'header');
     if(!p && h){ p = document.createElement('button'); p.id = 'djLevelPill'; p.type = 'button';
       p.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;max-width:640px;margin:0 auto 6px;font:inherit;font-size:13.5px;font-weight:800;min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid #C9C1AE;background:#FFFDF7;color:#1F2622;cursor:pointer;text-align:left';
-      p.setAttribute('aria-label','Your level — tap to change how much the app shows'); p.onclick = function(){ sheet(); }; h.insertAdjacentElement('afterend', p); }
-    if(p) p.innerHTML = '<span>' + C.levels[L].em + '</span><span style="flex:1">Level ' + L + ' · ' + C.levels[L].name + '</span><span style="font-weight:800">change ›</span>'; }
+      p.setAttribute('aria-label','Tap to change how much the app shows'); p.onclick = function(){ sheet(); }; h.insertAdjacentElement('afterend', p); }
+    if(p) p.innerHTML = '<span>' + C.levels[L].em + '</span><span style="flex:1">' + (L === 1 ? 'Simple view · ' + C.levels[L].name.toLowerCase() : 'Level ' + L + ' · ' + C.levels[L].name) + '</span><span style="font-weight:800">' + (L === 1 ? 'show more ›' : 'change ›') + '</span>'; }   /* 1 Dec 2026, Jerry: 'this kind of starts flat' — the first screen no longer needs the word Level */
   var BTN = 'font:inherit;font-weight:800;min-height:48px;padding:10px 14px;border-radius:14px;cursor:pointer;';
   function box(html){ var old = document.getElementById('djLevelSheet'); if(old) old.remove(); var w = document.createElement('div'); w.id = 'djLevelSheet'; w.setAttribute('role','dialog');
     w.style.cssText = 'position:fixed;inset:0;z-index:2147481400;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center';
@@ -880,7 +886,7 @@ window.djLevels = function(C){
     w.querySelectorAll('[data-l]').forEach(function(b){ b.onclick = function(){ setLevel(+b.getAttribute('data-l')); w.remove(); }; });
     w.querySelector('#djLvNudge').onchange = function(e){ var s2 = st(); s2.nudge = !!e.target.checked; save(s2); }; w.querySelector('#djLvClose').onclick = function(){ w.remove(); }; }
   function busy(){ if(document.querySelector('#djTour, #djLevelSheet, #djStart, #fsIntro.show, #fsFin.show, #introOv, #tabIntroOv, #fsBar.show')) return true;   /* 25 Sep: never on top of another card */ return C.busy ? !!C.busy() : false; }
-  function nudge(){ var s = st(); var L = level(); if(L >= 3 || s.nudge === false || s.askedOn === today() || busy()) return;
+  function nudge(){ var s = st(); var L = level(); if(L >= 3 || s.nudge === false || s.askedOn === today() || busy() || window.__otFirstVisit) return;   /* 1 Dec 2026: never in the same visit as the welcome */
     var x = stats(); var need = C.need[L]; if(!need || x.score < Math.max(need.score, s.next || 0) || x.days < need.days) return;
     s.askedOn = today(); save(s); var n = L + 1;
     var w = box('<div style="font-weight:900;font-size:19px;margin-bottom:4px">' + (C.praise ? C.praise(x) : 'You have been using this a while. 👏') + '</div><div style="font-size:15px;opacity:.9;margin-bottom:12px">Ready for <b>Level ' + n + ' · ' + C.levels[n].name + '</b>? ' + C.levels[n].what + ' You can always come back down.</div>' +
@@ -901,7 +907,7 @@ djLevels({ key:'ourtable', data:'dj_ourtable_v1', anchor:'header',
   levels:{ 1:{em:'🌱',name:'Recipes and the week',what:'Your recipes, and a night for each one. Nothing else.'}, 2:{em:'🌿',name:'The shopping list',what:'Adds the Shopping tab — the list built from the week, sorted by aisle.'}, 3:{em:'🌳',name:'Sharing',what:'Adds sending the week and the list — text, share, print, and dinners onto One Thing.'} },
   hideBelow:{ 2:['nav button[data-p="shop"]','button[onclick="buildList()"]'], 3:['#p-week .card:nth-of-type(2)','#p-shop .row:last-of-type','#tagChips'] },
   fallback:function(L){ var v=document.querySelector('.pane.on'); /* 7 Oct deep check: things added with 🎤 Tell it live on the Shopping tab, so it shows at Level 1 once there is something on it */ var hasX=false; try{ hasX=(db.extras||[]).some(function(x){ return !x.done; }); }catch(e){} if(L<2 && hasX){ var sb=document.querySelector('nav button[data-p="shop"]'); if(sb) sb.style.removeProperty('display'); } if(v&&L<2&&v.id==='p-shop'&&!hasX) try{ go('recipes'); }catch(e){} if(window.__otHostL && window.__otHostL!==L) try{ hostLine(); }catch(e){} },
-  stats:function(d){ /* 7 Oct deep check: the tour's example week counted as use, so Keep offered Level 2 at once */ var EX=/\(example\)/i, rs=(d.recipes||[]), exId={}; rs.forEach(function(r){ if(EX.test(r.name||'')) exId[r.id]=1; }); var nights=Object.keys(d.week||{}).filter(function(k){ return !exId[d.week[k]]; }).length; var made=0; rs.forEach(function(r){ if(!exId[r.id]) made+=r.made||0; }); var s=(function(){ try{ return JSON.parse(localStorage.getItem('dj_level_ourtable')||'{}'); }catch(e){ return {}; } })(); var days=s.since?Math.round((new Date()-new Date(s.since+'T12:00:00'))/864e5):0; return {score: nights + made + ((d.shop||[]).length?3:0), days: days}; },
+  stats:function(d){ /* 7 Oct deep check: the tour's example week counted as use, so Keep offered Level 2 at once */ var EX=/\(example\)/i, rs=(d.recipes||[]), exId={}; rs.forEach(function(r){ if(EX.test(r.name||'')) exId[r.id]=1; }); var nights=Object.keys(d.week||{}).filter(function(k){ return !exId[d.week[k]]; }).length; var made=0; rs.forEach(function(r){ if(!exId[r.id]) made+=r.made||0; }); var s=(function(){ try{ return JSON.parse(localStorage.getItem('dj_level_ourtable')||'{}'); }catch(e){ return {}; } })(); var days=s.since?Math.round((new Date()-new Date(s.since+'T12:00:00'))/864e5):0; /* 1 Dec 2026, Jerry: 'this kind of starts flat' — the welcome leaves a shopping list built from the example week; that list only counts once a night of their own is on the week */ return {score: nights + made + ((d.shop||[]).length&&(nights+made)>0?3:0), days: days}; },
   need:{ 1:{score:3, days:0}, 2:{score:8, days:4} },
   praise:function(x){ return 'The week has dinners on it. 👏'; },
   busy:function(){ return !!document.querySelector('.sheet.on'); }
