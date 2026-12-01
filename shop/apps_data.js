@@ -76,7 +76,7 @@ function djDonateHref(key){
 
 /* The catalogue's own version, in code rather than only in the comment at the top, so a page can
    show which copy of the store it is holding. Bump it with the header above, same string. */
-const STORE_V = 'v3.15 · 2026-12-01';
+const STORE_V = 'v3.16 · 2026-12-01';
 
 /* ══ ON SALE, ONE APP AT A TIME ══ 3 Nov 2026. PHASE above is all-or-nothing: flipping it
    to 'live' puts prices on all 29 cards and strands every app without a buy link on
@@ -90,7 +90,14 @@ const LIVE = [];
    push the testers to finish the rest. In PHASE 'donate' an app not named here shows "Coming soon".
    Add an app's id here when it passes. (Taken from the Ready to Sell report of 12 Nov: every app
    with at least one pass on its current version.) */
-const LAUNCH = ['home','academy','breakeven','churchgameday','churchkey','churchserve','compass','advent','ahead','businessmanager','church','churchclubhouse','everyday','nextstep',
+/* ══ OPENING WITH FOUR ══ 1 Dec 2026, Jerry: "It's okay if we start the store with just 2 or 3 apps… tell them
+   the rest of them are coming. I'd rather keep adding apps that work than throw them all in the App Store and
+   have to redo them later." He chose Advent Together, Our Table and The Key, and added Who's Coming.
+   LAUNCH is what a person can get today. LAUNCH_NEXT is the list as it stood on 30 Nov: those show as
+   "Coming soon" and move up into LAUNCH one at a time as each is made right and tested. To put one on the
+   store, move its id from LAUNCH_NEXT's meaning into LAUNCH (leave it in LAUNCH_NEXT; being in both is fine). */
+const LAUNCH = ['advent','ourtable','thekey','whoscoming'];
+const LAUNCH_NEXT = ['home','academy','breakeven','churchgameday','churchkey','churchserve','compass','advent','ahead','businessmanager','church','churchclubhouse','everyday','nextstep',
   'nownext','npreceipts','ourtable','porchlight','safety','storykeeper','thekey','whoscoming',
   /* 30 Nov 2026, Jerry: "Ready apps, marked new" — every app that passes all the launch board's checks goes on
      the store today. The four Jerry put on hold on 23 Nov (Rafiki, Message Assistant, Shoebox Counter,
