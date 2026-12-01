@@ -144,6 +144,35 @@
     :root:not([data-theme="light"]) img:not([src*=".svg"]) { filter: brightness(.92); }
   }
 </style>
+<style id="tk-bar-v1">
+  /* 1 Dec 2026, Jerry: "You should always be able to get back to some screen, the main screen, or some way
+     to know where you are." One bar at the bottom, the way My Scores does it: a few big labelled buttons,
+     always there, one tap to each main place, the place you are in marked gold, Help last. */
+  :root{ --tkEdge:#C9C1AE; }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --tkEdge:#5E564A; } }
+  body{ padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
+  #tkBar{ position:fixed; left:0; right:0; bottom:0; z-index:50; display:flex; justify-content:center; gap:4px;
+    padding:5px 6px calc(5px + env(safe-area-inset-bottom)); background:var(--paper); border-top:1.5px solid var(--tkEdge); }
+  #tkBar .tb{ flex:1 1 0; max-width:150px; min-height:54px; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:2px; padding:4px 2px; border:1.5px solid var(--tkEdge); border-radius:12px;
+    background:var(--card); color:var(--ink); font-family:inherit; font-size:15px; font-weight:700; line-height:1.1; cursor:pointer; }
+  #tkBar .tb i{ font-style:normal; font-size:19px; line-height:1.1; }
+  #tkBar .tb span{ white-space:nowrap; }
+  #tkBar .tb.here{ background:var(--gold); border-color:var(--gold); color:#221; }
+  #tkBar .tb:active{ transform:scale(.97); }
+  /* the house's round ? floats in this corner; the Help button makes room and uses it as its own sign */
+  #tkBar .tb.withDock{ flex-direction:row; justify-content:flex-start; padding-left:12px; }
+  #tkBar .tb.withDock i{ display:none; }
+  .tkHead{ margin:26px 2px 10px; scroll-margin-top:34px; }
+  .tkHead h2{ font-family:var(--serif); font-size:24px; }
+  .tkHead p{ color:var(--soft); font-size:16.5px; margin-top:2px; }
+  #ksMissing, #djKeyMeter{ scroll-margin-top:34px; }
+  .tkFlash{ box-shadow:0 0 0 3px var(--gold) !important; border-radius:12px; transition:box-shadow .25s; }
+  #tkToast{ position:fixed; left:50%; bottom:calc(112px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:2147482600;
+    background:#2b2620; color:#fff; padding:10px 16px; border-radius:16px; font-weight:700; font-size:16px; line-height:1.35;
+    width:max-content; max-width:92vw; text-align:center; box-shadow:0 6px 18px rgba(0,0,0,.3); }
+  @media print{ #tkBar, #tkToast{ display:none !important; } }
+</style>
 <style id="dj-contrast-v3">.safety{color:#2b2620;} .safety a{color:#5a4a12;}</style>
 </head>
 <body>
@@ -158,6 +187,9 @@
 </div>
 
 <div class="wrap">
+
+  <!-- 1 Dec 2026, Jerry: "can't just throw me on a page and think I'm gonna be able to operate it." Each place says in one line what it is for. -->
+  <div class="tkHead" id="tkSecHead"><h2>The five sections</h2><p>Tap a section to open it. Tap it again to close it. Write as much or as little as you like.</p></div>
 
   <details class="card" id="card_f1"><summary><span class="chev">›</span><h2>📷 My pictures live here</h2><span class="tick" id="tick_f1"></span></summary><div class="inner">
     <div class="why">Phones, cloud accounts, old computers, albums in the closet — and who can get in.</div>
@@ -196,6 +228,8 @@
     <textarea id="f5" rows="3" placeholder="Example: The dog's vet is on Main Street. Water the roses. I love you all."></textarea>
   </div></details>
 
+  <div class="tkHead" id="tkPrintHead"><h2>Print your Key</h2><p id="tkPrintSay">This puts everything you have written onto paper, for your family to keep.</p></div>
+
   <div class="safety">
     🔒 <b>A note on safety:</b> never write actual passwords on this page — write <i>where they're kept</i>.
     This page saves only on your own device, and prints from it. Nothing is sent anywhere.
@@ -233,7 +267,15 @@
   <div class="foot">Made with The Key · a free gift from Daraja Studio · donations help orphans and students in Kenya</div>
 </div>
 
-<div id="ver">The Key v1.23 · 2026-12-01 · free forever · Daraja Studio</div>
+<!-- 1 Dec 2026, Jerry: "You can bounce around wherever you want. Just at a tap of one button almost." -->
+<nav id="tkBar" aria-label="Main places">
+  <button type="button" class="tb here" data-go="start" aria-current="true"><i>🏠</i><span>Start</span></button>
+  <button type="button" class="tb" data-go="sections"><i>📋</i><span>Sections</span></button>
+  <button type="button" class="tb" data-go="print"><i>🖨</i><span>Print</span></button>
+  <button type="button" class="tb" data-go="help" id="tkHelp"><i>?</i><span>Help</span></button>
+</nav>
+
+<div id="ver">The Key v1.24 · 2026-12-01 · free forever · Daraja Studio</div>
 
 <script>
 const LS='daraja_thekey_v1';
@@ -267,7 +309,8 @@ foldCards();
 IDS.forEach(i=>document.getElementById(i).addEventListener('input', ()=>{ const t=document.getElementById('tick_'+i); if(t) t.textContent = document.getElementById(i).value.trim() ? '✓ started' : ''; }));
 function printKey(){
   const filled = IDS.some(i=>document.getElementById(i).value.trim());
-  if(!filled){ alert('Fill in at least one section first — even one line helps them someday.'); return; }
+  /* 1 Dec 2026, Jerry: "finishing the path leads to nowhere or dead end" — an empty Key says what to do, then goes there */
+  if(!filled){ alert('There is nothing on your Key to print yet. Add one thing first. Even one line helps them someday.'); try{ tkGo('start'); }catch(e){} return; }
   IDS.forEach((i,k)=>{
     document.getElementById('p'+(k+1)).textContent = document.getElementById(i).value.trim() || '—';
   });
@@ -282,6 +325,8 @@ function clearAll(){ /* Start over also clears the ✓ started marks */
     try{ localStorage.removeItem('daraja_thekey_v2'); if(window.ksPaintAll) ksPaintAll(); }catch(e){}
     try{ if(window.tkPapers) tkPapers.wipe(); }catch(e){}   /* v1.16: and the attached photos and PDFs */
     IDS.forEach(i=>{ const t=document.getElementById('tick_'+i); if(t) t.textContent=''; });
+    /* 1 Dec 2026, Jerry: "always be able to get back to some screen, the main screen" — after clearing, back to Start, and say it happened */
+    try{ tkGo('start'); tkToast('Your Key is empty again.'); }catch(e){}
   }
 }
 load();
@@ -746,7 +791,7 @@ foldCards();   /* 4 Oct: after load, so a returning visitor's filled boxes open 
   function markStart(on){
     var b=on ? firstAdd() : null, pill=document.getElementById('djStartHere');
     if(pill && (!b || pill.parentNode!==b.parentNode)){ pill.remove(); pill=null; }
-    [].forEach.call(document.querySelectorAll('[data-start-here]'), function(x){ if(x!==b){ x.removeAttribute('data-start-here'); x.style.boxShadow=''; x.style.borderColor='#C9C1AE'; } });
+    [].forEach.call(document.querySelectorAll('[data-start-here]'), function(x){ if(x!==b){ x.removeAttribute('data-start-here'); x.style.boxShadow=''; x.style.borderColor='var(--tkEdge,#C9C1AE)'; } });
     if(!b) return;
     if(!b.hasAttribute('data-start-here')){ b.setAttribute('data-start-here','1'); b.style.boxShadow='0 0 0 3px var(--gold,#c9982a)'; b.style.borderColor='var(--gold,#c9982a)'; }
     if(!pill){ pill=document.createElement('div'); pill.id='djStartHere';
@@ -760,7 +805,7 @@ foldCards();   /* 4 Oct: after load, so a returning visitor's filled boxes open 
       el.style.cssText='margin:10px 0 14px;padding:10px 12px;border-radius:12px;border:1px solid rgba(128,128,128,.35);font:600 15px/1.35 -apple-system,system-ui,sans-serif';
       var h=document.querySelector('h1'); (h && h.parentElement ? h.parentElement : document.body).insertBefore(el, h ? h.nextSibling : document.body.firstChild); }
     var pct=Math.round(m.filled/m.boxes*100);
-    el.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px"><span>'+(pct===0?startLine():pct>=90?'Your '+TITLE+' is ready to print. ✓':'Your '+TITLE+': '+m.started+' of '+m.secs+' sections started · '+pct+'% of the boxes filled in')+'</span></div>'
+    el.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px"><span>'+(pct===0?startLine():pct>=90?'Your '+TITLE+' is ready to print. ✓':'Your '+TITLE+': '+m.started+' of '+m.secs+' sections started. You can print it now, or carry on. Nothing is lost if you stop here.' /* 1 Dec 2026, Jerry: "Simple words." It used to say "20% of the boxes filled in". */)+'</span></div>'
       +'<div style="height:8px;border-radius:6px;background:rgba(128,128,128,.25);margin-top:8px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:#2F6E52;transition:width .4s"></div></div>';
     markStart(pct===0);
   }
@@ -896,7 +941,7 @@ try{
     var d = load2(), list = d[k];
     card.setAttribute('data-entries', String(list.filter(function(it){ return !/\(example\)/.test(JSON.stringify(it)); }).length)); /* 7 Oct deep check: four example lines said "ready to print" */
     var t = document.getElementById('tick_' + k); if(t && list.length) t.textContent = '✓ ' + list.length;
-    box.innerHTML = list.map(function(it, i){ return '<div style="display:flex;gap:8px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line,#e6dfd2)"><div style="flex:1"><b>' + e(it.kind || SEC[k].noun) + '</b>' + (k === 'f4' && it.name ? ' · ' + e(it.name) : '') + '<div style="font-size:15px;color:var(--soft,#5F574A)">' + e(line(k, k === 'f4' ? Object.assign({}, it, { name:'' }) : it).replace(/^[^—]*— /, '')) + '</div></div><button type="button" class="btn ghost" style="font-size:14px;padding:8px 12px;min-height:40px" data-i="' + i + '" aria-label="Edit ' + e(it.kind || SEC[k].noun) + '">Edit</button></div>'; }).join('')
+    box.innerHTML = list.map(function(it, i){ return '<div data-row="' + i + '" style="display:flex;gap:8px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line,#e6dfd2)"><div style="flex:1"><b>' + e(it.kind || SEC[k].noun) + '</b>' + (k === 'f4' && it.name ? ' · ' + e(it.name) : '') + '<div style="font-size:15px;color:var(--soft,#5F574A)">' + e(line(k, k === 'f4' ? Object.assign({}, it, { name:'' }) : it).replace(/^[^—]*— /, '')) + '</div></div><button type="button" class="btn ghost" style="font-size:14px;padding:8px 12px;min-height:40px" data-i="' + i + '" aria-label="Edit ' + e(it.kind || SEC[k].noun) + '">Edit</button></div>'; }).join('')
       + '<button type="button" class="btn" style="margin-top:10px;width:100%" id="ksAdd_' + k + '">＋ ' + e(SEC[k].add) + '</button>';
     box.querySelectorAll('[data-i]').forEach(function(b){ b.onclick = function(){ edit(k, +b.dataset.i); }; });
     box.querySelector('#ksAdd_' + k).onclick = function(){ edit(k, -1); };
@@ -908,6 +953,8 @@ try{
     w.style.cssText = 'position:fixed;inset:0;z-index:2147482700;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center';
     var IN = 'width:100%;font:inherit;font-size:17px;min-height:48px;padding:10px 12px;border-radius:12px;border:1.5px solid #C9C1AE;background:#fff;color:#1F2622;box-sizing:border-box';
     w.innerHTML = '<div style="background:#f6f1e7;color:#2b2620;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))">'
+      /* 1 Dec 2026, Jerry: "when you hit a button it needs to know where to go back to" — the way out is at the top as well as the bottom */
+      + '<div style="text-align:right;margin:0 0 4px"><button type="button" id="ksCloseTop" style="font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:6px 14px;border-radius:999px;border:1.5px solid #C9C1AE;background:#fff;color:#2b2620;cursor:pointer">✕ Close without saving</button></div>'
       + '<h2 style="margin:0 0 4px">' + e(i >= 0 ? 'Change this ' + c.noun : c.add) + '</h2><p style="margin:0 0 10px;color:#5F574A;font-size:15px">Tap what kind it is, then say where. Never a password.</p>'
       + '<div style="font-weight:700;font-size:15px;margin:4px 0 6px">What kind?</div><div id="ksKinds" style="display:flex;flex-wrap:wrap;gap:6px">' + c.kinds.map(function(x){ return '<button type="button" data-k="' + e(x) + '" style="font:inherit;font-size:15px;font-weight:700;min-height:42px;padding:6px 12px;border-radius:999px;border:1.5px solid #C9C1AE;background:' + (it.kind === x ? '#2b2620;color:#fff' : '#fff;color:#2b2620') + ';cursor:pointer">' + e(x) + '</button>'; }).join('') + '</div>'
       + c.fields.map(function(f){ return '<label style="display:block;font-weight:700;font-size:15px;margin:12px 0 4px" for="ksf_' + f[0] + '">' + e(f[1]) + '</label><input id="ksf_' + f[0] + '" type="' + (f[3] || 'text') + '" placeholder="' + e(f[2] || '') + '" value="' + e(it[f[0]] || '') + '" style="' + IN + '">'; }).join('')
@@ -916,6 +963,7 @@ try{
       + '<div style="font-weight:700;font-size:15px;margin:14px 0 4px">📎 The paper itself (optional)</div><div id="ksFiles"></div>'
       + '<label style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;margin-top:6px;border-radius:12px;border:1.5px solid #C9C1AE;background:#fff;color:#2b2620;font-weight:700;font-size:15px;cursor:pointer">📎 Add a photo or PDF<input type="file" id="ksFile" accept="image/*,application/pdf" style="display:none"></label>'
       + '<div style="font-size:14px;color:var(--soft,#6f6557);margin-top:6px">It stays on this phone only, up to 12 MB. <b>“💾 Save a copy” does not include it</b>, so keep the original. Never a photo of a password list.</div>'
+      + '<div id="ksNeed" role="alert" style="display:none;margin-top:12px;padding:10px 12px;border-radius:12px;background:#fdf6e3;border:1.5px solid #c9982a;font-weight:700;font-size:15.5px">Nothing to save yet. Tap what kind it is, or write where it is. Then tap Save.</div>'
       + '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="btn" style="flex:1" id="ksSave">Save</button><button type="button" class="btn ghost" id="ksCancel">Cancel</button></div>'
       + (i >= 0 ? '<button type="button" class="btn ghost" style="width:100%;margin-top:8px" id="ksDel">🗑 Remove this ' + e(c.noun) + '</button>' : '') + '</div>';
     document.body.appendChild(w);
@@ -932,13 +980,20 @@ try{
       tkPapers.add(f).then(function(meta){ (it.files = it.files || []).push(meta); persistFiles(); paintFiles(); }).catch(function(err){ alert('Could not keep that: ' + (err && err.message || 'try a photo instead') + '.'); }); };
     function cancel(){ if(i < 0 && window.tkPapers) (it.files || []).forEach(function(f){ tkPapers.drop(f.id); }); w.remove(); }
     w.querySelectorAll('#ksKinds [data-k]').forEach(function(b){ b.onclick = function(){ it.kind = b.dataset.k; w.querySelectorAll('#ksKinds [data-k]').forEach(function(x){ var on = x === b; x.style.background = on ? '#2b2620' : '#fff'; x.style.color = on ? '#fff' : '#2b2620'; }); }; });
-    w.querySelector('#ksCancel').onclick = cancel;
+    w.querySelector('#ksCancel').onclick = cancel; w.querySelector('#ksCloseTop').onclick = cancel;
     w.addEventListener('click', function(ev){ if(ev.target === w) cancel(); });
     var del = w.querySelector('#ksDel'); if(del) del.onclick = function(){ if(!confirm('Remove this ' + c.noun + '?' + ((it.files || []).length ? ' Its attached papers go too.' : ''))) return; var d2 = load2(); var gone = d2[k].splice(i, 1)[0]; save2(d2); if(gone && window.tkPapers) (gone.files || []).forEach(function(f){ tkPapers.drop(f.id); }); w.remove(); paint(k); paintMissing(); };
     w.querySelector('#ksSave').onclick = function(){
       c.fields.forEach(function(f){ it[f[0]] = w.querySelector('#ksf_' + f[0]).value.trim(); }); it.note = w.querySelector('#ksf_note').value.trim();
-      if(!it.kind && !c.fields.some(function(f){ return it[f[0]]; })){ w.querySelector('#ksKinds').scrollIntoView({ block:'center' }); return; }
+      /* 1 Dec 2026: Save on an empty sheet used to do nothing you could see. Now it says why. */
+      if(!it.kind && !c.fields.some(function(f){ return it[f[0]]; })){ var nd = w.querySelector('#ksNeed'); nd.style.display = 'block'; nd.scrollIntoView({ block:'center' }); return; }
       var d2 = load2(); if(i >= 0) d2[k][i] = it; else d2[k].push(it); save2(d2); w.remove(); paint(k); paintMissing();
+      /* 1 Dec 2026, Jerry: "finishing the path leads to nowhere or dead end." After Save you are back where you were and
+         you can see what you added: from the first list its row turns to a tick with the words you wrote and a "See it"
+         button; from inside a section the new line lights up in place. Either way a short message says where it went. */
+      var at = i >= 0 ? i : d2[k].length - 1, what = it.kind || ('This ' + c.noun);
+      if(kp && !ksIsOpen(k)){ if(window.tkToast) tkToast('✓ Saved. ' + what + ' is on your Key, under ' + ksTitle(k) + '.'); }
+      else { ksShow(k, at, true); if(window.tkToast) tkToast('✓ Saved on your Key.'); }
     };
     var cb = w.querySelector('#ksContact');
     if(cb){
@@ -972,30 +1027,51 @@ try{
     if(m){ y = +m[1]; mo = +m[2]; da = +m[3]; } else if((m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/.exec(t))){ mo = +m[1]; da = +m[2]; y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; }
     else { var dt = new Date(t); if(isNaN(dt) || !/\d{4}/.test(t)) return null; y = dt.getFullYear(); mo = dt.getMonth() + 1; da = dt.getDate(); }
     var c = new Date(y, mo - 1, da); if(c.getMonth() !== mo - 1 || c.getDate() !== da) return null; return y + '-' + String(mo).padStart(2, '0') + '-' + String(da).padStart(2, '0'); };
+  function ksIsOpen(k){ var c = document.getElementById('card_' + k); return !!(c && c.open); }
+  function ksTitle(k){ var h = document.querySelector('#card_' + k + ' summary h2'); return h ? h.textContent.trim() : 'its section'; }
+  /* open a section and light up one line in it */
+  function ksShow(k, at, quiet){ var c = document.getElementById('card_' + k); if(!c) return; c.open = true;
+    var row = c.querySelector('#ks_' + k + ' [data-row="' + at + '"]') || c.querySelector('summary'); if(!row) return;
+    var r = row.getBoundingClientRect(); if(!quiet || r.top < 30 || r.bottom > window.innerHeight - 90) row.scrollIntoView({ block:'center' });
+    row.classList.add('tkFlash'); setTimeout(function(){ row.classList.remove('tkFlash'); }, 2600); }
+  window.ksShow = ksShow;
+  var naMode = false;   /* "Not needed" is the rare one: it waits behind one plainly named button */
   function paintMissing(){
-    var anchor = document.getElementById('card_f1'); if(!anchor) return; var d = load2(), na = d.na || {};
+    var anchor = document.getElementById('tkSecHead') || document.getElementById('card_f1'); if(!anchor) return; var d = load2(), na = d.na || {};
     var real = function(k){ return d[k].filter(function(it){ return !/\(example\)/.test(JSON.stringify(it)); }); };
-    var miss = ESS.filter(function(x){ return !na[x[1]] && !real(x[0]).some(function(it){ return it.kind === x[1]; }); });
+    var has = function(x){ return real(x[0]).some(function(it){ return it.kind === x[1]; }); };
+    var miss = ESS.filter(function(x){ return !na[x[1]] && !has(x); });
     var any = ['f1','f2','f3','f4'].some(function(k){ return real(k).length; });
     var el = document.getElementById('ksMissing'); if(!el){ el = document.createElement('div'); el.id = 'ksMissing'; el.setAttribute('role','status'); anchor.parentNode.insertBefore(el, anchor); }
-    el.style.cssText = 'margin:0 0 14px;padding:12px;border-radius:14px;border:1.5px solid #C9C1AE;background:var(--card,#fff);font-size:15px;line-height:1.4';
-    var B = 'font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:6px 12px;border-radius:10px;border:1.5px solid #C9C1AE;background:#fff;color:#2b2620;cursor:pointer;margin:4px 6px 0 0';
+    /* 1 Dec 2026: these buttons were hard-coded white, which glared in dark mode. They now take the page's own colours. */
+    el.style.cssText = 'margin:0 0 14px;padding:12px;border-radius:14px;border:1.5px solid var(--tkEdge,#C9C1AE);background:var(--card,#fff);font-size:15px;line-height:1.4';
+    var B = 'font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--tkEdge,#C9C1AE);background:var(--card,#fff);color:var(--ink,#2b2620);cursor:pointer;margin:0';
+    var ROW = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line,#eee5d6);padding-top:6px;margin-top:6px';
     var chk = d.checked, old = chk && (new Date(today2()) - new Date(chk)) / 864e5 > 365;
     /* renewals and expiries in the next 60 days (or already past), from the paper reader's date or a date in the note */
     var soon = []; ['f2','f3'].forEach(function(k){ real(k).forEach(function(it){ var du = it.due && it.due.date ? it.due : (function(){ var m = /(renews|expires)\s+([^·)]+)/i.exec(it.note || ''); var dd = m && ksDate(m[2]); return dd ? { date:dd, is:m[1].toLowerCase() } : null; })();
       if(!du) return; var n = Math.round((new Date(du.date + 'T12:00:00') - new Date(today2() + 'T12:00:00')) / 864e5); if(n <= 60) soon.push({ it:it, du:du, n:n }); }); });
     soon.sort(function(a, b){ return a.n - b.n; });
-    el.innerHTML = (soon.length ? '<div style="margin-bottom:10px"><b>Coming up</b>' + soon.map(function(x){ return '<div style="border-top:1px solid #eee5d6;padding-top:4px;margin-top:4px">' + e(x.it.kind || 'A paper') + ' ' + x.du.is + (x.n < 0 ? ' — <b style="color:#8a3b12">' + (-x.n) + ' days ago</b>' : x.n === 0 ? ' <b>today</b>' : ' in <b>' + x.n + ' days</b>') + ' (' + e(x.du.date) + ')</div>'; }).join('') + '</div>' : '')
+    /* 1 Dec 2026, Jerry: "it's too busy." Each row is one line with one button. A row you have filled in stays where it
+       was, ticked, with the words you wrote, so you can see what you added. "Not needed" shows only when asked for. */
+    el.innerHTML = (soon.length ? '<div style="margin-bottom:10px"><b>Coming up</b>' + soon.map(function(x){ return '<div style="border-top:1px solid var(--line,#eee5d6);padding-top:4px;margin-top:4px">' + e(x.it.kind || 'A paper') + ' ' + x.du.is + (x.n < 0 ? ' — <b style="color:var(--warm,#8a3b12)">' + (-x.n) + ' days ago</b>' : x.n === 0 ? ' <b>today</b>' : ' in <b>' + x.n + ' days</b>') + ' (' + e(x.du.date) + ')</div>'; }).join('') + '</div>' : '')
       + (miss.length
-        ? '<b>The ones families look for first</b><div style="color:var(--soft);margin:2px 0 4px">Not on your Key yet. Tap one to add where it is, or say you don’t have one.</div>'
-          + miss.map(function(x){ return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid #eee5d6;padding-top:4px;margin-top:4px"><span style="flex:1;min-width:120px;font-weight:700">' + e(x[1]) + '</span><button type="button" style="' + B + '" data-ess-add="' + x[0] + '|' + e(x[1]) + '">＋ Add it</button><button type="button" style="' + B + ';background:transparent;color:var(--soft)" data-ess-na="' + e(x[1]) + '">Not needed</button></div>'; }).join('')
-        : '<b>✓ The essentials are all on your Key.</b>')
-      + (ESS.some(function(x){ return na[x[1]]; }) ? '<div style="margin-top:8px;color:#5F574A;font-size:14px">Marked not needed: ' + ESS.filter(function(x){ return na[x[1]]; }).map(function(x){ return '<button type="button" style="' + B + ';font-weight:600;min-height:40px" data-ess-undo="' + e(x[1]) + '" aria-label="Undo not needed for ' + e(x[1]) + '">' + e(x[1]) + ' ↩</button>'; }).join('') + '</div>' : '')
-      + (any ? '<div style="margin-top:10px;color:#5F574A">' + (chk ? 'Last checked ' + e(chk) + '.' + (old ? ' <b style="color:#8a3b12">That’s over a year ago — worth a look.</b>' : '') : 'Look it over once a year; things move.') + '</div><button type="button" style="' + B + '" id="ksChecked">✓ I checked it today</button>' : '');
+        ? '<b>The ones families look for first</b><div style="color:var(--soft);margin:2px 0 4px">' + (naMode ? 'Tap “Not needed” next to one you do not have.' : 'Tap “＋ Add it” next to one, and write where it is kept.') + '</div>'
+          + ESS.filter(function(x){ return !na[x[1]]; }).map(function(x){
+              if(has(x)){ var k = x[0], at = -1, it = null; d[k].forEach(function(y, j){ if(at < 0 && y.kind === x[1] && !/\(example\)/.test(JSON.stringify(y))){ at = j; it = y; } });
+                var said = line(k, it).replace(/^[^—]*— ?/, '');
+                return '<div style="' + ROW + '"><span style="flex:1;min-width:90px"><b>✓ ' + e(x[1]) + '</b>' + (said ? '<span style="display:block;color:var(--soft);font-size:14.5px;overflow-wrap:anywhere">' + e(said) + '</span>' : '') + '</span><button type="button" style="' + B + '" data-ess-see="' + k + '|' + at + '" aria-label="See ' + e(x[1]) + ' in its section">See it ›</button></div>'; }
+              return '<div style="' + ROW + '"><span style="flex:1;min-width:90px;font-weight:700">' + e(x[1]) + '</span><button type="button" style="' + B + '" data-ess-add="' + x[0] + '|' + e(x[1]) + '">＋ Add it</button>' + (naMode ? '<button type="button" style="' + B + ';background:transparent;color:var(--soft)" data-ess-na="' + e(x[1]) + '">Not needed</button>' : '') + '</div>'; }).join('')
+          + '<div style="' + ROW + '"><button type="button" id="ksNaMode" style="' + B + ';font-weight:600;color:var(--soft);background:transparent">' + (naMode ? '‹ Back to adding' : 'I don’t have one of these ›') + '</button></div>'
+        : '<b>✓ The ones families look for first are all on your Key.</b>')
+      + (ESS.some(function(x){ return na[x[1]]; }) ? '<div style="margin-top:8px;color:var(--soft,#5F574A);font-size:14.5px">Marked not needed (tap one to bring it back):<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + ESS.filter(function(x){ return na[x[1]]; }).map(function(x){ return '<button type="button" style="' + B + ';font-weight:600" data-ess-undo="' + e(x[1]) + '" aria-label="Undo not needed for ' + e(x[1]) + '">' + e(x[1]) + ' ↩</button>'; }).join('') + '</div></div>' : '')
+      + (any ? '<div style="margin-top:10px;color:var(--soft,#5F574A)">' + (chk ? 'Last checked ' + e(chk) + '.' + (old ? ' <b style="color:var(--warm,#8a3b12)">That’s over a year ago — worth a look.</b>' : '') : 'Look it over once a year; things move.') + '</div><button type="button" style="' + B + ';margin-top:6px" id="ksChecked">✓ I checked it today</button>' : '');
     el.querySelectorAll('[data-ess-add]').forEach(function(b){ b.onclick = function(){ var p = b.getAttribute('data-ess-add').split('|'); edit(p[0], -1, p[1]); }; });
+    el.querySelectorAll('[data-ess-see]').forEach(function(b){ b.onclick = function(){ var p = b.getAttribute('data-ess-see').split('|'); ksShow(p[0], +p[1]); }; });
     el.querySelectorAll('[data-ess-undo]').forEach(function(b){ b.onclick = function(){ var d2 = load2(); if(d2.na) delete d2.na[b.getAttribute('data-ess-undo')]; save2(d2); paintMissing(); }; });   /* review fix: a mis-tap on Not needed can be undone */
     el.querySelectorAll('[data-ess-na]').forEach(function(b){ b.onclick = function(){ var d2 = load2(); d2.na = d2.na || {}; d2.na[b.getAttribute('data-ess-na')] = 1; save2(d2); paintMissing(); }; });
-    var c = el.querySelector('#ksChecked'); if(c) c.onclick = function(){ var d2 = load2(); d2.checked = today2(); save2(d2); paintMissing(); };
+    var nm = el.querySelector('#ksNaMode'); if(nm) nm.onclick = function(){ naMode = !naMode; paintMissing(); };
+    var c = el.querySelector('#ksChecked'); if(c) c.onclick = function(){ var d2 = load2(); var was = d2.checked; d2.checked = today2(); save2(d2); paintMissing(); if(was === d2.checked && window.tkToast) tkToast('✓ Already marked as checked today.'); };
     try{ document.dispatchEvent(new Event('change')); }catch(e){}   /* 1 Dec 2026: the bar at the top names the first row of this list, so it repaints when the list does */
   }
   window.ksPaintAll = function(){ ['f1','f2','f3','f4'].forEach(paint); paintMissing(); };
@@ -1064,8 +1140,11 @@ try{
       w.style.cssText = 'position:fixed;inset:0;z-index:2147482800;background:rgba(0,0,0,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:10px';
       w.innerHTML = (img ? '<img alt="" src="' + u + '" style="max-width:100%;max-height:72vh;border-radius:10px;background:#fff">' : '<div style="font-size:60px">📄</div>')
         + '<div style="color:#fff;font-weight:700;font-size:16px;text-align:center;overflow-wrap:anywhere">' + esc(meta.name) + '</div>'
-        + '<div style="display:flex;gap:8px"><a href="' + u + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:46px;padding:8px 16px;border-radius:999px;background:#c9982a;color:#221;font-weight:800;text-decoration:none">' + (img ? 'Open full size' : 'Open the PDF') + '</a><button type="button" id="tkViewX" style="font:inherit;font-weight:700;min-height:46px;padding:8px 16px;border-radius:999px;border:0;background:#fff;color:#2b2620;cursor:pointer">Close</button></div>';
-      function close(){ w.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); }
+        + '<div style="display:flex;gap:8px"><a href="' + u + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:46px;padding:8px 16px;border-radius:999px;background:#c9982a;color:#221;font-weight:800;text-decoration:none">' + (img ? 'Open full size' : 'Open the PDF') + '</a><button type="button" id="tkViewX" style="font:inherit;font-weight:700;min-height:46px;padding:8px 16px;border-radius:999px;border:0;background:#fff;color:#2b2620;cursor:pointer">‹ Back</button></div>';
+      /* 1 Dec 2026, Jerry: "they put a black window on a black window… keep it all one flowing one to the next" —
+         while a paper is being looked at, the sheet it was opened from steps aside, and comes back on Close. */
+      var under = document.getElementById('ksSheet'); if(under) under.style.display = 'none';
+      function close(){ w.remove(); if(under && under.parentNode) under.style.display = 'flex'; setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); }
       w.querySelector('#tkViewX').onclick = close; w.addEventListener('click', function(ev){ if(ev.target === w) close(); });
       document.body.appendChild(w);
     });
@@ -1101,8 +1180,11 @@ try{
   function sheet(html){ var old = document.getElementById('pfSheet'); if(old) old.remove();
     var w = document.createElement('div'); w.id = 'pfSheet'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Pull facts from a policy');
     w.style.cssText = 'position:fixed;inset:0;z-index:2147481400;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center';   /* under the house AI sheets (2147481500), which open on top of it */
-    w.innerHTML = '<div style="background:var(--paper,#faf6ee);color:var(--ink,#2b2620);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))">' + (window.djBack ? djBack.button() : '') + html + '</div>';
+    w.innerHTML = '<div style="background:var(--paper,#faf6ee);color:var(--ink,#2b2620);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))">'
+      + '<div style="text-align:right;margin:0 0 4px"><button type="button" id="pfCloseTop" class="btn ghost" style="font-weight:700;color:var(--ink,#2b2620);padding:8px 14px">✕ Close without saving</button></div>'   /* 1 Dec 2026: the way out is at the top as well */
+      + (window.djBack ? djBack.button() : '') + html + '</div>';
     var bk = w.querySelector('.djBackB'); if(bk) bk.onclick = function(){ djBack.go(); };
+    w.querySelector('#pfCloseTop').onclick = function(){ pfEnd(w); };
     document.body.appendChild(w); return w; }
   /* v1.17: the trail ends whenever the person closes the flow */
   function pfEnd(w){ if(window.djBack) djBack.clear(); w.remove(); }
@@ -1171,5 +1253,60 @@ try{
     b.textContent = '📄 Pull facts from a policy'; b.onclick = function(){ pfOpen(); };
     var box = document.getElementById('ks_f3'); if(box && box.parentNode === inner) inner.insertBefore(b, box.nextSibling); else inner.appendChild(b); }
   button(); setTimeout(button, 600);
+})();
+</script>
+<script id="tk-bar-js">
+/* 1 Dec 2026, Jerry: "when you hit a button it needs to know where to go back to… You should always be able to
+   get back to some screen, the main screen, or some way to know where you are." The bottom bar: Start, Sections,
+   Print, Help. One tap goes there and lights the place up; the button for the place you are in is gold. The page
+   is still one page, so the house tour and the videos find everything where it was. */
+(function(){
+  var bar = document.getElementById('tkBar'); if(!bar) return;
+  var $ = function(id){ return document.getElementById(id); };
+  var calm = false; try{ calm = matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  function flash(el){ if(!el) return; el.classList.add('tkFlash'); setTimeout(function(){ el.classList.remove('tkFlash'); }, 1600); }
+  window.tkToast = function(t){ var o = $('tkToast'); if(o) o.remove(); var n = document.createElement('div'); n.id = 'tkToast'; n.setAttribute('role', 'status'); n.textContent = t;
+    document.body.appendChild(n); setTimeout(function(){ if(n.parentNode) n.remove(); }, 4500); };
+  var PLACE = { start:function(){ return $('djKeyMeter') || $('top'); }, sections:function(){ return $('tkSecHead'); }, print:function(){ return $('tkPrintHead'); } };
+  window.tkGo = function(where){
+    if(where === 'help'){ var t = $('djDockToggle'); if(t) t.click(); else if(window.djStartShow) djStartShow(); return; }
+    var el = PLACE[where] && PLACE[where](); if(!el) return;
+    if(where === 'start') window.scrollTo({ top:0, behavior:calm ? 'auto' : 'smooth' }); else el.scrollIntoView({ block:'start', behavior:calm ? 'auto' : 'smooth' });
+    flash(el); mark(where);
+  };
+  bar.addEventListener('click', function(ev){ var b = ev.target.closest ? ev.target.closest('.tb') : null; if(b) tkGo(b.getAttribute('data-go')); });
+  var hold = 0;
+  function mark(w){ hold = Date.now() + 900; set(w); }
+  function set(w){ [].forEach.call(bar.querySelectorAll('.tb'), function(b){ var on = b.getAttribute('data-go') === w; b.classList.toggle('here', on); if(on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
+  function where(){
+    var mid = window.innerHeight * .45, p = $('tkPrintHead'), s = $('tkSecHead');
+    var atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    if(p && (p.getBoundingClientRect().top < mid || (atEnd && window.scrollY > 0))) return 'print';
+    if(s && s.getBoundingClientRect().top < mid) return 'sections';
+    return 'start';
+  }
+  var tick = 0;
+  window.addEventListener('scroll', function(){ if(tick) return; tick = requestAnimationFrame(function(){ tick = 0; if(Date.now() > hold) set(where()); }); }, { passive:true });
+
+  /* the Print place says how much is on the Key, and that one thing is enough */
+  function count(){ var n = 0; try{ var d = JSON.parse(localStorage.getItem('daraja_thekey_v2') || '{}') || {};
+      ['f1','f2','f3','f4'].forEach(function(k){ (Array.isArray(d[k]) ? d[k] : []).forEach(function(it){ if(!/\(example\)/.test(JSON.stringify(it))) n++; }); }); }catch(e){}
+    ['f1','f2','f3','f4','f5'].forEach(function(k){ var ta = $(k); if(ta && ta.value.trim()) n++; }); return n; }
+  function say(){ var p = $('tkPrintSay'); if(!p) return; var n = count();
+    var t = !n ? 'Nothing is on your Key yet. Add one thing first, then come back here and print. Tap “Start” below to begin.'
+      : 'You have ' + n + (n === 1 ? ' thing' : ' things') + ' on your Key. You can print it now, or carry on and print later. One page comes out, with everything you have written.';
+    if(p.textContent !== t) p.textContent = t; }
+  var st; function soon(){ clearTimeout(st); st = setTimeout(say, 300); }
+  document.addEventListener('input', soon, true); document.addEventListener('change', soon, true);
+
+  /* The house draws a round ? in the bottom corner. It is not ours to move, so the Help button makes room for it:
+     where the two would overlap, Help shows its word on the left and the house's ? sits in it as its sign. */
+  function fit(){ var h = $('tkHelp'), dock = $('djDockToggle'); if(!h) return;
+    h.classList.remove('withDock'); h.style.paddingRight = '';
+    if(!dock) return; var a = h.getBoundingClientRect(), b = dock.getBoundingClientRect();
+    if(!b.width || b.bottom < a.top || b.top > a.bottom || b.right < a.left || b.left > a.right) return;
+    h.classList.add('withDock'); h.style.paddingRight = Math.max(0, Math.round(a.right - b.left + 4)) + 'px'; }
+  window.addEventListener('resize', fit);
+  [0, 700, 2000, 5000, 9000].forEach(function(ms){ setTimeout(function(){ fit(); say(); if(Date.now() > hold) set(where()); }, ms); });
 })();
 </script>
