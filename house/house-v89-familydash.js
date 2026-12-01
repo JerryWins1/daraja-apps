@@ -4151,6 +4151,79 @@
     'builtonfaith':'#CBB89A', 'zuri':'#A7D0CC', 'occ':'#B3C4D8'
   };
   function appTint(){ try{ return APP_TINT[slugOf()] || null; }catch(e){ return null; } }
+  /* 30 Nov, from the My Circle chat through the Store Manager; ported to v90 on 1 Dec, where
+     it finally reaches somebody. The original (#992) changed only v89 and v89-familydash --
+     written before v90 went out -- so it would have fixed the band on no app anyone uses.
+     The strip paints each app's own tint as a solid fill with dark ink. In the LIGHT look that
+     is the mock-up Jerry approved on 29 November. Over the COCKPIT it is a bright pastel bar
+     across the top of a dark screen, which is the one thing he said it must not be: "It should
+     be subtle, light, and not in your face so it doesn't cloud all the other buttons."
+     So the hue stays and the treatment flips. Light: pastel fill, dark ink, exactly as
+     approved. Dark: the hue mixed down into the cockpit navy for the fill, and the hue itself
+     as the INK -- so a lavender one still reads lavender and a green one green, which is the
+     whole point ("if they're on a green one, they're on a money one"), without a light band.
+     The root colour follows the fill, because on an iPhone opened from the Home Screen the
+     phone paints the area behind the clock from the root, and a pastel block up there is the
+     same fault one inch higher. Only when the house set that colour itself; an app that
+     paints its own root still keeps it.
+     It repaints on a look change. It used to paint once in seniorsPass() and early-return
+     ever after, so switching look left the old band behind. */
+  function tintMix(a, b, t){
+    try{
+      var p = function(h){ h = String(h).replace('#', '');
+        return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+      var x = p(a), y = p(b), o = '#';
+      for(var i = 0; i < 3; i++){ var v = Math.round(x[i] * t + y[i] * (1 - t));
+        if(!(v >= 0 && v <= 255)) return b;
+        o += ('0' + v.toString(16)).slice(-2); }
+      return o;
+    }catch(e){ return b; }
+  }
+  /* 1 Dec, found by measuring rather than reading. #992 decided the band's treatment from
+     lookNow() -- the stored preference -- and that preference is shared: the row says so, "for
+     every Daraja app". So setting dark on ff and then opening Jar by Jar, whose look does not
+     move and which is not even offered the row, gave a navy band across the top of a cream
+     app. Measured: body stays rgb(247,244,236) in both looks there while the band went dark.
+     That is a worse inconsistency than the one #992 set out to fix.
+     Its own words say what the test should be -- "over the COCKPIT it is a bright pastel bar
+     across the top of a DARK SCREEN" -- so the band follows the screen, not the preference.
+     Reading it needs our own pinned root colour out of the way first, or we measure ourselves;
+     that is the same set-aside looksWork() does, and for the same reason. */
+  function appIsDark(){
+    try{
+      var keep = document.documentElement.style.backgroundColor;
+      document.documentElement.style.backgroundColor = '';
+      var bc = getComputedStyle(document.body).backgroundColor;
+      var hc = getComputedStyle(document.documentElement).backgroundColor;
+      document.documentElement.style.backgroundColor = keep;
+      var pick = function(c){ var m = (c || '').match(/[\d.]+/g);
+        if(!m || m.length < 3) return null;
+        if(m.length > 3 && +m[3] === 0) return null;   /* transparent: the colour is elsewhere */
+        return m; };
+      var m = pick(bc) || pick(hc);
+      if(!m) return lookNow() !== 'light';
+      var f = function(v){ v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      return (0.2126 * f(+m[0]) + 0.7152 * f(+m[1]) + 0.0722 * f(+m[2])) < 0.25;
+    }catch(e){ try{ return lookNow() !== 'light'; }catch(e2){ return false; } }
+  }
+  var DJ_TINT_ROOT = false;   /* true only if the house set the root colour itself */
+  function tintPaint(){
+    try{
+      var bar = document.getElementById('djTint'); if(!bar) return;
+      var c = appTint(); if(!c) return;
+      var dark = appIsDark();
+      var fill = dark ? tintMix(c, '#0F2233', 0.16) : c;
+      bar.style.backgroundColor = fill;
+      bar.style.color = dark ? c : '#1F2622';
+      /* 1 Dec: the way back is ON this bar now, so its ink follows the band's or it would be
+         dark-on-dark in the cockpit -- a way back nobody can read is a way back nobody uses. */
+      var wb = document.getElementById('djWayBack');
+      if(wb) wb.style.color = dark ? c : '#1F2622';
+      var wash = document.getElementById('djTintWash');
+      if(wash) wash.style.background = 'linear-gradient(180deg,' + c + (dark ? '1F' : '2E') + ',' + c + '00)';
+      if(DJ_TINT_ROOT) document.documentElement.style.backgroundColor = fill;
+    }catch(e){}
+  }
   function tintBar(){
     try{
       if(embedded || document.getElementById('djTint') || !document.body) return;
@@ -4197,8 +4270,13 @@
         var rootBg = getComputedStyle(document.documentElement).backgroundColor;
         if(!rootBg || rootBg === 'transparent' || /rgba\(0,\s*0,\s*0,\s*0\)/.test(rootBg)){
           document.documentElement.style.backgroundColor = c;
+          DJ_TINT_ROOT = true;
         }
       }catch(e){}
+      /* painted AFTER the root block, not before it: DJ_TINT_ROOT is decided there,
+         and painting first left the root the raw pastel -- a bright block behind the
+         iPhone clock, which is the same fault the band itself had, one inch higher. */
+      tintPaint();
       /* push the page down by the strip's own height, once */
       var st = document.getElementById('djTintCSS');
       if(!st){ st = document.createElement('style'); st.id = 'djTintCSS';
@@ -4287,6 +4365,20 @@
       + '#djDockSheet small,#djDockSheet .sub,#djAISheet small,#djAISheet .sub,'
       + '#djMoreSheet small,#djMoreSheet .sub'
       + '{color:var(--dj-sheet-soft,#55605B)!important}'
+      /* 30 Nov, the same family as the sheet rule above, raised by the My Circle chat. The
+         standard's section 1 said "Labels and section names: uppercase" and stopped there, so
+         SEVEN apps implemented it as a blanket `label { text-transform:uppercase }` -- one of
+         them with !important. The house's own checkbox is a sentence inside a <label>, so on
+         Duka it renders
+
+             ALSO SEND ME NEWS FROM LOVING INDEED ABOUT THE CHILDREN AND STUDENTS IN KENYA.
+
+         78 characters, shouting, measured on the page rather than guessed. No label the house
+         writes ever asks for uppercase, so the house says so for its own, scoped by id to beat
+         a bare `label` selector however an app writes it. Section 1 now says uppercase is for a
+         label and never for a sentence, which is the root cause; this is the belt. */
+      + '#djDockSheet label,#djAISheet label,#djMoreSheet label,#djShowSheet label'
+      + '{text-transform:none!important}'
       + 'body.dj-splash #pwaInstall{display:none!important}';
     document.head.insertBefore(st, document.head.firstChild);
   }
@@ -4319,6 +4411,9 @@
       /* an app only joins the light look when it says it really draws in it */
       document.body.classList.toggle('dj-looks', window.DJ_LOOKS === true);
       document.documentElement.style.colorScheme = l;
+      /* and the name band follows the look, instead of keeping whichever one it was
+         built in. It paints once in seniorsPass() and early-returns ever after. */
+      try{ tintPaint(); }catch(e){}
     }catch(e){}
   }
   /* 30 Nov, from the Church App chat via the front door: the house sets the class and the tokens
@@ -4344,6 +4439,13 @@
       if(window.DJ_LOOKS === true) return true;
       if(!document.body) return false;
       var hc = document.documentElement.className, bc = document.body.className;
+      /* 30 Nov. tintPaint() pins an inline background on html so the iPhone paints the area
+         behind the clock to match the name band. That colour does not move when this probe
+         swaps the class, so it masked the very difference being measured and this check went
+         red for three apps whose looks work perfectly. The band is not the look, so it is set
+         aside for the measurement and put straight back. Caught by the suite, on my own change. */
+      var rootInline = document.documentElement.style.backgroundColor;
+      document.documentElement.style.backgroundColor = '';
       var paint = function(){
         var b = getComputedStyle(document.body), h = getComputedStyle(document.documentElement);
         return (b.backgroundImage !== 'none' ? b.backgroundImage : b.backgroundColor)
@@ -4357,6 +4459,7 @@
       };
       put('dark');  var d = paint();
       put('light'); var l = paint();
+      document.documentElement.style.backgroundColor = rootInline;
       document.documentElement.className = hc; document.body.className = bc;
       return d !== l;
     }catch(e){ try{ applyLook(); }catch(e2){} return false; }

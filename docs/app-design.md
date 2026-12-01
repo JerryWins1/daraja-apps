@@ -11,6 +11,13 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
 - **Background:** slate grey (`#5B6B7A` → `#3E4C5A`, top to bottom) with a faint grid. Never black: the boxes must stand out.
 - **Boxes:** solid deep navy (`#0F2233`), rounded (18px), soft shadow. Light text (`#EAF2F8`, softer `#A9BDCC`).
 - **Labels and section names:** uppercase, letter-spaced, cyan (`#7FD3FF`).
+  **Uppercase is for a label, never for a sentence.** "MY FIRST NAME" is a label; "Also send me news
+  about the children and students in Kenya" is a sentence, and in capitals it shouts. The line above
+  used to stop at the colour, so seven apps implemented it as a blanket `label { text-transform:
+  uppercase }` — which catches every checkbox and every helper line that happens to sit in a
+  `<label>`, including the house's own. My Circle had already worked around it with `:not(.switch)`.
+  Put the rule on the label's own class, not on the `label` element, and keep it to about four words.
+  (Raised 30 November by the My Circle chat.)
 - **Colour carries meaning, and only these:** green `#3DDC97` fine / on track · gold `#F2B25B` needs you / near the limit ·
   red `#FF6B5A` over / wrong · orange `#FF9A4D` the next thing to do · blue `#1F6BA8` the main button.
 - **The line rule — three weights of gold, nothing else.** Every box is outlined, so nothing floats.
