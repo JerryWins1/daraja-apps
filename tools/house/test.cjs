@@ -1383,6 +1383,15 @@ async function setup(b, port){
   const offered = async (extra) => {
     const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
     const p = await ctx.newPage();
+    /* 1 Dec: WITH THE SIMPLIFIED MODE OFF, because that is where this logic still runs.
+       v90 offers nothing by itself on the 52 apps that load it, so every check here that waits
+       for a card to appear went red for the house doing exactly as Jerry asked. The decision
+       the house makes -- is this a brand new visitor, or somebody with their own work already
+       saved -- is still in the house and still runs the moment an app sets DJ_SIMPLE = false,
+       and it is the decision this group is about. Losing the coverage because the default
+       changed would mean nobody notices when it rots. That it is never offered uninvited as
+       it ships is checked in the mine group, on both halves, so neither fault can hide. */
+    await p.addInitScript(() => { window.DJ_SIMPLE = false; });
     await p.addInitScript(tours);
     if (extra) await p.addInitScript(extra);
     await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
@@ -1410,6 +1419,7 @@ async function setup(b, port){
   {
     const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
     const p = await ctx.newPage();
+    await p.addInitScript(() => { window.DJ_SIMPLE = false; });
     await p.addInitScript(() => { try { localStorage.setItem('dj_tour_jarbyjar', 'done'); } catch (e) {} });
     await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
     await p.waitForTimeout(1200);
@@ -1428,6 +1438,7 @@ async function setup(b, port){
         ['window.DJ_INTRO = false turns it off', () => { window.DJ_INTRO = false; }, false]]) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
     const p = await ctx.newPage();
+    await p.addInitScript(() => { window.DJ_SIMPLE = false; });   /* see the note above: the decision still runs here */
     await p.addInitScript(init);
     await p.goto(`http://localhost:${port}/tripstab/`, { waitUntil: 'domcontentloaded' });
     await p.waitForTimeout(2600);
@@ -1444,6 +1455,7 @@ async function setup(b, port){
         ['someone already using it is not', () => { localStorage.setItem('tripstab_trips', '[{"name":"Golf"}]'); }, false]]) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
     const p = await ctx.newPage();
+    await p.addInitScript(() => { window.DJ_SIMPLE = false; });   /* see the note above: the decision still runs here */
     await p.addInitScript(init);
     await p.goto(`http://localhost:${port}/tripstab/`, { waitUntil: 'domcontentloaded' });
     await p.waitForTimeout(2800);
@@ -1749,7 +1761,13 @@ async function readable(b, port){
     const ratio = (a, c) => { const L1 = lum(a), L2 = lum(c);
       return +(((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)).toFixed(2)); };
     const out = {};
-    for (const id of ['djTourKeep', 'djTourFresh']) {
+    /* 1 Dec: WHICHEVER START CARD THIS BUILD SHOWS. v90 replaced the two-way "How do you want
+       to start?" with one "You're ready / Let's go" button -- one fewer decision at a first
+       open, which is the same instinct as the rest of that mode -- so djTourKeep and
+       djTourFresh are simply not built there and both measurements came back null. The RULE is
+       the contrast of the words on the start card, which came from Jerry's "yes make the blue
+       darker" on 30 Nov, and it applies to whatever button is on it. */
+    for (const id of ['djTourKeep', 'djTourFresh', 'djTourGo']) {
       const e = document.getElementById(id); if (!e) { out[id] = null; continue; }
       const cs = getComputedStyle(e), card = getComputedStyle(e.parentElement).backgroundColor;
       let bg = cs.backgroundColor;
@@ -1761,15 +1779,23 @@ async function readable(b, port){
     }
     return out;
   });
-  ck('the start card is reached', !!seen.djTourKeep && !!seen.djTourFresh, seen);
+  ck('the start card is reached',
+     (!!seen.djTourKeep && !!seen.djTourFresh) || !!seen.djTourGo, seen);
   /* Both are 17px at weight 800, so they count as large text, where 3:1 is the bar. The bar
      here is 4.5 anyway -- the one for ordinary text -- because on 30 Nov Jerry said "yes make
      the blue darker" about the blue primary beside them, which measured 3.49 and passed the
      large-text bar without being comfortable. --dj-btn went to #1F6BA8 and the button now
      measures 5.63; Keep the examples measures 12.12. Holding the line at 4.5 means a future
      lightening of that blue comes back red here instead of squeaking through. */
-  for (const id of ['djTourKeep', 'djTourFresh'])
-    if (seen[id]) ck('  ' + id + ' can be read against what is behind it', seen[id].contrast >= 4.5, seen[id]);
+  /* djTourGo joined the two on 1 Dec: it is v90's single "Let's go", the button that replaced
+     the pair, and it carries the same darkened blue. Skipping it would have left the contrast
+     Jerry asked for measured on nothing at all -- the group reported 1 check and called itself
+     green, which is how a check quietly stops being one. */
+  let measured = 0;
+  for (const id of ['djTourKeep', 'djTourFresh', 'djTourGo'])
+    if (seen[id]) { measured++;
+      ck('  ' + id + ' can be read against what is behind it', seen[id].contrast >= 4.5, seen[id]); }
+  ck('  and at least one button was actually measured', measured > 0, { measured, seen });
   await p.close(); await ctx.close();
 }
 
