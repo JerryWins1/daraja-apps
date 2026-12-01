@@ -576,7 +576,13 @@ async function install(b, port){
   await p.waitForTimeout(4000);
   const links = await p.evaluate(() => Array.from(document.querySelectorAll('a.btn.get, a.btn.try'))
     .map(a => a.getAttribute('href') || '').filter(h => h && !/^mailto:/.test(h)));
-  ck('the store has Get and Try links to show', links.length > 20, links.length);
+  /* 1 Dec: this demanded more than 20. Jerry narrowed the launch tonight -- "It's okay if we
+     start the store with just 2 or 3 apps ... I'd rather keep adding apps that work than throw
+     them all in the App Store and have to redo them later" -- so the store opens with four and
+     the rest say Coming soon. A fixed floor of 20 was encoding a plan he has changed. What this
+     line is actually for is making sure the catalogue rendered, so there is something for the
+     real check below -- every link goes through the front door -- to examine. */
+  ck('the store has Get and Try links to show', links.length > 0, links.length);
   const without = links.filter(h => !/\/home\/\?dj_install=1&go=/.test(h));
   ck('every store link that opens an app goes through the front door', without.length === 0, without.slice(0, 5));
   ck('and each still carries the v= stamp that beats the cached copy',
@@ -1110,7 +1116,12 @@ function standard(){
   const dir = path.join(ROOT, 'house');
   const builds = fs.readdirSync(dir).filter(f => /^house-v\d+.*\.js$/.test(f));
   ck('there is a house build to check', builds.length > 0, builds);
+  /* 1 Dec: every sheet until now was a BOTTOM sheet, so its one visible edge is the top one
+     and the check looked for border-top. The welcome card added tonight stands in the middle
+     of the screen, so its gold goes all the way round -- which is the section 2 rule met more
+     completely, not less. Both spellings count. */
   const GL2 = 'border-top:var(--gl2,2px solid #F2B25B)';
+  const GL2_ALL = 'border:var(--gl2,2px solid #F2B25B)';
   for (const f of builds) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
     const n = f.replace(/^house-/, '').replace(/\.js$/, '');
@@ -1128,7 +1139,7 @@ function standard(){
     const sheets = src.match(/^\s+box\.style\.cssText = '[^']*/gm) || [];
     ck(n + ': the house has stand-alone sheets', sheets.length > 0, sheets.length);
     ck(n + ': every one is outlined, 2px or the AI ring',
-       sheets.every(l => l.includes(GL2) || l.includes('var(--glAI')),
+       sheets.every(l => l.includes(GL2) || l.includes(GL2_ALL) || l.includes('var(--glAI')),
        sheets.filter(l => !(l.includes(GL2) || l.includes('var(--glAI'))).map(l => l.slice(0, 90)));
 
     /* The trap worth a check of its own: box-shadow takes a LIST, so adding the ring by
@@ -1794,6 +1805,96 @@ async function install_help(b, port){
   ck('  and it says where on the screen to look', /bottom middle|at the top/i.test(r.text || ''), r);
   ck('  nothing is covering it', r.onTop === true, r);
   await r.ctx.close();
+}
+
+async function firstrun(b, port){
+  console.log('\nA newcomer meets one plain welcome, not a seven-card tour');
+  /* 1 Dec, about 11:30pm. Jerry opened One Thing for the first time, landed on "Welcome! Who's
+     first?", and said: "when I get here, I don't know what I'm doing ... can't just throw me on
+     a page and think I'm gonna be able to operate it ... this kind of starts flat ... I'm gonna
+     go to bed now. I'm gonna let you work on that all night."
+     21 apps opened on the house tour sheet -- a dimmed page behind "1 OF 7", a row of dots,
+     "Start the tour" and "skip the tour". His wife found that too busy on Advent. He asked for,
+     tested and approved the other shape there: one screen, what it is, two or three plain
+     sentences, "Free. Nothing to sign up for.", one big button.
+     On tonight for the two launch apps that still showed the tour sheet. The scoping is checked
+     here too, because a switch that is silently on everywhere is not a switch. */
+  const open = async (app, opts) => {
+    opts = opts || {};
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    if (opts.before) await p.addInitScript(opts.before);
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(5500);
+    const r = await p.evaluate(() => {
+      const w = document.getElementById('djWelcome');
+      const lum = c => { const m = c.match(/[\d.]+/g).map(Number);
+        const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+      const ratio = (a, c) => { const L1 = lum(a), L2 = lum(c);
+        return +(((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)).toFixed(2)); };
+      const out = { welcome: !!w, tourSheet: !!document.getElementById('djTour'),
+        greeting: !!document.getElementById('djHello') };
+      if (w) {
+        const box = w.firstElementChild, bg = getComputedStyle(box).backgroundColor;
+        const go = box.querySelector('#djWelGo');
+        out.text = w.innerText.replace(/\s+/g, ' ').trim();
+        out.worst = Math.min.apply(null, [...box.querySelectorAll('div,p')]
+          .filter(e => (e.innerText || '').trim()).map(e => ratio(getComputedStyle(e).color, bg)));
+        out.buttonTall = go.getBoundingClientRect().height >= 48;
+        out.fits = box.getBoundingClientRect().bottom <= window.innerHeight + 1;
+      }
+      return out;
+    });
+    r.p = p; r.ctx = ctx; return r;
+  };
+
+  for (const app of ['ourtable', 'thekey']) {
+    const r = await open(app);
+    ck(app + ': a newcomer gets one welcome card', r.welcome === true, r);
+    ck('  and NOT the seven-card tour sheet', r.tourSheet === false, r);
+    ck('  and no cheery greeting over it', r.greeting === false, r);
+    ck('  it says it is free and asks for nothing',
+      /Free\. Nothing to sign up for\./.test(r.text || ''), (r.text || '').slice(-90));
+    ck('  it does not promise a tour it will not give',
+      !/Let me show you/i.test(r.text || ''), (r.text || '').slice(0, 120));
+    ck('  every word on it can be read', r.worst >= 4.5, r.worst);
+    ck('  the button is big enough and the card fits the screen',
+      r.buttonTall === true && r.fits === true, r);
+    /* tapping Try it must put it away for good, not just for now */
+    await r.p.evaluate(() => (document.getElementById('djWelGo') || { click(){} }).click());
+    await r.p.waitForTimeout(500);
+    const gone = await r.p.evaluate(() => !document.getElementById('djWelcome'));
+    await r.p.reload({ waitUntil: 'domcontentloaded' });
+    await r.p.waitForTimeout(5000);
+    const back = await r.p.evaluate(() => !!document.getElementById('djWelcome') || !!document.getElementById('djTour'));
+    ck('  Try it puts it away, and it does not come back next time', gone === true && back === false, { gone, back });
+    await r.ctx.close();
+  }
+
+  /* the switch is scoped: an app it is not on still behaves exactly as before */
+  const other = await open('jarbyjar');
+  ck('an app it is not on still shows its usual tour', other.welcome === false && other.tourSheet === true, other);
+  await other.ctx.close();
+
+  /* AND THE GREETING. The two checks above do not test this: on those apps the welcome card
+     is a big fixed thing with words in it, so cardOpen() holds the greeting back anyway, and
+     removing the first-visit guard left them green. Measured to find a case that really does
+     show it -- jarbyjar on a first visit with its tour already done shows the greeting without
+     the guard and not with it. That is the one worth asking. */
+  const firstEver = await open('jarbyjar', {
+    before: () => { try { localStorage.setItem('dj_tour_jarbyjar', 'done');
+      localStorage.setItem('dj_setup_no_jarbyjar', '1'); } catch (e) {} } });
+  ck('a first visit is not greeted with a thought for the day', firstEver.greeting === false, firstEver);
+  await firstEver.ctx.close();
+
+  /* and the greeting is held on a first visit, but not for ever */
+  const second = await open('jarbyjar', {
+    before: () => { try { localStorage.setItem('dj_tour_jarbyjar', 'done');
+      localStorage.setItem('dj_setup_no_jarbyjar', '1');
+      localStorage.setItem('dj_hello_jarbyjar', JSON.stringify({ last: '2020-01-01', run: 1, days: 1 })); } catch (e) {} } });
+  ck('someone coming back DOES get the greeting', second.greeting === true, second);
+  await second.ctx.close();
 }
 
 async function reach(b, port){
@@ -2507,6 +2608,7 @@ async function guide(b, port){
     if (!only || only === 'sheets') await sheets(b, s.port);
     if (!only || only === 'notices') await notices(b, s.port);
     if (!only || only === 'install_help') await install_help(b, s.port);
+    if (!only || only === 'firstrun') await firstrun(b, s.port);
     if (!only || only === 'same') await same();
     if (!only || only === 'wired') wired();
     if (!only || only === 'voice') voice();
