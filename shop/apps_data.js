@@ -76,7 +76,7 @@ function djDonateHref(key){
 
 /* The catalogue's own version, in code rather than only in the comment at the top, so a page can
    show which copy of the store it is holding. Bump it with the header above, same string. */
-const STORE_V = 'v3.8 · 2026-12-01';
+const STORE_V = 'v3.9 · 2026-12-01';
 
 /* ══ ON SALE, ONE APP AT A TIME ══ 3 Nov 2026. PHASE above is all-or-nothing: flipping it
    to 'live' puts prices on all 29 cards and strands every app without a buy link on
@@ -540,8 +540,8 @@ const APPS = {
    {"t": "Everything stays on this phone. No account, nothing to sign up for. The verses are from the King James Bible.", "point": ".foot", "js": "try{['djTour','djHello','djA2HS','djMenu'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});document.body.style.overflow='';}catch(e){} try{closeDay();}catch(e){} try{document.getElementById('churchSheet').classList.remove('on');}catch(e){} try{document.getElementById('settings').open=false;}catch(e){} try{document.getElementById('first').style.display='none';}catch(e){} window.scrollTo(0,99999);"},
    "Advent Together is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and what to do next, so getting ready for Christmas fits your family's day.",
    {"t": "Advent Together is free, for every family and every church. Try the Day 1 sample below. If it helps you, you can give a suggested donation of seven dollars to Loving Indeed, a charity. It is optional.", "point": "#hero", "js": "try{['djTour','djHello','djA2HS','djMenu'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});document.body.style.overflow='';}catch(e){} try{closeDay();}catch(e){} try{document.getElementById('churchSheet').classList.remove('on');}catch(e){} try{document.getElementById('settings').open=false;}catch(e){} try{document.getElementById('first').style.display='none';}catch(e){} window.scrollTo(0,0);"}],
-  name:'Advent Together', em:'🕯️', sub:'24 days to Christmas: one prayer, one reading, one small thing to do together', fresh:true, cat:'church', price:'$7 a family · $49 a whole church', testing:true,
-  tag:'24 days to Christmas: one prayer, one reading, one small thing to do together',
+  name:'Advent Together', em:'🕯️', sub:"get ready for Christmas together", fresh:true, cat:'church', price:'$7 a family · $49 a whole church', testing:true,
+  tag:"From December 1 to Christmas Eve, each day has a short Bible reading, a prayer, and one small thing to do together. About five minutes a day.",
   try:BASE+'advent/', video:true
  },
  quickquote: {
@@ -561,8 +561,8 @@ const APPS = {
     "Quick Quote is AI-powered: when you ask, its AI can suggest a price for the job, so the quote goes out sooner and more of your day goes on the work itself.",
     {t:"And if you later want invoices, receipts and profit, turning on the full office keeps every quote, price and signature. Nothing is retyped. Go and try it \u2014 you cannot break the example.", js:"try{BM.tourShow('home')}catch(e){}"}
   ]} },
-  name:'Quick Quote', em:'🧾', sub:'a priced estimate in a minute, from your own price list', fresh:true, cat:'work', price:'$49 a year', testing:true,
-  tag:'Describe the job, get a priced estimate from YOUR price list: three options, the customer signs on your phone, photos on the quote. Works with no signal. The quotes-only edition of Business Manager: move up any time and your quotes come with you.',
+  name:'Quick Quote', em:'🧾', sub:"a price for the job in one minute", fresh:true, cat:'work', price:'$49 a year', testing:true,
+  tag:"Describe the job and it writes a priced quote from your own price list. The customer can sign it on your phone. It works with no signal.",
   try:BASE+'business-manager/?mode=quotes',
   train:[
    {t:'Quick Quote setup \u2014 about five minutes, and the quotes come fast afterwards.', js:"try{BM.tourShow('setup');}catch(e){}"},
@@ -612,8 +612,8 @@ const APPS = {
     "Business Manager is AI-powered: when you ask, its AI can price a job, read a receipt or a statement, and polish a message to a customer, so less paperwork gets between you and your work.",
     {t:"If all you want is quotes, start in quotes-only mode and the rest stays out of your way until you ask for it. That is the whole app. Go and try it with this example business \u2014 you cannot break anything.", js:"try{BM.tourShow('home')}catch(e){}"}
   ]} },
-  name:'Business Manager', em:'🧰', sub:'the office for a one-truck trade business', fresh:true, cat:'work', price:'$149 a year', testing:true,
-  tag:'A Today screen that briefs your day, texts “running late” in one tap, takes receipts and quotes by voice and warns you before big bills, quotes your customer signs, invoices with a pay link, receipts split by job, your real profit, the cash you can expect in 30 and 60 days, to-dos and tax dates. Includes Next Step Board.',
+  name:'Business Manager', em:'🧰', sub:"the office for a one-truck business", fresh:true, cat:'work', price:'$149 a year', testing:true,
+  tag:"For a plumber, painter or builder who works alone. Write quotes the customer can sign, send invoices, keep receipts by job, and see what you earned.",
   try:BASE+'business-manager/?mode=full',
   train:[
    {t:'Business Manager setup \u2014 about five minutes, and you only do it once.', js:"try{BM.tourShow('setup');}catch(e){}"},
@@ -767,8 +767,8 @@ const APPS = {
    "Daraja is AI-powered too: when you are not sure, tap the sparkle button in the corner, and an AI tells you which app to open, so your day starts in the right place.",
    {t:'That is the front door. Add it to your home screen, and everything else is one tap away.', js:"try{showShelf('home');window.scrollTo(0,0);}catch(e){}", point:"h2.shelf"}
   ]} },
-  name:'Daraja', em:'🌉', sub:'your family of apps, one front door', fresh:true, cat:'free', price:'Free', testing:true,
-  tag:'your family of apps, one front door',
+  name:'Daraja', em:'🌉', sub:"all your apps in one place", fresh:true, cat:'free', price:'Free', testing:true,
+  tag:"One page that holds every app you use from this store, so you only need one picture on your phone.",
   try:BASE+'home/',
   train:[
    {t:'Setting up your front door — about three minutes, once.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"#host"},
@@ -852,8 +852,8 @@ const APPS = {
    "New in November: under the button that tells Susan you are OK there is a WhatsApp one, so you can say it in the chat you already use.",
    "Every Day is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI suggests a new card for your list, so your day keeps its good habits.",
    {"t": "Every Day is free. Try it below: tap one card you have already done today, and see how it feels. And any donation goes to Loving InDeed, which helps orphans and students in Kenya.", "point": "#hand", "js": "try{['djTour','djHello','djA2HS','djMenu'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});document.body.style.overflow='';}catch(e){} try{closeView();closeEdit();}catch(e){} window.scrollTo(0,0);"}],
-  name:'Every Day', em:'🌱', sub:'six small habits, one tap each', fresh:true, cat:'later', price:'Free', testing:true,
-  tag:'A walk, your pills, a call, some water: tap each one when it’s done and watch the streak grow. Change the six to suit you.',
+  name:'Every Day', em:'🌱', sub:"six small habits each day", fresh:true, cat:'later', price:'Free', testing:true,
+  tag:"A walk, your pills, a phone call, a glass of water. Tap each one when it is done. You can change the six to suit you.",
   try:BASE+'everyday/', video:true
  },
  ourtable: {
@@ -915,8 +915,8 @@ const APPS = {
    "New in November: next to Text it there is a WhatsApp button — for the week of dinners and for the shopping list. Pick the family chat and press send.",
    "Our Table is AI-powered: when you want help, tap the sparkle button in the corner, and an AI brings in a recipe for you, so your family's dinners take less planning.",
    "Our Table is free, and any donation helps orphans and students in Kenya, through Loving InDeed. Try it below: put in three dinners your family really eats, and plan this week."],
-  name:'Our Table', em:'🍽', sub:'dinner, decided', fresh:true, cat:'home', price:'Free', testing:true,
-  tag:'Keep the recipes you actually cook, fill the week in one tap, and get one shopping list for all of it. Stuck tonight? Your own AI suggests dinners from what is already in the kitchen. Your recipes stay on your phone — nobody can shut it down.',
+  name:'Our Table', em:'🍽', sub:"recipes, meals and one shopping list", fresh:true, cat:'home', price:'Free', testing:true,
+  tag:"Keep your family’s recipes in one place. Choose the meals for the week, and the app writes one shopping list for all of them.",
   try:BASE+'ourtable/', video:true
  },
  jarbyjar: {
@@ -982,8 +982,8 @@ const APPS = {
    {"t": "It works in dollars, shillings, pounds or euros. There is no account and no bank login. Everything stays on this phone.", "point": "#curSel", "js": "try{videoReady();}catch(e){} try{openSettings();}catch(e){}"},
    "Jar by Jar is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains your jars in plain words and the next thing to do, so your family's month stays on plan.",
    {"t": "Jar by Jar is free, and any donation helps orphans and students in Kenya, through Loving InDeed. Try it: look around the example family, then start your own month.", "point": "#ownBtn", "js": "try{videoReady();}catch(e){}"}],
-  name:'Jar by Jar', em:'🫙', sub:'give first, every dollar a jar', fresh:true, cat:'home', price:'$19', testing:true,
-  tag:'Plan the month at the kitchen table: give first, then put every dollar in a jar. Tap a jar when you spend and you always know what’s left. No bank login — it all stays on your phone.',
+  name:'Jar by Jar', em:'🫙', sub:"plan the month’s money in jars", fresh:true, cat:'home', price:'$19', testing:true,
+  tag:"Give first, then put every dollar of the month into a jar: food, gas, fun. Tap a jar when you spend, and you always know what is left.",
   try:BASE+'jarbyjar/', video:true
  },
  tripstab: {
@@ -1046,8 +1046,8 @@ const APPS = {
    {"t": "There is no account, and nobody else has to download anything. Everything stays on this phone.", "point": "#ver", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){}"},
    "Trip Tab is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen in plain words, so your group's trip stays about the trip, not the money.",
    {"t": "Trip Tab is free, and a gift to Loving InDeed helps orphans and students in Kenya. Try it: look around the example trip, then start your own.", "point": "#ownBtn", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){}"}],
-  name:'Trip Tab', em:'🧾', sub:'who paid what, who owes who', fresh:true, cat:'home', price:'', testing:true,
-  tag:'One phone keeps the tab for a trip, a reunion or a group outing. Write down who paid for what, and at the end it gives the fewest payments that square everyone. Nobody else downloads anything — it all stays on your phone.',
+  name:'Trip Tab', em:'🧾', sub:"who paid for what on a trip", fresh:true, cat:'home', price:'', testing:true,
+  tag:"On a trip with family or friends, write down who paid for what. At the end it tells each person what they owe. Only one phone needs it.",
   try:BASE+'tripstab/', video:true
  },
  familydash: {
@@ -1057,8 +1057,8 @@ const APPS = {
   extra:{ setup:{"title": "Set it up with me", "sub": "A helper asks one question at a time and says why. About a minute. Sound on.", "lines": [{"t": "Setting up Family Money takes about five minutes, and there is no form to fill in. A helper asks you one question at a time.", "point": "#glance", "js": "try{videoReady();}catch(e){}"}, {"t": "Each question says why it is asked, so you know what your answer changes.", "point": "#sheetIn h3", "js": "try{videoCoach(0);}catch(e){}"}, {"t": "Most answers are a tap. Anything your statements already show is filled in for you, or skipped.", "point": "#tp_ppl", "js": "try{videoCoach(0);}catch(e){}"}, {"t": "Not sure what a question means? Ask, in your own words, and the helper answers before you go on.", "point": "#coSaid", "js": "try{videoCoach(0, 1);}catch(e){}"}, {"t": "Bills that come once or twice a year get their own short round: how often, which months, and about how much.", "point": "#sheetIn h3", "js": "try{videoCoach('yearly');}catch(e){}"}, {"t": "At the end you see everything you told it, with an Edit button on each line. You can change any of it later in Settings.", "point": "#suGo", "js": "try{videoReady(); setupSummary();}catch(e){}"}, {"t": "Only totals go to the AI, never a statement line, a shop name or an account number. Without the AI, the same questions come in plain words.", "point": "#glance", "js": "try{videoReady();}catch(e){}"}, {"t": "Family Money. An AI that sets it up with you.", "point": "#glance", "js": "try{videoReady();}catch(e){}"}]}, budget:{"title": "Setting the budget", "sub": "One list for how often, then the amounts. About a minute. Sound on.", "lines": [{"t": "Here is how the budget is set, in two steps.", "point": "#sheetIn h3", "js": "try{videoBud(1);}catch(e){}"}, {"t": "First, one list: every kind of spending, and how often it comes, already filled in from your statements.", "point": "#sheetIn .card", "js": "try{videoBud(1);}catch(e){}"}, {"t": "Every month and the same, for bills like the mortgage. Every month but changing, for groceries or gas, planned at its average. A few times a year, for property tax or quarterly estimated tax, saved a little each month.", "point": "#bl_0", "js": "try{videoBud(1);}catch(e){}"}, {"t": "Tap what's in it to see every payment behind a line.", "point": "#sheetIn .card a", "js": "try{videoBud(1);}catch(e){}"}, {"t": "Then the amounts. Each line starts at what you really spent, and you move it up or down.", "point": "#sheetIn .adj", "js": "try{videoBud(2);}catch(e){}"}, {"t": "The total at the top says whether the plan fits your income.", "point": "#adjTot", "js": "try{videoBud(2);}catch(e){}"}, {"t": "Tap Make this our budget. Each month, a check-up keeps it honest.", "point": "#sheetIn .b.primary", "js": "try{videoBud(2);}catch(e){}"}, {"t": "Family Money. A budget built from what you really spend, with an AI helper that walks you through it.", "point": "#glance", "js": "try{videoReady();}catch(e){}"}]}, answer:{"title": "Answering the questions", "sub": "As a list or one at a time: how to sort every purchase quickly. About a minute. Sound on.", "lines": [{"t": "Here is how to answer the questions. The Our money box shows how many are waiting, with two buttons: as a list, or one at a time.", "point": "#glQ", "js": "try{videoQ('none');}catch(e){}"}, {"t": "As a list puts each shop on one row, with the app's guess already picked. If it is right, tap the check mark, and the row folds away.", "point": "#qly0", "js": "try{videoQ('list');}catch(e){}"}, {"t": "If the guess is wrong, pick another category from the row's menu first, then tap the check mark.", "point": "#qls0", "js": "try{videoQ('list');}catch(e){}"}, {"t": "Tap the number of lines to see each purchase, and change just one if it was something else.", "point": "#qll0", "js": "try{videoQ('list', 1);}catch(e){}"}, {"t": "Every row also has links: search the web for the shop, open the actual statement, or check for repeats at the same price.", "point": "#qlc0 .qllinks", "js": "try{videoQ('list');}catch(e){}"}, {"t": "To do many at once, leave the rows ticked and tap Accept at the bottom. Rows the app can't guess stay yellow until you pick.", "point": "#qlGo", "js": "try{videoQ('list');}catch(e){}"}, {"t": "Prefer one at a time? Each purchase gets its own screen, with the web and the statement a tap away.", "point": "#gkC", "js": "try{videoQ('one');}catch(e){}"}, {"t": "Family Money. An AI that learns from every answer you give it.", "point": "#glQ", "js": "try{videoQ('none');}catch(e){}"}]}, report:{"title": "Does it balance?", "sub": "How the app proves nothing is counted twice and nothing is missing. About a minute. Sound on.", "lines": [{"t": "Here is how Family Money keeps the books honest.", "point": "#glance", "js": "try{videoReady();}catch(e){}"}, {"t": "Money moving between your own accounts, like paying a credit card from the bank, or topping up PayPal, is never spending. The app pairs each move with its partner on the other statement.", "point": "#sheetIn .list", "js": "try{videoReady(); openXfers();}catch(e){}"}, {"t": "A move with no partner yet tells you why: usually a statement that hasn't been added, or a card that was replaced.", "point": "#sheetIn .list", "js": "try{videoReady(); openXfers();}catch(e){}"}, {"t": "Then, does it balance? For every statement, the opening balance plus its lines must equal the closing balance, and the app must hold the same lines.", "point": "#sheetIn .card", "js": "try{videoReady(); openBalance();}catch(e){}"}, {"t": "A green tick means that statement ties. When everything ties, nothing is doubled and nothing is missing.", "point": "#sheetIn .card", "js": "try{videoReady(); openBalance();}catch(e){}"}, {"t": "The month is one tap away at the bottom of the main screen: the check-up, the report, and a short note to read together.", "point": "#repBtn", "js": "try{videoReady();}catch(e){}"}, {"t": "Family Money. An AI that keeps your books honest, every month.", "point": "#glance", "js": "try{videoReady();}catch(e){}"}]}, learns:{title:"Learns as you go", sub:"The more you teach it, the more of the routine it takes off your hands. About 40 seconds. Sound on.", lines:[{"t": "Most money apps make you do the same chores every month. Family Money learns as you go.", "point": "#glance", "js": "try{videoReady();}catch(e){}"}, {"t": "Every time you show it how you sort a purchase, it learns.", "point": "#gkC", "js": "try{videoSort('ask');}catch(e){}"}, {"t": "Fix one charge from a store, and it fixes every other purchase from that store, and asks if you'd like them all changed at once.", "point": "#sheetIn .stickfoot .b.primary", "js": "try{videoLearn();}catch(e){}"}, {"t": "Then it carries that forward. Next month's statement comes in already sorted the way you taught it.", "point": "#sheetIn .line.ok", "js": "try{videoNext();}catch(e){}"}, {"t": "The routine work becomes automatic, so there's less for you to do each time, and the system gets more useful the longer you use it.", "point": "#glance", "js": "try{videoReady();}catch(e){}"}, {"t": "You stay in charge: add a note to anything, and tap to see the actual bank statement behind it.", "point": "#gkW", "js": "try{videoSort('ask');}catch(e){}"}, {"t": "Family Money. An AI that learns as you go, and does more of the work for you.", "point": ".exnote .b", "js": "try{videoReady();}catch(e){}"}]}, firsttime:{title:"Explain it to me", sub:"About five minutes, for a first-timer: what it is for, how it learns your money, and every step. Sound on.", lines:[{"t": "Welcome. In about five minutes, you will know what the Family Money Dashboard is for, how it learns your money, and how to use it.", "js": "try{videoSort('start');}catch(e){}"}, {"t": "First, the problem. Money comes in from a pension, Social Security or a salary. Bills go out every month, some only once or twice a year, and now and then something big comes along. It is hard to see the whole month at once.", "point": "#sumCard"}, {"t": "The app answers three questions every month. One: what we spend each month. Two: what to set aside for the bills that come once or twice a year. Three: how much has to come from savings or investments.", "point": "#sumCard"}, {"t": "What you see is an example family, so you can look around on pretend money. Set up our own starts yours.", "point": ".exnote .b"}, {"t": "Setting up starts with one question: which year are we working on? January to December is the usual choice, because that is how taxes and year-end statements work. Anything outside that year is left out.", "point": "#tp_yr", "js": "try{videoSort('year');}catch(e){}"}, {"t": "Next, one Family Money folder on your computer, with a folder inside for each account: checking, each credit card, PayPal, investments, insurance. Each account's statements go in its own folder.", "point": ".tree", "js": "try{videoSort('folder');}catch(e){}"}, {"t": "You give the app the whole folder at once. It reads every statement, PDFs too, and draws a map of what it found. There is no bank login.", "point": "#fmCanvas", "js": "try{videoReady();}catch(e){} try{fmDone({});}catch(e){}"}, {"t": "There are two ways to read the statements. The usual one: this app reads your folder itself. Any PDF it can't read goes to Claude through Daraja's own AI connection by itself, and the lines come back on their own. Or, if you already use Claude's Cowork or ChatGPT's desktop app, it can sort the folder there and hand this app one spreadsheet.", "point": "#sheetIn .steps3", "js": "try{videoSort('ai');}catch(e){}"}, {"t": "Then the sorting. The app goes one account at a time. Checking first, then each credit card, then PayPal and Venmo.", "point": "#sheetIn .card", "js": "try{videoSort('hub');}catch(e){}"}, {"t": "For each account, it shows one payee at a time, right here in the app: the exact words from the statement, how many lines, and the app's best guess at the category, already picked.", "point": "#sinCat", "js": "try{videoSort('in');}catch(e){}"}, {"t": "If the guess is right, tap the check mark. If not, tap one of the categories you used last, say it out loud with the microphone, or pick from the full list. One answer sorts every line from that payee. Need to check one first? Tap Later, or save it for your husband or wife to answer.", "point": "#sheetIn .stickfoot .b.primary"}, {"t": "The app learns from every answer. Next month, the payees it already knows sort themselves, so each month there is less to look at. Rather use a spreadsheet? Each account still has one.", "point": "#sheetIn .sub", "js": "try{videoSort('indone');}catch(e){}"}, {"t": "A payment from checking to a credit card sorts itself too. That is only money moving. What the card bought is sorted on the card itself.", "point": "#sheetIn .sub"}, {"t": "When every account is sorted, there is one round of questions, one at a time. Checks, cash, money sent to people, and anything you weren't sure of.", "point": "#sheetIn .card", "js": "try{videoSort('ask');}catch(e){}"}, {"t": "Each question shows the date, the amount and the statement words. For a check, look in the checkbook. Not sure? Ask your husband or wife with one tap, or keep it for later.", "point": "#gkC"}, {"t": "Then a picture of where the money went. Each account on the left flows into its categories on the right. The wider the band, the more money. Grey is anything not sorted yet.", "point": "#sheetIn svg", "js": "try{videoSort('flow');}catch(e){}"}, {"t": "Tap any category to see every line in it.", "point": "#sheetIn svg"}, {"t": "Then the budget. For each kind of spending, the app asks how often it comes: every month the same, every month but changing, a few times a year, one time, or only when something comes up.", "point": "#bl_0", "js": "try{videoSort('bud');}catch(e){}"}, {"t": "Monthly bills go in part one. Yearly bills, like property tax, save a twelfth every month in part two. Help for a person, or a one-time purchase, is part three, paid from savings.", "point": "#bl_0"}, {"t": "Then you move each line up or down, and make it your budget. It downloads as a spreadsheet too, with parts one, two and three, and totals that update themselves.", "point": "#adjTot", "js": "try{videoSort('xlsx');}catch(e){}"}, {"t": "The top of the main screen is the month at a glance. One sentence says under or over income, with one button for the next thing to do. Dials show the income that came in, spending against the budget, and the yearly bill savings. Under them sit what is safe to spend, net worth, the bills coming up in the next thirty days, and anything that needs you. Tap any of it to see what is behind it.", "point": "#glance", "js": "try{videoReady();}catch(e){}"}, {"t": "Above it, when something needs you, one heads-up card: a yearly bill coming up short in the next few weeks, a policy about to renew, or a new subscription. One tap makes a plan, or writes a script for shopping the insurance around.", "point": "#headsUp", "js": "try{videoReady();var c=db.cats.filter(function(c){return part(c)===2&&/cabin/i.test(catLabel(c));})[0];if(c)c.yearly=6000;db.huSeen={};render();window.scrollTo(0,0);}catch(e){}"}, {"t": "Below it, Ask about our money. Type a plain question, like can we afford a new car. The AI asks what it needs, one thing at a time, then answers from your budget and ends with a next step. Only totals go to it.", "point": "#askCard"}, {"t": "Under it, a small square for each account and each month. Green is here. Red is missing, and tapping the account says exactly which statement to download and where to put it.", "point": "#squares"}, {"t": "When the month is done, the note gives the two of you eight or so plain lines to read together: what went well, what changed, what is coming up, and anything still open. It stays on this computer.", "point": "#sheetIn #noteText", "js": "try{videoReady();openNote(pulseMonth());}catch(e){}"}, {"t": "Back on the main screen, the three-part card shows each month: what was spent, what was set aside, and what has to come from savings.", "point": "#sumCard", "js": "try{videoReady();}catch(e){}"}, {"t": "For this month, it also says how much is still safe to spend: the plan, minus what is already spent, minus the regular bills still to come out. Tap it to see those bills.", "point": "#safeRow", "js": "try{videoReady();view=thisMonth();render();document.getElementById('safeRow').scrollIntoView({block:'center'});}catch(e){}"}, {"t": "Under it, your giving: what you have given this year, against a goal you set, with a bar that fills as you go.", "point": "#sumCard"}, {"t": "Worth a look flags interest, fees, double charges and new subscriptions.", "point": "#notices"}, {"t": "Each month, add that month's statements to the folder. Only the new payees are asked about.", "point": "#sumCard"}, {"t": "When the year ends, the app saves a year-end summary for your accountant and starts the new year. This year versus last compares the two.", "point": "#sumCard"}, {"t": "Everything stays on this computer, locked with your passcode. The app never moves money, and tax or investment questions go to the advisors you name.", "point": "#sumCard"}, {"t": "The Family Money Dashboard is free, and any donation helps orphans and students in Kenya, through Loving InDeed.", "point": ".exnote .b"}]} },
   train:[{"t": "Setting up takes about an hour, once, and it can be done a bit at a time. Step one: tap Set up our own, and choose which year you are working on. January to December is the usual choice.", "point": "#tp_yr", "js": "try{videoSort('year');}catch(e){}"}, {"t": "Step two: make one Family Money folder on your computer, laid out like this picture, with a folder for each account, named with the bank and the last four digits.", "point": ".tree", "js": "try{videoSort('folder');}catch(e){}"}, {"t": "Step three: put each account's statements in its folder, PDFs or downloads, for the whole year. Then give the app the folder.", "point": "#sheetIn .stickfoot .b.primary"}, {"t": "Step four: check the map of your folder. Tap a group to say which folders belong to it, then tap Looks right.", "point": "#fmCanvas", "js": "try{videoReady();}catch(e){} try{fmDone({});}catch(e){}"}, {"t": "If you chose your own Claude or ChatGPT app instead: tap Copy the instruction, paste it there with your Family Money folder open, answer its questions, then give this app the spreadsheet it saves. That replaces steps five to seven.", "point": "#sheetIn .steps3", "js": "try{videoSort('ai');}catch(e){}"}, {"t": "Step five: sort each account. Tap Sort it here for checking, and its payees come up one at a time.", "point": "#sheetIn .card", "js": "try{videoSort('hub');}catch(e){}"}, {"t": "Step six: for each one, tap the guess if it's right, or pick another category, or make a new one. Need to check one first? Tap Look into later, and it goes on your list to look into.", "point": "#sinCat", "js": "try{videoSort('in');}catch(e){}"}, {"t": "Step seven: when the account says sorted, tap Next for the next account. What you taught it sorts the months after by itself.", "point": "#sheetIn .stickfoot .b.primary", "js": "try{videoSort('indone');}catch(e){}"}, {"t": "Step eight: answer the questions, one at a time. A checkbook, a receipt, or a quick word with your spouse settles most of them.", "point": "#gkC", "js": "try{videoSort('ask');}catch(e){}"}, {"t": "Fix one charge from a store, and it fixes every other purchase from that store, and asks if you'd like them all changed at once.", "point": "#sheetIn .stickfoot .b.primary", "js": "try{videoLearn();}catch(e){}"}, {"t": "Step nine: look at where the money went. If it looks right, tap Looks right.", "point": "#sheetIn svg", "js": "try{videoSort('flow');}catch(e){}"}, {"t": "Step ten: answer a few questions about your household, then say how often each kind of spending comes, and make the budget.", "point": "#bl_0", "js": "try{videoSort('bud');}catch(e){}"}, {"t": "You will know you are set when the three-part card shows your month. Each month after that, add the new statements and answer only what is new.", "point": "#sumCard", "js": "try{videoReady();}catch(e){}"}],
   lines:[{"t": "This is the Family Money Dashboard. Every month, it gives a household three answers.", "point": "#sumCard", "js": "try{videoReady();}catch(e){}"}, {"t": "At the top, one screen shows how the month stands: a plain sentence, dials for income, spending and the yearly bill savings, what is safe to spend, the bills coming up, and anything that needs you.", "point": "#glance"}, {"t": "If a yearly bill is coming up short, a heads-up card says so weeks before it is due, one at a time, with one tap to make a plan.", "point": "#headsUp", "js": "try{videoReady();var c=db.cats.filter(function(c){return part(c)===2&&/cabin/i.test(catLabel(c));})[0];if(c)c.yearly=6000;db.huSeen={};render();window.scrollTo(0,0);}catch(e){}"}, {"t": "And you can ask about your money in plain words. The AI asks what it needs first, then answers from your totals. Only totals go to it, never your statements.", "point": "#askCard"}, {"t": "One: what we must spend this month. Two: what to set aside for the bills that come once or twice a year.", "point": "#sumCard"}, {"t": "Three: how much has to come from savings or investments this month. This line says it plainly.", "point": "#sumCard .line"}, {"t": "It starts with the year you are working on, and one Family Money folder of the statements your bank already gives you, PDFs too. There is no bank login.", "point": ".tree", "js": "try{videoSort('folder');}catch(e){}"}, {"t": "Then you sort one account at a time, one payee at a time, right here, with the app's guess already picked. Each answer teaches the app, so the next month is shorter.", "point": "#sinCat", "js": "try{videoSort('in');}catch(e){}"}, {"t": "Checks, cash and money sent to people come as questions, one at a time. Then a picture shows where the money went.", "point": "#sheetIn svg", "js": "try{videoSort('flow');}catch(e){}"}, {"t": "Bills that come once or twice a year each save a little every month, with their own balance and next due date. It warns you early if one will fall short.", "point": "#sheetIn .card", "js": "try{videoReady();}catch(e){} try{openPart2();}catch(e){}"}, {"t": "Flags catch interest, fees, double charges, new subscriptions, and money sent overseas.", "point": "#notices", "js": "try{videoReady();}catch(e){}"}, {"t": "If an account is ever hacked or closed, What’s paid from where lists every bill that comes out of it. Tick each one off as you move it to the new account.", "point": "#sheetIn .card", "js": "try{videoReady();}catch(e){} try{openPaidFrom();}catch(e){}"}, {"t": "Beside the dials sit net worth and investments: what you own, what you owe, and how this month went.", "point": "#glance .gltiles"}, {"t": "Four tiles at the bottom hold everything else. Household reads your due dates from Ahead of It, and where things are from The Key.", "point": ".ttiles"}, {"t": "Once a month, a five-step check-up keeps it honest, and ends with a short summary to send to your husband or wife.", "point": "#sheetIn .chk", "js": "try{videoReady();}catch(e){} try{openCheckup(addMonths(thisMonth(),-1));}catch(e){}"}, {"t": "Everything stays on this device. The app never moves money, and tax or investment questions go to the advisors you name.", "point": "#sumCard", "js": "try{videoReady();}catch(e){}"}, {"t": "The Family Money Dashboard is free, and any donation helps orphans and students in Kenya, through Loving InDeed. Look around the example family, then set up your own.", "point": ".exnote .b", "js": "try{videoReady();}catch(e){}"}],
-  name:'Family Money Dashboard', em:'📊', sub:'spend · set aside · from savings', fresh:true, cat:'home', price:'', testing:true,
-  tag:'Three answers every month: what to spend, what to set aside for the once-a-year bills, and how much comes from savings. Made from the statement files your bank already gives you — no bank login. Ask it about your money in plain words, and it warns you weeks before a yearly bill comes up short. Learns as you go. The more you teach it, the more of the routine it takes off your hands.',
+  name:'Family Money Dashboard', em:'📊', sub:"what to spend, save and set aside", fresh:true, cat:'home', price:'', testing:true,
+  tag:"Each month it answers three questions: what you can spend, what to set aside for once-a-year bills, and how much comes from savings. It uses the statements your bank already gives you.",
   try:BASE+'familydash/', video:true
  },
  whoscoming: {
@@ -1127,8 +1127,8 @@ const APPS = {
    "Or tap A link they can open. One link shows the whole list to anybody, read only, with no app and no account — and it carries a way through to the rest of the Daraja apps.",
    "Who's Coming is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI writes your question nicely for the group, so planning your family's day takes one message, not twenty.",
    "No ads, no account, and everything stays on your phone. Who's Coming is free, and any donation helps orphans and students in Kenya, through Loving InDeed. Try it below: make a group and ask your first question."],
-  name:'Who’s Coming', em:'🙋', sub:'one question, everyone’s answer', fresh:true, cat:'home', also:['church'],  price:'Free', testing:true,
-  tag:'Ask the family or the group one question (“Sunday lunch at 1?”) and see who said yes, no and maybe on one screen. It goes from your own phone. No ads, and nobody has to sign up to answer.',
+  name:'Who’s Coming', em:'🙋', sub:"ask who is coming", fresh:true, cat:'home', also:['church'],  price:'Free', testing:true,
+  tag:"Ask the family one question, such as “Sunday lunch at 1?” Each person taps yes, no or maybe, and you see every answer on one screen. Nobody has to sign up.",
   try:BASE+'whoscoming/', video:true
  },
  nownext: {
@@ -1191,8 +1191,8 @@ const APPS = {
    {"t": "Every new part of it explains itself the first time you touch it, in plain words, out loud if you like.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('today');window.scrollTo(0,0)}catch(e){}"},
    "One Thing is AI-powered: when you ask, its AI can break your one thing into three small pieces, or pull the tasks out of a message, so your day gets started instead of stuck.",
    "It is free. No account, no ads, it works with no signal, and your list stays on your phone. Get the whole thing right now with the button below."],
-  name:'One Thing', em:'🧭', sub:'what to do right now', fresh:true, cat:'ownday', price:'$4.99', testing:true,
-  tag:'Your whole list is in there — it just shows one step at a time, so the day stops looking like a pile. For kids and grown-ups whose brains run fast.',
+  name:'One Thing', em:'🧭', sub:"one thing at a time", fresh:true, cat:'ownday', price:'$4.99', testing:true,
+  tag:"Put your whole list in. It shows you one step at a time, so a busy day feels smaller. Good for children and for grown-ups.",
   try:A+'nownext/?code=TESTING', video:true,   /* ?code= is read by the key gate once nownext ships the 2026-10-02 patch; until then it is ignored */
   
   },
@@ -1251,8 +1251,8 @@ const APPS = {
    {"t": "Nothing catches you off guard. No late fees, no lapsed insurance, no failed inspection, no 'I thought you renewed it.'", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('next');window.scrollTo(0,0)}catch(e){}"},
    "Ahead of It is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the one thing to do next, so nothing in your day sneaks up on you.",
    "It is free. No account, no cloud, no bank login, ever. Get it below — put three real dates of your own in and see how it feels."],
-  name:'Ahead of It', em:'🧾', sub:'never miss a deadline', fresh:true, cat:'home', price:'$19', testing:true,
-  tag:'Taxes, renewals, inspections, filings: every date that costs money if you miss it, on one calm page, with the next 30 days always in view. One app for a household, a church, a nonprofit or an HOA — with a common-fund ledger for shared money. No bank login, ever.',
+  name:'Ahead of It', em:'🧾', sub:"remember your bills and dates", fresh:true, cat:'home', price:'$19', testing:true,
+  tag:"Write down each bill, renewal and tax date once. This app shows you what is due in the next 30 days, so nothing is late.",
   try:BASE+'ahead-of-it/', video:true,
 
   },
@@ -1285,8 +1285,8 @@ const APPS = {
     {"t": "Your board saves on this phone by itself. No account, nothing to sign up for, and it works without internet. Tap Backup once a week to keep a copy.", "point": ".foot button[onclick='exportJSON()']"},
     "Next Step Board is free. A donation is optional.",
     {"t": "And the question mark button in the corner has the tour and help any time you need them.", "point": "#djDockToggle", "js": "try{ window.scrollTo(0,0); }catch(e){}"}]} },
-  name:'Next Step Board', em:'🗂', sub:'every project\'s next move', fresh:true, cat:'work', price:'$9', testing:true,
-  tag:'Every project, its next step, whose turn — one screen',
+  name:'Next Step Board', em:'🗂', sub:"the next step for every project", fresh:true, cat:'work', price:'$9', testing:true,
+  tag:"List your projects. For each one, write the next thing to do and whose turn it is. See them all on one screen.",
   try:A+'nextstep/', video:true,
   train:[
    {t:"Next Step Board setup — five minutes with your coffee.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#boardName"},
@@ -1338,8 +1338,8 @@ const APPS = {
     "Break-Even is free.",
     "Break-Even is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains your numbers in plain words, so you can price your work with confidence.",
     {"t": "And the question mark button in the corner has the tour and help any time you need them.", "point": "#djDockToggle", "js": "try{ window.scrollTo(0,0); }catch(e){}"}]} },
-  name:'Break-Even', em:'🧮', sub:'know your numbers', cat:'free', price:'Free', testing:false,
-  tag:'Price your product — see exactly when you start making money',
+  name:'Break-Even', em:'🧮', sub:"find the right price", cat:'free', price:'Free', testing:false,
+  tag:"Type in what a thing costs you to make and what you sell it for. It shows how many you must sell before you start to make money.",
   try:A+'breakeven/', video:true,
   train:[
    {t:"Using Break-Even — two minutes to the truth.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#p"},
@@ -1403,8 +1403,8 @@ const APPS = {
    {"t": "Your finished plan lives under My plan, easy to read on a hard day. Each person you added gets a Call button.", "point": "#t-plan", "js": "try{ tab('plan'); window.scrollTo(0,0); }catch(e){}"},
    {"t": "Right now is for a hard moment: an honest check-in, a breathing circle, and your reasons and your people in one place.", "point": "#t-now", "js": "try{ tab('now'); window.scrollTo(0,0); }catch(e){}"},
    {"t": "And Talk to someone now is always at the bottom, one tap to nine-eight-eight. If you love someone who struggles, fill it out together.", "point": "#crisis .talk", "js": "try{ tab('plan'); window.scrollTo(0,0); }catch(e){}"}],
-  name:'My Safety Plan', em:'🫶', sub:'a plan for hard days', cat:'free', also:['church'],  price:'Free forever', testing:true,
-  tag:'A private safety plan in your pocket — built in memory of Ryan',
+  name:'My Safety Plan', em:'🫶', sub:"a plan for hard days", cat:'free', also:['church'],  price:'Free forever', testing:true,
+  tag:"A private plan to keep yourself safe on a very hard day: what helps, who to call, where to go. It stays on your phone. Made in memory of Ryan.",
   try:A+'safety/', video:true,
   
   lines:[
@@ -1528,8 +1528,8 @@ const APPS = {
    {"t": "The app is free. Print the book at home, or save it as a P D F to share. A bound copy you can order is on its way. Either way, it's the gift nobody ever forgets getting.", "point": "#bookBar button[onclick=\"window.print()\"]"},
    "In My Own Words is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI suggests the next question to ask, so each visit with your family brings a story worth keeping.",
    {"t": "Try it below. Ask someone you love one question tonight.", "js": "try{ CUR=null; goHome(); window.scrollTo(0,0); }catch(e){}"}],
-  name:'In My Own Words', em:'📖', sub:'your life, in a book', cat:'later', price:'Free', testing:true,
-  tag:'Their voice, in a book — life stories, photos, and The Key. Print the book at home or save it as a PDF; a bound copy you can order is coming.',
+  name:'In My Own Words', em:'📖', sub:"a loved one’s stories, in a book", cat:'later', price:'Free', testing:true,
+  tag:"Ask a parent or grandparent the questions, and save their answers and photos. Print the book at home or save it to keep.",
   try:BASE+'story-keeper/', video:true,
   
   },
@@ -1588,8 +1588,8 @@ const APPS = {
    "The whole course is free, all six lessons, and it's a beautiful gift for a parent or grandparent.",
    "Daraja Academy is AI-powered too: when you are ready, tap the sparkle button in the corner and ask a real AI your own question, so you learn by doing, a little each day.",
    "Try lesson one below. It only takes ten minutes to feel ten years younger."],
-  name:'Daraja Academy', em:'🎓', sub:'six lessons · AI for Grandparents', cat:'later', price:'Lesson 1 free · course $19', testing:true,
-  tag:'AI for Grandparents — learn to use AI, the patient way. Why not just open ChatGPT? Because nobody shows you how. This does: big print, one step at a time, out loud.',
+  name:'Daraja Academy', em:'🎓', sub:"learn to use AI, step by step", cat:'later', price:'Lesson 1 free · course $19', testing:true,
+  tag:"Six short lessons that show a grandparent how to ask an AI helper a question. Big print, one step at a time, and it can read to you.",
   try:BASE+'academy/', video:true,
   
   },
@@ -1642,10 +1642,10 @@ const APPS = {
    {"t": "When the day comes, your family won't have to be detectives. They'll have The Key.", "js": "try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}", "point": "#djKeyMeter"},
    "The Key is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI suggests what you may have forgotten to write down, so your family will have everything they need.",
    "It's free. Fill yours out tonight — and send this to your parents while you're at it."],
-  name:'The Key', em:'🔑', sub:'where everything is', cat:'home', price:'Free forever', testing:false,
+  name:'The Key', em:'🔑', sub:"where everything in the house is", cat:'home', price:'Free forever', testing:false,
   try:BASE+'thekey/', video:true,
   
-  tag:'One page that tells your family where everything lives',
+  tag:"Write down where the important things are: the water shut-off, the papers, who to call. If something happens, your family can find it on one page.",
   },
  occ: {
   name:'OCC Box Counter', em:'📦', sub:'count what\'s ready', cat:'off', off:'absorbed — Shoebox Counter is the same app, and this free twin competed with it', price:'Free', testing:false,
@@ -1745,8 +1745,8 @@ const APPS = {
    {"t": "It takes about ten minutes. Everything stays on your phone. No account, and nothing is sent anywhere.", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){}"},
    "Daraja Compass is AI-powered too: only if you ask, the sparkle button in the corner lets an AI explain the screen and your next step in plain words, so your plan fits your real day.",
    {"t": "It is free. Give it a quiet ten minutes, and see your next five years on one page.", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){} try{ if(window.__cv){ db.view=window.__cv.v; db.qi=window.__cv.qi; render(); window.scrollTo(0,0); } }catch(e){}"}],
-  name:'Daraja Compass', em:'🗺️', sub:'your next five years, on one page', fresh:true, cat:'free', also:['kenya'],  price:'Free', testing:true,
-  tag:'For a young person starting out: plain questions about school, work, family and money, and your next five years on one page. Written with Kenyan students in mind.',
+  name:'Daraja Compass', em:'🗺️', sub:"plan your next five years", fresh:true, cat:'free', also:['kenya'],  price:'Free', testing:true,
+  tag:"For a young person starting out. It asks plain questions about school, work, family and money, and puts your plan on one page. Written with Kenyan students in mind.",
   try:A+'compass/', video:true,
   
   },
@@ -1886,8 +1886,8 @@ const APPS = {
    {"t": "No accounts, no ads. One shared mailbox your league owns, and the same link on every phone. This preview is a test drive, so you can act as any of the five players.", "js": "try{ go('home'); }catch(e){}"},
    "Pit Wall is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI looks at the drives you have left and suggests who to pick, so race weekend takes less homework.",
    "Pit Wall is free for your league. Try it below, and tell us honestly whether your league would use it."],
-  name:'Pit Wall', em:'🏁', sub:'your racing league, run for you', cat:'off', off:'personal — Jerry’s own racing league, not for sale', price:'$9 per season you play — nothing renews', testing:true, video:true,
-  tag:'Picks, deadlines, scoring and standings for your friends’ fantasy racing league, done the same way every race. The commissioner finally gets to watch. Pay only for the seasons you play; nothing renews by itself.',
+  name:'Pit Wall', em:'🏁', sub:"run your racing league", cat:'off', off:'personal — Jerry’s own racing league, not for sale', price:'$9 per season you play — nothing renews', testing:true, video:true,
+  tag:"For friends who play a fantasy racing league. It keeps the picks, the deadlines, the scores and the standings for every race.",
   try:BASE+'f1/?test=1',
   /* These videos cannot pass shop/checkvideos.js from a cloud chat, and never will.
      api.jolpi.ca is blocked there, so the calendar never arrives and .weekend,
@@ -2027,8 +2027,8 @@ const APPS = {
    {"t": "And when you just want the real games, See real NFL scores shows every game this week.", "point": "#nflBtn"},
    "My Scores is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so the whole family keeps up without the fuss.",
    {"t": "It's free, it's yours, and it works for however many teams your whole family plays. Try it below."}],
-  name:'My Scores', em:'🏈', sub:'every team\u2019s score, one button', fresh:true, cat:'off', off:'personal — Jerry’s own fantasy scoreboard, not for sale', price:'Free', testing:false, video:true,
-  tag:'Every fantasy football team you follow, yours and your opponent\u2019s, on one screen with one Update button. Works with ESPN and Sleeper.',
+  name:'My Scores', em:'🏈', sub:"all your fantasy football scores", fresh:true, cat:'off', off:'personal — Jerry’s own fantasy scoreboard, not for sale', price:'Free', testing:false, video:true,
+  tag:"Every fantasy football team you follow, yours and your opponent’s, on one screen. Tap Update to see the newest scores. Works with ESPN and Sleeper.",
   try:BASE+'ff/',
   
   },
@@ -2089,8 +2089,8 @@ const APPS = {
    {"t": "Tap Share this sermon to send the summary, questions and scriptures to your small group or your family.", "point": "#sn2 [data-a=share]"},
    {"t": "Everything is saved in your Library, on your own phone. Each recorded sermon lands there, ready to open again.", "js": "try{ var b=document.querySelector('#sn2 [data-a=lib]'); if(b) b.click(); }catch(e){}"},
    {"t": "And for the church office: when you post Sunday's message on the Weekly Update page, add the outline and the verses, and everyone's Sermon Notes has them before the service starts.", "js": "try{ var x=document.querySelector('#sn2 [data-a=x]'); if(x) x.click(); go('home'); }catch(e){}"}],
-  name:'The Church App', em:'⛪', sub:'your church in every pocket', cat:'church', price:'$149 first year · then $49 a year', testing:true, video:true,
-  tag:'Sermons with notes you can record (with the scriptures and take-home questions pulled out), events, prayer requests and giving, in one app with your church’s name on it. It comes with its own updater: your office posts sermons, events and news from a phone on the Weekly Update page, with no website and no web designer. Set up for you.',
+  name:'The Church App', em:'⛪', sub:"your church on every phone", cat:'church', price:'$149 first year · then $49 a year', testing:true, video:true,
+  tag:"Sermons, events, prayer requests and giving in one app with your church’s name on it. Your office adds the news each week from a phone. We set it up for you.",
   /* 8 Nov 2026: this pointed at https://jerrywins1.github.io/immanuel-app/ — a real
      congregation's live app. Every buyer who tapped "Try it" was browsing Immanuel's actual
      prayer wall and giving page, which is why the narration below has to ask them not to
@@ -2179,8 +2179,8 @@ const APPS = {
    "New in November: the is-in box offers WhatsApp as well as a text message, so you can send somebody their Sunday in the chat they already use.",
    "Serve Board is AI-powered: when you want help, tap the sparkle button in the corner, and an AI suggests a fair rotation for the next four Sundays, so your ministry shares the load.",
    "It is free, for every ministry team you have. Get it below."],
-  name:'Serve Board', em:'🙋', sub:'volunteers on one page', cat:'church', also:['work'],  price:'$19 one-time', testing:true, video:true,
-  tag:'The month of volunteers on one page. No ads to your volunteers.',
+  name:'Serve Board', em:'🙋', sub:"who is serving this month", cat:'church', also:['work'],  price:'$19 one-time', testing:true, video:true,
+  tag:"A month of volunteers on one page: who greets, who teaches, who brings the coffee. Everyone can see their own Sundays.",
   try:'https://jerrywins1.github.io/daraja-apps/church-serve/',
   },
  churchdrive: {
@@ -2295,8 +2295,8 @@ const APPS = {
    "So when a kid opens it on a Tuesday night, church is still with them, right there in the middle of the week. Kids come back for the stars, and parents know exactly what was taught on Sunday.",
    "Each week the leader changes one short block of words: the hello, the lesson, the verse, the challenge, and the dates. Everything else draws itself.",
    "It is free, and families sign up for nothing. Safer than social media, warmer than a flyer. Get it below."],
-  name:'The Clubhouse', em:'🏠', sub:'church-to-kids, safely', cat:'church', price:'$29 one-time', testing:true, video:true,
-  tag:'Church-to-kids, one way — no accounts, no chat, no strangers, and no ads to kids or parents',
+  name:'The Clubhouse', em:'🏠', sub:"from the church to the children, safely", cat:'church', price:'$29 one-time', testing:true, video:true,
+  tag:"The children’s ministry sends a Bible story and something to do each week. Children cannot chat and strangers cannot reach them.",
   try:'https://jerrywins1.github.io/daraja-apps/church-clubhouse/',
   },
  churchgameday: {
@@ -2352,8 +2352,8 @@ const APPS = {
    {"t": "Families never sign up and never type anything. No accounts, no group texts, and no ads to your parents.", "js": "try{ var b=document.getElementById('banner'); if(b && b.getAttribute('data-djx')){ b.textContent=''; b.classList.remove('show'); b.removeAttribute('data-djx'); } }catch(e){}"},
    "GameDay is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen in plain words, so busy families find answers fast and your ministry fields fewer calls.",
    "It is free, for every season. Get it below."],
-  name:'GameDay', em:'🏀', sub:'the league, organized', cat:'church', price:'$29 one-time', video:true,
-  tag:'The league schedule that replaces the 40-family phone tree. No ads to your parents.',
+  name:'GameDay', em:'🏀', sub:"the church league schedule", cat:'church', price:'$29 one-time', video:true,
+  tag:"Every team’s games, times and gym on one page that parents can open. No more phone calls to ask when the game is.",
   try:'https://jerrywins1.github.io/daraja-apps/church-gameday/',
   },
  churchkey: {
@@ -2411,8 +2411,8 @@ const APPS = {
    {"t": "It lives only on your own phone. Nothing is sent anywhere, there is no account to make, and it keeps working without a signal.", "point": ".safety"},
    "The Key is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI suggests what churches often forget to write down, without ever seeing your notes, so your ministry never hangs on one memory.",
    "It is free, and the building stops depending on any one memory. Get it below."],
-  name:'The Key · Church Edition', em:'🔑', sub:'the building’s memory, on paper', cat:'church', price:'$19 one-time', video:true,
-  tag:'The water shutoff, the alarm, who has keys, which plumber knows the pipes, all on one printed page, so the next trustee isn’t starting from zero.',
+  name:'The Key · Church Edition', em:'🔑', sub:"where everything in the church building is", cat:'church', price:'$19 one-time', video:true,
+  tag:"Write down the water shut-off, the alarm, who has keys and who to call. Print it on one page for the next person who looks after the building.",
   try:'https://jerrywins1.github.io/daraja-apps/church-key/',
   },
  npreceipts: {
@@ -2456,8 +2456,8 @@ const APPS = {
    "Step six: tap any letter to add a personal line. Then tap Print them all, and each letter prints on its own page, ready to sign.",
    "Receipt Maker is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI writes a warm thank-you note for the gift on screen, so your ministry thanks every giver well.",
    {"t": "Your organization and gift rows stay saved on this device, and the letters are made fresh with one tap. To clear everything, use Start fresh at the very bottom.", "point": "footer"}],
-  name:'Receipt Maker', em:'💌', sub:'donor letters, done', cat:'church', also:['work'],  price:'$19 one-time', testing:true, video:true,
-  tag:'January\'s donor letters in ten minutes',
+  name:'Receipt Maker', em:'💌', sub:"thank-you letters for donors", cat:'church', also:['work'],  price:'$19 one-time', testing:true, video:true,
+  tag:"For a small charity or church. Type in each gift, and it writes the year-end letter every donor needs for their taxes.",
   try:'https://jerrywins1.github.io/daraja-apps/np-receipts/',
   lines:[
    {t:"This is Receipt Maker — for the January job every small nonprofit dreads.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#orgName"},
@@ -2675,8 +2675,8 @@ const APPS = {
    {"t": "There is a to-do list with big check boxes, a place to talk with your helper, and a board where the family can leave notes. Every question can be read out loud, and the words come in three sizes.", "js": "try{porchTour.scene('todo')}catch(e){}", "point": ".todo"},
    {"t": "Sorting your real Gmail, talking with your helper and the family board all work when you open On Guard inside Claude, with your own Claude account. The try-it page below shows example emails, so you can see how it works first.", "js": "try{porchTour.scene('home')}catch(e){}", "point": ".card .btn-big"},
    "If you know someone who dreads their inbox, show them this one. Try it below."],
-  name:'On Guard', em:'🏮', sub:'your mail sorted, scams caught', cat:'later', price:'$29 one-time', testing:true, fresh:true, video:true,
-  tag:'A patient helper that asks a few easy questions, then sorts your Gmail into what needs an answer, what can wait, and what looks like a scam. It reads mail aloud and helps you write back. The try-it page shows example mail; sorting your real Gmail works when you open it inside Claude.',
+  name:'On Guard', em:'🏮', sub:"sort your email and spot scams", cat:'later', price:'$29 one-time', testing:true, fresh:true, video:true,
+  tag:"It sorts your email into what needs an answer, what can wait, and what looks like a scam. It can read mail to you and help you write back. This page shows example mail; to sort your own Gmail you open it inside Claude.",
   try:BASE+'porchlight/',
   
   },
@@ -2710,8 +2710,8 @@ const APPS = {
     "Duka is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so less time goes on the books and more on your work.",
     {"t": "That is Duka: sell, keep stock, count the cash, remember who owes, and bring customers back. Asante for watching.", "js": "try{closeSheet();}catch(e){} try{go('today');window.scrollTo(0,0);}catch(e){}"}
   ]} },
-  name:'Duka', em:'📱', sub:'run a phone & electronics shop from your phone', fresh:true, cat:'work', also:['kenya'], price:'', testing:true,
-  tag:'Sales with the M-Pesa paste and a warranty receipt, stock and the reorder list, the evening cash count, deni, repairs, bills, offers by WhatsApp to customers who said yes, and a weekly report that writes itself. Works with no signal. Made for Kenyan shops.',
+  name:'Duka', em:'📱', sub:"run a phone shop from your phone", fresh:true, cat:'work', also:['kenya'], price:'', testing:true,
+  tag:"For a phone and electronics shop in Kenya. Record each sale, keep count of stock, count the cash each evening, and track repairs and debts. It works with no signal.",
   try:BASE+'duka/', video:true,
   lines:[
     {"t": "Duka. Your phone and electronics shop, run from your phone.", "js": "try{closeSheet();}catch(e){} try{go('today');window.scrollTo(0,0);}catch(e){}"},
