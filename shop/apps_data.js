@@ -1913,7 +1913,7 @@ const APPS = {
     "Each player has a set of drivers, four to start with. Before the deadline you tap two to run this weekend, then tap Send my picks. Each driver shows how many drives he has left.",
     "A couple of times a season you can play a wild card instead: all your drivers in one race, without using any drives.",
     "Miss the deadline and the house rule steps in: it runs your two highest-placed drivers who still have drives. Same rule for everyone.",
-    {"t": "In this pretend league, Test drive lets you act as any player with one tap, to see the app the way they would.", "point": ".weekend button[onclick^='actAs']"},
+    {"t": "In this pretend league you can tap any player's name to play as them, and see the app the way they would.", "point": ".weekend button[onclick^='actAs']"},
     {"t": "Lower down: the standings, and last year's champion.", "point": "#view .tower"},
     {"t": "The Standings tab has the season table, and race by race, every player's points for every race.", "point": "#view .tablewrap", "js": "try{ go('standings'); }catch(e){}"},
     "Results come in by themselves. Tap any race for the driver-by-driver breakdown and a results post for the group text.",
