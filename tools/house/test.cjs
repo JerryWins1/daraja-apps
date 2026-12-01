@@ -1509,6 +1509,14 @@ async function tint(b, port){
     const p = await ctx.newPage();
     await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
     await p.waitForTimeout(3000);
+    /* 1 Dec: clear the app's OWN welcome card first. Since the strip became the way back it
+       steps aside while such a card is up, so measuring its height on Ahead of It -- which
+       raises introOv on a first open, and is the app this group uses on purpose because it is
+       hyphenated -- read 0 and called the strip broken. The stepping aside is right and the
+       wayback group owns it, on both halves. This group is about the strip itself. */
+    await p.evaluate(() => { for (const i of ['djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard']) {
+      const e = document.getElementById(i); if (e) e.remove(); } });
+    await p.waitForTimeout(1200);
     const r = await p.evaluate(() => {
       const t = document.getElementById('djTint'), w = document.getElementById('djTintWash');
       const rc = t ? t.getBoundingClientRect() : null;
@@ -1528,8 +1536,13 @@ async function tint(b, port){
      is a hyphenated app on purpose. */
   ck('a hyphenated app still gets its strip', a.strip, a);
   ck('it carries the app’s name', !!a.name && a.name.length > 1, a.name);
-  ck('it sits at the very top, 20px tall', a.top === 0 && a.h === 20, a);
-  ck('and the page is pushed down by exactly that', a.pad === '20px', a.pad);
+  /* 44 since 1 Dec, not 20: the strip became the way back, because Jerry picked "a bar across
+     the top" out of three and this bar was already there. 20px cannot be tapped; 44 is the
+     floor the reach group holds every other house control to. The wayback group below owns the
+     rest of it; these two still check that the strip and the room made for it agree, which is
+     the pair that came apart in November and put the app's name under the clock. */
+  ck('it sits at the very top, 44px tall', a.top === 0 && a.h === 44, a);
+  ck('and the page is pushed down by exactly that', a.pad === '44px', a.pad);
   /* "It should be subtle ... not in your face so it doesn't cloud all the other buttons" */
   ck('neither the strip nor the wash can take a tap',
      a.stripTaps === 'none' && a.washTaps === 'none', a);
@@ -1622,7 +1635,12 @@ async function tint(b, port){
     ck('  and the probe left the look alone: ' + app, r.classIntact, r);
     await p.close(); await ctx.close();
   }
-  ck('a phone with no notch is exactly as it was', a.top === 0 && a.h === 20 && a.pad === '20px', a);
+  /* 44 since the strip became the way back. The point of this check is unchanged and still
+     worth keeping: with env(safe-area-inset-top) at 0 the bar is exactly its own height and
+     the room made for it on html is exactly the same number. Those two came apart once --
+     a shorthand written after the longhand reset the status-bar allowance to 0 -- and the
+     app's name ended up under the clock on every iPhone opened from the Home Screen. */
+  ck('a phone with no notch is exactly as it was', a.top === 0 && a.h === 44 && a.pad === '44px', a);
 }
 
 async function look(b, port){
@@ -2789,6 +2807,87 @@ async function guide(b, port){
   await ctx.close();
 }
 
+async function wayback(b, port){
+  console.log('\nThe way back \u2014 the bar across the top of every app');
+  /* 1 Dec. Jerry was given three mock-ups of a way back from inside an app -- the floating
+     bridge button as it was, a bar across the top, and a button at the bottom left -- and chose
+     the bar. The bottom-left one would have sat on Our Table's own Recipes tab, which is the
+     kind of thing this group exists to keep catching. */
+  const devs = require('playwright').devices;
+  const look = async (app) => {
+    const ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3200);
+    const r = await p.evaluate(() => {
+      const t = document.getElementById('djTint'), w = document.getElementById('djTintWash'),
+            k = document.getElementById('djWayBack');
+      const kr = k ? k.getBoundingClientRect() : null;
+      return { bar: !!t, back: !!k,
+        backH: kr ? Math.round(kr.height) : null, backW: kr ? Math.round(kr.width) : null,
+        href: k ? k.getAttribute('href') : null,
+        label: k ? (k.getAttribute('aria-label') || '') : null,
+        backTaps: k ? getComputedStyle(k).pointerEvents : null,
+        barTaps: t ? getComputedStyle(t).pointerEvents : null,
+        washTaps: w ? getComputedStyle(w).pointerEvents : null,
+        pad: getComputedStyle(document.documentElement).paddingTop,
+        /* what a finger actually lands on, not merely what is in the page */
+        atTopLeft: (() => { const e = document.elementFromPoint(30, 22);
+          return e ? (e.closest('#djWayBack') ? 'djWayBack' : (e.id || e.tagName)) : null; })() };
+    });
+    await p.close(); await ctx.close();
+    return r;
+  };
+
+  for (const app of ['ourtable', 'thekey', 'jarbyjar', 'academy']) {
+    const r = await look(app);
+    ck(app + ': the bar is there with a way back on it', r.bar && r.back, r);
+    ck('  it can be tapped \u2014 44px tall, and it is what the finger lands on',
+       r.backH >= 44 && r.backTaps === 'auto' && r.atTopLeft === 'djWayBack', r);
+    ck('  it goes to the store, and says so to a screen reader',
+       /\/shop\/$/.test(r.href || '') && /Daraja/.test(r.label || ''), r);
+    /* the rest of the bar stays untappable: Jerry asked for the strip to be subtle and to not
+       "cloud all the other buttons", and only this one link was allowed to take a tap */
+    ck('  and nothing else on the bar takes a tap',
+       r.barTaps === 'none' && r.washTaps === 'none', r);
+    ck('  the page is pushed down by the whole bar, so it covers nothing',
+       r.pad === '44px', r.pad);
+  }
+
+  for (const [app, why] of [['shop', 'the store is where it takes you'],
+                            ['mysafetyplan', 'the crisis tool carries nothing of ours']]) {
+    const r = await look(app);
+    ck('no bar on ' + app + ' \u2014 ' + why, !r.bar && !r.back, r);
+  }
+
+  /* THE PAIR, and the half that would have shipped broken. At 44px the bar sliced the top off
+     Ahead of It's own "What am I doing here?" card, so it steps aside while an app's own
+     full-screen card is up. The first version asked cardOpen(), which on Ahead of It is true
+     for ever, so the bar went away on load and never came back -- that app would have had no
+     way back at all. Both halves are checked here, because the first one alone passes
+     perfectly while the way back is gone. */
+  for (const [app, ids] of [['ahead-of-it', ['introOv']], ['whoscoming', ['welcome']], ['rafiki', ['hello']]]) {
+    const ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3500);
+    const shown = () => p.evaluate(() => {
+      const t = document.getElementById('djTint'), k = document.getElementById('djWayBack');
+      return { bar: !!t && getComputedStyle(t).display !== 'none',
+               back: !!k && getComputedStyle(k).display !== 'none',
+               pad: getComputedStyle(document.documentElement).paddingTop }; });
+    const before = await shown();
+    ck(app + ': it steps aside for the app\u2019s own welcome card', !before.bar && !before.back, before);
+    ck('  and gives the room back while it is away', before.pad === '0px', before.pad);
+    await p.evaluate(list => { for (const i of list) { const e = document.getElementById(i); if (e) e.remove(); } }, ids);
+    await p.waitForTimeout(1600);
+    const after = await shown();
+    ck('  then comes back once their card has gone', after.bar && after.back, after);
+    ck('  with the room made for it again', after.pad === '44px', after.pad);
+    await p.close(); await ctx.close();
+  }
+}
+
 (async () => {
   const only = process.argv[2];
   const s = await serve();
@@ -2818,6 +2917,7 @@ async function guide(b, port){
     ['fresh', () => fresh(b, s.port)],
     ['setup', () => setup(b, s.port)],
     ['tint', () => tint(b, s.port)],
+    ['wayback', () => wayback(b, s.port)],
     ['look', () => look(b, s.port)],
     ['reach', () => reach(b, s.port)],
     ['readable', () => readable(b, s.port)],

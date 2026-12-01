@@ -3983,6 +3983,32 @@
      full-screen card is open, and when it does show, the page gets room at the bottom so
      nothing can hide underneath it. */
   var TIP_FIRST = (function(){ try{ var k='dj_tipseen_'+location.pathname; if(localStorage.getItem(k)) return false; localStorage.setItem(k,'1'); return true; }catch(e){ return false; } })();
+  /* 1 Dec: THE NARROW QUESTION. cardOpen() answers "is anything full-screen up", and its last
+     block counts ANY fixed child of body that fills the screen and has words in it. That is
+     right for the Home Screen card, which must not cover an app's own welcome; it is wrong for
+     anything that needs to come BACK, because on an app like Ahead of It, whose own layout is
+     such an element, cardOpen() is true for ever. Measured: remove Ahead of It's introOv and
+     cardOpen() still says true, so a bar waiting on it would never return and that app would
+     have no way back at all. It is the same breadth that made the setup card step aside from a
+     person who had asked for it, earlier tonight.
+     This one asks only what it needs to: is one of the app's OWN opening screens up. */
+  function appCardUp(){
+    var ids = ['djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard'], H = window.innerHeight;
+    try{ var gd = document.querySelector('.gdc');
+         if(gd){ var gc = getComputedStyle(gd), gr = gd.getBoundingClientRect();
+                 if(gc.display !== 'none' && gc.visibility !== 'hidden' && +gc.opacity > 0 && gr.height > 40) return true; } }catch(e){}
+    for(var i=0;i<ids.length;i++){ var e=document.getElementById(ids[i]); if(!e) continue;
+      var ec=getComputedStyle(e), er=e.getBoundingClientRect();
+      /* IT MUST BE AN OVERLAY, not just an element with one of these names. Ahead of It has an
+         ordinary page section with id="welcome" -- 606px tall, display:block, sitting at y=237
+         in the normal flow -- and on that app the id test alone was true for ever, so the bar
+         went away on load and never came back. Measured, after removing introOv and watching
+         "welcome" keep the bar off the screen. A card that covers the app is positioned over
+         it; a section of the page is not, so position:fixed is the line between them. */
+      if(ec.position !== 'fixed') continue;
+      if(ec.display!=='none' && ec.visibility!=='hidden' && +ec.opacity>0 && er.height>H*0.4 && er.bottom>0 && er.top<H) return true; }
+    return false;
+  }
   function cardOpen(){
     var ids = ['djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard'], H = window.innerHeight;
     /* 29 Nov, from the My Circle chat: #djSetup opened OVER a guided djGuide chat and caught
@@ -4779,10 +4805,17 @@
     'builtonfaith':'#CBB89A', 'zuri':'#A7D0CC', 'occ':'#B3C4D8'
   };
   function appTint(){ try{ return APP_TINT[slugOf()] || null; }catch(e){ return null; } }
+  /* 44, not 20: see the way-back note below. One number, so the bar, the wash's top and the
+     room made for it on html can never drift apart -- they did once, and the app's name ended
+     up under the clock. */
+  var BAR_H = 44;
+  var DJ_TINT_DEFAULT = '#C9D6DF';   /* an app with no colour of its own still gets a way back */
   function tintBar(){
     try{
       if(embedded || document.getElementById('djTint') || !document.body) return;
-      var c = appTint(); if(!c) return;
+      /* the store IS the way back, and the crisis tool and a kids page carry nothing of ours */
+      if(djFrontDoor() || crisisPage() || kidsPage()) return;
+      var c = appTint() || DJ_TINT_DEFAULT;
       var name = (document.title || '').split(/\s+[—·|]\s+/)[0].trim();
       if(!name) return;
       var bar = document.createElement('div'); bar.id = 'djTint';
@@ -4797,9 +4830,9 @@
          So the strip now OWNS that space: it is as tall as the status bar plus its own 20px,
          its words sit below the clock, and the page is pushed down by the whole of it. On a
          phone with no notch env() is 0 and everything is exactly as before. */
-      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:calc(20px + env(safe-area-inset-top,0px));'
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:calc(' + BAR_H + 'px + env(safe-area-inset-top,0px));'
         + 'z-index:2147479000;'
-        + 'background:' + c + ';color:#1F2622;font:700 11px/20px -apple-system,system-ui,sans-serif;'
+        + 'background:' + c + ';color:#1F2622;font:700 11px/' + BAR_H + 'px -apple-system,system-ui,sans-serif;'
         + 'letter-spacing:.08em;text-transform:uppercase;text-align:center;pointer-events:none;'
         + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;'
         /* the shorthand FIRST, then the top. 29 Nov: it was the other way round, so
@@ -4812,9 +4845,55 @@
       bar.textContent = name;
       /* the wash: it never takes a tap, so every button works exactly as before */
       var wash = document.createElement('div'); wash.id = 'djTintWash';
-      wash.style.cssText = 'position:fixed;top:calc(20px + env(safe-area-inset-top,0px));left:0;right:0;height:170px;z-index:2147478999;'
+      wash.style.cssText = 'position:fixed;top:calc(' + BAR_H + 'px + env(safe-area-inset-top,0px));left:0;right:0;height:170px;z-index:2147478999;'
         + 'pointer-events:none;background:linear-gradient(180deg,' + c + '2E,' + c + '00)';
-      document.body.appendChild(wash); document.body.appendChild(bar);
+      /* 1 Dec: THE WAY BACK LIVES ON THIS BAR. Jerry picked "a bar across the top" out of three
+         mock-ups, over the floating bridge button and a button at the bottom left (that last
+         one sat on Our Table's own Recipes tab). This strip was already across the top and
+         already paid for its own space, so a second bar would have taken height twice over.
+         It grew from 20px to 44px for one reason: 20px cannot be tapped. 44 is the house's own
+         floor for anything a finger has to find, and it is the floor the reach group holds
+         every other house control to.
+         The STRIP still takes no taps -- "not in your face so it doesn't cloud all the other
+         buttons" -- and neither does the wash. Only this one link does. */
+      var back = document.createElement('a');
+      back.id = 'djWayBack';
+      back.href = 'https://jerrywins1.github.io/daraja-apps/shop/';
+      back.setAttribute('aria-label', 'All the Daraja apps');
+      back.innerHTML = '<span aria-hidden="true" style="font-size:15px">\u{1F309}</span>'
+        + '<span style="font:700 12px/1 -apple-system,system-ui,sans-serif;letter-spacing:.02em;text-transform:none">Daraja</span>';
+      back.style.cssText = 'position:fixed;left:0;top:env(safe-area-inset-top,0px);'
+        + 'height:' + BAR_H + 'px;min-height:' + BAR_H + 'px;display:flex;align-items:center;gap:6px;'
+        + 'padding:0 12px;z-index:2147479001;pointer-events:auto;cursor:pointer;'
+        + 'color:#1F2622;text-decoration:none;box-sizing:border-box;-webkit-tap-highlight-color:rgba(0,0,0,.08)';
+      document.body.appendChild(wash); document.body.appendChild(bar); document.body.appendChild(back);
+
+      /* IT STEPS ASIDE FOR THE APP'S OWN WELCOME, and this is not optional. Measured on a real
+         screenshot: at 44px the bar sliced the top off Ahead of It's "What am I doing here?"
+         card, and Who's Coming, Duka and Rafiki all raise a full-screen card of their own at
+         top:0 too. A box over the opening screen is the thing docs/app-design.md section 4
+         forbids, and it is what Jerry reported in November as "the buttons on the top are lost
+         under the banner". At 20px it did not reach far enough to matter; at 44px it does.
+         cardOpen() is the house's own test for "the app has a full screen of its own up", the
+         same one the setup card and the notice strip use, so the three pieces hide together
+         and the room on html goes back while they are away. A way back under their welcome is
+         no use anyway: their card is what the person is reading. */
+      var barPad = null;
+      var step = function(){
+        try{
+          var o = false; try{ o = appCardUp(); }catch(e){}
+          var st2 = document.getElementById('djTintCSS');
+          if(o){
+            bar.style.display = 'none'; wash.style.display = 'none'; back.style.display = 'none';
+            if(st2 && barPad === null){ barPad = st2.textContent; st2.textContent = ''; }
+          }else{
+            bar.style.display = ''; wash.style.display = ''; back.style.display = '';
+            if(st2 && barPad !== null){ st2.textContent = barPad; barPad = null; }
+          }
+        }catch(e){}
+      };
+      step();
+      setInterval(step, 600);
       /* 29 Nov, read off Jerry's screenshot by the My Scores chat: on an iPhone opened from the
          Home Screen the phone paints the area behind the clock from the page's ROOT background
          colour, over whatever a fixed element draws there. So a fixed strip can never colour it;
@@ -4835,7 +4914,7 @@
            bar becomes about 61 at the largest size -- and a rule on body with !important
            threw away the allowance apps had made for themselves, which is what hid the top of
            every app in the first place. On html it does neither. */
-        st.textContent = 'html{padding-top:calc(20px + env(safe-area-inset-top,0px))}';
+        st.textContent = 'html{padding-top:calc(' + BAR_H + 'px + env(safe-area-inset-top,0px))}';
         document.head.appendChild(st); }
     }catch(e){}
   }
