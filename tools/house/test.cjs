@@ -1470,19 +1470,33 @@ async function setup(b, port){
      actually appears -- on another app this would pass while proving nothing, which is how my
      first attempt at it read as a fix that worked. */
   {
-    const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
-    const p = await ctx.newPage();
-    await p.addInitScript(() => { try { localStorage.setItem('dj_a2hs_home', '1');
-      localStorage.setItem('dj_tour_businessmanager', 'done'); } catch (e) {} });
-    await p.goto(`http://localhost:${port}/business-manager/`, { waitUntil: 'domcontentloaded' });
-    await p.waitForTimeout(6000);
-    ck('the Home Screen card does not meet them at the door',
-       !(await p.evaluate(() => !!document.getElementById('djA2HS'))));
-    await p.mouse.click(195, 420);
-    await p.waitForTimeout(3000);
-    ck('  but it does come once they start using it',
-       await p.evaluate(() => !!document.getElementById('djA2HS')));
-    await p.close(); await ctx.close();
+    /* 1 Dec: BOTH MODES, because they answer different halves and v90 changed which one ships.
+       As it ships the card never arrives at all -- "nothing opens by itself" -- and the way onto
+       a phone is the ❓ menu row instead, which the install_help group covers. The TIMING rule
+       below it is still in the house and still runs with DJ_SIMPLE = false, so it is measured
+       there. Measured both ways before writing this: shipped, no card at the door and none
+       after a tap; with the mode off, none at the door and one after a tap. */
+    for (const [label, simple] of [['as it ships, no card arrives uninvited', true],
+                                   ['with the simplified mode off', false]]) {
+      const ctx = await b.newContext({ ...require('playwright').devices['iPhone 13'], serviceWorkers: 'block' });
+      const p = await ctx.newPage();
+      if (!simple) await p.addInitScript(() => { window.DJ_SIMPLE = false; });
+      await p.addInitScript(() => { try { localStorage.setItem('dj_a2hs_home', '1');
+        localStorage.setItem('dj_tour_businessmanager', 'done'); } catch (e) {} });
+      await p.goto(`http://localhost:${port}/business-manager/`, { waitUntil: 'domcontentloaded' });
+      await p.waitForTimeout(6000);
+      const atDoor = await p.evaluate(() => !!document.getElementById('djA2HS'));
+      await p.mouse.click(195, 420);
+      await p.waitForTimeout(3000);
+      const after = await p.evaluate(() => !!document.getElementById('djA2HS'));
+      if (simple) {
+        ck(label, atDoor === false && after === false, { atDoor, after });
+      } else {
+        ck(label + ': the Home Screen card does not meet them at the door', atDoor === false, { atDoor, after });
+        ck('  but it does come once they start using it', after === true, { atDoor, after });
+      }
+      await p.close(); await ctx.close();
+    }
   }
 }
 
