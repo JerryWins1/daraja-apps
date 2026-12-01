@@ -474,7 +474,15 @@ async function install(b, port){
   ck('it offers DARAJA, not the app', /Daraja/.test(txt) && !/Who’s Coming on your Home Screen/.test(txt), txt.replace(/\s+/g, ' ').slice(0, 80));
   ck('it keeps the line Jerry approved, word for word',
      /Put it on your Home Screen and it opens like any other app — full screen, straight from the icon\./.test(txt), txt.replace(/\s+/g, ' ').slice(0, 160));
-  ck('it says where the app they tapped went', /One icon for every Daraja app/.test(txt) && /Whoscoming included/i.test(txt), txt.replace(/\s+/g, ' ').slice(0, 200));
+  /* 1 Dec: this used to assert "Whoscoming included" -- the raw folder name, title-cased. That
+     is not what the app is called, and the same code produced "Index.Html included" when the
+     link pointed at shop/index.html, which is what Jerry saw on his phone. The line now asks
+     the catalogue what the app is really named, so the check asks for the real name and refuses
+     both a bare slug and a file name. That is a stronger check than the one it replaces. */
+  ck('it says where the app they tapped went, by its real name',
+     /One icon for every Daraja app/.test(txt) && /Who\u2019s Coming included/.test(txt), txt.replace(/\s+/g, ' ').slice(0, 200));
+  ck('  and never a file name or a bare slug', !/\.html? included/i.test(txt) && !/Whoscoming included/i.test(txt),
+     txt.replace(/\s+/g, ' ').slice(0, 200));
   ck('and still offers a way past it', /Not now, just open it/.test(txt));
   ck('the icon on it is a real file that loaded', await p.evaluate(() => { const i = document.getElementById('djInstallIcon'); return !!i && i.naturalWidth > 0; }));
   ck('it sits above the welcome tour', await p.evaluate(() => +getComputedStyle(document.getElementById('djInstall')).zIndex > 2147483000));
