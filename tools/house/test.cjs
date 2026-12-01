@@ -105,10 +105,36 @@ async function back(b, port){
   ck('the ? menu opens over an app trail', await p.isVisible('#djDockSheet'));
   ck('  and keeps the trail (it used to wipe it)', await depth() === 1, await depth());
   ck('  with no Back chip of its own', await p.$('#djDockSheet .djBackB') === null);
-  await p.click('text=Which AI do you use?'); await p.waitForTimeout(350);
-  ck('a house screen one deeper shows the chip', await p.isVisible('#djAISheet .djBackB'));
-  await p.click('#djAISheet .djBackB'); await p.waitForTimeout(300);
-  ck('  the chip returns to the ? menu', await p.isVisible('#djDockSheet'));
+  /* 1 Dec. This used to reach the deeper screen by clicking the words "Which AI do you use?".
+     v90's simplified menu has no such row -- rightly, since the ✨ Ask flow is off in that
+     mode and there is then nothing to pick an AI for -- and the check did not fail, it CRASHED
+     on a 30s Playwright timeout and took the whole run down with it, 7 groups in. That is the
+     second time in two days I anchored a check to wording somebody else owns; the first was
+     Advent's card. The RULE here is the back chip on a house screen one deeper, not which row
+     gets you there, so go by the row's id and say plainly when no row opens one. */
+  const deeper = await p.evaluate(() => {
+    const rows = ['msg', 'show'];      /* both route through the house's own sheet() */
+    for (const id of rows) {
+      const r = document.querySelector('#djDockSheet [data-row="' + id + '"]');
+      if (r && r.tagName === 'BUTTON') { r.click(); return id; }
+    }
+    const byText = [...document.querySelectorAll('#djDockSheet button')]
+      .find(e => /Which AI do you use|Send us a message/i.test(e.textContent || ''));
+    if (byText) { byText.click(); return 'by-wording'; }
+    return null;
+  });
+  await p.waitForTimeout(400);
+  const chip = deeper ? await p.isVisible('#djAISheet .djBackB') : false;
+  ck('a house screen one deeper shows the chip', chip, 'reached by: ' + (deeper || 'NO ROW OPENS ONE'));
+  if (chip) {
+    await p.click('#djAISheet .djBackB'); await p.waitForTimeout(300);
+    ck('  the chip returns to the ? menu', await p.isVisible('#djDockSheet'));
+  } else {
+    ck('  the chip returns to the ? menu', false, 'not reached: no deeper screen to come back from');
+    await p.evaluate(() => { try { djHouseClose(); } catch (e) {} });
+    await p.evaluate(() => (document.getElementById('djDockToggle') || { click(){} }).click());
+    await p.waitForTimeout(350);
+  }
   await p.evaluate(() => (document.querySelector('#djDockSheet button:last-of-type')||{click(){}}).click()); await p.waitForTimeout(300);
   ck('closing the menu leaves the app trail alone', await p.$('#djDockSheet') === null && await depth() === 1, await depth());
   await p.goBack(); await p.waitForTimeout(250);
