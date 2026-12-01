@@ -878,7 +878,7 @@
 
   var toggleBtn = null, openDock = false;
 
-  var DOCK_LABELS = { djAa:['Aa','Text size — bigger or smaller'], djTell:['🎤','Tell it — add a to-do, a shopping item, a bill'], djAIBtn:['✨','Ask an AI about this screen'], djMore:['\u{1F309}','More from Daraja — the other apps'], djHelp:['?','Help, backup, start fresh'], dTipDot:['\u{1F4A1}','Tips for this screen'], introDot:['?','What am I doing here? — the 30-second intro'], djDays:['⏳','Days left on your code'] };
+  var DOCK_LABELS = { djAa:['Aa','Text size — bigger or smaller'], djTell:['🎤','Tell it — add a to-do, a shopping item, a bill'], djAIBtn:['✨','Ask an AI about this screen'], djMore:['\u{1F309}','All the Daraja apps — go back to the list'], djHelp:['?','Help, backup, start fresh'], dTipDot:['\u{1F4A1}','Tips for this screen'], introDot:['?','What am I doing here? — the 30-second intro'], djDays:['⏳','Days left on your code'] };
   /* the version a person should be told, wherever the app happens to print it */
   function appStamp(){
     try{
@@ -1723,7 +1723,16 @@
     }catch(e){ return ''; }
   }
   function djGoParam(){ try{ return djSafeGo(new URLSearchParams(location.search).get('go') || ''); }catch(e){ return ''; } }
-  function djFrontDoor(){ return slugOf() === DJ_HOME_SLUG; }
+  /* 1 Dec. There is ONE page now. Jerry put Daraja on his Home Screen, tapped it, landed on
+     the old front door and did not recognise it, so home/ was made to hand straight on to the
+     store (#1017). That broke a loop into the house: from the store the ? menu offered "Show
+     me how", which walked to home/, which forwarded back to the store, which offered it again.
+     The suite caught it -- "answering it with nowhere to go on to does not loop" came back
+     pointing at /shop/.
+     So the store counts as the front door. It is where the icon is added from, and the icon
+     Jerry ended up with on his own phone is called Daraja Store. The storage key still uses
+     DJ_HOME_SLUG, so nobody's "already added it" is forgotten. */
+  function djFrontDoor(){ var s = slugOf(); return s === DJ_HOME_SLUG || s === 'shop' || s === 'store'; }
   function djToFrontDoor(go){
     var u = djSiteBase() + DJ_HOME_SLUG + '/?dj_install=1';
     if(go) u += '&go=' + encodeURIComponent(go);
@@ -3010,7 +3019,7 @@
     if(kidsPage()) return;   /* v62: no store links on a children's page */
     if(/\/(shop|home|control|testday|inspect|whats-new|try|feedback-studio|thanks)\//.test(location.pathname)) return;
     var b = document.createElement('button'); b.type = 'button'; b.id = 'djMore'; b.textContent = '\u{1F309}';
-    b.title = 'More from Daraja'; b.setAttribute('aria-label', 'More from Daraja — the other apps');
+    b.title = 'All the Daraja apps'; b.setAttribute('aria-label', 'All the Daraja apps — go back to the list');
     b.style.cssText = 'width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1.5px solid rgba(128,128,128,.45);background:rgba(250,246,238,.94);color:#25303a;font:800 19px/1 -apple-system,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.28)';
     b.onclick = openMore;
     document.body.appendChild(b);
@@ -3057,7 +3066,7 @@
       var dark = false; try{ dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.getAttribute('data-theme') !== 'light'; }catch(e){}
       var paper = dark ? '#1D2224' : '#FAF6EE', ink = dark ? '#ECEAE3' : '#1F2622', soft = dark ? '#B0B7B1' : '#55605B', line = dark ? '#3A4245' : '#E2DCCF', card = dark ? '#262C2E' : '#FFFFFF', brand = dark ? '#7FB4B1' : '#23504F';
       var esc = function(x){ return String(x == null ? '' : x).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
-      var wrap = document.createElement('div'); wrap.id = 'djMoreSheet'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-label','More from Daraja');
+      var wrap = document.createElement('div'); wrap.id = 'djMoreSheet'; wrap.setAttribute('role','dialog'); wrap.setAttribute('aria-label','All the Daraja apps');
       wrap.style.cssText = 'position:fixed;inset:0;z-index:2147482500;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;font:16px/1.45 -apple-system,system-ui,sans-serif';
       /* this is the one house sheet whose paper really does go dark, so it tells the rule
          in lookCSS() what its own soft grey is instead of taking the cream default. */
@@ -3070,15 +3079,15 @@
         else if(a.try) acts += btn(donate ? 'Get it free' : (live ? 'Try it' : 'Try it free'), a.try, true);
         else acts += btn('See it · ' + esc(a.price || ''), 'https://jerrywins1.github.io/daraja-apps/shop/#' + k, true);
         return '<div style="display:flex;gap:12px;align-items:flex-start;background:' + card + ';border:1.5px solid ' + line + ';border-radius:16px;padding:12px;margin-bottom:10px"><div style="font-size:34px;line-height:1;flex:none;width:44px;text-align:center">' + (a.em || '\u{1F4F1}') + '</div><div style="flex:1;min-width:0"><div style="font-weight:900;font-size:17px;color:' + ink + '">' + esc(a.name) + (a.fresh ? ' <span style="font-size:11px;background:#C9982A;color:#1F2622;border-radius:999px;padding:2px 7px;vertical-align:middle">NEW</span>' : '') + '</div><div style="font-size:14.5px;color:' + soft + ';margin:2px 0 8px">' + esc(a.sub || a.tag || '') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap">' + acts + '</div></div></div>'; }).join('');
-      if(!rows) rows = '<p style="color:' + soft + '">Nothing else on this shelf yet.</p>';
+      if(!rows) rows = '<p style="color:' + soft + '">Nothing else here yet \u2014 tap below for all the apps.</p>';
       /* 30 Nov. Jerry asked for this: Family Money was the only app without it. Same words and
          same link as every other app, so a gift from here is recorded against this app's key. */
       if(donate){ var giveLink = (typeof DONATE_LINK === 'string' && /^https:\/\/[^\s"<>]+$/.test(DONATE_LINK)) ? '<a href="' + esc(djGiveHref(me || slugOf())) + '" target="_blank" rel="noopener" style="color:' + brand + ';font-weight:800">give a little</a>' : 'give a little'; rows += '<p id="djMoreGive" style="font-size:13.5px;color:' + soft + ';margin:4px 0 0;text-align:center">Free for everyone. If an app helps you, you can ' + giveLink + ' \u2014 it goes to Loving InDeed, which helps orphans and students in Kenya.</p>'; }
       wrap.innerHTML = '<div style="background:' + paper + ';color:' + ink + ';width:100%;max-width:640px;margin:0 auto;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)">'
-        + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><div style="font-size:26px">\u{1F309}</div><div style="flex:1"><div style="font-weight:900;font-size:19px">More from Daraja</div><div style="font-size:14px;color:' + soft + '">' + (cat ? esc(NAMES[cat] || '') + ' · the other apps on this shelf' : 'the whole family of apps') + '</div></div><button type="button" id="djMoreClose" aria-label="Close" style="width:44px;height:44px;min-height:44px;border-radius:50%;border:1.5px solid ' + line + ';background:' + card + ';color:' + ink + ';font:800 18px/1 sans-serif;cursor:pointer">✕</button></div>'
+        + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><div style="font-size:26px">\u{1F309}</div><div style="flex:1"><div style="font-weight:900;font-size:19px">All the Daraja apps</div><div style="font-size:14px;color:' + soft + '">' + (cat ? esc(NAMES[cat] || '') + ' · and everything else we make' : 'everything we make, in one place') + '</div></div><button type="button" id="djMoreClose" aria-label="Close" style="width:44px;height:44px;min-height:44px;border-radius:50%;border:1.5px solid ' + line + ';background:' + card + ';color:' + ink + ';font:800 18px/1 sans-serif;cursor:pointer">✕</button></div>'
         + '<p style="font-size:14px;color:' + soft + ';margin:6px 0 12px">' + (donate ? 'Same idea as this one: free, no account, no ads, and your data stays on your phone.' : 'Same idea as this one: one price, no subscription, no account, your data stays on your phone. Every purchase keeps a student in Kenya in school.') + '</p>'
         + rows
-        + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">' + btn('\u2753 Help with this app', 'https://jerrywins1.github.io/daraja-apps/help/' + (me ? '?app=' + me : ''), false) + btn('\u{1F4EC} Tell me when things change', 'https://jerrywins1.github.io/daraja-apps/whats-new/#tellme', false) + btn('\u{1F309} Every shelf \u2014 the door', 'https://jerrywins1.github.io/daraja-apps/home/', false) + '<button type="button" id="djShare" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:12px;font:800 15px -apple-system,system-ui,sans-serif;border:1.5px solid ' + line + ';background:' + card + ';color:' + ink + ';cursor:pointer">\u{1F4E4} Share this app with a friend</button></div>'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">' + btn('\u2753 Help with this app', 'https://jerrywins1.github.io/daraja-apps/help/' + (me ? '?app=' + me : ''), false) + btn('\u{1F4EC} Tell me when things change', 'https://jerrywins1.github.io/daraja-apps/whats-new/#tellme', false) + btn('\u{1F309} All the Daraja apps', 'https://jerrywins1.github.io/daraja-apps/shop/', false) + '<button type="button" id="djShare" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:12px;font:800 15px -apple-system,system-ui,sans-serif;border:1.5px solid ' + line + ';background:' + card + ';color:' + ink + ';cursor:pointer">\u{1F4E4} Share this app with a friend</button></div>'
         /* 30 Nov. Jerry settled the wording for who makes these apps and where the money
            goes, and asked for it everywhere we say it. The house says it in exactly ONE
            user-facing place -- this sheet, which is the one screen that is about Daraja
