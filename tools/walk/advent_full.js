@@ -310,7 +310,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
  const h=await hero(p);
  ok('J 20 Jan: looks ahead to next Advent with the year, and does not say “Almost time”',/STARTS DECEMBER 1, 2027/i.test(h)&&/See you next Advent/.test(h)&&!/Almost time/.test(h)&&/Try Day 1/.test(h),h);
  await p.screenshot({path:SHOT('january')});
- await p.click('#moreBtn');await p.waitForTimeout(300);
+
  ok('J 20 Jan: next year’s days carry next year’s weekdays (Christmas Day 2027 is a Saturday)',/Saturday, Dec 25/.test(await p.textContent('.door.xmas'))&&/Day 1 opens Wednesday, December 1\./.test(await p.textContent('#doorNote')));
  await p.click('.door[data-n="25"]');await p.waitForTimeout(200);ok('J 20 Jan: a locked day says when, with the same weekday',/The Christmas page opens on Saturday, December 25\./.test(await toast(p)),await toast(p));
  const y=await p.evaluate(()=>({href:document.getElementById('remindBtn').getAttribute('href'),t:icsText()}));
