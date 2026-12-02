@@ -187,9 +187,19 @@ window.DJ_SHOWME = false;   /* 2 Dec 2026: the videos behind Help, “Show me ho
   .candleline{ font-size:calc(15px * var(--k)); color:var(--soft); margin:4px 0 0; }
   .didit{ width:100%; font-size:calc(19px * var(--k)); min-height:54px; margin-top:6px; }
   .didit.done{ background:var(--gold); border-color:var(--gold); color:#2A2210; }
-  .burst{ position:fixed; left:50%; top:45%; font-size:90px; transform:translate(-50%,-50%) scale(.2); opacity:0; pointer-events:none; z-index:2147481600; transition:transform .5s cubic-bezier(.2,1.6,.4,1), opacity .5s; }
-  .burst.go{ transform:translate(-50%,-50%) scale(1); opacity:1; }
-  @media (prefers-reduced-motion:reduce){ .burst{ transition:none; } }
+  /* v1.27 (2 Dec 2026): Diane went straight through a day and missed the little starburst: it was one small star for under a second.
+     Now a big star pops, pulses, and throws sparkles outward for two seconds, and the day stays open that long. */
+  .burst{ position:fixed; left:50%; top:42%; width:0; height:0; opacity:0; pointer-events:none; z-index:2147481600; }
+  .burst.go{ opacity:1; animation:bfade 2s ease forwards; }
+  .burst .bigstar{ position:absolute; left:0; top:0; font-size:150px; line-height:1; transform:translate(-50%,-50%) scale(.2); }
+  .burst.go .bigstar{ animation:bpop .7s cubic-bezier(.2,1.6,.4,1) forwards, bpulse 1.1s ease-in-out .7s infinite; }
+  .burst i{ position:absolute; left:0; top:0; font-style:normal; font-size:34px; line-height:1; opacity:0; margin:-17px 0 0 -17px; }
+  .burst.go i{ animation:bray 1.4s ease-out forwards; }
+  @keyframes bpop{ from{ transform:translate(-50%,-50%) scale(.2); } to{ transform:translate(-50%,-50%) scale(1); } }
+  @keyframes bpulse{ 0%,100%{ transform:translate(-50%,-50%) scale(1); } 50%{ transform:translate(-50%,-50%) scale(1.12); } }
+  @keyframes bray{ 0%{ opacity:0; transform:rotate(var(--a)) translateY(0) scale(.4); } 25%{ opacity:1; } 100%{ opacity:0; transform:rotate(var(--a)) translateY(-170px) scale(1.2); } }
+  @keyframes bfade{ 0%,70%{ opacity:1; } 100%{ opacity:0; } }
+  @media (prefers-reduced-motion:reduce){ .burst.go{ animation:none; opacity:1; } .burst.go .bigstar{ animation:none; transform:translate(-50%,-50%) scale(1); } .burst.go i{ animation:none; opacity:0; } }
   .nav{ display:flex; gap:8px; margin-top:12px; }
   .nav button{ flex:1; }
 
@@ -409,7 +419,7 @@ window.DJ_SHOWME = false;   /* 2 Dec 2026: the videos behind Help, “Show me ho
       <button type="button" class="ghost wide" id="advHelp">❓ Get help</button>
       <button type="button" class="ghost wide" id="helpHome">‹ Back to Home</button>
       <!-- /* 2 Dec 2026: the store is closed for now; put this back when it opens */ <a class="wide" href="../shop/" id="storeBtn">🎁 More free helpers</a> -->
-      <p class="foot">Christmas Countdown v1.26 · 2026-12-02 · Daraja Studio · Scripture quotations from the King James Version (KJV) and the World English Bible (WEB), both public domain · From Daraja Studio, an affiliate of Loving InDeed. Donations go to Loving InDeed, which helps orphans and students in Kenya.</p>
+      <p class="foot">Christmas Countdown v1.27 · 2026-12-02 · Daraja Studio · Scripture quotations from the King James Version (KJV) and the World English Bible (WEB), both public domain · From Daraja Studio, an affiliate of Loving InDeed. Donations go to Loving InDeed, which helps orphans and students in Kenya.</p>
     </section>
   </div>
   <p class="swipehint" id="moreHint">swipe →</p>
@@ -451,7 +461,7 @@ window.DJ_SHOWME = false;   /* 2 Dec 2026: the videos behind Help, “Show me ho
   <textarea id="copyBox" readonly aria-label="Text to copy"></textarea>
 </div></div>
 
-<div class="burst" id="burst" aria-hidden="true">⭐</div>
+<div class="burst" id="burst" aria-hidden="true"><span class="bigstar">⭐</span><i style="--a:0deg">✨</i><i style="--a:45deg">✨</i><i style="--a:90deg">✨</i><i style="--a:135deg">✨</i><i style="--a:180deg">✨</i><i style="--a:225deg">✨</i><i style="--a:270deg">✨</i><i style="--a:315deg">✨</i></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="printArea" class="insert" aria-hidden="true"></div>
 
@@ -984,15 +994,16 @@ window.addEventListener('resize', () => { if($('daySheet').classList.contains('o
 function pageNext(){ const pg = PG[pgI]; if(!pg) return; if(!pg.last){ goPage(pgI + 1); return; } if(curN > 24 || (curMode === 'real' && isDone(curN))){ closeDay(); return; } didIt(); }
 function pageBack(){ if(pgI > 0) goPage(pgI - 1); }
 function didIt(){
-  if(curMode === 'sample'){ db.sampled = true; save(); burst(); toast('That is how it works. Day 1 opens on ' + longDate(dayYMD(1)) + '.'); setTimeout(closeDay, 900); return; }
+  if(curMode === 'sample'){ db.sampled = true; save(); burst(); toast('That is how it works. Day 1 opens on ' + longDate(dayYMD(1)) + '.'); setTimeout(closeDay, BURST_MS); return; }
   if(curMode === 'preview'){ toast('You can tick this one on ' + longDate(dayYMD(curN)) + '.'); closeDay(); return; }
   const k = dayYMD(curN);
   db.done[k] = 1; burst(); save();
   const st = streak(), more = nextDay();
   toast(starCount() === 24 ? 'All 24 stars! Merry Christmas!' : 'A star for Day ' + curN + '!' + (more ? ' Day ' + more + ' is waiting when you are ready.' : st >= 2 ? ' ' + st + ' days in a row.' : ''));
-  setTimeout(() => { closeDay(); window.scrollTo(0, 0); }, 900);
+  setTimeout(() => { closeDay(); window.scrollTo(0, 0); }, BURST_MS);
 }
-function burst(){ const b = $('burst'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 900); }
+const BURST_MS = 2000;   /* how long the starburst plays, and how long the finished day stays open to show it */
+function burst(){ const b = $('burst'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); setTimeout(() => b.classList.remove('go'), BURST_MS); }
 function closeDay(){ stopSpeak(); $('daySheet').classList.remove('on'); renderAll(); window.scrollTo(0, 0); }
 /* a finished day can be un-starred from the grid: tap it, go to the last page */
 
