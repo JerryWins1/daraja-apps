@@ -1,4 +1,4 @@
-// Christmas Countdown v1.25: the calendar lives on Home under the one big button; the extras are named in a row; every end has a way back.
+// Christmas Countdown v1.25/1.26: the calendar lives on Home under the one big button; the extras are named in a row; every end has a way back.
 // Needs: cd <parent of daraja-apps> && python3 -m http.server 8790 &
 const {chromium}=require('playwright');
 const U='http://127.0.0.1:8790/daraja-apps/advent/';
@@ -50,4 +50,14 @@ c=await ctx(b,'2026-12-25T09:00:00',{first:true,done:{},opened:{},ver:'kjv'});p=
 await p.evaluate(()=>openDay(25));await p.waitForTimeout(500);await p.evaluate(()=>{const b=document.getElementById('dayBody');b.scrollLeft=b.clientWidth*(PG.length-1)});await p.waitForTimeout(600);
 ok('Christmas Day: the last page ends in a Home button',await vis(p,'#pgNext')&&/Home/.test(await p.textContent('#pgNext')),await p.textContent('#pgNext'));
 await c.close();
+// v1.26: the wreath is in the top box on Home, lit as it stands, and the candle flickers (unless reduced motion)
+{const c=await ctx(b,'2026-12-02T09:00:00',{first:true,done:{'2026-12-01':1,'2026-12-02':1},opened:{1:1,2:1},ver:'kjv'});const p=await c.newPage();const e=[];p.on('pageerror',x=>e.push(x.message));await p.goto(U);await p.waitForTimeout(3000);
+ ok('the top box on Home shows the Advent wreath',await p.locator('#hero .hwreath svg').count()===1&&await vis(p,'#hero .hwreath svg'));
+ ok('on Dec 2 one candle is lit (Hope, lit 29 Nov)',await p.locator('#hero .hwreath g.lit').count()===1);
+ ok('a lit candle\'s flame is animated',await p.evaluate(()=>/flick/.test(getComputedStyle(document.querySelector('#hero .hwreath g.lit .flame')).animationName)));
+ ok('the calendar is 6 days across',await p.evaluate(()=>getComputedStyle(document.getElementById('doors')).gridTemplateColumns.split(' ').length)===6);
+ ok('the first screen still shows the button without scrolling',await p.evaluate(()=>{const r=document.querySelector('#hero .go').getBoundingClientRect();return r.bottom<=innerHeight}));
+ ok('no page errors (wreath)',e.length===0,e.join('|'));await c.close();}
+{const c2=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});await c2.addInitScript(()=>{const R=Date,T=new R('2026-12-02T09:00:00').getTime();class D extends R{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};window.Date=D;localStorage.setItem('dj_advent_v1',JSON.stringify({first:true,done:{'2026-12-01':1,'2026-12-02':1},opened:{}}))});await c2.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1')?r.continue():r.abort());const q=await c2.newPage();await q.goto(U);await q.waitForTimeout(2500);
+ ok('reduced motion: the flame holds still',await q.evaluate(()=>getComputedStyle(document.querySelector('#hero .hwreath g.lit .flame')).animationName==='none'));await c2.close();}
 await b.close();console.log(out.join('\n'));console.log(out.filter(l=>l.startsWith('FAIL')).length+' failed of '+out.length);})();
