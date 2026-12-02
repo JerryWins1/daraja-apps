@@ -284,6 +284,14 @@ async function tell(b, port){
     await ctx.addInitScript(seed);
     await ctx.addInitScript(() => { window.DJ_SIMPLE = false; });   /* the mode the box still exists in */
     const p = await open(ctx, port, 'academy');
+    /* 2 Dec: clear Academy's own modal first. It added #wtour -- fixed, full-screen,
+       z-index 2147483000 -- which is ABOVE the house's sheets (djAISheet is 2147481500), so
+       "Yes, add it" was present and visible in the DOM but no tap could reach it, and the
+       click waited the full 30 seconds and threw. A person dismisses their own tour before
+       using the menu underneath it, so the check does the same. */
+    await p.evaluate(() => { for (const d of document.querySelectorAll('[aria-modal="true"],[role="dialog"]')) {
+      if (!/^dj/.test(d.id || '')) d.remove(); } });
+    await p.waitForTimeout(600);
     await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click()); await p.waitForTimeout(300);
     const opened = await p.evaluate(() => {
       const r = [...document.querySelectorAll('#djDockSheet button, #djDockSheet a')]
@@ -685,11 +693,25 @@ async function install(b, port){
      the rest say Coming soon. A fixed floor of 20 was encoding a plan he has changed. What this
      line is actually for is making sure the catalogue rendered, so there is something for the
      real check below -- every link goes through the front door -- to examine. */
-  ck('the store has Get and Try links to show', links.length > 0, links.length);
-  const without = links.filter(h => !/\/home\/\?dj_install=1&go=/.test(h));
-  ck('every store link that opens an app goes through the front door', without.length === 0, without.slice(0, 5));
-  ck('and each still carries the v= stamp that beats the cached copy',
-     links.every(h => /v%3D\d+/.test(h) || /[?&]v=\d+/.test(decodeURIComponent(h))), links.slice(0, 2));
+  /* 2 Dec: THE STORE CAN BE CLOSED, and an empty shelf must not read as either a pass or a
+     fault. Jerry closed it on the evening of 1 December -- "let's do your best and get the
+     store closed" -- and shop/index.html is now one "Opening soon" page with no app links at
+     all. The two rules below are about the links, so with no links they are not applicable;
+     the day before, a stale selector matched nothing and they BOTH sat green while testing an
+     empty list, which is the exact trap this is written to avoid making twice.
+     So the closed store is recognised by name and reported as its own line. An empty shelf
+     that does NOT say it is closed is a different thing entirely -- the catalogue failing to
+     render -- and stays a red. */
+  const closed = await p.evaluate(() => /opening soon/i.test(document.body.innerText || ''));
+  if (closed && links.length === 0) {
+    ck('the store is closed, so there are no app links to check', true, 'Opening soon');
+  } else {
+    ck('the store has app links to show', links.length > 0, links.length);
+    const without = links.filter(h => !/\/home\/\?dj_install=1&go=/.test(h));
+    ck('every store link that opens an app goes through the front door', without.length === 0, without.slice(0, 5));
+    ck('and each still carries the v= stamp that beats the cached copy',
+       links.every(h => /v%3D\d+/.test(h) || /[?&]v=\d+/.test(decodeURIComponent(h))), links.slice(0, 2));
+  }
   ck('an open redirect is refused', await p.evaluate(async () => {
     const u = location.origin + '/home/?dj_install=1&go=' + encodeURIComponent('https://evil.example/');
     const r = await fetch(u); let t = await r.text();
@@ -1497,6 +1519,15 @@ async function setup(b, port){
       await p.goto(`http://localhost:${port}/business-manager/`, { waitUntil: 'domcontentloaded' });
       await p.waitForTimeout(6000);
       const atDoor = await p.evaluate(() => !!document.getElementById('djA2HS'));
+      /* 2 Dec: Business Manager raises its own modal, #bzTour, and the Home Screen card
+         rightly holds back while any full-screen card of the app's own is up -- so the tap
+         below was landing on their tour and the card never came. Measured: bzTour present,
+         card absent both before and after. Dismiss it first, which is what a person does,
+         and only then is "once they start using it" a real test of anything. The reading
+         above it, taken before this, is still the honest "nothing at the door". */
+      await p.evaluate(() => { for (const d of document.querySelectorAll('[aria-modal="true"],[role="dialog"]')) {
+        if (!/^dj/.test(d.id || '')) d.remove(); } });
+      await p.waitForTimeout(800);
       await p.mouse.click(195, 420);
       await p.waitForTimeout(3000);
       const after = await p.evaluate(() => !!document.getElementById('djA2HS'));
@@ -2067,7 +2098,7 @@ async function install_help(b, port){
   /* jarbyjar, NOT advent: Advent carries its own inlined copy of an older homeScreenGuide, so
      testing there would measure that copy and say nothing about the house. That copy is why
      the fault reached Jerry at all, and its own chat has been told. */
-  const ask = async (ua, app) => {
+  const ask = async (ua, app, deep) => {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, userAgent: ua, serviceWorkers: 'block' });
     const p = await ctx.newPage();
     await p.addInitScript(a => { try { localStorage.setItem('dj_tour_' + a, 'done');
@@ -2081,12 +2112,28 @@ async function install_help(b, port){
       /* 1 Dec: v90's simplified sheet renamed this row to "Put Daraja on your phone". */
       const row = [...sh.querySelectorAll('button')].find(x => /Home Screen|on your phone/i.test(x.innerText)); if (row) row.click(); });
     await p.waitForTimeout(1600);
+    /* 2 Dec: ON AN APP THE STEPS ARE ONE TAP FURTHER IN. The row opens an offer -- "Keep this
+       on your phone ... You only do this once" -- with "📲 Show me how" on it, and the drawn
+       Share steps are behind that. On home/ the row went straight to the steps, which is why
+       the Safari check used to stand there; home/ now forwards to the closed store. A person
+       taps Show me how, so the check does too. The web-view cards (Gmail, Facebook, Android)
+       say their piece on the offer itself, so this only follows the button when it is there. */
+    if (deep) {
+      await p.evaluate(() => { const e = document.getElementById('djA2HS'); if (!e) return;
+        const go = [...e.querySelectorAll('button')].find(x => /show me how/i.test(x.innerText));
+        if (go) go.click(); });
+      await p.waitForTimeout(1600);
+    }
     const r = await p.evaluate(() => {
-      const e = document.getElementById('djA2HS');
+      const e = document.getElementById('djA2HS') || document.getElementById('djInstall');
       if (!e) return { card: false };
       const a = e.querySelector('a[href]'), box = e.getBoundingClientRect();
       const mid = document.elementFromPoint(box.left + box.width / 2, box.top + 30);
-      return { card: true, text: e.innerText.replace(/\s+/g, ' ').trim().slice(0, 170),
+      /* `text` is a short slice so a failure prints something readable; `all` is the whole
+         card, because the step wording ("the bottom middle of the screen") sits well past
+         170 characters and a check that reads only the slice reports it missing. */
+      return { card: true, all: e.innerText.replace(/\s+/g, ' ').trim(),
+        text: e.innerText.replace(/\s+/g, ' ').trim().slice(0, 170),
         escape: a ? a.getAttribute('href') : null,
         drawnShareIcon: !!e.querySelector('svg'),
         onTop: !!mid && e.contains(mid),
@@ -2114,10 +2161,17 @@ async function install_help(b, port){
   ck('a phone we cannot name is asked, not guessed at', /Which phone do you have/i.test(r.text || ''), r);
   await r.ctx.close();
 
-  r = await ask(UA.safari, 'home');
+  /* 2 Dec: on jarbyjar, not home. The store was closed on the evening of 1 December and
+     shop/index.html is now one "Opening soon" page that does not load the house at all; home/
+     forwards to it, so loading home/ here lands on a page with no ? menu and no card to find.
+     Measured: /home/ redirects to /shop/, window.djBack undefined. Nothing about the Safari
+     steps changed -- the check was simply standing on the one page that stopped having them.
+     An app is where a person meets these steps anyway, and it is where the four checks above
+     already stand. */
+  r = await ask(UA.safari, 'jarbyjar', true);
   ck('in Safari it shows the steps, not the web-view card', r.card === true && !/open this in Safari/i.test(r.text), r);
   ck('  the Share button is DRAWN, not just named', r.drawnShareIcon === true, r);
-  ck('  and it says where on the screen to look', /bottom middle|at the top/i.test(r.text || ''), r);
+  ck('  and it says where on the screen to look', /bottom middle|at the top/i.test(r.all || ''), r);
   ck('  nothing is covering it', r.onTop === true, r);
   await r.ctx.close();
 }
@@ -2921,6 +2975,17 @@ async function wayback(b, port){
     const p = await ctx.newPage();
     await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
     await p.waitForTimeout(3200);
+    /* 2 Dec: clear the app's own opening screen first. The bar steps aside for one, and
+       Academy opens a full-screen modal of its own (#wtour) -- so this loop was measuring a
+       bar that was correctly hidden and calling it broken. The stepping aside has its own
+       section below, on both halves. This part is about the bar itself. */
+    await p.evaluate(() => {
+      for (const i of ['djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard']) {
+        const e = document.getElementById(i); if (e) e.remove(); }
+      for (const d of document.querySelectorAll('[aria-modal="true"],[role="dialog"]')) {
+        if (!/^dj/.test(d.id || '')) d.remove(); }
+    });
+    await p.waitForTimeout(1200);
     const r = await p.evaluate(() => {
       const t = document.getElementById('djTint'), w = document.getElementById('djTintWash'),
             k = document.getElementById('djWayBack');
@@ -2956,6 +3021,38 @@ async function wayback(b, port){
        r.pad === '44px', r.pad);
   }
 
+  /* 2 Dec, reported by the store chat's helper at 320px and reproduced before any change:
+     the strip centres the app's name on the WHOLE screen while the way-back link sits on top of
+     the left end of it, so a long name is printed underneath the link. Measured without the fix
+     at 320px: "You're testing for Daraja Studio" ran 66px under it, Grace Harbor Church App
+     33px, Built on Faith Workshop 28px, My Business Organizer 20px -- four of the five apps
+     tried. A 390px screen looked perfectly fine, which is why it got out.
+     320 is the floor here on purpose: an iPhone SE and the older small Androids are exactly who
+     these apps are for. The name is measured by its painted box (a Range over the text node),
+     not by guessing from the window width -- my first attempt did guess, reported 24px instead
+     of 66, and then called the fix a failure because the guess did not know about the padding. */
+  for (const w of [320, 360]) {
+    for (const app of ['try', 'church-demo', 'business-manager']) {
+      const ctx = await b.newContext({ viewport: { width: w, height: 700 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+      const p = await ctx.newPage();
+      await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+      await p.waitForTimeout(3000);
+      const r = await p.evaluate(() => {
+        const t = document.getElementById('djTint'), k = document.getElementById('djWayBack');
+        if (!t || !k) return { skip: true };
+        const n = [...t.childNodes].find(c => c.nodeType === 3 && c.textContent.trim());
+        if (!n) return { skip: true };
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        return { linkRight: Math.round(k.getBoundingClientRect().right),
+                 textLeft: Math.round(rg.getBoundingClientRect().left),
+                 name: t.textContent.trim().slice(0, 28) };
+      });
+      ck(`at ${w}px the app\u2019s name never runs under the way back: ${app}`,
+         r.skip || r.textLeft >= r.linkRight, r);
+      await p.close(); await ctx.close();
+    }
+  }
+
   for (const [app, why] of [['shop', 'the store is where it takes you'],
                             ['mysafetyplan', 'the crisis tool carries nothing of ours']]) {
     const r = await look(app);
@@ -2968,7 +3065,13 @@ async function wayback(b, port){
      for ever, so the bar went away on load and never came back -- that app would have had no
      way back at all. Both halves are checked here, because the first one alone passes
      perfectly while the way back is gone. */
-  for (const [app, ids] of [['ahead-of-it', ['introOv']], ['whoscoming', ['welcome']], ['rafiki', ['hello']]]) {
+  /* academy joined on 2 Dec, and it is the one that is NOT found by name. Its #wtour is a
+     full-screen role="dialog" aria-modal="true" at z-index 2147483000 -- above this bar -- so
+     the bar was drawn underneath it and a finger at the top-left landed on the dialog. No id
+     list could have known that name; it is matched by being a modal that covers the screen and
+     sits above the bar. Remove the guard and this app's first two checks go red. */
+  for (const [app, ids] of [['ahead-of-it', ['introOv']], ['whoscoming', ['welcome']],
+                            ['rafiki', ['hello']], ['academy', ['wtour']]]) {
     const ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
     const p = await ctx.newPage();
     await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
