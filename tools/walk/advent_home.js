@@ -3,8 +3,8 @@
 const {chromium}=require('playwright');
 const U='http://127.0.0.1:8790/daraja-apps/advent/';
 const out=[];const ok=(n,c,x)=>out.push((c?'PASS ':'FAIL ')+n+(c?'':' — '+x));
-async function ctx(b,iso,ls){const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
- await c.addInitScript(iso=>{const R=Date;const T=new R(iso).getTime();class D extends R{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};window.Date=D;},iso);
+async function ctx(b,iso,ls,real){const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ await c.addInitScript(([iso,real])=>{if(!real)window.DJ_BURST_MS=900;const R=Date;const T=new R(iso).getTime();class D extends R{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};window.Date=D;},[iso,real]);
  if(ls)await c.addInitScript(v=>{if(!localStorage.getItem('dj_advent_v1'))localStorage.setItem('dj_advent_v1',JSON.stringify(v))},ls);
  await c.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1')?r.continue():r.abort());return c;}
 const vis=(p,sel)=>p.evaluate(s=>{const e=document.querySelector(s);if(!e)return false;const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'},sel);
@@ -60,4 +60,17 @@ await c.close();
  ok('no page errors (wreath)',e.length===0,e.join('|'));await c.close();}
 {const c2=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});await c2.addInitScript(()=>{const R=Date,T=new R('2026-12-02T09:00:00').getTime();class D extends R{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};window.Date=D;localStorage.setItem('dj_advent_v1',JSON.stringify({first:true,done:{'2026-12-01':1,'2026-12-02':1},opened:{}}))});await c2.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1')?r.continue():r.abort());const q=await c2.newPage();await q.goto(U);await q.waitForTimeout(2500);
  ok('reduced motion: the flame holds still',await q.evaluate(()=>getComputedStyle(document.querySelector('#hero .hwreath g.lit .flame')).animationName==='none'));await c2.close();}
+// v1.27: the starburst. A real phone gets two seconds of it, and the finished day stays open that long (Diane missed the old one: under a second).
+{const c=await ctx(b,'2026-12-03T09:00:00',{first:true,done:{'2026-12-01':1},opened:{1:1},ver:'kjv'},true);const p=await c.newPage();const e=[];p.on('pageerror',x=>e.push(x.message));await p.goto(U);await p.waitForTimeout(3000);
+ await p.click('#hero .go');await p.waitForTimeout(500);await p.evaluate(()=>{const b=document.getElementById('dayBody');b.scrollLeft=b.clientWidth*(PG.length-1)});await p.waitForTimeout(600);
+ await p.click('#pgDo');await p.waitForTimeout(450);
+ ok('starburst: a big star is showing within half a second',await p.evaluate(()=>{const b=document.getElementById('burst');return b.classList.contains('go')&&b.querySelectorAll('i').length===8&&parseFloat(getComputedStyle(b.querySelector('.bigstar')).fontSize)>=140}));
+ await p.waitForTimeout(750);
+ ok('starburst: at 1.2 seconds the star is still on screen and the day is still open',await p.evaluate(()=>document.getElementById('burst').classList.contains('go')&&document.getElementById('daySheet').classList.contains('on')));
+ await p.waitForTimeout(1400);
+ ok('starburst: by 2.6 seconds it is over and the day has closed with its star',await p.evaluate(()=>!document.getElementById('burst').classList.contains('go')&&!document.getElementById('daySheet').classList.contains('on')&&document.querySelector('#doors .door[data-n="2"]').classList.contains('done')));
+ ok('no page errors (starburst)',e.length===0,e.join('|'));await c.close();}
+{const c2=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});await c2.addInitScript(()=>{const R=Date,T=new R('2026-12-03T09:00:00').getTime();class D extends R{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};window.Date=D;localStorage.setItem('dj_advent_v1',JSON.stringify({first:true,done:{'2026-12-01':1},opened:{1:1}}))});await c2.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1')?r.continue():r.abort());const q=await c2.newPage();await q.goto(U);await q.waitForTimeout(2500);
+ await q.click('#hero .go');await q.waitForTimeout(500);await q.evaluate(()=>{const b=document.getElementById('dayBody');b.scrollLeft=b.clientWidth*(PG.length-1)});await q.waitForTimeout(600);await q.click('#pgDo');await q.waitForTimeout(500);
+ ok('starburst, reduced motion: the star shows still, with no sparkle animation',await q.evaluate(()=>{const b=document.getElementById('burst');return b.classList.contains('go')&&getComputedStyle(b.querySelector('.bigstar')).animationName==='none'&&getComputedStyle(b.querySelector('i')).animationName==='none'}));await c2.close();}
 await b.close();console.log(out.join('\n'));console.log(out.filter(l=>l.startsWith('FAIL')).length+' failed of '+out.length);})();

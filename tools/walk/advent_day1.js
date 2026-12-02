@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const U='http://127.0.0.1:8790/daraja-apps/advent/';
 async function ctx(b,iso,ls){const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
- await c.addInitScript(iso=>{const R=Date;const T=new R(iso).getTime();class D extends R{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};window.Date=D;},iso);
+ await c.addInitScript(iso=>{window.DJ_BURST_MS=900;const R=Date;const T=new R(iso).getTime();class D extends R{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};window.Date=D;},iso);
  if(ls)await c.addInitScript(v=>{if(!localStorage.getItem('dj_advent_v1'))localStorage.setItem('dj_advent_v1',JSON.stringify(v))},ls);
  await c.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1')?r.continue():r.abort());return c;}
 const out=[];const ok=(n,c,x)=>out.push((c?'PASS ':'FAIL ')+n+(c?'':' — '+x));
