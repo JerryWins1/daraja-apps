@@ -1,4 +1,4 @@
-// Christmas Countdown (advent/) v1.22, end to end: newcomer, a whole day, More and every card in it, all 25 days,
+// Christmas Countdown (advent/) v1.23, end to end: newcomer, a whole day, More and every card in it, all 25 days,
 // catch-up, before / Christmas / January, the name everywhere, no links to the closed store, the reminder file,
 // the church kit, iPhone wording, dark / small / wide, and every visible button tapped once.
 // Needs the local server: cd /home/user/wt-adv && python3 -m http.server 8790 --bind 127.0.0.1   then: node tools/walk/advent_full.js
@@ -45,25 +45,25 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
 
 (async()=>{const b=await chromium.launch();
 
-// ── A. brand new on 2 Dec: the first screen, one whole day, the star ──
+// ── A. brand new on 2 Dec: starts at Day 1 (not today's day), one whole day, the star, then Day 2 ──
 {const [c,p]=await open(b,'2026-12-02T09:00:00',{wait:4500});
  ok('A nothing pops up over the first screen',(await popups(p)).length===0,(await popups(p)).join(','));
  const h=await hero(p);
- ok('A first screen shows today, Wed Dec 2, and Start Day 2',/TODAY · WED, DEC 2/i.test(h)&&/Start Day 2/.test(h),h);
+ ok('A first screen for a newcomer on 2 Dec starts at Day 1: START HERE · Tue, Dec 1, A great light, Start Day 1',/START HERE · TUE, DEC 1/i.test(h)&&/A great light/.test(h)&&/Start Day 1/.test(h)&&!/Day 2/.test(h)&&!/TODAY/i.test(h),h);
  ok('A Start and More are both on the first screen without scrolling',await inView(p,'#hero .go')&&await inView(p,'#moreBtn'));
  ok('A only the Start button bounces',await p.evaluate(()=>{const v=[...document.querySelectorAll('.bob')].filter(e=>e.offsetParent);return v.length===1&&v[0].matches('#hero .go')}));
  ok('A name: page title, heading and the strip across the top all say Christmas Countdown',await p.title()==='Christmas Countdown'&&await p.innerText('header h1')==='Christmas Countdown'&&/^christmas countdown$/i.test((await p.textContent('#djTint')||'').trim()),await p.title()+' / '+await p.textContent('#djTint'));
  ok('A the house floating ? is hidden (Help lives under More)',!(await vis(p,'#djDock')));
  await p.screenshot({path:SHOT('first')});
  await p.click('#hero .go');await p.waitForTimeout(450);
- ok('A Start opens Day 2 as a page of its own',await on(p,'daySheet')&&/Day 2 of 24/i.test(await p.textContent('#dayKick'))&&/A sign called Immanuel/.test(await p.textContent('#dayTitle')));
+ ok('A Start opens Day 1 as a page of its own',await on(p,'daySheet')&&/Day 1 of 24/i.test(await p.textContent('#dayKick'))&&/A great light/.test(await p.textContent('#dayTitle')));
  const heads=await p.$$eval('#dayBody .pgh',e=>e.map(x=>x.textContent.trim()));
  ok('A five parts in order: Read, Think, Little ones, Pray, Do',heads.length===5&&/^1 of 5 · Read/.test(heads[0])&&/Think about it/.test(heads[1])&&/little ones/.test(heads[2])&&/Pray together/.test(heads[3])&&/^5 of 5 · Do this/.test(heads[4]),heads.join(' | '));
- ok('A part 1 has the verse and where it is from',/Therefore the Lord himself/.test(await p.textContent('#dayBody .verse'))&&/Isaiah 7:14 \(KJV\)/.test(await p.textContent('#dayBody cite')));
+ ok('A part 1 has the verse and where it is from',/The people that walked in darkness/.test(await p.textContent('#dayBody .verse'))&&/Isaiah 9:2 \(KJV\)/.test(await p.textContent('#dayBody cite')));
  ok('A part 1: no Back, no We did it yet, Home is there',await p.evaluate(()=>getComputedStyle(document.getElementById('pgBack')).visibility==='hidden')&&!(await vis(p,'#pgDo'))&&await vis(p,'#dayClose'));
  // read aloud (the call, not the sound)
  const sp=p.locator('#dayBody .pg').first().locator('.speak');await sp.click();await p.waitForTimeout(250);
- ok('A Read this to me hands the verse to the phone voice',await p.evaluate(()=>window.__said.join(' '))==='A reading from Isaiah 7, verse 14. Therefore the Lord himself shall give you a sign; Behold, a virgin shall conceive, and bear a son, and shall call his name Immanuel.',await p.evaluate(()=>window.__said.join(' ')));
+ ok('A Read this to me hands the verse to the phone voice',await p.evaluate(()=>window.__said.join(' '))==='A reading from Isaiah 9, verse 2. The people that walked in darkness have seen a great light: they that dwell in the land of the shadow of death, upon them hath the light shined.',await p.evaluate(()=>window.__said.join(' ')));
  ok('A while reading the button says Stop reading, and a No sound? line shows',/Stop reading/.test(await sp.textContent())&&await p.evaluate(()=>!document.querySelector('#dayBody .pg .nosound').hidden)&&/Turn the volume up/.test(await p.textContent('#dayBody .pg .nosound'))&&!/iPhone/.test(await p.textContent('#dayBody .pg .nosound')));
  await sp.click();await p.waitForTimeout(200);
  ok('A tapping it again stops the reading',/Read this to me/.test(await sp.textContent())&&await p.evaluate(()=>window.__cancel>0));
@@ -80,20 +80,26 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
  ok('A a swipe moves the parts, the dots and the heading',await p.evaluate(()=>document.querySelectorAll('#dayDots .on').length)===3&&/← swipe →/.test(await p.textContent('#swipeHint')));
  await p.keyboard.press('ArrowRight');await settle(p,part,3);await p.keyboard.press('ArrowLeft');await settle(p,part,2);ok('A arrow keys move the parts too',await part(p)===2);
  await p.click('#dayClose');await p.waitForTimeout(250);
- ok('A Home goes back to the first screen, and looking earns no star',!(await on(p,'daySheet'))&&await stars(p)===0&&/Start Day 2/.test(await hero(p)));
+ ok('A Home goes back to the first screen, and looking earns no star',!(await on(p,'daySheet'))&&await stars(p)===0&&/Start Day 1/.test(await hero(p))&&/START HERE/i.test(await hero(p)));
  await p.click('#hero .go');await p.waitForTimeout(300);await p.keyboard.press('Escape');await p.waitForTimeout(200);ok('A Escape also leaves a day',!(await on(p,'daySheet')));
- // finish the day
+ // finish Day 1, then home moves on to Day 2 (today), then finish Day 2
  await p.click('#hero .go');await p.waitForTimeout(300);await toLast(p);await p.click('#pgDo');await p.waitForTimeout(350);
- ok('A We did it: a star bursts and the toast says so',await p.evaluate(()=>document.getElementById('burst').classList.contains('go'))&&/A star for Day 2!/.test(await toast(p)),await toast(p));
+ ok('A We did it: a star bursts and the toast says so, and that Day 2 is next',await p.evaluate(()=>document.getElementById('burst').classList.contains('go'))&&(await toast(p))==='A star for Day 1! Day 2 is waiting when you are ready.',await toast(p));
+ await p.waitForTimeout(1300);const h1=await hero(p);
+ ok('A then home says TODAY · Wed, Dec 2 and Start Day 2 (Day 1 has its star)',!(await on(p,'daySheet'))&&/TODAY · WED, DEC 2/i.test(h1)&&/Start Day 2/.test(h1)&&!/START HERE/i.test(h1)&&await stars(p)===1,h1);
+ await p.click('#hero .go');await p.waitForTimeout(300);
+ ok('A Start Day 2 opens Day 2 (A sign called Immanuel, Isaiah 7:14)',/Day 2 of 24/i.test(await p.textContent('#dayKick'))&&/A sign called Immanuel/.test(await p.textContent('#dayTitle'))&&/Isaiah 7:14 \(KJV\)/.test(await p.textContent('#dayBody cite')));
+ await toLast(p);await p.click('#pgDo');await p.waitForTimeout(350);
+ ok('A Day 2: the toast says so',/A star for Day 2!/.test(await toast(p)),await toast(p));
  await p.waitForTimeout(1300);const h2=await hero(p);
- ok('A then home says Day 2 is done and Day 3 opens tomorrow',!(await on(p,'daySheet'))&&/Day 2 is done/.test(h2)&&/Well done\. Day 3 opens tomorrow\./.test(h2)&&/Read today again/.test(h2)&&await stars(p)===1,h2);
+ ok('A then home says Day 2 is done and Day 3 opens tomorrow',!(await on(p,'daySheet'))&&/Day 2 is done/.test(h2)&&/Well done\. Day 3 opens tomorrow\./.test(h2)&&/Read today again/.test(h2)&&await stars(p)===2,h2);
  await p.screenshot({path:SHOT('done')});
  // a finished day: read again, remove the star, earn it back
  await p.click('#hero .go');await p.waitForTimeout(300);await toLast(p);
  ok('A a finished day: no We did it, Remove the star is offered, Home and Back still there',!(await vis(p,'#pgDo'))&&await p.locator('#dayBody >> text=Remove the star').count()===1&&await vis(p,'#dayClose')&&await vis(p,'#pgBack'));
  await p.click('#dayBody >> text=Remove the star');await p.waitForTimeout(400);
- ok('A Remove the star: star gone, We did it is back',await stars(p)===0&&await vis(p,'#pgDo')&&/Star removed/.test(await toast(p)));
- await p.click('#pgDo');await p.waitForTimeout(1700);ok('A star earned again',await stars(p)===1&&/Day 2 is done/.test(await hero(p)));
+ ok('A Remove the star: star gone, We did it is back',await stars(p)===1&&await vis(p,'#pgDo')&&/Star removed/.test(await toast(p)));
+ await p.click('#pgDo');await p.waitForTimeout(1700);ok('A star earned again',await stars(p)===2&&/Day 2 is done/.test(await hero(p)));
  ok('A no page errors (first walk)',p.errs.length===0,p.errs.join(' | '));await c.close();}
 
 // ── B. More, and every card inside it (2 Dec, Day 2 done) ──
@@ -149,7 +155,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
  ok('B a swipe moves the cards and the dots',await p.evaluate(()=>document.querySelectorAll('#moreDots .on').length)===3);
  // Help card
  await moreTo(p,'helpCard');
- ok('B footer: Christmas Countdown v1.22 · 2026-12-02',/^Christmas Countdown v1\.22 · 2026-12-02 · /.test((await p.textContent('#helpCard .foot')).trim()),(await p.textContent('#helpCard .foot')).trim().slice(0,50));
+ ok('B footer: Christmas Countdown v1.23 · 2026-12-02',/^Christmas Countdown v1\.23 · 2026-12-02 · /.test((await p.textContent('#helpCard .foot')).trim()),(await p.textContent('#helpCard .foot')).trim().slice(0,50));
  ok('B the app draws no button or link to the closed store',await p.evaluate(()=>!document.getElementById('storeBtn')&&![...document.querySelectorAll('.wrap a,.sheet a,.wrap button,.sheet button')].some(a=>/shop|store/i.test(a.getAttribute('href')||'')||/free helpers|free apps|Daraja apps|the store/i.test(a.textContent))));
  await p.screenshot({path:SHOT('helpcard')});
  await p.click('#advHelp');await p.waitForTimeout(800);
@@ -242,15 +248,19 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
  await moreTo(p,'calendar');await p.click('.door[data-n="6"]');await p.waitForTimeout(300);await toLast(p);
  ok('E today (a Sunday) says which candle to light',/We light the candle of Peace/.test(await p.textContent('#dayBody .candleline'))&&/This week’s candle: Peace/.test(await p.textContent('#dayBody .wcap')));await c.close();}
 
-// ── F. brand new on 10 Dec; then an older missed day ──
+// ── F. brand new on 10 Dec: still starts at Day 1; then a family that did Day 1 and Day 5 ──
 {const [c,p]=await open(b,'2026-12-10T08:00:00');
- const h=await hero(p);ok('F new on 10 Dec: starts on today, Day 10, not Day 1',/TODAY · THU, DEC 10/i.test(h)&&/Start Day 10/.test(h)&&!/waiting/i.test(h),h);
- await p.click('#hero .go');await p.waitForTimeout(300);await toLast(p);await p.click('#pgDo');await p.waitForTimeout(1700);
- ok('F Day 10 done: says so',/Day 10 is done/.test(await hero(p))&&/Day 11 opens tomorrow/.test(await hero(p)));
- await moreTo(p,'calendar');await p.click('.door[data-n="3"]');await p.waitForTimeout(300);await toLast(p);await p.click('#pgDo');await p.waitForTimeout(350);const t=await toast(p);await p.waitForTimeout(1300);
+ const h=await hero(p);ok('F new on 10 Dec: starts at Day 1, not on today’s day',/START HERE · TUE, DEC 1/i.test(h)&&/A great light/.test(h)&&/Start Day 1/.test(h)&&!/Day 10/.test(h)&&!/waiting/i.test(h),h);
+ await p.click('#hero .go');await p.waitForTimeout(300);await toLast(p);await p.click('#pgDo');await p.waitForTimeout(350);const t1=await toast(p);await p.waitForTimeout(1300);
+ const h1=await hero(p);
+ ok('F Day 1 done: the next day is Day 2, “Next for you”, one day at a time, no count of days “waiting”',t1==='A star for Day 1! Day 2 is waiting when you are ready.'&&/NEXT FOR YOU · WED, DEC 2/i.test(h1)&&/Start Day 2/.test(h1)&&!/\d+ days waiting|caught up/i.test(h1)&&await stars(p)===1,t1+' / '+h1);
+ await c.close();}
+{const [c,p]=await open(b,'2026-12-10T08:00:00',{ls:{first:true,done:{'2026-12-01':1,'2026-12-05':1},opened:{1:1,5:1}}});
+ const h=await hero(p);ok('F older missed day: a family that did Day 1 and Day 5 on 10 Dec is next for Day 2',/NEXT FOR YOU · WED, DEC 2/i.test(h)&&/Start Day 2/.test(h)&&!/\d+ days waiting|caught up/i.test(h),h);
+ await p.click('#hero .go');await p.waitForTimeout(300);await toLast(p);await p.click('#pgDo');await p.waitForTimeout(350);const t=await toast(p);await p.waitForTimeout(1300);
  const h2=await hero(p);const m=h2.match(/Start Day (\d+)/);
- ok('F after starring an older day (Day 3) the first screen says only true things: the next day without a star, no count of days “waiting”',!!m&&+m[1]===4&&/NEXT FOR YOU · FRI, DEC 4/i.test(h2)&&!/\d+ days waiting|caught up/i.test(h2)&&t==='A star for Day 3! Day 4 is waiting when you are ready.',h2+' / '+t);
- await moreTo(p,'calendar');ok('F Day 10 still shows its star in All 24 days',await p.evaluate(()=>document.querySelector('.door[data-n="10"]').classList.contains('done')&&document.querySelector('.door[data-n="3"]').classList.contains('done')));await c.close();}
+ ok('F after starring the older day (Day 2) the first screen says only true things: the next day without a star is Day 3, no count of days “waiting”',!!m&&+m[1]===3&&/NEXT FOR YOU · THU, DEC 3/i.test(h2)&&!/\d+ days waiting|caught up/i.test(h2)&&t==='A star for Day 2! Day 3 is waiting when you are ready.',h2+' / '+t);
+ await moreTo(p,'calendar');ok('F Day 5 still shows its star in All 24 days',await p.evaluate(()=>document.querySelector('.door[data-n="5"]').classList.contains('done')&&document.querySelector('.door[data-n="2"]').classList.contains('done')&&document.querySelector('.door[data-n="1"]').classList.contains('done')));await c.close();}
 
 // ── G. before it starts (20 Nov) ──
 {const [c,p]=await open(b,'2026-11-20T10:00:00');
@@ -326,7 +336,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
  ok('L Home Screen icon: manifest name is Christmas Countdown (short name Christmas)',man.name==='Christmas Countdown'&&man.short_name==='Christmas'&&/apple-mobile-web-app-title" content="Christmas"/.test(files['index.html']),man.name+' / '+man.short_name);
  ok('L no file of the app says “Advent Together” any more',Object.keys(files).every(f=>!/Advent Together/i.test(files[f])),Object.keys(files).filter(f=>/Advent Together/i.test(files[f])).join(','));
  ok('L every toast, card and sheet that names the app says Christmas Countdown',(files['index.html'].match(/Christmas Countdown/g)||[]).length>=12&&/<title>Christmas Countdown<\/title>/.test(files['index.html']));
- ok('L phones are told to fetch the new copy: the cache name moved on with the version',/const CACHE='advent-v20';/.test(files['sw.js'])&&/v1\.22 · 2026-12-02/.test(files['index.html'])&&man.start_url==='./');
+ ok('L phones are told to fetch the new copy: the cache name moved on with the version',/const CACHE='advent-v21';/.test(files['sw.js'])&&/v1\.23 · 2026-12-02/.test(files['index.html'])&&man.start_url==='./');
  ok('L the app’s own file switches off nothing but the old videos, the tour and the set-up question',/window\.DJ_SHOWME = false/.test(files['index.html'])&&/window\.DJ_INTRO = false/.test(files['index.html']));await c.close();}
 
 // ── M. every visible button and link, on every main screen, tapped once: nothing may do nothing ──
