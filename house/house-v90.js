@@ -3997,6 +3997,29 @@
     try{ var gd = document.querySelector('.gdc');
          if(gd){ var gc = getComputedStyle(gd), gr = gd.getBoundingClientRect();
                  if(gc.display !== 'none' && gc.visibility !== 'hidden' && +gc.opacity > 0 && gr.height > 40) return true; } }catch(e){}
+    /* 2 Dec: AND ANY FULL-SCREEN MODAL OF THE APP'S OWN, by its shape rather than its name.
+       Academy opens #wtour -- position:fixed, inset:0, z-index 2147483000, role="dialog",
+       aria-modal="true" -- which is above this bar, so the bar was drawn underneath it and a
+       finger at the top-left landed on the dialog instead of the way back. The id list could
+       not know that name, and chasing names is what has gone wrong all week.
+       It is deliberately narrower than cardOpen()'s "any big fixed element with words in it":
+       that one is true for ever on an app like Ahead of It, whose own layout is such an
+       element, and a bar waiting on it would never come back. A thing that calls itself a
+       modal dialog AND covers the screen AND sits above this bar is not somebody's layout. */
+    try{
+      var els = document.querySelectorAll('[aria-modal="true"],[role="dialog"]');
+      for(var m=0;m<els.length;m++){
+        var d = els[m];
+        if(/^dj/.test(d.id || '')) continue;                       /* the house's own */
+        var dc = getComputedStyle(d), dr = d.getBoundingClientRect();
+        if(dc.position !== 'fixed') continue;
+        if(dc.display === 'none' || dc.visibility === 'hidden' || +dc.opacity === 0) continue;
+        if(d.hasAttribute('hidden')) continue;
+        if(dr.height < H * 0.6 || dr.width < window.innerWidth * 0.8) continue;
+        if((parseInt(dc.zIndex, 10) || 0) < 2147479000) continue;   /* below the bar: it covers nothing */
+        return true;
+      }
+    }catch(e){}
     for(var i=0;i<ids.length;i++){ var e=document.getElementById(ids[i]); if(!e) continue;
       var ec=getComputedStyle(e), er=e.getBoundingClientRect();
       /* IT MUST BE AN OVERLAY, not just an element with one of these names. Ahead of It has an
@@ -4941,6 +4964,23 @@
         + 'color:#1F2622;text-decoration:none;box-sizing:border-box;-webkit-tap-highlight-color:rgba(0,0,0,.08)';
       document.body.appendChild(wash); document.body.appendChild(bar); document.body.appendChild(back);
 
+      /* 2 Dec, found by the store chat's helper at 320px and reproduced here before changing
+         anything: "You're testing for Daraja Studio" ran 24px UNDER the way-back link, and
+         "Grace Harbor Church App" by 7px. The strip centres its name on the whole screen while
+         the link sits on top of the left end of it, so any name long enough to reach back there
+         is printed under it. It only shows on a small phone with a long name, which is why a
+         390px screen looks fine.
+         Both ends get the link's own width as padding. The name stays centred on the SCREEN --
+         symmetric padding does not move the centre -- and simply has less room before the
+         strip's existing ellipsis takes over, which is the right way for a name to lose. The
+         width is measured rather than assumed, so it still holds if the words or the text size
+         change. Re-applied whenever the bar comes back from stepping aside. */
+      var fitName = function(){
+        try{ var bw = Math.ceil(back.getBoundingClientRect().width);
+             if(bw > 0){ bar.style.paddingLeft = bw + 'px'; bar.style.paddingRight = bw + 'px'; } }catch(e){}
+      };
+      fitName();
+
       /* IT STEPS ASIDE FOR THE APP'S OWN WELCOME, and this is not optional. Measured on a real
          screenshot: at 44px the bar sliced the top off Ahead of It's "What am I doing here?"
          card, and Who's Coming, Duka and Rafiki all raise a full-screen card of their own at
@@ -4960,7 +5000,7 @@
             bar.style.display = 'none'; wash.style.display = 'none'; back.style.display = 'none';
             if(st2 && barPad === null){ barPad = st2.textContent; st2.textContent = ''; }
           }else{
-            bar.style.display = ''; wash.style.display = ''; back.style.display = '';
+            bar.style.display = ''; wash.style.display = ''; back.style.display = ''; fitName();
             if(st2 && barPad !== null){ st2.textContent = barPad; barPad = null; }
           }
         }catch(e){}
