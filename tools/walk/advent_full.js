@@ -270,7 +270,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
  await p.click('.door[data-n="1"]');await p.waitForTimeout(250);
  ok('G before: every day is locked and says when, and points to the try',!(await on(p,'daySheet'))&&(await toast(p))==='Day 1 opens on Tuesday, December 1. You can try Day 1 on the first screen.'&&await p.locator('#doors .door.open').count()===0,await toast(p));
  ok('G before: stars and wreath say when they start',/Stars start on December 1/.test(await p.textContent('#familyNote'))&&/The first candle, Hope, is lit on Sunday, November 29/.test(await p.textContent('#wreathNote')));
- await p.click('#moreClose');await p.click('#hero .go');await p.waitForTimeout(300);
+ await p.click('#hero .go');await p.waitForTimeout(300);
  ok('G the try is marked as a sample',/Sample · Day 1 really opens on Tuesday, December 1/.test(await p.textContent('#dayBody .sample')));
  await toLast(p);await p.click('#pgDo');await p.waitForTimeout(350);const t=await toast(p);await p.waitForTimeout(1300);const h2=await hero(p);
  ok('G the sample gives no star and says when to come back',await stars(p)===0&&t==='That is how it works. Day 1 opens on Tuesday, December 1.'&&/You saw how it works/.test(h2)&&/Come back Tuesday, December 1\./.test(h2)&&/See Day 1 again/.test(h2),t+' / '+h2);await c.close();}
