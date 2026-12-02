@@ -1,4 +1,4 @@
-// Christmas Countdown (advent/) v1.23, end to end: newcomer, a whole day, More and every card in it, all 25 days,
+// Christmas Countdown (advent/) v1.24, end to end: newcomer, a whole day, More and every card in it, all 25 days,
 // catch-up, before / Christmas / January, the name everywhere, no links to the closed store, the reminder file,
 // the church kit, iPhone wording, dark / small / wide, and every visible button tapped once.
 // Needs the local server: cd /home/user/wt-adv && python3 -m http.server 8790 --bind 127.0.0.1   then: node tools/walk/advent_full.js
@@ -106,7 +106,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
 {const [c,p]=await open(b,'2026-12-02T09:00:00',{ls:{first:true,done:done(2,2),opened:{2:1}},share:true});
  await p.click('#moreBtn');await p.waitForTimeout(350);
  const ids=await cards(p);
- ok('B More opens seven cards, one thing each',await on(p,'moreSheet')&&ids.join(',')==='calendar,keepCard,familyCard,wreath,settings,churchCard,helpCard',ids.join(','));
+ ok('B More opens eight cards, one thing each',await on(p,'moreSheet')&&ids.join(',')==='calendar,keepCard,familyCard,wreath,settings,verCard,churchCard,helpCard',ids.join(','));
  ok('B first card: Back hidden, Next shown, Home shown',await p.evaluate(()=>getComputedStyle(document.getElementById('moBack')).visibility==='hidden')&&await inView(p,'#moNext')&&await inView(p,'#moreClose'));
  // all days
  ok('B All 24 days: 24 doors and Christmas Day',await p.locator('#doors .door').count()===25&&/Today is Day 2\. A star means done\./.test(await p.textContent('#doorNote')));
@@ -148,14 +148,14 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
  await p.screenshot({path:SHOT('bigger')});
  await p.click('.sizepick [data-big="0"]');ok('B Regular puts them back',!(await p.evaluate(()=>document.documentElement.classList.contains('big'))));
  // Next / Back / swipe / Home in More
- await moreTo(p,'calendar');for(let i=1;i<7;i++){await moNext(p);if(await card(p)!==i)ok('B Next reaches card '+(i+1),false,'at '+(await card(p)));}
- ok('B Next walks to the last card (Help); there Next is hidden and Back shows',await card(p)===6&&await p.evaluate(()=>getComputedStyle(document.getElementById('moNext')).visibility==='hidden')&&await inView(p,'#moBack')&&/← swipe$/.test(await p.textContent('#moreHint')));
- await p.click('#moBack');await settle(p,card,5);ok('B Back goes one card back',await card(p)===5);
+ await moreTo(p,'calendar');for(let i=1;i<8;i++){await moNext(p);if(await card(p)!==i)ok('B Next reaches card '+(i+1),false,'at '+(await card(p)));}
+ ok('B Next walks to the last card (Help); there Next is hidden and Back shows',await card(p)===7&&await p.evaluate(()=>getComputedStyle(document.getElementById('moNext')).visibility==='hidden')&&await inView(p,'#moBack')&&/← swipe$/.test(await p.textContent('#moreHint')));
+ await p.click('#moBack');await settle(p,card,6);ok('B Back goes one card back',await card(p)===6);
  await p.evaluate(()=>{const d=document.getElementById('moreDeck');d.scrollLeft=d.clientWidth*2;});await settle(p,card,2);
  ok('B a swipe moves the cards and the dots',await p.evaluate(()=>document.querySelectorAll('#moreDots .on').length)===3);
  // Help card
  await moreTo(p,'helpCard');
- ok('B footer: Christmas Countdown v1.23 · 2026-12-02',/^Christmas Countdown v1\.23 · 2026-12-02 · /.test((await p.textContent('#helpCard .foot')).trim()),(await p.textContent('#helpCard .foot')).trim().slice(0,50));
+ ok('B footer: Christmas Countdown v1.24 · 2026-12-02',/^Christmas Countdown v1\.24 · 2026-12-02 · /.test((await p.textContent('#helpCard .foot')).trim()),(await p.textContent('#helpCard .foot')).trim().slice(0,50));
  ok('B the app draws no button or link to the closed store',await p.evaluate(()=>!document.getElementById('storeBtn')&&![...document.querySelectorAll('.wrap a,.sheet a,.wrap button,.sheet button')].some(a=>/shop|store/i.test(a.getAttribute('href')||'')||/free helpers|free apps|Daraja apps|the store/i.test(a.textContent))));
  await p.screenshot({path:SHOT('helpcard')});
  await p.click('#advHelp');await p.waitForTimeout(800);
@@ -294,7 +294,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
  ok('I the Christmas page opens with John 1:14',await on(p,'daySheet')&&/Christmas Day/i.test(await p.textContent('#dayKick'))&&/John 1:14 \(KJV\)/.test(await p.textContent('#dayBody cite')));
  await toLast(p);ok('I its last part: nothing left to earn; Back and Home are there',!(await vis(p,'#pgDo'))&&!(await vis(p,'#pgNext'))&&await inView(p,'#pgBack')&&await inView(p,'#dayClose'));
  await p.click('#dayClose');await p.click('#moreBtn');await p.waitForTimeout(300);
- ok('I from Christmas Day the evening reminder is no longer offered (its 24 evenings are over)',(await cards(p)).join(',')==='calendar,familyCard,wreath,settings,churchCard,helpCard',(await cards(p)).join(','));
+ ok('I from Christmas Day the evening reminder is no longer offered (its 24 evenings are over)',(await cards(p)).join(',')==='calendar,familyCard,wreath,settings,verCard,churchCard,helpCard',(await cards(p)).join(','));
  ok('I every day is open to read again',await p.locator('#doors .door.open').count()===25&&/Every day is open\. Read any day again\./.test(await p.textContent('#doorNote')));
  await p.reload();await p.waitForTimeout(3200);ok('I the card is not shown a second time',!(await vis(p,'#xmasCard')));
  ok('I no page errors (Christmas Day)',p.errs.length===0,p.errs.join(' | '));await c.close();}
@@ -318,7 +318,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
 {const [c,p]=await open(b,'2026-12-02T09:00:00',{ua:IPHONE,wait:4500});
  ok('K iPhone: nothing pops up over the first screen',(await popups(p)).length===0,(await popups(p)).join(','));
  await p.click('#moreBtn');await p.waitForTimeout(300);
- ok('K iPhone: More has one more card, Put it on your Home Screen',(await cards(p)).join(',')==='calendar,keepCard,a2hs,familyCard,wreath,settings,churchCard,helpCard',(await cards(p)).join(','));
+ ok('K iPhone: More has one more card, Put it on your Home Screen',(await cards(p)).join(',')==='calendar,keepCard,a2hs,familyCard,wreath,settings,verCard,churchCard,helpCard',(await cards(p)).join(','));
  await moreTo(p,'keepCard');ok('K iPhone: the reminder note says tap “Add All”',(await p.textContent('#remindNote'))==='Your phone will ask first. Tap “Add All”.');
  await p.evaluate(()=>document.getElementById('remindBtn').addEventListener('click',e=>e.preventDefault()));await p.click('#remindBtn');await p.waitForTimeout(200);
  ok('K iPhone: so does its toast',(await toast(p))==='Opening your calendar… tap “Add All”.',await toast(p));
@@ -336,7 +336,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
  ok('L Home Screen icon: manifest name is Christmas Countdown (short name Christmas)',man.name==='Christmas Countdown'&&man.short_name==='Christmas'&&/apple-mobile-web-app-title" content="Christmas"/.test(files['index.html']),man.name+' / '+man.short_name);
  ok('L no file of the app says “Advent Together” any more',Object.keys(files).every(f=>!/Advent Together/i.test(files[f])),Object.keys(files).filter(f=>/Advent Together/i.test(files[f])).join(','));
  ok('L every toast, card and sheet that names the app says Christmas Countdown',(files['index.html'].match(/Christmas Countdown/g)||[]).length>=12&&/<title>Christmas Countdown<\/title>/.test(files['index.html']));
- ok('L phones are told to fetch the new copy: the cache name moved on with the version',/const CACHE='advent-v21';/.test(files['sw.js'])&&/v1\.23 · 2026-12-02/.test(files['index.html'])&&man.start_url==='./');
+ ok('L phones are told to fetch the new copy: the cache name moved on with the version',/const CACHE='advent-v22';/.test(files['sw.js'])&&/v1\.24 · 2026-12-02/.test(files['index.html'])&&man.start_url==='./');
  ok('L the app’s own file switches off nothing but the old videos, the tour and the set-up question',/window\.DJ_SHOWME = false/.test(files['index.html'])&&/window\.DJ_INTRO = false/.test(files['index.html']));await c.close();}
 
 // ── M. every visible button and link, on every main screen, tapped once: nothing may do nothing ──
