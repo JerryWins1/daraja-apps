@@ -1,4 +1,4 @@
-// Christmas Countdown (advent/) v1.26, end to end: newcomer, a whole day, More and every card in it, all 25 days,
+// Christmas Countdown (advent/) v1.27, end to end: newcomer, a whole day, More and every card in it, all 25 days,
 // catch-up, before / Christmas / January, the name everywhere, no links to the closed store, the reminder file,
 // the church kit, iPhone wording, dark / small / wide, and every visible button tapped once.
 // Needs the local server: cd /home/user/wt-adv && python3 -m http.server 8790 --bind 127.0.0.1   then: node tools/walk/advent_full.js
@@ -13,7 +13,7 @@ const SHOT=n=>path.join(os.tmpdir(),'advent_'+n+'.png');
 async function ctx(b,iso,o){o=o||{};const c=await b.newContext({viewport:o.vp||{width:390,height:844},colorScheme:o.scheme||'light',serviceWorkers:'block',userAgent:o.ua});
  if(iso)await c.addInitScript(iso=>{const R=Date;const T=new R(iso).getTime();class D extends R{constructor(...a){a.length?super(...a):super(T)}static now(){return T}};window.Date=D;},iso);
  if(o.ls)await c.addInitScript(a=>{if(!sessionStorage.getItem('__seeded')){sessionStorage.setItem('__seeded','1');localStorage.setItem(a[0],a[1]);}},[LS,JSON.stringify(o.ls)]);
- await c.addInitScript(share=>{window.__said=[];window.__cancel=0;window.__printed=0;window.__shared=null;
+ await c.addInitScript(share=>{window.DJ_BURST_MS=900;window.__said=[];window.__cancel=0;window.__printed=0;window.__shared=null;
   const fake={speaking:false,pending:false,paused:false,speak(u){this.speaking=true;window.__said.push(u.text);},cancel(){this.speaking=false;window.__cancel++;},resume(){},pause(){},getVoices(){return[]}};
   try{Object.defineProperty(window,'speechSynthesis',{value:fake,configurable:true});}catch(e){}
   window.SpeechSynthesisUtterance=function(t){this.text=t;};window.print=()=>{window.__printed++;};
@@ -157,7 +157,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
  ok('B a swipe moves the cards and the dots',await p.evaluate(()=>document.querySelectorAll('#moreDots .on').length)===3);
  // Help card
  await moreTo(p,'helpCard');
- ok('B footer: Christmas Countdown v1.26 · 2026-12-02',/^Christmas Countdown v1\.26 · 2026-12-02 · /.test((await p.textContent('#helpCard .foot')).trim()),(await p.textContent('#helpCard .foot')).trim().slice(0,50));
+ ok('B footer: Christmas Countdown v1.27 · 2026-12-02',/^Christmas Countdown v1\.27 · 2026-12-02 · /.test((await p.textContent('#helpCard .foot')).trim()),(await p.textContent('#helpCard .foot')).trim().slice(0,50));
  ok('B the app draws no button or link to the closed store',await p.evaluate(()=>!document.getElementById('storeBtn')&&![...document.querySelectorAll('.wrap a,.sheet a,.wrap button,.sheet button')].some(a=>/shop|store/i.test(a.getAttribute('href')||'')||/free helpers|free apps|Daraja apps|the store/i.test(a.textContent))));
  await p.screenshot({path:SHOT('helpcard')});
  await p.click('#advHelp');await p.waitForTimeout(800);
@@ -338,7 +338,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
  ok('L Home Screen icon: manifest name is Christmas Countdown (short name Christmas)',man.name==='Christmas Countdown'&&man.short_name==='Christmas'&&/apple-mobile-web-app-title" content="Christmas"/.test(files['index.html']),man.name+' / '+man.short_name);
  ok('L no file of the app says “Advent Together” any more',Object.keys(files).every(f=>!/Advent Together/i.test(files[f])),Object.keys(files).filter(f=>/Advent Together/i.test(files[f])).join(','));
  ok('L every toast, card and sheet that names the app says Christmas Countdown',(files['index.html'].match(/Christmas Countdown/g)||[]).length>=12&&/<title>Christmas Countdown<\/title>/.test(files['index.html']));
- ok('L phones are told to fetch the new copy: the cache name moved on with the version',/const CACHE='advent-v24';/.test(files['sw.js'])&&/v1\.26 · 2026-12-02/.test(files['index.html'])&&man.start_url==='./');
+ ok('L phones are told to fetch the new copy: the cache name moved on with the version',/const CACHE='advent-v25';/.test(files['sw.js'])&&/v1\.27 · 2026-12-02/.test(files['index.html'])&&man.start_url==='./');
  ok('L the app’s own file switches off nothing but the old videos, the tour and the set-up question',/window\.DJ_SHOWME = false/.test(files['index.html'])&&/window\.DJ_INTRO = false/.test(files['index.html']));await c.close();}
 
 // ── M. every visible button and link, on every main screen, tapped once: nothing may do nothing ──
