@@ -30,7 +30,8 @@ const next=async p=>{const i=await part(p);await p.click('#pgNext');await settle
 const back=async p=>{const i=await part(p);await p.click('#pgBack');await settle(p,part,i-1);};
 const toLast=async p=>{for(let i=await part(p);i<4;i++)await next(p);};
 const moNext=async p=>{const i=await card(p);await p.click('#moNext');await settle(p,card,i+1);};
-const moreTo=async(p,id)=>{if(!(await on(p,'moreSheet'))){await p.click('#moreBtn');await p.waitForTimeout(250);}
+const moreTo=async(p,id)=>{if(id==='calendar'){if(await on(p,'moreSheet')){await p.click('#moreClose');await p.waitForTimeout(300);}return 0;}
+ if(!(await on(p,'moreSheet'))){await p.click('#moreBtn');await p.waitForTimeout(250);}
  const i=await p.evaluate(id=>{const cs=[...document.getElementById('moreDeck').children].filter(c=>!c.hidden);const i=cs.findIndex(c=>c.id===id);const b=document.getElementById('moreDeck');if(i>=0)b.scrollLeft=i*b.clientWidth;return i;},id);
  await settle(p,card,i);return i;};
 const cards=p=>p.evaluate(()=>[...document.getElementById('moreDeck').children].filter(c=>!c.hidden).map(c=>c.id));
@@ -106,9 +107,10 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
 {const [c,p]=await open(b,'2026-12-02T09:00:00',{ls:{first:true,done:done(2,2),opened:{2:1}},share:true});
  await p.click('#moreBtn');await p.waitForTimeout(350);
  const ids=await cards(p);
- ok('B More opens eight cards, one thing each',await on(p,'moreSheet')&&ids.join(',')==='calendar,keepCard,familyCard,wreath,settings,verCard,churchCard,helpCard',ids.join(','));
+ ok('B More opens seven cards, one thing each',await on(p,'moreSheet')&&ids.join(',')==='keepCard,familyCard,wreath,settings,verCard,churchCard,helpCard',ids.join(','));
  ok('B first card: Back hidden, Next shown, Home shown',await p.evaluate(()=>getComputedStyle(document.getElementById('moBack')).visibility==='hidden')&&await inView(p,'#moNext')&&await inView(p,'#moreClose'));
- // all days
+ // all days (the calendar is on Home since v1.25)
+ await moreTo(p,'calendar');
  ok('B All 24 days: 24 doors and Christmas Day',await p.locator('#doors .door').count()===25&&/Today is Day 2\. A star means done\./.test(await p.textContent('#doorNote')));
  ok('B Day 2 has its star, Day 1 is open, Day 3 is locked',await p.evaluate(()=>{const d=n=>document.querySelector('.door[data-n="'+n+'"]');return d(2).classList.contains('done')&&!!d(2).querySelector('.star')&&d(1).classList.contains('open')&&!d(3).classList.contains('open')&&!!d(3).querySelector('.lk')}));
  await p.screenshot({path:SHOT('alldays')});
@@ -148,9 +150,9 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
  await p.screenshot({path:SHOT('bigger')});
  await p.click('.sizepick [data-big="0"]');ok('B Regular puts them back',!(await p.evaluate(()=>document.documentElement.classList.contains('big'))));
  // Next / Back / swipe / Home in More
- await moreTo(p,'calendar');for(let i=1;i<8;i++){await moNext(p);if(await card(p)!==i)ok('B Next reaches card '+(i+1),false,'at '+(await card(p)));}
- ok('B Next walks to the last card (Help); there Next is hidden and Back shows',await card(p)===7&&await p.evaluate(()=>getComputedStyle(document.getElementById('moNext')).visibility==='hidden')&&await inView(p,'#moBack')&&/← swipe$/.test(await p.textContent('#moreHint')));
- await p.click('#moBack');await settle(p,card,6);ok('B Back goes one card back',await card(p)===6);
+ await moreTo(p,'keepCard');for(let i=1;i<7;i++){await moNext(p);if(await card(p)!==i)ok('B Next reaches card '+(i+1),false,'at '+(await card(p)));}
+ ok('B Next walks to the last card (Help); there Next is hidden and Back shows',await card(p)===6&&await p.evaluate(()=>getComputedStyle(document.getElementById('moNext')).visibility==='hidden')&&await inView(p,'#moBack')&&/← swipe$/.test(await p.textContent('#moreHint')));
+ await p.click('#moBack');await settle(p,card,5);ok('B Back goes one card back',await card(p)===5);
  await p.evaluate(()=>{const d=document.getElementById('moreDeck');d.scrollLeft=d.clientWidth*2;});await settle(p,card,2);
  ok('B a swipe moves the cards and the dots',await p.evaluate(()=>document.querySelectorAll('#moreDots .on').length)===3);
  // Help card
@@ -265,7 +267,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
 // ── G. before it starts (20 Nov) ──
 {const [c,p]=await open(b,'2026-11-20T10:00:00');
  const h=await hero(p);ok('G 20 Nov: says when it starts and offers a try',/STARTS TUESDAY, DECEMBER 1/i.test(h)&&/Almost time/.test(h)&&/Try Day 1/.test(h),h);
- await p.click('#moreBtn');await p.waitForTimeout(300);await p.click('.door[data-n="1"]');await p.waitForTimeout(250);
+ await p.click('.door[data-n="1"]');await p.waitForTimeout(250);
  ok('G before: every day is locked and says when, and points to the try',!(await on(p,'daySheet'))&&(await toast(p))==='Day 1 opens on Tuesday, December 1. You can try Day 1 on the first screen.'&&await p.locator('#doors .door.open').count()===0,await toast(p));
  ok('G before: stars and wreath say when they start',/Stars start on December 1/.test(await p.textContent('#familyNote'))&&/The first candle, Hope, is lit on Sunday, November 29/.test(await p.textContent('#wreathNote')));
  await p.click('#moreClose');await p.click('#hero .go');await p.waitForTimeout(300);
@@ -294,7 +296,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
  ok('I the Christmas page opens with John 1:14',await on(p,'daySheet')&&/Christmas Day/i.test(await p.textContent('#dayKick'))&&/John 1:14 \(KJV\)/.test(await p.textContent('#dayBody cite')));
  await toLast(p);ok('I its last part: nothing left to earn; Back and Home are there',!(await vis(p,'#pgDo'))&&!(await vis(p,'#pgNext'))&&await inView(p,'#pgBack')&&await inView(p,'#dayClose'));
  await p.click('#dayClose');await p.click('#moreBtn');await p.waitForTimeout(300);
- ok('I from Christmas Day the evening reminder is no longer offered (its 24 evenings are over)',(await cards(p)).join(',')==='calendar,familyCard,wreath,settings,verCard,churchCard,helpCard',(await cards(p)).join(','));
+ ok('I from Christmas Day the evening reminder is no longer offered (its 24 evenings are over)',(await cards(p)).join(',')==='familyCard,wreath,settings,verCard,churchCard,helpCard',(await cards(p)).join(','));
  ok('I every day is open to read again',await p.locator('#doors .door.open').count()===25&&/Every day is open\. Read any day again\./.test(await p.textContent('#doorNote')));
  await p.reload();await p.waitForTimeout(3200);ok('I the card is not shown a second time',!(await vis(p,'#xmasCard')));
  ok('I no page errors (Christmas Day)',p.errs.length===0,p.errs.join(' | '));await c.close();}
@@ -303,7 +305,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
 {const [c,p]=await open(b,'2027-01-03T08:00:00',{ls:{first:true,done:done(1,24),advent_seen:1},wait:3200});
  if(await vis(p,'#xmasCard'))await p.click('#xmasClose');
  ok('J 3 Jan: still Christmas, stars kept',/SUNDAY, JANUARY 3/i.test(await hero(p))&&/Merry Christmas!/.test(await hero(p))&&await stars(p)===24);
- await p.click('#moreBtn');await p.waitForTimeout(300);await p.click('.door[data-n="12"]');await p.waitForTimeout(300);ok('J 3 Jan: any day opens to read',await on(p,'daySheet')&&/Day 12 of 24/i.test(await p.textContent('#dayKick')));await c.close();}
+ await p.click('.door[data-n="12"]');await p.waitForTimeout(300);ok('J 3 Jan: any day opens to read',await on(p,'daySheet')&&/Day 12 of 24/i.test(await p.textContent('#dayKick')));await c.close();}
 {const [c,p]=await open(b,'2027-01-20T08:00:00',{ls:{first:true,done:done(1,24)}});
  const h=await hero(p);
  ok('J 20 Jan: looks ahead to next Advent with the year, and does not say “Almost time”',/STARTS DECEMBER 1, 2027/i.test(h)&&/See you next Advent/.test(h)&&!/Almost time/.test(h)&&/Try Day 1/.test(h),h);
@@ -318,7 +320,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
 {const [c,p]=await open(b,'2026-12-02T09:00:00',{ua:IPHONE,wait:4500});
  ok('K iPhone: nothing pops up over the first screen',(await popups(p)).length===0,(await popups(p)).join(','));
  await p.click('#moreBtn');await p.waitForTimeout(300);
- ok('K iPhone: More has one more card, Put it on your Home Screen',(await cards(p)).join(',')==='calendar,keepCard,a2hs,familyCard,wreath,settings,verCard,churchCard,helpCard',(await cards(p)).join(','));
+ ok('K iPhone: More has one more card, Put it on your Home Screen',(await cards(p)).join(',')==='keepCard,a2hs,familyCard,wreath,settings,verCard,churchCard,helpCard',(await cards(p)).join(','));
  await moreTo(p,'keepCard');ok('K iPhone: the reminder note says tap “Add All”',(await p.textContent('#remindNote'))==='Your phone will ask first. Tap “Add All”.');
  await p.evaluate(()=>document.getElementById('remindBtn').addEventListener('click',e=>e.preventDefault()));await p.click('#remindBtn');await p.waitForTimeout(200);
  ok('K iPhone: so does its toast',(await toast(p))==='Opening your calendar… tap “Add All”.',await toast(p));
@@ -347,7 +349,7 @@ const open=async(b,iso,o)=>{const c=await ctx(b,iso,o);const p=await c.newPage()
    return [...root.querySelectorAll('button,a,summary,input[type=checkbox]')].filter(x=>{const r=x.getBoundingClientRect(),cs=getComputedStyle(x);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&r.left>=0&&r.right<=innerWidth+1;});})()`;
  const SNAP=`(()=>[document.body.innerText,document.documentElement.className,[...document.querySelectorAll('.sheet.on')].map(s=>s.id).join(','),!!document.getElementById('djDockSheet'),document.getElementById('dayBody').scrollLeft,document.getElementById('moreDeck').scrollLeft,localStorage.getItem('${LS}'),window.__said.length,window.__cancel,window.__printed,JSON.stringify(window.__shared),[...document.querySelectorAll('input')].map(i=>i.checked+i.value).join('|'),document.querySelectorAll('.picked')[0]&&document.querySelectorAll('.picked')[0].textContent].join('§'))()`;
  const screens=[['home',async()=>{}]];
- for(const id of ['calendar','keepCard','familyCard','wreath','settings','churchCard','helpCard'])screens.push(['More · '+id,async()=>{await moreTo(p,id);}]);
+ for(const id of ['keepCard','familyCard','wreath','settings','churchCard','helpCard'])screens.push(['More · '+id,async()=>{await moreTo(p,id);}]);
  for(let i=0;i<5;i++)screens.push(['Day 2 · part '+(i+1),async()=>{await p.click('#hero .go');await p.waitForTimeout(200);await p.evaluate(i=>{const b=document.getElementById('dayBody');b.scrollLeft=i*b.clientWidth;},i);await settle(p,part,i);}]);
  screens.push(['Day 1 (done) · last part',async()=>{await moreTo(p,'calendar');await p.click('.door[data-n="1"]');await p.waitForTimeout(200);await p.evaluate(()=>{const b=document.getElementById('dayBody');b.scrollLeft=4*b.clientWidth;});await settle(p,part,4);}]);
  screens.push(['church kit',async()=>{await moreTo(p,'churchCard');await p.click('#churchLink');await p.waitForTimeout(250);}]);
