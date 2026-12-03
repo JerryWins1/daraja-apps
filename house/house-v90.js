@@ -2681,6 +2681,83 @@
      Screens opened through the house's own sheet() get the chip and the wiring for free. */
   var DJ_BACK = [], DJ_BACK_NAV = 0, DJ_HIST = 0, DJ_EAT = 0, DJ_MARK = -1;
   var DJ_BACK_CSS = 'font:inherit;font-weight:800;font-size:14px;color:#23504F;background:#fff;border:1.5px solid #C9C1AE;border-radius:999px;min-height:40px;padding:6px 14px;margin:0 0 10px;cursor:pointer';
+  /* ── the house's own screen must not be buried by an app's overlay ────────
+     3 Dec. Picking a bigger z-index than the apps is a game the house cannot win: nine of them
+     already draw something above the ? menu (2147482400), and three go above the tour as well
+     -- church-key at 2147483600, Ahead of It and Advent at 2147483100. It has bitten twice
+     that I have measured. On Academy the Tell it box's "Yes, add it" was present, visible and
+     IMPOSSIBLE TO TAP under #wtour, so a click waited the full 30 seconds and threw. On
+     Business Manager the Home Screen card sat under #bzTour. Both times the thing a person
+     reached for was on the screen and did nothing. Jerry has met this shape before -- the
+     Home Screen card drawn under the Start menu, "measured invisible and untappable".
+
+     So the house stops guessing a number and LOOKS. When one of its own screens opens, it
+     asks what is actually painted at three points down the middle of it. If something that is
+     not ours is on top, it takes a z-index two above whatever is covering it, and checks
+     again a few times in case the app is still drawing. If nothing is covering it -- the
+     ordinary case on every app -- it does nothing at all and costs nothing.
+
+     It never climbs over the house's OWN screens: the tour sitting above a sheet, and the
+     setup card above the Home Screen card, are deliberate, and a covering element of ours is
+     left alone. It stops short of the maximum so there is always somewhere above it to go. */
+  var DJ_TOPS = ['djDockSheet','djAISheet','djA2HS','djInstall','djSetup','djTour','djMenu',
+                 'djShowSheet','djMoreSheet','djNotice','djHello','djWelcome'];
+  function djOnTop(el, tries){
+    if(!el || !el.parentNode || !document.body) return;
+    try{
+      var r = el.getBoundingClientRect();
+      if(r.width < 4 || r.height < 4) return;
+      var W = window.innerWidth, H = window.innerHeight;
+      var x = Math.max(1, Math.min(W - 1, r.left + r.width / 2));
+      var ys = [r.top + Math.min(20, r.height / 2), r.top + r.height / 2, r.bottom - Math.min(20, r.height / 2)];
+      var over = null;
+      for(var i = 0; i < ys.length; i++){
+        var y = ys[i];
+        if(y < 1 || y > H - 1) continue;
+        var at = document.elementFromPoint(x, y);
+        if(!at || at === el || el.contains(at)) continue;
+        /* one of ours on top is on purpose -- the tour over a sheet, setup over the card */
+        if(at.closest && at.closest('[id^="dj"]')) continue;
+        over = at; break;
+      }
+      if(!over) return;
+      /* the covering element's own stack can be set on an ancestor, so take the highest */
+      var z = 0, n = over;
+      while(n && n.nodeType === 1 && n !== document.documentElement){
+        var v = parseInt(getComputedStyle(n).zIndex, 10);
+        if(!isNaN(v) && v > z) z = v;
+        n = n.parentElement;
+      }
+      var mine = parseInt(getComputedStyle(el).zIndex, 10);
+      if(isNaN(mine)) mine = 0;
+      if(z < mine) return;
+      var want = Math.min(z + 2, 2147483640);
+      if(want <= mine) return;
+      el.style.setProperty('z-index', String(want), 'important');
+      if((tries || 0) < 3) setTimeout(function(){ djOnTop(el, (tries || 0) + 1); }, 150);
+    }catch(e){}
+  }
+  /* one hook rather than a call at every place a screen opens, so a screen added later is
+     covered without anybody remembering to. djSetup goes on documentElement and the rest on
+     body, so both are watched -- neither with subtree, which keeps it cheap on a busy app. */
+  (function(){
+    var seen = function(recs){
+      for(var i = 0; i < recs.length; i++){
+        var a = recs[i].addedNodes;
+        for(var j = 0; j < a.length; j++){
+          var n = a[j];
+          if(!n || n.nodeType !== 1 || DJ_TOPS.indexOf(n.id) < 0) continue;
+          (function(el){ setTimeout(function(){ djOnTop(el, 0); }, 60); })(n);
+        }
+      }
+    };
+    var go = function(){
+      try{ new MutationObserver(seen).observe(document.body, { childList: true }); }catch(e){}
+      try{ new MutationObserver(seen).observe(document.documentElement, { childList: true }); }catch(e){}
+    };
+    if(document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+  })();
+
   function djHouseSheet(){ return document.getElementById('djAISheet') || document.getElementById('djDockSheet') || document.getElementById('djShowSheet'); }   /* 14c: the ▶ Show me sheet closes and goes Back the same way */
   /* v70: one history entry covers the whole trail, whoever started it — an app's push or a house
      sheet. Without this, djBack.push bought an app the chip but never the phone's Back button,
