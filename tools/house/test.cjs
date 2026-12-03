@@ -2963,6 +2963,114 @@ async function shouting(b, port){
   await p.close(); await ctx.close();
 }
 
+async function buried(b, port){
+  console.log('\nAn app\u2019s overlay cannot bury the house\u2019s own screen');
+  /* 3 Dec. Picking a bigger number than the apps is a game the house cannot win: nine of them
+     already draw something above the ? menu (2147482400), and three go above the tour too --
+     church-key 2147483600, Ahead of It and Advent 2147483100. It has bitten twice, measured:
+     on Academy the Tell it box's "Yes, add it" was present, visible and impossible to tap
+     under #wtour, so a click waited 30 seconds and threw; on Business Manager the Home Screen
+     card sat under #bzTour. Jerry has met this shape before -- the Home Screen card drawn
+     under the Start menu, "measured invisible and untappable".
+     So the house looks instead of guessing. These checks are about what a FINGER reaches, via
+     elementFromPoint, never about whether the element exists -- the whole fault is that it
+     does exist and does nothing. */
+  const devs = require('playwright').devices;
+  const overlay = z => {
+    const d = document.createElement('div');
+    d.id = 'appTour'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.style.cssText = 'position:fixed;inset:0;z-index:' + z + ';background:rgba(0,40,60,.6)';
+    d.textContent = 'the app\u2019s own dialog';
+    document.body.appendChild(d);
+  };
+  const reach = () => {
+    const sh = document.getElementById('djDockSheet');
+    if (!sh) return { sheet: false };
+    const r = sh.getBoundingClientRect();
+    const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { sheet: true, z: getComputedStyle(sh).zIndex,
+             touch: at ? (at.id || at.tagName) : null,
+             reachable: !!at && (at === sh || sh.contains(at)) };
+  };
+
+  /* above the menu, and above the tour as church-key really is */
+  for (const z of [2147483000, 2147483600]) {
+    const ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    await p.evaluate(overlay, z);
+    await p.waitForTimeout(400);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(1600);
+    const r = await p.evaluate(reach);
+    ck(`an app overlay at ${z} cannot bury the \u2753 menu`, r.reachable === true, r);
+    await p.close(); await ctx.close();
+  }
+
+  /* the real two, with their own dialog left up rather than dismissed */
+  for (const app of ['academy', 'business-manager']) {
+    const ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(4000);
+    const theirs = await p.evaluate(() => [...document.querySelectorAll('[aria-modal="true"],[role="dialog"]')]
+      .filter(d => !/^dj/.test(d.id || '') && getComputedStyle(d).position === 'fixed'
+                   && !d.hasAttribute('hidden') && d.getBoundingClientRect().height > 100)
+      .map(d => (d.id || d.tagName) + ' z=' + getComputedStyle(d).zIndex));
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(1600);
+    const r = await p.evaluate(reach); r.theirs = theirs;
+    /* if this app stops raising one, the check says so rather than passing on nothing */
+    ck(`${app} still raises its own dialog, so this is worth testing`, theirs.length > 0, theirs);
+    ck(`  and the \u2753 menu is still reachable under it`, r.reachable === true, r);
+    await p.close(); await ctx.close();
+  }
+
+  /* IT MUST NOT CLIMB OVER OUR OWN. The tour above a sheet, and the setup card above the Home
+     Screen card, are deliberate orderings -- a defence that fought them would break the thing
+     it is meant to protect. */
+  {
+    const ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(900);
+    await p.evaluate(() => { const d = document.createElement('div'); d.id = 'djTour';
+      d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(10,20,30,.9)';
+      d.textContent = 'the house tour'; document.body.appendChild(d); });
+    await p.waitForTimeout(1600);
+    const r = await p.evaluate(() => {
+      const sh = document.getElementById('djDockSheet'), t = document.getElementById('djTour');
+      const rr = t.getBoundingClientRect();
+      const at = document.elementFromPoint(rr.left + rr.width / 2, rr.top + rr.height / 2);
+      return { sheetZ: getComputedStyle(sh).zIndex, tourZ: getComputedStyle(t).zIndex,
+               tourOnTop: !!at && (at === t || t.contains(at)) };
+    });
+    ck('the house\u2019s own tour still sits above its own sheet', r.tourOnTop === true, r);
+    await p.close(); await ctx.close();
+  }
+
+  /* AND IT COSTS NOTHING when nothing is covering, which is every app on an ordinary open.
+     Measured by the z-index being untouched, not by the screen merely looking right. */
+  for (const app of ['jarbyjar', 'ourtable', 'advent']) {
+    const ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/${app}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3500);
+    await p.evaluate(() => { for (const d of document.querySelectorAll('[aria-modal="true"],[role="dialog"]')) {
+      if (!/^dj/.test(d.id || '')) d.remove(); } });
+    await p.waitForTimeout(400);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(1500);
+    const r = await p.evaluate(reach);
+    ck(`with nothing covering it, ${app}\u2019s menu is left exactly as it was`,
+       r.z === '2147482400' && r.reachable === true, r);
+    await p.close(); await ctx.close();
+  }
+}
+
 async function wayback(b, port){
   console.log('\nThe way back \u2014 the bar across the top of every app');
   /* 1 Dec. Jerry was given three mock-ups of a way back from inside an app -- the floating
@@ -3123,6 +3231,7 @@ async function wayback(b, port){
     ['setup', () => setup(b, s.port)],
     ['tint', () => tint(b, s.port)],
     ['wayback', () => wayback(b, s.port)],
+    ['buried', () => buried(b, s.port)],
     ['shouting', () => shouting(b, s.port)],
     ['look', () => look(b, s.port)],
     ['reach', () => reach(b, s.port)],
