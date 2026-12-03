@@ -7,7 +7,8 @@ fs.mkdirSync(out, { recursive:true });
 (async()=>{ const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['iPhone 13'] });
   try{ const jz = require.resolve('jszip/dist/jszip.min.js'); await ctx.route('**/jszip.min.js', r => r.fulfill({ path:jz, contentType:'application/javascript' })); }catch(e){}
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', x => errs.push(x.message)); p.on('dialog', d => d.accept());
-  await p.goto(S.url || 'http://localhost:8731/familydash/?practice=fresh'); await p.waitForTimeout(1500);
+  await p.addInitScript(()=>{ try{ localStorage.setItem('dj_seen_familydash_tour','1'); localStorage.setItem('dj_seen_familydash_tourmain','1'); }catch(e){} });   /* the first-time tour is walk.js's job; these tests start past it */
+await p.goto(S.url || 'http://localhost:8731/familydash/?practice=fresh'); await p.waitForTimeout(1500);
   const clean = () => p.evaluate(() => { document.querySelectorAll('#djTour,#djHello,#djMenu,#djA2HS,#djUpdated,#djSaved').forEach(x => x.remove()); var t = document.getElementById('toast'); if(t){ t.classList.remove('on'); t.style.display = 'none'; } });
   await clean();
   // find the button by its words, topmost layer first; scroll it to the middle and return its box

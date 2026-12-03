@@ -1805,3 +1805,13 @@ Jerry, 1 Dec (relayed overnight): "can't just throw me on a page and think I'm g
 - "Set up ours, screen by screen" is off the first screen (one way to set up); its questions stay in Settings.
 - "PDF or CSV" became "the files you download from your bank's website, PDF or spreadsheet".
 - The green "Good morning" greeting over the first screen is the house's, passed back to the front door.
+
+## v24.1 · 3 Dec — on the shared house
+
+- **House:** `house/house-v90.js`, the same as every other app, instead of its own copy (which drifted three times on 30 Nov).
+  Family Money still sends nothing: the house's one "opened today" note is marked as already sent. Checked: no request leaves
+  the page except downloads of the store's public notice files. `DJ_MINE = false` keeps the app's own set-up the only one.
+- **The quick tour (added 1 Dec as My Money Helper)** waited 0.7 s and then opened even if the person had already started the
+  set-up chat. It now opens only if the first screen, or the dashboard, is still what's showing.
+- Tests close the tour the way a newcomer would (walk.js) or start past it (break, break2, train, sweep).
+- Tested: walk 56/0, break and break2 clean, sweep 143/0, house `instep` 2/0.
