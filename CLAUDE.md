@@ -2,6 +2,14 @@
 
 Notes for Claude sessions working in this repo.
 
+## What's true now
+
+Read this first; it beats any older page, note or chat. When Jerry changes direction, replace the old line here the same turn.
+This repo is public: app decisions only, nothing personal.
+
+- **Price (3 Dec 2026):** we are not charging. The apps are given free and we ask for donations to Loving InDeed.
+  Memberships, "$39 a year", pay-once and paid downloads are not the current plan.
+
 ## Working with Jerry
 
 **These are rules, not preferences. There is no version of a reply that breaks one
