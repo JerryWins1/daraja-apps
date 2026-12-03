@@ -1826,3 +1826,11 @@ Jerry, 1 Dec (relayed overnight): "can't just throw me on a page and think I'm g
   word "Statements": "Community Trust Bank Old ••7308".
 - **"Georgia home and Florida home and Illinois home"** now reads "Georgia home, Florida home and Illinois home".
 - Tested: the wait message with a pretend AI read in progress (screenshot), walk 56/0, break clean.
+
+## 3 Dec — store picture and test script
+
+- `shop/shots/familydash.jpg` retaken at 750×1624: the first screen as a newcomer sees it, the tour closed.
+- `testers/scripts/familydash.json` v19.5: the new name, the first screen and its tour (s01), Settings as the one place for
+  the setup questions now the screen-by-screen button is gone (s36), the button's new words (s45, s49, s51), the Our money box
+  (s33g), the store card's name (s35), and a new step s45b for reading a real folder with the AI.
+- Videos were not re-recorded: they are on hold until Jerry picks one format (docs/app-design.md §8).
