@@ -1839,3 +1839,15 @@ Jerry, 1 Dec (relayed overnight): "can't just throw me on a page and think I'm g
 
 Jerry: tapping a blue answer bubble to change it "works really well", but the pencil was "not very clear". Each bubble now ends
 in a clear "✎ Change" pill. Walk 56/0.
+
+## v24.4 · 3 Dec — what the first Chrome test found
+
+A chat on Jerry's Mac ran `test/CHROME-TEST.md` in Chrome and stopped at step 7 of 13.
+- **"Send it →" for every PDF, and a freeze.** Three things Family Money's own house build did were not in the shared house it
+  moved onto this morning: `o.agreed` (one yes covers the whole reading run), `o.wait` (its own waiting words) and `o.onFail`
+  (a failure comes back to the app, so the "try again by itself" box can work), plus `o.noDoor`. Added to `house/house-v90.js`;
+  only a caller passing them is affected.
+- **If the AI stops answering,** the chat now offers "Carry on without them" or "Keep waiting" after two quiet minutes.
+- **"This statement has 2 accounts"** no longer names the same account twice: its own line says "✓ This account".
+- **The test file:** step 2 starts from `?practice=fresh`.
+- Tested: the quiet-AI message (pretend stuck read), walk 56/0, house `instep` and `wired` green.
