@@ -3099,15 +3099,20 @@
   /* the Daraja door: a tiny proxy Jerry owns (Cloudflare Worker) holding the key; the page never sees it */
   async function viaDaraja(o){
     var c = await aiConfig(); if(!c.endpoint) return null;
-    var ok = await confirmWords(o, { who: 'Daraja\u2019s own AI', go: 'Send it \u2192', circle: false, file: o.file });
-    if(!ok) return AI_CANCELLED;
-    var b = sheet('<div style="font-weight:900;font-size:19px;margin-bottom:6px">' + esc(o.title || 'Asking…') + '</div><p id="djAIWait" style="margin:0;color:#55605B;font-size:15px">Thinking — a few seconds.</p>');
+    /* 3 Dec · carried over from Family Money's own build when it moved onto this one. Three options only a caller can turn on,
+       so no other app is touched: o.agreed (the person already said yes to this whole run, so each batch goes without its own
+       box; Jerry, 18 Nov: "there was like 3 or 4 questions along the way… can you just do that on your own?"), o.wait (the
+       app's own words while it waits), and o.onFail (below). */
+    if(!o.agreed){ var ok = await confirmWords(o, { who: 'Daraja\u2019s own AI', go: 'Send it \u2192', circle: false, file: o.file });
+      if(!ok) return AI_CANCELLED; }
+    var b = sheet('<div style="font-weight:900;font-size:19px;margin-bottom:6px">' + esc(o.title || 'Asking…') + '</div><p id="djAIWait" style="margin:0;color:#55605B;font-size:15px">' + esc(o.wait || 'Thinking — a few seconds.') + '</p>');
     try{
       var t = await doorPost(o, true);
       if(t == null) throw new Error(DOOR_WHY || 'no answer');
       closeAISheet(); return t;
     }catch(e){
-      djNote('AI: ' + (e.message || 'no answer')); var w = document.getElementById('djAIWait'); if(w) w.textContent = 'That did not work (' + (e.message||'no answer') + '). Falling back to your own AI.'; await new Promise(function(res){ setTimeout(res, 1200); }); var s = document.getElementById('djAISheet'); if(s) s.remove(); return null; }
+      djNote('AI: ' + (e.message || 'no answer')); if(o.onFail){ closeAISheet(); o.onFail(e.message || 'no answer'); return AI_CANCELLED; }   /* 3 Dec · from Family Money's build: a run that reads by itself says what happened, rather than opening a copy-and-paste AI */
+      var w = document.getElementById('djAIWait'); if(w) w.textContent = 'That did not work (' + (e.message||'no answer') + '). Falling back to your own AI.'; await new Promise(function(res){ setTimeout(res, 1200); }); var s = document.getElementById('djAISheet'); if(s) s.remove(); return null; }
   }
   async function builtIn(prompt){
     try{
@@ -3193,7 +3198,7 @@
          straight to the door; otherwise web:true would be quietly answered from memory. */
       var local = o.web ? null : await builtIn(withCircle(o, o.prompt));
       if(local){ deliver(o, local); return; }
-      var viaD = await viaDaraja(o);
+      var viaD = o.noDoor ? null : await viaDaraja(o);   /* 3 Dec · from Family Money's build: "Ask my own AI instead" skips the door on purpose */
       if(viaD === AI_CANCELLED) return;   /* they read the words and backed out. Cancel means cancel — falling through to the
                                              next sender would put the same words back on screen under a different
                                              name, which reads as nagging and is a second chance to send by accident.

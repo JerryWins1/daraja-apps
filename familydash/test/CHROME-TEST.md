@@ -8,6 +8,8 @@ Read `daraja-apps/CLAUDE.md` first and follow it. Do not work from a paraphrase.
 
 ## Rules
 
+- **Use the built-in browser if you have one** (at 360×780), not Jerry's own Chrome, unless he asks: all the apps share one web address and his real data. The folder step still needs his Chrome or his hand.
+
 - **Practice only.** Open https://jerrywins1.github.io/daraja-apps/familydash/ . The purple band must say **Practice**. If it
   doesn't, tap **Switch** and choose Practice. Never touch "Ours", which is Jerry's real household.
 - **His statements never leave the Mac.** Never copy a figure, a payee or a file into the repo, a pull request, or another chat.
@@ -23,8 +25,8 @@ Read `daraja-apps/CLAUDE.md` first and follow it. Do not work from a paraphrase.
 
 | # | do | should see |
 | --- | --- | --- |
-| 1 | Reload until the footer says v24.3 or later. | The version beside the title. |
-| 2 | Household (bottom bar) → ⚙️ Settings → More → Start over → OK. | The first screen: "My Money Helper", a big ✨ AI "Set it up with me", "Show me an example family first". A five-card tour may open first; tap Skip tour. |
+| 1 | Reload until the footer says v24.4 or later. | The version beside the title. |
+| 2 | Open https://jerrywins1.github.io/daraja-apps/familydash/?practice=fresh — it empties the Practice copy only (Settings › Start over is there only once setup is finished). | The first screen: "My Money Helper", a big ✨ AI "Set it up with me", "Show me an example family first". A five-card tour may open first; tap Skip tour. |
 | 3 | Tap ✨ AI Set it up with me. | A chat. The header says "Set up our money · step 1 of …". The level question, with three buttons. |
 | 4 | Tap Level 3 · The whole family picture. | One blue bubble for the answer, with "✎ Change". Then "What to get ready", a list of 8 folders. |
 | 5 | Tap I have them ready. | "Who is in the household". |
