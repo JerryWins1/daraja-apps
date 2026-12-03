@@ -1255,7 +1255,21 @@ function instep(){
   walk(ROOT);
   const loaded = builds.filter(bn => pages.some(f => {
     try { return fs.readFileSync(f, 'utf8').includes(bn); } catch (e) { return false; } }));
-  ck('more than one house build is live', loaded.length > 0, loaded);
+  /* 3 Dec. THIS CHECK'S NAME WAS A LIE and it mattered today. It says "more than one house
+     build is live" and asserts loaded.length > 0 -- at least one -- so it passed happily the
+     moment Family Money moved onto v90 and left exactly one build standing. Worse, this whole
+     group compares builds against each other: with one build there is nothing to compare, so
+     every function is trivially "in every build" and the group can no longer find drift at
+     all. It would have sat green for ever having stopped being a check, which is the thing it
+     was written to prevent happening to the house.
+     ONE BUILD IS THE GOAL, not a failure -- three separate faults in one night came from a
+     second copy drifting. So it is said out loud and the comparison is skipped rather than
+     run on nothing. If a second build ever goes live again the group wakes up with it. */
+  ck('a house build is live at all', loaded.length > 0, loaded);
+  if (loaded.length < 2) {
+    ck('one house build, so there is nothing that can drift apart', true, loaded);
+    return;
+  }
 
   const defs = {};
   for (const bn of loaded) {
@@ -2963,6 +2977,70 @@ async function shouting(b, port){
   await p.close(); await ctx.close();
 }
 
+async function agreed(b, port){
+  console.log('\nThe one promise about data leaving the phone');
+  /* 3 Dec. o.agreed arrived with Family Money when it moved onto this build, and the idea is
+     right -- Jerry, 18 November, on being asked over and over inside one reading run: "there
+     was like 3 or 4 questions along the way... can you just do that on your own?"
+     As it arrived the house honoured it from the very first ask. Measured on a clean profile:
+     djAI.ask({agreed:true}) showed NO box and the request was away before any tap. One of
+     Family Money's five callers passes agreed:true outright rather than reading its own flag,
+     and what that one sends is a line off a bank statement.
+     So agreed suppresses the REPEATS and never the first thing an app ever sends. Both halves
+     are checked, because each passes perfectly while the other is broken: a house that always
+     asks keeps the promise and loses Jerry's point; one that never asks the other way round. */
+  const devs = require('playwright').devices;
+  const open = async () => {
+    const ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
+    const sent = [];
+    await ctx.route('**/control/ai.json*', r => r.fulfill({ contentType: 'application/json',
+      body: JSON.stringify({ endpoint: 'https://door.test/ask' }) }));
+    await ctx.route('https://door.test/ask', r => { sent.push(1);
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ text: 'ok' }) }); });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(3000);
+    return { ctx, p, sent };
+  };
+  const ask = (p, agreed) => p.evaluate(a => { window.djAI.ask({ title: 'T', want: 'text',
+    prompt: 'A charge reads: WHOLE FOODS 1234. What kind of business is it?', agreed: a || undefined }); }, agreed);
+  const box = p => p.evaluate(() => {
+    const s = document.getElementById('djAISheet');
+    return s ? (s.innerText || '').replace(/\s+/g, ' ') : null; });
+
+  /* without it, nothing changes: the words are shown and nothing moves */
+  {
+    const { ctx, p, sent } = await open();
+    await ask(p, false); await p.waitForTimeout(1600);
+    const t = await box(p);
+    ck('with no agreed, the words are shown before anything is sent',
+       !!t && /Sending to Daraja/.test(t) && sent.length === 0, { shown: !!t, sent: sent.length });
+    await p.close(); await ctx.close();
+  }
+
+  /* THE FIRST THING AN APP EVER SENDS IS NEVER UNSEEN, whatever it asserts */
+  {
+    const { ctx, p, sent } = await open();
+    await ask(p, true); await p.waitForTimeout(1600);
+    const t = await box(p);
+    ck('agreed cannot send the first thing unseen', !!t && sent.length === 0, { shown: !!t, sent: sent.length });
+
+    /* and once they have said yes, it stops asking -- which is the whole point of agreed */
+    await p.evaluate(() => { const s = document.getElementById('djAISheet'); if (!s) return;
+      const go = [...s.querySelectorAll('button')].find(x => /Send it/i.test(x.textContent || '')); if (go) go.click(); });
+    await p.waitForTimeout(1800);
+    const after = sent.length;
+    ck('  their yes sends it, and is remembered', after === 1
+       && await p.evaluate(() => { try { return Object.keys(localStorage).some(k => /^dj_ai_seen_/.test(k)); } catch (e) { return false; } }), after);
+    await p.evaluate(() => { try { djHouseClose(); } catch (e) {} });
+    await p.waitForTimeout(400);
+    await ask(p, true); await p.waitForTimeout(1800);
+    ck('  and the next one does not ask again', (await box(p)) === null && sent.length === after + 1,
+       { boxAgain: (await box(p)) !== null, sent: sent.length });
+    await p.close(); await ctx.close();
+  }
+}
+
 async function buried(b, port){
   console.log('\nAn app\u2019s overlay cannot bury the house\u2019s own screen');
   /* 3 Dec. Picking a bigger number than the apps is a game the house cannot win: nine of them
@@ -3232,6 +3310,7 @@ async function wayback(b, port){
     ['tint', () => tint(b, s.port)],
     ['wayback', () => wayback(b, s.port)],
     ['buried', () => buried(b, s.port)],
+    ['agreed', () => agreed(b, s.port)],
     ['shouting', () => shouting(b, s.port)],
     ['look', () => look(b, s.port)],
     ['reach', () => reach(b, s.port)],

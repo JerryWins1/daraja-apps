@@ -2874,6 +2874,28 @@
      was the decision; sending MORE of them was not. So on the door path the words on screen
      are byte for byte the words that are POSTed, which is the only thing that makes a
      preview worth having. */
+  /* 3 Dec. o.agreed arrived with Family Money when it moved onto this build, and it is the
+     right idea: Jerry, 18 November, on being asked over and over inside one reading run --
+     "there was like 3 or 4 questions along the way... can you just do that on your own?"
+     But as it arrived it was a bare assertion, and the house honoured it from the very first
+     ask. Measured on a clean profile: djAI.ask({agreed:true}) showed NO box and the request
+     was away before any tap, while the same call without it showed the words and sent nothing.
+     One of Family Money's five callers passes agreed:true outright rather than reading its own
+     "they said yes" flag, and what that one sends is a line off a bank statement.
+     The house makes exactly one promise about data leaving the phone: you are shown the words
+     first. So agreed now suppresses the REPEATS, which is what Jerry objected to, and never
+     the first thing an app ever sends. Once the person has accepted the box once for this app,
+     the house remembers it and agreed is honoured from then on -- so Family Money behaves
+     exactly as its chat intended after that first yes, and a fresh install cannot send a
+     statement line unseen. The house remembers it, not the app, because the whole point is
+     that it is not the app's word to give. */
+  function djAISeenKey(){ return 'dj_ai_seen_' + djRefKey(slugOf()); }
+  function djAISeen(set){
+    try{
+      if(set){ localStorage.setItem(djAISeenKey(), '1'); return true; }
+      return localStorage.getItem(djAISeenKey()) === '1';
+    }catch(e){ return false; }   /* no storage: the box is shown, which is the safe way to be wrong */
+  }
   function confirmWords(o, opt){
     opt = opt || {};
     return new Promise(function(done){
@@ -2919,7 +2941,7 @@
         var cb = b.querySelector('#djAICircle');
         if(cb){ try{ localStorage.setItem('dj_circle_include', cb.checked ? '1' : '0'); }catch(e){} }
         o.prompt = (cb && cb.checked) ? (djCircle.summary() + '\n\n' + b.querySelector('#djAIQ').value) : b.querySelector('#djAIQ').value;
-        closeAISheet(); done(true);
+        closeAISheet(); try{ djAISeen(1); }catch(e){} done(true);
       };
       var sw = b.querySelector('#djAISw');
       if(sw) sw.onclick = function(){ closeAISheet(); done(false); if(opt.onAlt) opt.onAlt(); };
@@ -3103,7 +3125,7 @@
        so no other app is touched: o.agreed (the person already said yes to this whole run, so each batch goes without its own
        box; Jerry, 18 Nov: "there was like 3 or 4 questions along the way… can you just do that on your own?"), o.wait (the
        app's own words while it waits), and o.onFail (below). */
-    if(!o.agreed){ var ok = await confirmWords(o, { who: 'Daraja\u2019s own AI', go: 'Send it \u2192', circle: false, file: o.file });
+    if(!o.agreed || !djAISeen()){ var ok = await confirmWords(o, { who: 'Daraja\u2019s own AI', go: 'Send it \u2192', circle: false, file: o.file });
       if(!ok) return AI_CANCELLED; }
     var b = sheet('<div style="font-weight:900;font-size:19px;margin-bottom:6px">' + esc(o.title || 'Asking…') + '</div><p id="djAIWait" style="margin:0;color:#55605B;font-size:15px">' + esc(o.wait || 'Thinking — a few seconds.') + '</p>');
     try{
