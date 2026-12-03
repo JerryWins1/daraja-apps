@@ -100,6 +100,48 @@ The page should feel like a control panel you're in charge of, not a form. Easy 
 
 ## 4 · Getting around
 
+### Explaining the app the first time: read it to them
+
+**This is the standard.** Jerry, 3 December, after hearing One Thing read its own welcome aloud:
+
+> "I love your new way of reading and displaying text. That's really the way it should be. That should become
+> the standard of all the places that we're teaching and want to explain something, especially for the first time."
+
+One Thing built it (adapted from WhyGolf) and handed it to the house, so every app gets the same thing rather
+than five chats each inventing one. A few short lines, spoken, each word lighting as it is said; the line being
+read big, the one before it shrinking and fading up and away; a soft orb that pulses while the voice talks;
+**Skip** and **Sound** always on screen; and one button at the end.
+
+An app switches it on and supplies its own words. Nothing else:
+
+```js
+window.DJ_READ = true                                  // reads welcome.json beside the page
+window.DJ_READ = { src:'...', label:'...', go:'...', auto:false }
+```
+
+Record the words with `shop/voicemaker.py`'s own `build()`/`encode()`, the way
+`Apps (installable site)/nownext/make_welcome.py` does, so the voice matches that app's store videos and the
+words live in one place. It writes `welcome.json` — `{lines, cues:[[from,to]...], h}` — beside `welcome.m4a`.
+
+What the house does for you, so no app should build it again:
+
+- opens it **once**, on a first visit, and remembers
+- puts **"🔊 Hear the welcome again"** in the ❓ menu. Don't add a footer link or a floating pill for it;
+  a person looking for something the house gave them should find it where the rest of the house is
+- holds its own first-run screens back while it reads — no setup card, no Home Screen card, no notice,
+  and the Daraja bar steps aside. One screen at a time
+- keeps it on top of anything the app draws over it
+
+**The words move on with no sound, and that is the ordinary case, not the unhappy one.** A phone refuses to
+play audio before the person has tapped anything, so most first runs are silent until they tap **Sound**. The
+clock comes from the audio when it is really playing and from a plain timer otherwise, so the reading never
+stalls waiting for a voice that was refused. Write the lines so they still read well in silence.
+
+**Only Jerry can sign off the voice.** A cloud chat has no audio and cannot play an m4a, so it can check the
+reading — lines, timing, words lighting, Skip, the end — and nothing about how it sounds. Send him the app
+and ask.
+
+
 - **Opening the app: one screen, steady.** The first thing drawn is the screen the person will use, and it stays put:
   - a first-time visitor → the first page (what it does, and the ✨ AI "set it up with me" button)
   - someone set up → the dashboard, with the co-pilot strip and dials already there
