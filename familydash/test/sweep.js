@@ -4,6 +4,7 @@ const { chromium, devices } = require('playwright');
 (async()=>{const b=await chromium.launch(); const ctx=await b.newContext({...devices['iPhone 13'], acceptDownloads:true}); const p=await ctx.newPage();
 let errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('dialog',d=>{ dialogs.push(d.message().slice(0,80)); d.dismiss().catch(()=>{}); }); let dialogs=[];
 const OUT=process.argv[2]; let n=0; const bad=[];
+await p.addInitScript(()=>{ try{ localStorage.setItem('dj_seen_familydash_tour','1'); localStorage.setItem('dj_seen_familydash_tourmain','1'); }catch(e){} });   /* the first-time tour is walk.js's job; these tests start past it */
 await p.goto('http://localhost:8731/familydash/?practice=fresh'); await p.waitForTimeout(700);
 await p.evaluate(()=>{ gvExample(); db.mode=''; db.gv={job:'',step:0,log:[],chat:[]}; save(); });
 const state=()=>p.evaluate(()=>{ const vis=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'; const sh=document.getElementById('sheet'); const c=document.querySelector('.gdc');
