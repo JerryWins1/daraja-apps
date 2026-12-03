@@ -4,7 +4,7 @@
 3 Dec 2026, Jerry, after seeing WhyGolf's spoken welcome ("kinda cool"), relayed by the Store Manager.
 The words live in LINES below and in welcome.json; the page reads welcome.json, so change them here and
 re-record. It uses shop/voicemaker.py's own build() and encode(), so the voice matches the store videos
-(Piper by default; VOICE=elevenlabs for Jerry's voice, which spends credits). It is audio for one screen,
+(VOICE=elevenlabs is Jerry's voice, the standard: run it that way; without it Piper is used). It is audio for one screen,
 not a store video, so it is not in shop/apps_data.js and does not appear in the video list."""
 import os, sys, json, tempfile, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__))
