@@ -292,6 +292,13 @@ node shop/checkvideos.js <app>            # watch them, the way Jerry watches th
   through (does the screen follow the words, does the voice run without stopping); read the store
   card (is any of it untrue now).
 
+## Testing an app before the testers
+
+**The Chrome test is the standard first gate:** a chat on Jerry's Mac drives his Chrome through the app's own tester script
+(`testers/scripts/<app>.json`), step by step, and reports faults to the app's chat. The procedure, rules and report shape are
+in `docs/chrome-test.md`; read that, do not restate it. After a change that moves a screen, an app chat ends its message with
+"Chrome test ready: say *Chrome test <app>*." It never counts as a tester pass in Ready to Sell.
+
 ## Secrets
 
 Never ask for a secret in chat, and never accept one: client secrets, API keys, access tokens,
