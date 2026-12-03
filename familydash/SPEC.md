@@ -1815,3 +1815,14 @@ Jerry, 1 Dec (relayed overnight): "can't just throw me on a page and think I'm g
   set-up chat. It now opens only if the first screen, or the dashboard, is still what's showing.
 - Tests close the tour the way a newcomer would (walk.js) or start past it (break, break2, train, sweep).
 - Tested: walk 56/0, break and break2 clean, sweep 143/0, house `instep` 2/0.
+
+## v24.2 · 3 Dec — four faults from Jerry's real-folder run (1 Dec)
+
+- **It asked about his homes while the AI was still reading his bank PDFs.** Step 5 now says "Still reading your statements
+  with the AI…" with only ‹ Back, and asks once the reading is finished.
+- **"Too many at once — give it a moment" asked him to tap Try again.** The app now takes the pause itself: it waits 20, 40,
+  then 60 seconds and tries again, with a Stop button, before asking anyone.
+- **"Community Trust Bank Statements 7308 Old ••7308".** A name no longer repeats its own last four digits or the folder's
+  word "Statements": "Community Trust Bank Old ••7308".
+- **"Georgia home and Florida home and Illinois home"** now reads "Georgia home, Florida home and Illinois home".
+- Tested: the wait message with a pretend AI read in progress (screenshot), walk 56/0, break clean.
