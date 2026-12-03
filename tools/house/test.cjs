@@ -2977,6 +2977,60 @@ async function shouting(b, port){
   await p.close(); await ctx.close();
 }
 
+async function alive(b, port){
+  console.log('\nThe house is actually RUNNING on every app, not merely linked');
+  /* 3 Dec, and this is the third time this exact fault has reached Jerry. Advent carried a
+     complete inlined copy of an older house that set window.__djHouse before the real script
+     loaded, so the real one hit `if(window.__djHouse) return;` and did nothing. Tonight the
+     same shape turned up on two more: breakeven and founding each carry 2,095 lines of house
+     v65 inlined at line 4 of their <head>, above their own <script src="house-v90.js">.
+     Measured: window.djBack undefined, no way-back bar, djRead undefined. Everything merged
+     since October -- the install help, the darker blue, the sheet contrast, the bar, the
+     overlay defence, the consent fix -- is simply not on those two apps.
+
+     NO CHECK I HAD COULD SEE IT. instep compares the house FILES that apps load, and these
+     apps do load house-v90.js; it just never runs. same reads the version off the script tag,
+     which is how this was found at all, but only because the stale copy happens to carry an
+     old id. A file being referenced says nothing about whether it ran.
+     So this asks the only question that matters: on this app, is the real house ALIVE? One
+     page each, one property. It is slower than reading files and it is the difference between
+     a check and a comforting green. */
+  const devs = require('playwright').devices;
+  const pages = [];
+  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (e.name === 'node_modules' || e.name === '.git') continue;
+    const f = path.join(d, e.name);
+    if (e.isDirectory()) walk(f); else if (e.name === 'index.html') pages.push(f); } };
+  walk(ROOT);
+  const apps = pages
+    .filter(f => { try { return /<script[^>]+src="[^"]*house-v\d/.test(fs.readFileSync(f, 'utf8')); } catch (e) { return false; } })
+    /* the root page's path is a bare "index.html" with no directory, so stripping only
+       "/index.html" left it asking for /index.html/ -- a folder that does not exist. It runs
+       the house perfectly at /. My check's bug, found by it reporting the root as dead. */
+    .map(f => path.relative(ROOT, f).replace(/(^|\/)index\.html$/, ''));
+  ck('there are apps to check', apps.length >= 50, apps.length);
+
+  const dead = [];
+  const ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
+  for (const app of apps) {
+    const p = await ctx.newPage();
+    try {
+      const want = app ? `http://localhost:${port}/${encodeURI(app)}/` : `http://localhost:${port}/`;
+      await p.goto(want, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await p.waitForTimeout(1800);
+      /* a page that sends you somewhere else never runs the house, and should not: home/ and
+         the root forward to the store, which is a front door doing its job rather than a
+         dead house. Judged by where the page ended up, not by a list of names to keep. */
+      if (!p.url().startsWith(want)) { await p.close(); continue; }
+      const live = await p.evaluate(() => !!window.djBack && typeof window.djBack.push === 'function');
+      if (!live) dead.push(app || '(the root page)');
+    } catch (e) { dead.push((app || '(the root page)') + ' (' + String(e.message || e).split('\n')[0].slice(0, 40) + ')'); }
+    await p.close();
+  }
+  await ctx.close();
+  ck('the real house runs on every app that links it', dead.length === 0, dead);
+}
+
 async function read(b, port){
   console.log('\nThe spoken welcome \u2014 how an app explains itself the first time');
   /* 3 Dec. Jerry, after hearing One Thing read its own welcome aloud: "I love your new way of
@@ -3438,6 +3492,7 @@ async function wayback(b, port){
     ['buried', () => buried(b, s.port)],
     ['agreed', () => agreed(b, s.port)],
     ['read', () => read(b, s.port)],
+    ['alive', () => alive(b, s.port)],
     ['shouting', () => shouting(b, s.port)],
     ['look', () => look(b, s.port)],
     ['reach', () => reach(b, s.port)],
