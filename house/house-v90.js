@@ -1025,6 +1025,11 @@
       box.appendChild(r); return r;
     }
     row('show', '▶️', 'Show me how', function(){ w.remove(); djBackPush(simpleSheet); showMeHow(); });
+    /* 3 Dec: an app with a spoken welcome gets ONE way back to it, here, rather than each app
+       inventing its own. One Thing had grown a footer link and a floating pill for this; a
+       person looking for something the house gave them should find it under the ❓. */
+    if(window.djRead && djRead.has()) row('read', '\u{1F50A}', 'Hear the welcome again',
+      function(){ w.remove(); djBackClear(); djRead.open(); });
     var sizeWord = function(){ var v = textSize(); return v === 1 ? 'normal' : v === 1.15 ? 'bigger' : 'biggest'; };
     var big = row('text', 'Aa', 'Bigger text <small style="font-weight:600;color:#55605B">(now ' + sizeWord() + ')</small>', function(e, r){
       var i = (SIZES.indexOf(textSize()) + 1) % SIZES.length; try{ localStorage.setItem('dj_textsize', String(SIZES[i])); }catch(x){} applyTextSize();
@@ -2701,7 +2706,7 @@
      setup card above the Home Screen card, are deliberate, and a covering element of ours is
      left alone. It stops short of the maximum so there is always somewhere above it to go. */
   var DJ_TOPS = ['djDockSheet','djAISheet','djA2HS','djInstall','djSetup','djTour','djMenu',
-                 'djShowSheet','djMoreSheet','djNotice','djHello','djWelcome'];
+                 'djShowSheet','djMoreSheet','djNotice','djHello','djWelcome','djRead'];
   function djOnTop(el, tries){
     if(!el || !el.parentNode || !document.body) return;
     try{
@@ -4097,7 +4102,7 @@
      person who had asked for it, earlier tonight.
      This one asks only what it needs to: is one of the app's OWN opening screens up. */
   function appCardUp(){
-    var ids = ['djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard'], H = window.innerHeight;
+    var ids = ['djRead','djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard'], H = window.innerHeight;
     try{ var gd = document.querySelector('.gdc');
          if(gd){ var gc = getComputedStyle(gd), gr = gd.getBoundingClientRect();
                  if(gc.display !== 'none' && gc.visibility !== 'hidden' && +gc.opacity > 0 && gr.height > 40) return true; } }catch(e){}
@@ -4137,7 +4142,7 @@
     return false;
   }
   function cardOpen(){
-    var ids = ['djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard'], H = window.innerHeight;
+    var ids = ['djRead','djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard'], H = window.innerHeight;
     /* 29 Nov, from the My Circle chat: #djSetup opened OVER a guided djGuide chat and caught
        every tap, so the chat could not be used at all -- two set-ups on one first visit, which
        section 4 of the standard forbids. My Circle had to set DJ_MINE = false to escape it, and
@@ -4528,6 +4533,175 @@
      So the list is empty: the card is built, tested and ready, and is for an app that opens
      with nothing to read. An app asks for it with window.DJ_WELCOME = true. Which answer Jerry
      prefers is his to settle in the morning; what must not happen is both at once. */
+
+  /* ── 20 · THE SPOKEN WELCOME — how an app explains itself the first time ──
+     3 Dec 2026. Jerry, after hearing One Thing read its own welcome aloud: "I love your new
+     way of reading and displaying text. That's really the way it should be. That should become
+     the standard of all the places that we're teaching and want to explain something,
+     especially for the first time."
+     One Thing built it (adapted from WhyGolf) and its chat handed it over to be made shared.
+     This is that piece. The shape is theirs and is kept: a few short lines, spoken, each word
+     lighting as it is said; the line being read big, the one before it shrinking and fading
+     up and away; a soft orb that pulses while the voice talks; Skip and Sound always on
+     screen; and a "Let's begin" at the end.
+
+     THE WORDS MOVE ON WITH NO SOUND, and that is not a nicety -- it is the normal case. A
+     phone refuses to play audio before the person has tapped anything, so the first run of
+     this is almost always silent until they tap Sound. The clock comes from the audio when it
+     is really playing and from a plain timer otherwise, so the reading never stalls waiting
+     for a voice that was refused.
+
+     AN APP SWITCHES IT ON, the house never decides for it:
+         window.DJ_READ = true                 // reads welcome.json beside the page
+         window.DJ_READ = { src:'...json', label:'...', go:'...', auto:false }
+     That is deliberate given v90's "nothing opens by itself": this is the one thing Jerry
+     asked to open on a first visit, so it does, but only where an app has asked for it.
+
+     The data is whatever shop/voicemaker.py already makes -- {lines, cues:[[from,to]...], h}
+     beside a welcome.m4a -- so an app records with the same voice as its store videos and
+     changes the words in one place. A cloud chat cannot hear any of it; the voice is Jerry's
+     to judge on a real phone. What is checked here is the reading: the lines, the timing, the
+     words lighting, Skip, the end, and that it is met once and not again. */
+  var DJ_READ_KEY = 'dj_read_seen_';
+  function readOpts(){
+    try{
+      if(!window.DJ_READ) return null;
+      var o = (window.DJ_READ === true) ? {} : window.DJ_READ;
+      return (o && typeof o === 'object') ? o : {};
+    }catch(e){ return null; }
+  }
+  function readSeen(set){
+    var k = DJ_READ_KEY + djRefKey(slugOf());
+    try{
+      if(set){ localStorage.setItem(k, '1'); return true; }
+      return localStorage.getItem(k) === '1';
+    }catch(e){ return !!set; }   /* no storage: never pin somebody in a loop of it */
+  }
+  function readCSS(){
+    if(document.getElementById('djReadCSS')) return;
+    var st = document.createElement('style'); st.id = 'djReadCSS';
+    st.textContent =
+      '#djRead{position:fixed;inset:0;z-index:2147483200;background:#FBF7EF;color:#1F2622;display:flex;'
+      + 'flex-direction:column;align-items:center;font:16px/1.4 -apple-system,system-ui,sans-serif;'
+      + 'padding:calc(18px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom))}'
+      + '#djRead .djrBar{width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center}'
+      + '#djRead .djrBar button{font:inherit;font-weight:800;font-size:15px;min-height:44px;padding:8px 16px;'
+      + 'border-radius:999px;border:1.5px solid #C9C1AE;background:#fff;color:#1F2622;cursor:pointer}'
+      + '#djRead .djrOrb{width:86px;height:86px;border-radius:50%;margin:28px 0 10px;flex:none;'
+      + 'background:radial-gradient(circle at 35% 35%,#FFE7B0,#F2B25B 55%,#E0653C 100%);'
+      + 'box-shadow:0 0 30px rgba(242,178,91,.55)}'
+      + '#djRead.talking .djrOrb{animation:djrOrb 1.6s ease-in-out infinite}'
+      + '@keyframes djrOrb{50%{transform:scale(1.08);box-shadow:0 0 60px rgba(242,178,91,.95)}}'
+      + '#djRead .djrStage{position:relative;flex:1;width:100%;max-width:560px;display:flex;'
+      + 'flex-direction:column;justify-content:center;overflow:hidden}'
+      + '#djRead .djrLn{font-weight:800;font-size:30px;line-height:1.25;transition:all .6s ease}'
+      + '#djRead .djrLn.old{font-size:19px;font-weight:700;opacity:.35;transform:translateY(-6px);margin-bottom:16px}'
+      + '#djRead .djrLn.gone{opacity:0;transform:translateY(-40px);height:0;margin:0;overflow:hidden}'
+      + '#djRead .djrW{opacity:.12;transition:opacity .25s}#djRead .djrW.on{opacity:1}'
+      + '#djRead .djrGo{width:100%;max-width:560px;font:inherit;font-weight:800;font-size:19px;min-height:58px;'
+      + 'border:0;border-radius:16px;background:#23504F;color:#fff;cursor:pointer;visibility:hidden}'
+      + '#djRead .djrGo.show{visibility:visible}'
+      + '@media (prefers-color-scheme:dark){#djRead{background:#0F2233;color:#EAF2F8}'
+      + '#djRead .djrBar button{background:#15304A;color:#EAF2F8;border-color:#F2B25B}}'
+      + '@media (prefers-reduced-motion:reduce){#djRead .djrOrb{animation:none!important}'
+      + '#djRead .djrLn,#djRead .djrW{transition:none}}';
+    document.head.appendChild(st);
+  }
+  var DJ_R = { w:null, a:null, d:null, raf:0, muted:false, t0:0, at:-1 };
+  function readNow(){
+    var A = DJ_R.a;
+    return (A && !A.paused && !DJ_R.muted && !A.ended) ? A.currentTime : (performance.now() - DJ_R.t0) / 1000;
+  }
+  function readLine(i){
+    var st = DJ_R.w.querySelector('.djrStage');
+    var olds = st.querySelectorAll('.djrLn.old');
+    for(var k = 0; k < olds.length; k++) (function(x){
+      x.classList.add('gone'); setTimeout(function(){ try{ x.remove(); }catch(e){} }, 700); })(olds[k]);
+    var cur = st.querySelector('.djrLn.cur');
+    if(cur){ cur.classList.remove('cur'); cur.classList.add('old');
+      var ws = cur.querySelectorAll('.djrW'); for(var j = 0; j < ws.length; j++) ws[j].classList.add('on'); }
+    var d = document.createElement('div'); d.className = 'djrLn cur';
+    d.innerHTML = String(DJ_R.d.lines[i]).split(' ').map(function(w){
+      return '<span class="djrW">' + esc(w) + '</span>'; }).join(' ');
+    st.appendChild(d);
+  }
+  function readTick(){
+    if(!DJ_R.w || !DJ_R.d) return;
+    var t = readNow(), cues = DJ_R.d.cues, i = -1, k;
+    for(k = 0; k < cues.length; k++) if(t >= cues[k][0]) i = k;
+    if(i !== DJ_R.at && i >= 0){ readLine(i); DJ_R.at = i; }
+    if(i >= 0){
+      var c = cues[i], words = DJ_R.w.querySelectorAll('.djrLn.cur .djrW'), n = words.length;
+      var p = Math.min(1, (t - c[0]) / Math.max(0.3, c[1] - c[0]));
+      for(k = 0; k < n; k++) words[k].classList.toggle('on', k < Math.ceil(p * n + 0.01));
+    }
+    var end = cues[cues.length - 1][1];
+    DJ_R.w.classList.toggle('talking', t < end);
+    if(t >= end + 0.4){
+      DJ_R.w.classList.remove('talking');
+      var go = DJ_R.w.querySelector('.djrGo'); if(go) go.classList.add('show');
+      var last = DJ_R.w.querySelectorAll('.djrLn.cur .djrW');
+      for(k = 0; k < last.length; k++) last[k].classList.add('on');
+      return;
+    }
+    DJ_R.raf = requestAnimationFrame(readTick);
+  }
+  function readClose(){
+    readSeen(1);
+    if(DJ_R.raf) cancelAnimationFrame(DJ_R.raf); DJ_R.raf = 0;
+    if(DJ_R.a){ try{ DJ_R.a.pause(); }catch(e){} }
+    if(DJ_R.w){ try{ DJ_R.w.remove(); }catch(e){} DJ_R.w = null; }
+    DJ_R.at = -1;
+  }
+  function readOpen(){
+    var o = readOpts(); if(!o || DJ_R.w || !document.body) return;
+    var src = o.src || 'welcome.json';
+    fetch(src, { cache: 'no-cache' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+      if(!d || !d.lines || !d.lines.length || !d.cues || d.cues.length !== d.lines.length) return;
+      readCSS();
+      DJ_R.d = d; DJ_R.at = -1; DJ_R.muted = false;
+      var w = document.createElement('div'); w.id = 'djRead';
+      w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+      w.setAttribute('aria-label', o.label || ('Welcome to ' + (document.title || 'this app').split(/\s+[—·|]\s+/)[0]));
+      w.innerHTML = '<div class="djrBar"><button type="button" data-snd>🔊 Sound on</button>'
+        + '<button type="button" data-skip>Skip ✕</button></div>'
+        + '<div class="djrOrb" aria-hidden="true"></div><div class="djrStage" aria-live="polite"></div>'
+        + '<button type="button" class="djrGo">' + esc(o.go || 'Let’s begin →') + '</button>';
+      document.body.appendChild(w); DJ_R.w = w;
+      var snd = w.querySelector('[data-snd]');
+      var label = function(){ snd.textContent = DJ_R.muted ? '🔇 Sound off' : '🔊 Sound on'; };
+      w.querySelector('[data-skip]').onclick = readClose;
+      w.querySelector('.djrGo').onclick = readClose;
+      var A = null;
+      try{ A = new Audio((o.audio || src.replace(/\.json(\?.*)?$/, '.m4a')) + '?h=' + (d.h || '')); }catch(e){}
+      DJ_R.a = A;
+      snd.onclick = function(){
+        DJ_R.muted = !DJ_R.muted; label();
+        if(!A) return;
+        if(DJ_R.muted){ DJ_R.t0 = performance.now() - A.currentTime * 1000; try{ A.pause(); }catch(e){} }
+        else { try{ A.currentTime = readNow(); }catch(e){}
+          var pl = null; try{ pl = A.play(); }catch(e){}
+          if(pl && pl.catch) pl.catch(function(){ DJ_R.muted = true; label(); }); }
+      };
+      DJ_R.t0 = performance.now();
+      /* the phone says no to sound before a tap far more often than it says yes, so this is
+         the ordinary path, not the unhappy one: the words carry on and Sound turns it on */
+      var pl = null; try{ if(A) pl = A.play(); }catch(e){}
+      if(pl && pl.catch) pl.catch(function(){ DJ_R.muted = true; label(); });
+      label();
+      DJ_R.raf = requestAnimationFrame(readTick);
+    }).catch(function(){});
+  }
+  window.djRead = { open: function(){ readClose(); try{ localStorage.removeItem(DJ_READ_KEY + djRefKey(slugOf())); }catch(e){} readOpen(); },
+                    has: function(){ return !!readOpts(); } };
+  function readLater(){
+    var o = readOpts(); if(!o || embedded) return;
+    if(o.auto === false) return;
+    if(readSeen()) return;
+    if(djFrontDoor() || kidsPage() || crisisPage()) return;
+    setTimeout(readOpen, 400);
+  }
+
   var DJ_WELCOME_ON = [];
   function oneWelcome(){
     try{
@@ -5436,7 +5610,7 @@
       var up = function(e){ if(!e) return false;
         var c = getComputedStyle(e), r = e.getBoundingClientRect();
         return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > 0 && r.height > 40; };
-      var ids = ['djTour','djSetup','djInstall','djMenu','djDockSheet','djAISheet','djMoreSheet','djShowSheet',
+      var ids = ['djRead','djTour','djSetup','djInstall','djMenu','djDockSheet','djAISheet','djMoreSheet','djShowSheet',
                  'djStart','introOv','fsIntro','djGate','hello','welcome','firstRun','djCoachCard'];
       for(var i = 0; i < ids.length; i++) if(up(document.getElementById(ids[i]))) return true;
       return up(document.querySelector('.gdc'));
@@ -5483,7 +5657,7 @@
     }catch(e){}
   }
 
-  function seniorsPass(){ try{ applyLook(); }catch(e){} try{ noticeLater(); }catch(e){} try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded && !DJ_SIMPLE){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); try{ showMeLater(); }catch(e){} try{ purposeLater(); }catch(e){} (function(){
+  function seniorsPass(){ try{ applyLook(); }catch(e){} try{ noticeLater(); }catch(e){} try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded && !DJ_SIMPLE){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); try{ readLater(); }catch(e){} try{ showMeLater(); }catch(e){} try{ purposeLater(); }catch(e){} (function(){
       /* 29 Nov, from the Business Manager chat: this card arrives about 3 seconds in on a second
          visit and STAYS until it is tapped, so it is a box sitting over the opening screen, which
          section 4 does not allow. The other house notes go away by themselves; this one does not,

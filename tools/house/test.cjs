@@ -2977,6 +2977,186 @@ async function shouting(b, port){
   await p.close(); await ctx.close();
 }
 
+async function alive(b, port){
+  console.log('\nThe house is actually RUNNING on every app, not merely linked');
+  /* 3 Dec, and this is the third time this exact fault has reached Jerry. Advent carried a
+     complete inlined copy of an older house that set window.__djHouse before the real script
+     loaded, so the real one hit `if(window.__djHouse) return;` and did nothing. Tonight the
+     same shape turned up on two more: breakeven and founding each carry 2,095 lines of house
+     v65 inlined at line 4 of their <head>, above their own <script src="house-v90.js">.
+     Measured: window.djBack undefined, no way-back bar, djRead undefined. Everything merged
+     since October -- the install help, the darker blue, the sheet contrast, the bar, the
+     overlay defence, the consent fix -- is simply not on those two apps.
+
+     NO CHECK I HAD COULD SEE IT. instep compares the house FILES that apps load, and these
+     apps do load house-v90.js; it just never runs. same reads the version off the script tag,
+     which is how this was found at all, but only because the stale copy happens to carry an
+     old id. A file being referenced says nothing about whether it ran.
+     So this asks the only question that matters: on this app, is the real house ALIVE? One
+     page each, one property. It is slower than reading files and it is the difference between
+     a check and a comforting green. */
+  const devs = require('playwright').devices;
+  const pages = [];
+  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (e.name === 'node_modules' || e.name === '.git') continue;
+    const f = path.join(d, e.name);
+    if (e.isDirectory()) walk(f); else if (e.name === 'index.html') pages.push(f); } };
+  walk(ROOT);
+  const apps = pages
+    .filter(f => { try { return /<script[^>]+src="[^"]*house-v\d/.test(fs.readFileSync(f, 'utf8')); } catch (e) { return false; } })
+    /* the root page's path is a bare "index.html" with no directory, so stripping only
+       "/index.html" left it asking for /index.html/ -- a folder that does not exist. It runs
+       the house perfectly at /. My check's bug, found by it reporting the root as dead. */
+    .map(f => path.relative(ROOT, f).replace(/(^|\/)index\.html$/, ''));
+  ck('there are apps to check', apps.length >= 50, apps.length);
+
+  const dead = [];
+  const ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
+  for (const app of apps) {
+    const p = await ctx.newPage();
+    try {
+      const want = app ? `http://localhost:${port}/${encodeURI(app)}/` : `http://localhost:${port}/`;
+      await p.goto(want, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await p.waitForTimeout(1800);
+      /* a page that sends you somewhere else never runs the house, and should not: home/ and
+         the root forward to the store, which is a front door doing its job rather than a
+         dead house. Judged by where the page ended up, not by a list of names to keep. */
+      if (!p.url().startsWith(want)) { await p.close(); continue; }
+      const live = await p.evaluate(() => !!window.djBack && typeof window.djBack.push === 'function');
+      if (!live) dead.push(app || '(the root page)');
+    } catch (e) { dead.push((app || '(the root page)') + ' (' + String(e.message || e).split('\n')[0].slice(0, 40) + ')'); }
+    await p.close();
+  }
+  await ctx.close();
+  ck('the real house runs on every app that links it', dead.length === 0, dead);
+}
+
+async function read(b, port){
+  console.log('\nThe spoken welcome \u2014 how an app explains itself the first time');
+  /* 3 Dec. Jerry, after hearing One Thing read its own welcome aloud: "I love your new way of
+     reading and displaying text. That's really the way it should be. That should become the
+     standard of all the places that we're teaching and want to explain something, especially
+     for the first time." One Thing built it, its chat handed it over, and this is the shared
+     piece. The shape is theirs and is kept.
+
+     A CLOUD CHAT CANNOT HEAR ANY OF IT. This container has no audio and cannot play an m4a,
+     so nothing here says the voice is right -- that is Jerry on a real phone, and the one
+     thing these checks must not pretend to cover. What they do cover is the READING: the
+     lines arriving in order, the words lighting as they are said, the end, Skip, and being
+     met once rather than every time.
+     That is not a thin substitute. A phone refuses to play audio before the person has tapped
+     anything, so the silent path IS the ordinary first run -- the words move on a plain
+     timer until they tap Sound. What runs here is what most people meet. */
+  const devs = require('playwright').devices;
+  const DATA = { lines: ['Welcome to the test app.', 'It keeps one small job in front of you.',
+                         'Everything stays on this phone.'],
+                 cues: [[0, 1], [1.2, 2.6], [2.8, 4.2]], h: 'deadbeef' };
+  /* stubbed rather than a fixture app committed to the repo: the house reads welcome.json
+     beside the page, so routing that one request is the whole of what an app has to provide */
+  const open = async () => {
+    const ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
+    await ctx.route('**/welcome.json*', r => r.fulfill({ contentType: 'application/json',
+      body: JSON.stringify(DATA) }));
+    await ctx.addInitScript(() => { window.DJ_READ = true; });
+    const p = await ctx.newPage();
+    const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 90)));
+    await p.goto(`http://localhost:${port}/jarbyjar/`, { waitUntil: 'domcontentloaded' });
+    return { ctx, p, errs };
+  };
+  const look = p => p.evaluate(() => {
+    const w = document.getElementById('djRead');
+    if (!w) return { up: false };
+    const cur = w.querySelector('.djrLn.cur');
+    const ws = cur ? [...cur.querySelectorAll('.djrW')] : [];
+    return { up: true, cur: cur ? cur.textContent.replace(/\s+/g, ' ').trim() : null,
+             lit: ws.filter(x => x.classList.contains('on')).length, words: ws.length,
+             old: w.querySelectorAll('.djrLn.old').length,
+             talking: w.classList.contains('talking'),
+             end: !!w.querySelector('.djrGo.show') };
+  });
+
+  {
+    const { ctx, p, errs } = await open();
+    await p.waitForTimeout(900);
+    const a = await look(p);
+    ck('an app that asks for it is read to on a first visit', a.up === true, a);
+    ck('  the first line is up, and part-lit as it is said',
+       a.cur === DATA.lines[0] && a.lit > 0 && a.lit < a.words, a);
+
+    await p.waitForTimeout(1100);
+    const bb = await look(p);
+    ck('  the next line takes over, the one before it shrinking away',
+       bb.cur === DATA.lines[1] && bb.old === 1, bb);
+
+    /* the way on appears 0.4s after the last cue ends (4.2s), so 4.6s is the exact boundary
+       and waiting to it is a race with itself -- first run of this check landed on it and
+       reported every word lit, talking off, and the button not yet there. */
+    await p.waitForTimeout(3400);
+    const c = await look(p);
+    ck('  at the end every word is lit and the way on appears',
+       c.cur === DATA.lines[2] && c.lit === c.words && c.end === true && c.talking === false, c);
+    ck('  and nothing threw while it read', errs.length === 0, errs);
+    await p.close(); await ctx.close();
+  }
+
+  /* met once. The whole point of a first-run screen is that it is not a wall every time. */
+  {
+    const { ctx, p } = await open();
+    await p.waitForTimeout(1200);
+    await p.evaluate(() => { const s = document.querySelector('#djRead [data-skip]'); if (s) s.click(); });
+    await p.waitForTimeout(500);
+    ck('Skip closes it', !(await p.evaluate(() => !!document.getElementById('djRead'))));
+    ck('  and it is remembered', await p.evaluate(() => {
+      try { return Object.keys(localStorage).some(k => /^dj_read_seen_/.test(k)); } catch (e) { return false; } }));
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2200);
+    ck('  a second visit is not read to again', !(await p.evaluate(() => !!document.getElementById('djRead'))));
+
+    /* one way back to it, in the ? menu. One Thing had grown a footer link AND a floating
+       pill for this; a person looking for something the house gave them should find it where
+       everything else of ours is. */
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(900);
+    ck('  the \u2753 menu offers to read it again',
+       await p.evaluate(() => !!document.querySelector('#djDockSheet [data-row="read"]')));
+    await p.evaluate(() => { const r = document.querySelector('#djDockSheet [data-row="read"]'); if (r) r.click(); });
+    await p.waitForTimeout(1500);
+    ck('  and that row really plays it', await p.evaluate(() => !!document.getElementById('djRead')));
+    await p.close(); await ctx.close();
+  }
+
+  /* ONE SCREEN AT A TIME. The house's own first-run screens must wait their turn behind it,
+     which is the pile-up Jerry has complained about more than once. */
+  {
+    const { ctx, p } = await open();
+    await p.waitForTimeout(2200);
+    const r = await p.evaluate(() => ({
+      read: !!document.getElementById('djRead'),
+      setup: !!document.getElementById('djSetup'),
+      card: !!document.getElementById('djA2HS'),
+      notice: !!document.getElementById('djNotice'),
+      barShown: (() => { const t = document.getElementById('djTint');
+        return t ? getComputedStyle(t).display !== 'none' : false; })() }));
+    ck('nothing of the house\u2019s comes up over it',
+       r.read === true && !r.setup && !r.card && !r.notice && r.barShown === false, r);
+    await p.close(); await ctx.close();
+  }
+
+  /* and an app that never asked for it gets none of it, menu row included */
+  {
+    const ctx = await b.newContext({ ...devs['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.goto(`http://localhost:${port}/ourtable/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForTimeout(2500);
+    await p.evaluate(() => (document.getElementById('djDockToggle')||{click(){}}).click());
+    await p.waitForTimeout(900);
+    const r = await p.evaluate(() => ({ read: !!document.getElementById('djRead'),
+      row: !!document.querySelector('#djDockSheet [data-row="read"]') }));
+    ck('an app that did not ask for it is left alone', !r.read && !r.row, r);
+    await p.close(); await ctx.close();
+  }
+}
+
 async function agreed(b, port){
   console.log('\nThe one promise about data leaving the phone');
   /* 3 Dec. o.agreed arrived with Family Money when it moved onto this build, and the idea is
@@ -3311,6 +3491,8 @@ async function wayback(b, port){
     ['wayback', () => wayback(b, s.port)],
     ['buried', () => buried(b, s.port)],
     ['agreed', () => agreed(b, s.port)],
+    ['read', () => read(b, s.port)],
+    ['alive', () => alive(b, s.port)],
     ['shouting', () => shouting(b, s.port)],
     ['look', () => look(b, s.port)],
     ['reach', () => reach(b, s.port)],
