@@ -1834,3 +1834,8 @@ Jerry, 1 Dec (relayed overnight): "can't just throw me on a page and think I'm g
   the setup questions now the screen-by-screen button is gone (s36), the button's new words (s45, s49, s51), the Our money box
   (s33g), the store card's name (s35), and a new step s45b for reading a real folder with the AI.
 - Videos were not re-recorded: they are on hold until Jerry picks one format (docs/app-design.md §8).
+
+## v24.3 · 3 Dec — "✎ Change" on every answer bubble
+
+Jerry: tapping a blue answer bubble to change it "works really well", but the pencil was "not very clear". Each bubble now ends
+in a clear "✎ Change" pill. Walk 56/0.
