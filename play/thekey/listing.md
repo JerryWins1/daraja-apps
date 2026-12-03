@@ -43,3 +43,10 @@ The Key is free. It is made by Daraja Studio, an affiliate of Loving InDeed, whi
 2. **Make the Android package** from https://jerrywins1.github.io/daraja-apps/thekey/ with PWABuilder (https://www.pwabuilder.com) or Bubblewrap. Package name suggested: `studio.daraja.thekey`. Let Google Play hold the app signing key (Play App Signing). The upload key that the tool makes is a secret: it stays with the account owner, never in this repo and never in a chat.
 3. **Prove the website is ours.** Google gives a fingerprint once the package is uploaded. It goes in a file that must sit at `https://jerrywins1.github.io/.well-known/assetlinks.json`. That address is the root of the site, which needs a repository named `jerrywins1.github.io` (it does not exist yet) or a domain name of our own. Without it the app still opens, but with a browser bar across the top.
 4. Upload the package and the pictures, fill in the form from this page, and send it for review.
+
+## Done 3 Dec 2026
+
+- Draft app created in the Loving InDeed, Inc. Play Console (organization account, identity and trader status verified).
+  Name The Key, package `com.lovingindeed.thekey` (permanent), free, English (United States). Nothing is live.
+- Testing rule: the dashboard shows closed testing as optional and offers "Create and publish a release" to the
+  production track with no 12-testers-for-14-days step. Items stay greyed until the setup tasks are done, so look again then.
