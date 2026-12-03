@@ -1851,3 +1851,9 @@ A chat on Jerry's Mac ran `test/CHROME-TEST.md` in Chrome and stopped at step 7 
 - **"This statement has 2 accounts"** no longer names the same account twice: its own line says "✓ This account".
 - **The test file:** step 2 starts from `?practice=fresh`.
 - Tested: the quiet-AI message (pretend stuck read), walk 56/0, house `instep` and `wired` green.
+
+## v24.5 · 3 Dec — no AI ask claims a yes it was never given
+
+The house chat found that "What is this?" (a line off a bank statement) and the setup chat's typed questions passed
+`agreed` outright. Both now read `db.guide.aiOk`, like every other ask, so the words are shown first until the person has said yes.
+Walk 56/0.
