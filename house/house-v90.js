@@ -916,6 +916,46 @@
     if(toggleBtn) dockEl.appendChild(toggleBtn);   /* always the bottom of the stack */
     var smp = document.getElementById('djShowMe'); if(smp && toggleBtn && smp.nextSibling !== toggleBtn) dockEl.insertBefore(smp, toggleBtn);
     paint();
+    dockSeat();
+  }
+
+  /* v90.1 · 4 Dec 2026 — THE ? SITS ON THE TOP BAR. Jerry, after the 3 Dec test run of every app
+     ("the floating ? and Saved cover text"): "Yes, fix it." Measured first at 360x780: floating in
+     the bottom corner, the ? was on top of a button, a box or a line of words in 19 of the 24 apps
+     that show it. The house's own bar across the top already pays for its 44px and keeps its right
+     end empty (the name is padded both sides by the width of the way-back link), so the ? goes
+     there and covers nothing. When the bar is away -- the store, the crisis page, a kids page, or
+     while an app's own welcome is up -- the ? is back in the bottom corner exactly as before.
+     To undo: make dockSeat() return at its first line. */
+  var DOCK_Q_CSS = null;
+  function barUp(){ try{ var b = document.getElementById('djTint'); return !!(b && b.style.display !== 'none' && b.getBoundingClientRect().height > 0); }catch(e){ return false; } }
+  function dockSeat(){
+    try{
+      if(!dockEl) return;
+      if(toggleBtn && DOCK_Q_CSS === null) DOCK_Q_CSS = toggleBtn.style.cssText;
+      var up = barUp();
+      if(up){
+        dockEl.style.top = 'env(safe-area-inset-top,0px)';
+        dockEl.style.bottom = 'auto';
+        dockEl.style.right = 'calc(2px + env(safe-area-inset-right))';
+        if(toggleBtn){
+          var wb = document.getElementById('djWayBack'), ink = (wb && wb.style.color) || '#1F2622';
+          /* still 44x44 to the finger; the ring is drawn inside it so it reads as part of the bar */
+          toggleBtn.style.setProperty('background', 'radial-gradient(circle at center, transparent 0 13.5px, currentColor 14px 15.5px, transparent 16px)', 'important');
+          toggleBtn.style.setProperty('color', ink, 'important');
+          toggleBtn.style.setProperty('border', '0', 'important');
+          toggleBtn.style.setProperty('box-shadow', 'none', 'important');
+          toggleBtn.style.setProperty('font-size', '16px', 'important');
+        }
+      } else if(dockEl.__djUp){
+        dockEl.style.top = 'auto';
+        if(toggleBtn && DOCK_Q_CSS !== null) toggleBtn.style.cssText = DOCK_Q_CSS;
+        var lift = occupied();
+        dockEl.style.right  = 'calc(10px + env(safe-area-inset-right))';
+        dockEl.style.bottom = 'calc(' + (lift + 10) + 'px + env(safe-area-inset-bottom))';
+      }
+      dockEl.__djUp = up;
+    }catch(e){}
   }
 
   var toggleBtn = null, openDock = false;
@@ -1395,6 +1435,10 @@
       try{ var H = window.innerHeight, top = H;   /* v48: sit above a bottom tab bar, never on it */
         Array.prototype.forEach.call(document.body.children, function(el){ if(el === pulseEl) return; var c = getComputedStyle(el); if(c.position !== 'fixed' || c.display === 'none') return; var r = el.getBoundingClientRect(); if(r.bottom > H - 4 && r.height < H * 0.3 && r.width > window.innerWidth * 0.5 && r.top < top) top = r.top; });
         pulseEl.style.bottom = top < H ? 'calc(' + Math.round(H - top + 8) + 'px + env(safe-area-inset-bottom))' : 'calc(14px + env(safe-area-inset-bottom))'; }catch(e){}
+      /* v90.1 · 4 Dec: with the house bar up, "Saved" shows ON the bar for its second, over the app's
+         name, instead of over whatever the app has in its bottom-left corner. No bar: as before. */
+      try{ var tb = document.getElementById('djTint'); if(tb && tb.style.display !== 'none' && tb.getBoundingClientRect().height > 0){ pulseEl.style.top = 'calc(6px + env(safe-area-inset-top,0px))'; pulseEl.style.bottom = 'auto'; pulseEl.style.left = '50%'; pulseEl.style.transform = 'translateX(-50%)'; }
+           else { pulseEl.style.top = 'auto'; pulseEl.style.left = 'calc(12px + env(safe-area-inset-left))'; pulseEl.style.transform = 'none'; } }catch(e){}
       pulseEl.style.opacity = '1';
       setTimeout(function(){ if(pulseEl) pulseEl.style.opacity = '0'; }, 1100);
     }catch(e){}
@@ -5281,6 +5325,7 @@
             bar.style.display = ''; wash.style.display = ''; back.style.display = ''; fitName();
             if(st2 && barPad !== null){ st2.textContent = barPad; barPad = null; }
           }
+          try{ dockSeat(); }catch(e){}   /* v90.1: the ? rides on this bar, and leaves it when the bar steps aside */
         }catch(e){}
       };
       step();

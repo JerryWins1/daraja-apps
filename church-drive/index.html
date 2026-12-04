@@ -167,7 +167,8 @@ body.djglass .srow button{ background:rgba(255,255,255,.14) !important; color:#f
  <div class="goalrow">🎯 The drive's goal: <input type="number" id="goal" min="0" inputmode="numeric" onchange="setGoal(this.value)"><b class="ponly" id="goalP"></b> sets</div>
  <h3 id="hBox">Everything, A to Z</h3><p class="hintline">Type how many in the box, then tap <b>＋</b>. Leave the box empty to add one. Tap the number itself to fix the total.</p><div class="card" id="listBox"></div>
  <div class="add"><input id="newN" placeholder="＋ add an item (e.g. Jump rope)" onkeydown="if(event.key==='Enter')addIt()"><button onclick="addIt()">Add</button></div>
- <p class="foot">Shoebox Counter v1.23 · 2026-11-30 · counts save on this device · Daraja Studio · <button onclick="newYear()">↻ start a new drive</button></p>
+ <p class="foot" style="margin:14px 0 0"><button type="button" onclick="window.scrollTo(0,0)" style="font:inherit;font-size:16px;font-weight:700;border:1px solid var(--lineS);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer">↑ Back to the total</button></p>
+ <p class="foot">Shoebox Counter v1.25 · 2026-12-03 · counts save on this device · Daraja Studio · <button onclick="newYear()">↻ start a new drive</button></p>
 </main>
 <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div class="sbox">
  <h2 id="sName"></h2><div style="color:var(--faint);font-size:13px" id="sSub"></div>
@@ -225,6 +226,7 @@ function save(){ try{ localStorage.setItem(KEY,JSON.stringify(db)); }catch(e){ t
 const $=id=>document.getElementById(id);
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let cur=null;
+const nice=s=>String(s||'').replace(/\s*\/\s+/g,' / ');
 function canBuild(){let m=Infinity,who='';db.items.forEach(it=>{if(it.box&&!it.plenty){if(it.q<m){m=it.q;who=it.n;}}});
  /* 7 Oct deep check: every item that runs out first, and how many are short of the goal */
  const low=db.items.filter(it=>it.box&&!it.plenty&&it.q===m).sort(az).map(it=>it.n), shortN=db.items.filter(it=>it.box&&!it.plenty&&it.q<db.goal).length;
@@ -233,6 +235,9 @@ function head(){
  const cb=canBuild();
  $('canN').textContent=cb.n;
  $('bott').textContent=cb.n<db.goal&&cb.who?(cb.shortN>1?('Short on '+cb.shortN+' items — '+(cb.low.length>1?'first to run out: '+cb.low.slice(0,2).join(', ')+(cb.low.length>2?' and '+(cb.low.length-2)+' more':''):cb.who+' runs out first')+'. Tap “Send the group” for the full list.'):('Short on: '+cb.who+(cb.n>0?' — it runs out first':''))):'';
+ /* 3 Dec 2026: with nothing counted yet, "first to run out … and 9 more" read oddly. Say it plainly. Names are shown with tidy " / " spacing; what is saved is not touched. */
+ $('bott').textContent=nice($('bott').textContent);
+ if(db.goal>0&&cb.who&&!db.items.some(it=>(+it.q||0)>0)) $('bott').textContent='Nothing counted yet. Tap ＋ on an item as things come in.';
  if(cb.n>=db.goal&&db.goal>0){$('bott').textContent='🎉 Goal covered — every item in a set has enough!';$('bott').style.color='var(--green)';}else{$('bott').style.color='var(--red)';}
  $('goal').value=db.goal; if($('goalP')) $('goalP').textContent=db.goal;
 }
@@ -241,7 +246,7 @@ function rowHtml(it){
  if(it.plenty)sub='<small class="done">plenty ✓</small>';
  else if(it.box){const need=db.goal-it.q;sub=need>0?`<small class="need">need ${need} more for ${db.goal} sets</small>`:`<small class="done">enough for the goal ✓</small>`;}
  const ctl=it.plenty?`<span class="q">∞</span>`:`<b class="ponly pq">${it.q}</b><button class="pm minus" onclick="amt('${it.id}',-1)" aria-label="Take away" title="Take away">−</button><button class="qbtn" onclick="qaOpen('${it.id}')" aria-label="Now ${it.q} — tap to fix the total" title="Tap to fix the total">${it.q}</button><button class="pm plus" onclick="amt('${it.id}',1)" aria-label="Add" title="Add">＋</button><input class="amt" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="how many" aria-label="How many to add to ${esc(it.n)}" oninput="amtLive(this)" onkeydown="if(event.key==='Enter')amt('${it.id}',1)" autocomplete="off">`;
- return `<div class="row" data-id="${it.id}"><span class="nm" onclick="openSheet('${it.id}')"><b>${esc(it.n)}</b> ${it.box?'<span class="boxchip">EVERY SET</span>':''}${sub}</span>${ctl}</div>`;
+ return `<div class="row" data-id="${it.id}"><span class="nm" onclick="openSheet('${it.id}')"><b>${esc(nice(it.n))}</b> ${it.box?'<span class="boxchip">EVERY SET</span>':''}${sub}</span>${ctl}</div>`;
 }
 /* A to Z, ignoring capitals and punctuation, so “Combs/ brushes” sits among the C's — and anything you add finds its own place */
 const az=(a,b)=>String(a.n).replace(/[^a-z0-9]/gi,'').toLowerCase().localeCompare(String(b.n).replace(/[^a-z0-9]/gi,'').toLowerCase());
@@ -760,7 +765,10 @@ render();
     'knives, saws or razor blades','toy guns, knives or military figures',
     'wearable camouflage clothing','anything scary'];   /* re-checked 2 Oct 2026 */
   var SHIP_PER_BOX = 10;                    /* the shipping donation per shoebox */
-  var COLLECTION = {from:'16 November', to:'23 November 2026', iso:'2026-11-16'};
+  var COLLECTION = {from:'16 November', to:'23 November 2026', iso:'2026-11-16', endIso:'2026-11-23'};
+
+  /* v1.24 (3 Dec 2026): once the week has passed, stop announcing it. */
+  function weekOver(){ return new Date() > new Date(COLLECTION.endIso + 'T23:59:59'); }
 
   function daysLeft(){
     var d = Math.ceil((new Date(COLLECTION.iso + 'T12:00:00') - new Date()) / 86400000);
@@ -826,7 +834,7 @@ render();
     lines.push('(Soap and toothpaste used to be fine — they are not allowed any more.)');
     lines.push('');
     var dl = daysLeft();
-    lines.push('Drop-off week is ' + COLLECTION.from + '–' + COLLECTION.to
+    if(!weekOver()) lines.push('Drop-off week is ' + COLLECTION.from + '–' + COLLECTION.to
                + (dl > 0 ? ' — ' + dl + ' days away.' : '.'));
     lines.push('Each box also needs a $' + SHIP_PER_BOX + ' shipping donation, so '
                + bx(s.goal) + ' ' + (s.goal === 1 ? 'is' : 'are') + ' $' + (s.goal * SHIP_PER_BOX).toLocaleString() + ' altogether.');
@@ -933,8 +941,10 @@ render();
     setTimeout(function(){ var dd = host.querySelector('details'); if(dd && wasOpen) dd.open = true; }, 0);
     host.innerHTML =
       '<div class="occFact">'
-      + '<div class="occFactRow"><span>🗓 Drop-off week</span><b>' + COLLECTION.from + '–' + COLLECTION.to
-      + (dl > 0 ? ' · ' + dl + ' days' : '') + '</b></div>'
+      + (weekOver()
+          ? '<div class="occFactRow"><span>🗓 Drop-off week</span><b>ended ' + COLLECTION.to + '. Check Samaritan\u2019s Purse for the next dates.</b></div>'
+          : '<div class="occFactRow"><span>🗓 Drop-off week</span><b>' + COLLECTION.from + '–' + COLLECTION.to
+            + (dl > 0 ? ' · ' + dl + ' days' : '') + '</b></div>')
       + '<div class="occFactRow"><span>💵 Shipping at $' + SHIP_PER_BOX + ' a box</span><b>$'
       + (s.goal * SHIP_PER_BOX).toLocaleString() + ' for ' + s.goal + '</b></div>'
       + '<details class="occNo"><summary>🚫 What is not allowed any more</summary>'
