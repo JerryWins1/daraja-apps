@@ -1607,14 +1607,21 @@
     var shareAtBottom = /iPhone|iPod/.test(ua);            /* iPad puts the toolbar at the top */
     var hidden = djIosMajor() >= 26;                        /* Compact layout: Share is behind the page menu */
     var blue = opts.blue || '#1F6BA8';
+    /* v90.2 · 4 Dec 2026 — ONE STEP AT A TIME. Jerry, reading the steps on his own iPhone:
+       "there could be 5 of them in a row... how would you walk somebody through each one of
+       these steps one at a time?" All the steps used to show at once, and the card covered the
+       very screen the person had to look at. Now one step shows, with Back and Next, and
+       "See all the steps" for anyone who wants the whole list. Same words, same pictures. */
+    var STEPS = [];
     var row = function(n, html){
-      return '<div style="display:flex;gap:12px;align-items:flex-start;margin:0 0 10px;text-align:left">'
+      STEPS.push('<div data-s style="display:' + (STEPS.length ? 'none' : 'flex') + ';gap:12px;align-items:flex-start;margin:0 0 10px;text-align:left;font-size:17px">'
         + '<div aria-hidden="true" style="flex:none;width:30px;height:30px;border-radius:50%;background:' + blue + ';'
         + 'color:#fff;font-weight:900;font-size:16px;line-height:30px;text-align:center">' + n + '</div>'
-        + '<div style="flex:1;min-width:0">' + html + '</div></div>';
+        + '<div style="flex:1;min-width:0">' + html + '</div></div>');
+      return '';
     };
     var small = function(t){ return '<div style="color:#55605B;font-size:14.5px">' + t + '</div>'; };
-    var out = '<div style="margin:0 0 10px">';
+    var out = '<div data-djst="0" style="margin:0 0 10px">';
     if(hidden){
       out += row(1, 'At the ' + (shareAtBottom ? 'bottom' : 'top') + ' of the screen, find the bar with the web '
               + 'address in it. Tap the small button just to its <b>left</b> '
@@ -1634,6 +1641,20 @@
         + row(2, 'Slide the list that comes up until you see <b>Add to Home Screen</b>, and tap it.')
         + row(3, 'Tap <b>Add</b>, at the top right.' + small('The icon appears with your other apps.'));
     }
+    var NB = 'font:inherit;font-weight:800;font-size:16px;min-height:44px;padding:8px 16px;border-radius:12px;cursor:pointer;';
+    var GO = "var r=this.closest('[data-djst]'),s=r.querySelectorAll('[data-s]'),i=+r.getAttribute('data-djst')+D;"
+      + "if(i>=0&&i<s.length){r.setAttribute('data-djst',i);for(var k=0;k<s.length;k++)s[k].style.display=k===i?'flex':'none';"
+      + "r.querySelector('[data-n]').textContent='Step '+(i+1)+' of '+s.length;"
+      + "r.querySelector('[data-bk]').style.visibility=i?'visible':'hidden';"
+      + "r.querySelector('[data-nx]').style.display=i===s.length-1?'none':'';}";
+    var ALL = "var r=this.closest('[data-djst]'),s=r.querySelectorAll('[data-s]');for(var k=0;k<s.length;k++)s[k].style.display='flex';"
+      + "r.querySelector('[data-nav]').style.display='none';this.style.display='none';";
+    out += STEPS.join('')
+      + '<div data-nav style="display:flex;align-items:center;gap:8px;margin:2px 0 6px">'
+      + '<button type="button" data-bk aria-label="Back one step" onclick="' + GO.replace('D', '-1') + '" style="' + NB + 'visibility:hidden;border:1.5px solid #C9C1AE;background:#fff;color:#1F2622">\u2039 Back</button>'
+      + '<span data-n aria-live="polite" style="flex:1;text-align:center;font-weight:700;color:#55605B;font-size:15px">Step 1 of ' + STEPS.length + '</span>'
+      + '<button type="button" data-nx aria-label="Next step" onclick="' + GO.replace('D', '1') + '" style="' + NB + 'border:0;background:' + blue + ';color:#fff">Next \u203A</button></div>'
+      + '<button type="button" onclick="' + ALL + '" style="font:inherit;font-size:14.5px;font-weight:700;min-height:44px;padding:4px 2px;border:0;background:transparent;color:' + blue + ';text-decoration:underline;cursor:pointer">See all the steps</button>';
     return out + '</div>';
   }
   /* the page-menu button beside the address bar: short lines, drawn rather than named */
