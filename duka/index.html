@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<!-- Duka · Electronics Shop · v2.5 · 2026-12-03 — the example shop says so once (no pop-up over the tip); on Today the numbers come before the first-time tip; “Customers” fits in the bottom bar.
+<!-- Duka · Electronics Shop · v2.6 · 2026-12-04 — a phone number has to look like one (sale, repair, customer). v2.5 · 2026-12-03 — the example shop says so once (no pop-up over the tip); on Today the numbers come before the first-time tip; “Customers” fits in the bottom bar.
      v2.4 · 2026-12-01 — the first time: a short tip the first time each part is opened (Got it, never again); “Start here” on a new shop's Today; Sell says to add stock first when there is none; each question says why it is asked.
      v2.3 · 2026-11-29 — ✨ Tell the AI: a third way to record a sale, built and SWITCHED OFF (AI_SALE_ON = false; preview with ?ai=1).
      v2.2 · 2026-11-29 — each shop chooses how it records a sale: 📝 Simple screen (default) or 🧭 Step by step; asked at set-up, changed in Settings.
@@ -274,11 +274,11 @@
 <div id="sheetHost"></div>
 <div id="guideHost"></div>
 <div class="toast" id="toast" role="status"></div>
-<footer class="ver" id="ver">Duka v2.5 · 2026-12-03 · Daraja Studio</footer>
+<footer class="ver" id="ver">Duka v2.6 · 2026-12-04 · Daraja Studio</footer>
 
 <script>
 'use strict';
-const VERSION = 'v2.5 · 2026-12-03';
+const VERSION = 'v2.6 · 2026-12-04';
 const KEY = 'dj_duka_v1';
 window.DJ_OWNS = { k:['dj_duka_v1'], p:['dj_duka_'] };
 /* v2.0.1 · 29 Nov — one set-up, first time only: Duka has its own (Karibu → example shop or my own shop), so the
@@ -310,6 +310,10 @@ const DAY = 864e5;
 const daysAgo = (t) => Math.floor((startOf(Date.now()) - startOf(t)) / DAY);
 function startOf(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
 function first(name) { return String(name || '').trim().split(/\s+/)[0] || ''; }
+/* v2.6 · 4 Dec — a phone number has to look like one (found by typing "not a phone" into a Deni sale: it was saved).
+   Empty is allowed where the phone is optional. Digits, spaces, + ( ) - only, and 9 to 13 digits. */
+function phoneBad(v) { v = String(v || '').trim(); if (!v) return false; const d = v.replace(/\D/g, ''); return !/^[\d\s+()\-]+$/.test(v) || d.length < 9 || d.length > 13; }
+function phoneStop(v, id) { if (!phoneBad(v)) return false; toast('That phone number does not look right. Type it like 0712 345 678.'); const e = $(id); if (e) e.focus(); return true; }
 function phone254(p) { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('254')) return d; if (d.startsWith('0')) return '254' + d.slice(1); if (d.length === 9) return '254' + d; return d; }
 function waHref(phone, text) { return 'https://wa.me/' + phone254(phone) + '?text=' + encodeURIComponent(text); }
 function smsHref(phone, text) { return 'sms:' + String(phone || '').replace(/[^\d+]/g, '') + '?&body=' + encodeURIComponent(text); }
@@ -931,6 +935,7 @@ function saveSale() {
   const n = SELL.cname.trim(); let c = n ? D.custs.find((x) => x.name.toLowerCase() === n.toLowerCase()) : null;
   if (SELL.pay === 'Deni' && (!n || (!c && !String(SELL.phone).trim()))) { toast('Deni needs the customer’s name and phone.'); const s = $('sCust'); if (s) s.focus(); return; }
   if (SELL.pay === 'M-Pesa' && SELL.msgAmt != null && Math.round(SELL.msgAmt) !== Math.round(cartTotal()) && !confirm('The M-Pesa message amount does not match the total. Save anyway?')) return;
+  if (n && !c && phoneStop(SELL.phone, 'sPhone')) return;
   if ((SELL.pay === 'M-Pesa' || SELL.pay === 'Card') && !refOk(SELL.ref)) return;
   if (n && !c) { c = { id: uid(), name: n, phone: String(SELL.phone).trim(), ok: !!SELL.ok, notes: '', added: Date.now() }; D.custs.push(c); }
   const t = Date.now();
@@ -1306,6 +1311,7 @@ function custSheet(id) {
 }
 function saveCust(id) {
   const name = $('cName').value.trim(); if (!name) { toast('Name, please.'); return; }
+  if (phoneStop($('cPhone').value, 'cPhone')) return;
   const v = { name, phone: $('cPhone').value.trim(), ok: $('cOk').checked, notes: $('cNotes').value.trim() };
   if (id) Object.assign(cust(id), v); else D.custs.push(Object.assign({ id: uid(), added: Date.now() }, v));
   save(); closeSheet(); route(); toast('Saved.');
@@ -1343,6 +1349,7 @@ function saveRepair() {
   const n = $('rpName').value.trim(), it = $('rpItem').value.trim();
   if (!n || !it) { toast('Customer and item, please.'); return; }
   let c = D.custs.find((x) => x.name.toLowerCase() === n.toLowerCase());
+  if (!c && phoneStop($('rpPhone').value, 'rpPhone')) return;
   if (!c) { c = { id: uid(), name: n, phone: $('rpPhone').value.trim(), ok: false, notes: '', added: Date.now() }; D.custs.push(c); }
   D.repairs.push({ id: uid(), no: ++D.n.rep, cid: c.id, item: it, problem: $('rpProb').value.trim(), price: N($('rpPrice').value), status: 'in', inAt: Date.now(), told: false });
   save(); closeSheet(); go('people', 'repairs'); toast('Repair #R' + D.n.rep + ' saved.');
