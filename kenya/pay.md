@@ -13,11 +13,14 @@ Per app tested, by how long that app's test script is:
 | Test a **small** app (up to 19 steps) | 100 |
 | Test a **normal** app (20–23 steps) | 150 |
 | Test a **big** app (24 steps or more) | 250 |
-| A report that **finds a real problem** | 50 until 28 Nov 2026; **0 from 29 Nov** (Jerry: testers are now given things to try) |
 | **Use an app 5 days** in one week | 100 |
 
-The problem bonus is **per report, not per problem** — a report carrying three
-faults earns 50, once.
+**Finding a problem is not part of pay.** Jerry, 4 December 2026: keep the scale as it
+is, and take the find-a-problem option out. It had paid 50 KES per report (not per
+problem) until 28 November and nothing from 29 November; on 4 December the line was
+also taken off the testers' page and the managers' rate table. Reports filed up to
+28 November keep their 50 KES in the totals: `rates.json` still holds `problem` and
+`problemUntil` so that old sums do not change.
 
 **A report the app accepted is a paid test.** There is no completion gate. The old
 four-part gate (challenge attempt, step results, ease rating, own words) was removed
