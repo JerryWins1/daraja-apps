@@ -290,7 +290,7 @@
   <button data-go="money"><span class="e">💵</span>Money</button>
   <button data-go="more"><span class="e">⚙️</span>More</button>
 </nav>
-<p class="foot noprint" id="bmVer">My Business Organizer v3.1 · 2026-12-03</p>
+<p class="foot noprint" id="bmVer">My Business Organizer v3.2 · 2026-12-04</p>
 <div id="bmPrint"></div>
 <script>
 /* My Business Organizer — one simple app for a one-truck trade business.
@@ -316,7 +316,7 @@ var S = null, preview = false;   /* preview: the tour is showing the example bus
 var KE = /\/business-manager-ke(\/|$)/.test(location.pathname) || /[?&]region=ke\b/.test(location.search);
 function L(us, ke){ return KE ? ke : us; }
 var TAXN = L('Sales tax', 'VAT'), CUR = L('$', 'KES'), TRIPMIN = L(300, 5000);
-var VER = 'v3.1 · 2026-12-03';
+var VER = 'v3.2 · 2026-12-04';
 /* Prices (membership model, Jerry 10 Oct 2026 — matches the business shelf page): quotes only $49 a year, the full
    office $149 a year; the $49 counts toward it, so the upgrade is $100 a year more. Founding members: first year free,
    then half price. Change them here only. No payment gates while testing — nobody pays. */
@@ -485,7 +485,7 @@ var TABS = { home:1, jobs:1, money:1, more:1, prices:1 };
 /* in Quick Quote these screens are hidden (their data is kept) */
 var QBLOCK = { money:1, ahead:1, inv:1, expenses:1, expense:1, import:1, export:1, hours:1, pl:1, receipt:1, receipts:1, rcpt:1, todo:1, sched:1 };
 var route = [], after = null;
-function go(h){ if(location.hash === '#' + h) render(); else location.hash = h; }
+function go(h){ if(SH_PEND){ whenSettled(function(){ go(h); }); return; } if(location.hash === '#' + h) render(); else location.hash = h; }
 function back(){ if(history.length > 1) history.back(); else go('home'); }
 function setHead(title, sub){ var an = appName(); $('ttl').textContent = title; $('ttl').setAttribute('data-v', VER.split(' ')[0]); $('sub').textContent = sub || ''; document.title = an + (title && title !== an ? ' — ' + title : ''); }
 function tabLabels(){
@@ -1289,9 +1289,13 @@ function readCust(prefix){ prefix = prefix || 'c'; return { name:$(prefix + 'n')
 VIEWS.newcust = function(){ setHead('New customer'); return '<div class="card">' + custForm({}) + '<label class="f" for="cno">Notes</label><textarea class="i" id="cno" placeholder="' + L('Gate code, dog’s name, how they found you…', 'Gate, landmark, how they found you…') + '"></textarea></div><button class="btn main full" onclick="BM.saveCust()">Save customer</button>'; };
 VIEWS.editcust = function(){ var c = cust(route[1]); setHead('Edit customer'); return '<div class="card">' + custForm(c) + '<label class="f" for="cno">Notes</label><textarea class="i" id="cno">' + esc(c.notes || '') + '</textarea></div><button class="btn main full" onclick="BM.saveCust(\'' + c.id + '\')">Save</button>'
   + '<button class="btn danger full" style="margin-top:8px" onclick="BM.delCust(\'' + c.id + '\')">Delete customer</button>'; };
+/* v3.2: a phone box that holds words, or too few numbers, is stopped — it used to save “hello” and leave a Call button that dials nothing */
+function phoneBad(v){ v = String(v || '').trim(); if(!v) return false; var d = v.replace(/\D/g, ''); return !/^[\d\s+().\-]+$/.test(v) || d.length < 7 || d.length > 15; }
+function phoneStop(v){ if(!phoneBad(v)) return false; alert('That phone number does not look right. Type it with numbers, like ' + L('847-555-0100', '0712 345 678') + '.'); return true; }
 function saveCust(id){
   var d = readCust(); d.notes = $('cno').value.trim();
   if(!d.name){ alert('Give the customer a name.'); return; }
+  if(phoneStop(d.phone)) return;
   if(id){ Object.assign(cust(id), d); save(); go('cust/' + id); }
   else { d.id = uid(); d.created = today(); S.customers.push(d); save(); go('cust/' + d.id); }
 }
@@ -1321,7 +1325,7 @@ function sampleTitle(){ if(KE) return ({ construction:'Two-room extension', plum
 function toggleNewCust(){ $('ncBox').hidden = !!$('jc').value; }
 function saveNewJob(){
   var cid = $('jc').value;
-  if(!cid){ var c = readCust('n'); if(!c.name){ alert('Who is the job for? Pick a customer or type a name.'); return; } c.id = uid(); c.created = today(); S.customers.push(c); cid = c.id; }
+  if(!cid){ var c = readCust('n'); if(!c.name){ alert('Who is the job for? Pick a customer or type a name.'); return; } if(phoneStop(c.phone)) return; c.id = uid(); c.created = today(); S.customers.push(c); cid = c.id; }
   var title = $('jt').value.trim(); if(!title){ alert('Give the job a short name, like “' + sampleTitle() + '”.'); return; }
   var j = { id:uid(), num:S.seq.job++, customerId:cid, title:title, desc:$('jd').value.trim(), status:'new', created:today(), items:[], times:[], log:[] };
   if($('jb') && $('jb').value.trim()) j.bring = $('jb').value.trim();
@@ -1477,6 +1481,15 @@ function totals(sub, tax, credits, paid){
    Back or edge swipe closes it, and a box opened from another box (Running late → the message) gets a ← Back chip and
    a Back that returns to the box before. Closing a box any other way (✕, Save, Send) takes its steps off the trail. */
 var SHB = 0, SHB_UNWIND = 0;
+/* v3.2 (4 Dec 2026): closing a box steps the browser's history back, and that step lands a moment LATER. Anything that
+   changed screen or left the page in the same tap was undone by it: "+ New" then "New customer" opened nothing, and
+   "WhatsApp" in the message box never left the app. SH_PEND marks that a step back is still on its way; go() and
+   sendVia() wait for it (whenSettled) before they move. */
+var SH_PEND = 0;
+window.addEventListener('popstate', function(){ SH_PEND = 0; });
+function whenSettled(fn){ if(!SH_PEND){ fn(); return; }
+  var done = 0, f = function(){ if(done) return; done = 1; window.removeEventListener('popstate', f); SH_PEND = 0; setTimeout(fn, 0); };
+  window.addEventListener('popstate', f); setTimeout(f, 450); }
 function sheetBack(fn){ if(!window.djBack || djBack.navigating()) return; SHB++; djBack.push(function(){ SHB = Math.max(0, SHB - 1); if(SHB_UNWIND) return; fn(); }); }
 function sheetGone(){ var s = $('bmSheet'); if(!s) return; if(s.querySelector('#tkMic')) micStop(); s.remove(); }
 /* v2.0.8 (21 Nov): the talk box opts out of the back trail (noBack). Jerry tried last night's v1.9.7 side by side and
@@ -1495,7 +1508,9 @@ function sheet(html, onOpen, noBack){
   return w;
 }
 function closeSheet(quiet){ var s = $('bmSheet'); if(!s) return; if(!quiet && s.getAttribute('data-compose')) clearPending(); sheetGone();
-  if(SHB && window.djBack && !djBack.navigating()){ SHB_UNWIND = 1; var n = SHB; while(n-- > 0 && djBack.depth()) djBack.go(); SHB_UNWIND = 0; SHB = 0; } }
+  if(SHB && window.djBack && !djBack.navigating()){ var hs = false; try{ hs = !!(history.state && history.state.djSheet); }catch(e){}
+    SHB_UNWIND = 1; var n = SHB; while(n-- > 0 && djBack.depth()) djBack.go(); SHB_UNWIND = 0; SHB = 0;
+    if(hs && !djBack.depth()){ SH_PEND = 1; setTimeout(function(){ SH_PEND = 0; }, 600); } } }
 function addItem(jid){
   var h = '<h3>Add to the price</h3><p class="muted" style="margin:0 0 10px">Tap one from your price list, or make your own.</p>';
   h += '<button class="opt" onclick="BM.editItem(\'' + jid + '\',-1)"><span class="e">✍️</span><span>Type my own item</span></button>';
@@ -1616,15 +1631,15 @@ function checkPending(){
 }
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') setTimeout(checkPending, 700); });
 function sendVia(how){
-  var o = BM._msg, t = $('mT').value, c = o.c || {};
-  if(how === 'text'){ location.href = 'sms:' + tel(c.phone) + '?&body=' + encodeURIComponent(t); }
+  var o = BM._msg, t = $('mT').value, c = o.c || {}, out = '';
+  if(how === 'text'){ out = 'sms:' + tel(c.phone) + '?&body=' + encodeURIComponent(t); }
   /* 6 Nov: WhatsApp alongside Text it. A number only goes into the link when tel()
      has normalised it to a full international number (+254…); otherwise no number is
      sent and WhatsApp opens its own chat picker, which never breaks and can reach a
      group. */
   else if(how === 'wa'){ var wn = tel(c.phone); wn = (wn.charAt(0) === '+' && wn.length >= 9) ? wn.slice(1) : '';
-    location.href = 'https://wa.me/' + wn + '?text=' + encodeURIComponent(t); }
-  else if(how === 'email'){ location.href = 'mailto:' + encodeURIComponent(c.email) + '?subject=' + encodeURIComponent(o.subject || (S.biz.name || 'A message')) + '&body=' + encodeURIComponent(t); }
+    out = 'https://wa.me/' + wn + '?text=' + encodeURIComponent(t); }
+  else if(how === 'email'){ out = 'mailto:' + encodeURIComponent(c.email) + '?subject=' + encodeURIComponent(o.subject || (S.biz.name || 'A message')) + '&body=' + encodeURIComponent(t); }
   else {
     if(navigator.share){ navigator.share({ text:t }).catch(function(){}); }
     else { var by = function(){ prompt('Copy this, then paste it into a text or email:', t); };
@@ -1633,6 +1648,7 @@ function sendVia(how){
   if(o.jobId){ var j = job(o.jobId); if(j) logJob(j, 'Sent: ' + (o.label || o.kind || 'message')); }
   if(o.onSent) o.onSent();
   clearPending(); save(); closeSheet(); setTimeout(render, 300);
+  if(out) whenSettled(function(){ location.href = out; });   /* v3.2: leave only after the box's step back has landed */
 }
 function message(cid){ var c = cust(cid); compose({ c:c, text:tpl('custom', { c:c }), kind:'message', redo:{ f:'message', a:[cid] } }); }
 function update(jid, kind){
@@ -3067,10 +3083,12 @@ function saveBiz(){
 function setFeat(k, v){ S.features[k] = v; save(); toast((v ? 'On: ' : 'Off: ') + FEAT.filter(function(f){ return f[0] === k; })[0][2]); }
 function savePay(){ var p = S.pay;
   if(KE){ p.mpesaTill = $('pT').value.replace(/\D/g, ''); p.paybill = $('pB').value.replace(/\D/g, ''); p.paybillAcct = $('pBA').value.trim(); p.mpesaPhone = $('pM').value.trim(); p.mpesaName = $('pMN').value.trim(); p.bank = $('pK').value.trim(); p.cash = $('pC').checked ? 'yes' : ''; save(); toast('Saved'); go('more'); return; } p.card = $('pC').value.trim(); p.paypal = $('pP').value.trim().replace(/^.*paypal\.me\//i, '').replace(/\/.*$/, ''); p.venmo = $('pV').value.trim().replace(/^@/, ''); p.cashapp = $('pA').value.trim().replace(/^.*cash\.app\//i, ''); if(p.cashapp && p.cashapp[0] !== '$') p.cashapp = '$' + p.cashapp; p.zelle = $('pZ').value.trim(); p.check = $('pK').value.trim(); save(); toast('Saved'); go('more'); }
-function setPrice(i, k, v){ S.prices[i][k] = k === 'price' ? num(v) : v; save(); }
+function numTyped(v){ v = String(v == null ? '' : v).trim(); return !v || /^\$?\s*(\d{1,3}(,\d{3})+|\d+)(\.\d*)?$/.test(v) || /^\$?\s*\.\d+$/.test(v); }
+/* v3.2: letters or a minus in a price box no longer wipe the old price to 0 or save a negative — the box goes red and the old price is kept until it is right */
+function setPrice(i, k, v){ if(k === 'price' && !numTyped(v)) return; S.prices[i][k] = k === 'price' ? num(v) : v; save(); }
 function delPrice(i){ S.prices.splice(i, 1); save(); render(); }
 function addPrice(){ S.prices.push({ name:'', price:0 }); save(); render(); var ins = document.querySelectorAll('#plist input.grow'); if(ins.length) ins[ins.length - 1].focus(); }
-function setCrew(i, k, v){ S.crew[i][k] = k === 'rate' ? num(v) : v; save(); }
+function setCrew(i, k, v){ if(k === 'rate' && !numTyped(v)) return; S.crew[i][k] = k === 'rate' ? num(v) : v; save(); }
 function delCrew(i){ if(!confirm('Remove ' + (S.crew[i].name || 'this person') + '? Hours already logged stay on the jobs.')) return; S.crew.splice(i, 1); save(); render(); }
 function addCrew(){ S.crew.push({ id:uid(), name:'', rate:'' }); save(); render(); }
 function setChan(c){ S.msg.channel = c; save(); render(); }
