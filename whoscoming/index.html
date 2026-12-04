@@ -199,7 +199,7 @@
 
   <!-- 6 Nov (Jerry): the guest page is the only page an invited person ever sees, and it had no way
        through to the store. One link in the footer that was already here, rather than a second footer. -->
-  <p class="foot">Who’s Coming v1.38 · 2026-12-01 · nothing is sent unless you tap Send · donations help orphans and students in Kenya<br><a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:#7FD3FF;font-weight:700;white-space:nowrap">See the other Daraja apps ›</a></p>
+  <p class="foot">Who’s Coming v1.39 · 2026-12-03 · nothing is sent unless you tap Send · donations help orphans and students in Kenya<br><a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:#7FD3FF;font-weight:700;white-space:nowrap">See the other Daraja apps ›</a></p>
 </div>
 
 <input type="file" id="vcf" accept=".vcf,text/vcard,text/x-vcard" multiple style="display:none" onchange="readVcf(this)">
@@ -238,7 +238,7 @@ function hostLine(){
   if(!db.me.phone){ b='<span class="step">Step 1 of 3</span><br>'+g+'. First, your name and mobile number.'; p='When people answer your question, the answer comes back to this number as a normal text. Your name tells them who is asking.';
     act='<input id="hostName" placeholder="Your name" aria-label="Your name" value="'+esc(db.me.name||'')+'" style="flex:1;min-width:120px;border:0"><input id="hostPhone" inputmode="tel" placeholder="Your mobile" aria-label="Your mobile number" style="flex:1.4;min-width:150px;border:0"><button onclick="hostSave()">Save my number ✓</button>'; }
   else if(!hasPeople && !open.length){ b='<span class="step">Step 2 of 3</span><br>Next, make a group.'; p=db.groups.length?'Add the people to your group: on the People tab, type a name in the group’s card and tap Add.':'Who will you ask? On the People tab, type a group name (like Football team), tap Add group, then add the people in it.'; act='<button onclick="go(\'people\')">👥 Go to People</button>'; }
-  else if(!open.length){ if(!db.asks.length){ b='<span class="step">Step 3 of 3</span><br>Now ask your question.'; p='Tap below, choose the group, type your question, then choose how they can answer.'; } else { b=g+(db.me.name?', '+db.me.name:'')+'.'; p='Nothing is being asked right now. Want to ask a group something?'; } act='<button onclick="toggleNew(true)">＋ Ask something</button>'; }
+  else if(!open.length){ if(!db.asks.length){ b='<span class="step">Last step</span><br>Now ask your question.'; p='Tap below, choose the group, type your question, then choose how they can answer.'; } else { b=g+(db.me.name?', '+db.me.name:'')+'.'; p='Nothing is being asked right now. Want to ask a group something?'; } act='<button onclick="toggleNew(true)">＋ Ask something</button>'; }
   /* Overnight B, 26 Nov 2026: the "answer by" date now does something — the question due soonest comes first, and from the
      day before it says so ("Answers are due tomorrow"), the moment a nudge helps most. */
   else if(waiting.length){ waiting.sort((x,y)=>String(x.a.when||'9999').localeCompare(String(y.a.when||'9999'))); const w=waiting[0]; b=g+'.';
@@ -700,17 +700,19 @@ function wcWelcome(){
 }
 /* First-time tips: one at a time, the first time each part is on screen, "Got it", never again. */
 const WC_TIPS=[
-  {k:'host', el:()=>$('host'), when:()=>!document.querySelector('#p-people.on'), t:'This box always tells you the next thing to do. Start here: type your name and your mobile number, then tap Save.'},
+  {k:'host', done:()=>!!db.me.phone, el:()=>$('host'), when:()=>!document.querySelector('#p-people.on'), t:'This box always tells you the next thing to do. Start here: type your name and your mobile number, then tap Save.'},
   {k:'people', el:()=>$('groupList'), when:()=>!!document.querySelector('#p-people.on'), t:'A group is the people you ask, like “The grandkids”. Make it once, then you can ask it anything. Type each person’s name, or bring them in from your contacts.'},
   {k:'ask', el:()=>document.querySelector('#askList .card[id^="ask-"]'), when:()=>!document.querySelector('#p-people.on'), t:'Your question and the answers. When someone tells you their answer in person, tap Yes, No or Maybe beside their name.'}
 ];
-function wcTips(){ if(WC_FRAMED) return; if(document.getElementById('welcome')||document.getElementById('wcTip')) return; let seen={}; try{ seen=JSON.parse(localStorage.getItem('dj_whoscoming_tips')||'{}'); }catch(e){}
-  const tip=WC_TIPS.find(x=>!seen[x.k] && x.when() && x.el() && x.el().getBoundingClientRect().height>0); if(!tip) return;
+/* 3 Dec 2026: a tip steps aside by itself once you have done what it says (it used to stay over the form until “Got it”). */
+let WC_TIP_NOW=null;
+function wcTips(){ if(WC_FRAMED) return; if(WC_TIP_NOW && WC_TIP_NOW.done && WC_TIP_NOW.done()){ const ok=document.getElementById('wcTipOk'); if(ok) ok.click(); } if(document.getElementById('welcome')||document.getElementById('wcTip')) return; let seen={}; try{ seen=JSON.parse(localStorage.getItem('dj_whoscoming_tips')||'{}'); }catch(e){}
+  const tip=WC_TIPS.find(x=>!seen[x.k] && !(x.done && x.done()) && x.when() && x.el() && x.el().getBoundingClientRect().height>0); if(!tip) return;
   const el=tip.el(); el.scrollIntoView({block:'center'});
   const d=document.createElement('div'); d.id='wcTip'; d.setAttribute('role','status');
   d.innerHTML=`<p>${tip.t}</p><button class="primary" id="wcTipOk">Got it</button>`; document.body.appendChild(d);
-  el.classList.add('wcTipOn');
-  document.getElementById('wcTipOk').onclick=()=>{ seen[tip.k]=1; try{ localStorage.setItem('dj_whoscoming_tips',JSON.stringify(seen)); }catch(e){} el.classList.remove('wcTipOn'); d.remove(); };
+  el.classList.add('wcTipOn'); WC_TIP_NOW=tip;
+  document.getElementById('wcTipOk').onclick=()=>{ WC_TIP_NOW=null; seen[tip.k]=1; try{ localStorage.setItem('dj_whoscoming_tips',JSON.stringify(seen)); }catch(e){} el.classList.remove('wcTipOn'); d.remove(); };
 }
 /* v1.38: decided once. Calling replyMode() here every 1.2s re-drew a guest's answer page and wiped what they had typed. */
 const WC_GUEST=(()=>{ try{ const u=new URL(location.href); return !!(u.searchParams.get('r')||u.searchParams.get('s')); }catch(e){ return false; } })();
