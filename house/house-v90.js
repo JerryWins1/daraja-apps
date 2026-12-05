@@ -1127,6 +1127,8 @@
     if(!(kidsPage() || crisisPage() || /\/control\//.test(location.pathname)))
       row('tell', '✍️', 'Tell it a date or a job',
           function(){ w.remove(); djBackPush(simpleSheet); openTell(); });
+    /* v90.3: My apps first (the page the Daraja picture opens), then the store. */
+    if(!djFrontDoor()) row('myapps', '\u{1F5C2}', 'My apps', null, 'https://jerrywins1.github.io/daraja-apps/home/');
     row('apps', '🌉', 'All Daraja apps', null, 'https://jerrywins1.github.io/daraja-apps/shop/');
     if(window.__djSandbox){   /* a tester's test copy: the way back out stays */
       row('sbx', '🧪', 'Leave the test copy', function(){ djHouseClose(); try{ window.djSandboxLeave(); }catch(e){} });
@@ -1851,7 +1853,7 @@
            already know what an icon is and what holding apps behind one means. */
         wA.innerHTML = '<div style="font-weight:800;font-size:17px;margin-bottom:6px">Keep this on your phone</div>'
           + '<p style="margin:0 0 10px">You can put a picture of Daraja on your phone screen, next to your other things. '
-          + 'Tap it and ' + esc(nameA) + ' opens straight away \u2014 and everything else we make is in there too. '
+          + 'Tap it and your apps are there, ' + (/^(shop|store)$/.test(slugOf()) ? 'the store' : esc(nameA)) + ' included. '
           + 'You only do this once.</p>'
           /* the line Jerry asked for after choosing one icon. To undo it, say "take the save-a-copy
              line off the Home Screen card". Only where the app really has a Save a copy button to
@@ -1990,7 +1992,34 @@
      So the store counts as the front door. It is where the icon is added from, and the icon
      Jerry ended up with on his own phone is called Daraja Store. The storage key still uses
      DJ_HOME_SLUG, so nobody's "already added it" is forgotten. */
-  function djFrontDoor(){ var s = slugOf(); return s === DJ_HOME_SLUG || s === 'shop' || s === 'store'; }
+  /* v90.3 · 4 Dec 2026 — MY APPS. Jerry: "I would have a Daraja Studio app. I open that, and then any of
+     my personal apps could be on there. I get another button for the store. Then you only have to
+     download the shortcut once." He saw a picture and said "Yes, build it". So home/ is a real page
+     again (Daraja · My apps) and it no longer forwards to the store, which means the store stops
+     counting as the front door: the picture is added from My apps, is called Daraja, and opens My apps.
+     To undo: put the two store names back in the line below and restore home/ v1.10. */
+  function djFrontDoor(){ var s = slugOf(); return s === DJ_HOME_SLUG; }
+  /* The list My apps shows. Written on this phone only, never sent: which app folders were opened,
+     when, and under what name. Not for a guest answering a link, a test copy, a page inside a frame,
+     the crisis tool, or the pages that are visited rather than kept. */
+  function djMyAppsNote(){
+    try{
+      if(embedded || guestVisit() || window.__djSandbox || djFrontDoor() || crisisPage()) return;
+      var base = '/'; try{ base = new URL(djSiteBase()).pathname; }catch(e){}
+      var p = decodeURIComponent(location.pathname).replace(/\/index\.html$/, '').replace(/\/beta\/?$/, '');
+      if(p.indexOf(base) === 0) p = p.slice(base.length);
+      p = p.replace(/^\/+|\/+$/g, '').toLowerCase();
+      if(!p || /\.[a-z0-9]+$/.test(p)) return;
+      if(/(^|\/)(shop|store|home|install|help|welcome|control|whats-new|testers|testday|feedback-studio|founding|join|start|story|house|give|kenya|friends|business|organize|church-apps|church)$/.test(p)) return;
+      var rec = {}; try{ rec = JSON.parse(localStorage.getItem('dj_myapps') || '{}') || {}; }catch(e){ rec = {}; }
+      var m = /[?&]mode=([a-z0-9_-]+)/i.exec(location.search || '');
+      var old = rec[p] || {};
+      rec[p] = { t: Date.now(), n: djAppName().slice(0, 40), m: m ? m[1].toLowerCase() : (old.m || '') };
+      var ks = Object.keys(rec);
+      if(ks.length > 60){ ks.sort(function(a, b){ return (rec[a].t || 0) - (rec[b].t || 0); }); for(var i = 0; i < ks.length - 60; i++) delete rec[ks[i]]; }
+      localStorage.setItem('dj_myapps', JSON.stringify(rec));
+    }catch(e){}
+  }
   function djToFrontDoor(go){
     var u = djSiteBase() + DJ_HOME_SLUG + '/?dj_install=1';
     if(go) u += '&go=' + encodeURIComponent(go);
@@ -2002,9 +2031,21 @@
     try{
       if(djHomeScreenOff() || guestVisit()) return;
       key = 'dj_a2hs_' + DJ_HOME_SLUG;   /* one icon, so one record of having it */
-      if(localStorage.getItem(key) === 'done'){ var g0 = djGoParam(); if(g0 && djFrontDoor()) location.replace(g0); return; }
+      var g0 = djGoParam();
+      /* v90.3: someone who already said "I've added it" and came from an app goes straight on, as
+         before. With nowhere to go on to, they ASKED for the steps (the how-to page's button, or the
+         button on My apps), so they get them again instead of a page with no explanation. */
+      if(localStorage.getItem(key) === 'done' && (g0 || !djFrontDoor())){ if(g0 && djFrontDoor()) location.replace(g0); return; }
       /* the marker reached an app rather than the front door: send it where it can be answered */
       if(!djFrontDoor()){ djToFrontDoor(location.href.replace(/([?&])dj_install=1&?/, '$1').replace(/[?&]$/, '')); return; }
+      /* v90.3: Chrome or Firefox on an iPhone, or a link opened inside Gmail or Facebook. This screen
+         showed Safari's steps there, and those buttons are not on that screen. Same card the ? menu
+         path has used since 1 Dec: open it in Safari, or copy the link. */
+      var wn = djWhere();
+      if(wn === 'ios-inapp' || wn === 'android-inapp'){
+        djInAppCard(wn, function(){ var gl = djGoParam(); if(gl){ try{ location.replace(gl); }catch(e2){ location.href = gl; } } });
+        return;
+      }
     }catch(e){ return; }
     DJ_HOLD = 1; window.__djIS = 1;
     var ua = navigator.userAgent || '';
@@ -2055,11 +2096,11 @@
            new and is mine: one icon means the person who tapped Get on an app has to be told
            where that app went. To undo it, say "drop the second line on the install screen". */
         + '<p style="margin:0 0 18px;color:#55605B;font-size:15px">One icon for every Daraja app'
-        + (goName ? ', ' + esc(goName) + ' included' : '') + '. You go straight there next.</p>'
+        + (goName ? ', ' + esc(goName) + ' included' : '') + '.' + (goTo ? ' You go straight there next.' : '') + '</p>'
         + steps
         + '<button type="button" data-a="' + (!ios && bip ? 'install' : 'did') + '" style="' + BTN + '">'
         + (!ios && bip ? '\u{1F4F2} Install ' + esc(name) : 'I’ve added it') + '</button>'
-        + '<div style="margin-top:10px"><button type="button" data-a="skip" style="' + LNK + '">Not now, just open it</button></div>';
+        + '<div style="margin-top:10px"><button type="button" data-a="skip" style="' + LNK + '">' + (goTo ? 'Not now, just open it' : 'Not now') + '</button></div>';
     }
     paint();
     /* Chrome decides a page is installable on its own schedule, and on a cold load it is
@@ -5723,7 +5764,7 @@
     }catch(e){}
   }
 
-  function seniorsPass(){ try{ applyLook(); }catch(e){} try{ noticeLater(); }catch(e){} try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded && !DJ_SIMPLE){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); tourLater(); menuLater(); try{ readLater(); }catch(e){} try{ showMeLater(); }catch(e){} try{ purposeLater(); }catch(e){} (function(){
+  function seniorsPass(){ try{ applyLook(); }catch(e){} try{ noticeLater(); }catch(e){} try{ tintBar(); }catch(e){} try{ installScreen(); }catch(e){} try{ if(!document.getElementById('djInstall')) setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 2500); }catch(e){} try{ glassCSS(); }catch(e){} printCSS(); applyTextSize(); if(!embedded && !DJ_SIMPLE){ aaButton(); tellButton(); askButton(); moreButton(); } offlineNote(); updatedNote(); djMyAppsNote(); tourLater(); menuLater(); try{ readLater(); }catch(e){} try{ showMeLater(); }catch(e){} try{ purposeLater(); }catch(e){} (function(){
       /* 29 Nov, from the Business Manager chat: this card arrives about 3 seconds in on a second
          visit and STAYS until it is tapped, so it is a box sitting over the opening screen, which
          section 4 does not allow. The other house notes go away by themselves; this one does not,
