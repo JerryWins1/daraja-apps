@@ -848,7 +848,7 @@ const APPS = {
     {"t": "Everything stays on this phone. There is no account and nothing to sign up for. Every Day is free, with as many pill cards as you need.", "point": ".foot", "js": "try{['djTour','djHello','djA2HS','djMenu'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});document.body.style.overflow='';}catch(e){} try{closeView();closeEdit();}catch(e){} window.scrollTo(0,99999);"},
    "New in November: when the app offers to tell someone you are OK, there are now two buttons — a text message, or WhatsApp. The tick beside their name only comes from the button with their name on it, because WhatsApp cannot tell the app which chat you picked.",
     "Every Day is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI suggests a new card for your list, so your day keeps its good habits.",
-    {"t": "And when you open the app itself, the question mark button in the bottom corner has the tour and help any time.", "js": "try{['djTour','djHello','djA2HS','djMenu'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});document.body.style.overflow='';}catch(e){} "}]} },
+    {"t": "And when you open the app itself, the question mark button at the top right of the Daraja bar has the tour and help any time.", "js": "try{['djTour','djHello','djA2HS','djMenu'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});document.body.style.overflow='';}catch(e){} "}]} },
   train:[
    {"t": "Setting up Every Day takes about five minutes. Here is how, one step at a time.", "point": "#hand", "js": "try{['djTour','djHello','djA2HS','djMenu'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});document.body.style.overflow='';}catch(e){} try{closeView();closeEdit();}catch(e){} window.scrollTo(0,0);"},
    {"t": "Step one: look at the six example cards. To change or remove one, scroll down and tap Change or remove a card, then tap the card's name. Remove is inside, and it asks first.", "point": "#viewIn [data-ch]", "js": "try{['djTour','djHello','djA2HS','djMenu'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});document.body.style.overflow='';}catch(e){} try{closeEdit();editList();}catch(e){}"},
@@ -975,7 +975,7 @@ const APPS = {
     {"t": "In Settings, pick dollars, shillings, pounds or euros. Start over clears everything, and asks first.", "point": "#curSel", "js": "try{videoReady();}catch(e){} try{openSettings();}catch(e){}"},
     {"t": "How to start: open it, and tap Start my own month. Type what comes in, then give each jar its amount until the line turns green.", "point": "#startOwn", "js": "try{videoReady();}catch(e){} try{db=null;render();window.scrollTo(0,0);}catch(e){}"},
     {"t": "Everything stays on this phone. There is no account, no bank login, and nothing to sign up for.", "js": "try{videoReady();}catch(e){}"},
-    {"t": "The question mark button in the corner has the tour and help, any time."},
+    {"t": "The question mark button at the top right of the Daraja bar has the tour and help, any time."},
     "Jar by Jar is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains your jars in plain words and the next thing to do, so your family's month stays on plan.",
     {"t": "Jar by Jar is free, and any donation helps orphans and students in Kenya, through Loving InDeed. Enjoy your month."}]} },
   train:[
@@ -1040,7 +1040,7 @@ const APPS = {
     {"t": "In People and trip name, you can add someone, change a name, or pick dollars, Kenya shillings, pounds or euros.", "point": "#tpCur", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){} try{openTrip();}catch(e){}"},
     {"t": "How to start: tap Start my own trip. Give the trip a name, write who is coming, pick the money, and tap Start the trip.", "point": "#ntName", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){} try{EX=true;db=blank();render();openNewTrip();}catch(e){}"},
     {"t": "Everything stays on this phone. There is no account, and nothing to sign up for.", "point": "#ver", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){}"},
-    {"t": "Save a copy keeps a backup of your trips, and the question mark button in the corner has help any time.", "point": "#djBackup"},
+    {"t": "Save a copy keeps a backup of your trips, and the question mark button at the top right of the Daraja bar has help any time.", "point": "#djBackup"},
     "Trip Tab is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen in plain words, so your group's trip stays about the trip, not the money.",
     {"t": "Trip Tab is free. If it helps your group, a gift to Loving InDeed helps orphans and students in Kenya. Enjoy the trip.", "point": ".give"}]} },
   train:[
@@ -1117,7 +1117,7 @@ const APPS = {
     "Only the people who tap Yes are asked it, and they can skip it. What they type arrives beside their answer, so your list reads: Emma, Yes, a pudding.",
     "When the answers are in, tap Send the summary. It writes out who is coming, who cannot, and what each one is bringing, and sends it to everyone, or only to the people who are coming.",
     "And every send now offers a text message or WhatsApp. Pick whichever the people you are asking actually use.",
-    "The question mark button in the corner has the tour and help, any time.",
+    "The question mark button at the top right of the Daraja bar has the tour and help, any time.",
    "Also new: Send the summary can hand you a link instead. Anyone who taps it sees the whole list — who is coming, who cannot, and what each one is bringing — with nothing to tap and nothing to join. It is a photograph of the answers, not a live window, and the page says so, so nobody is misled.",
     "Who's Coming is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI writes your question nicely for the group, so planning your family's day takes one message, not twenty.",
     "And any donation helps orphans and students in Kenya, through Loving InDeed. Happy asking."]} },
@@ -1185,7 +1185,7 @@ const APPS = {
     "Everything stays on this phone. No account, no ads, and it works with no signal.",
     "One Thing is free. If it helps you, you can give a suggested donation of four ninety-nine to Loving Indeed, a charity. It is optional.",
     "One Thing is AI-powered: when you ask, its AI can break your one thing into three small pieces, or pull the tasks out of a message, so your day gets started instead of stuck.",
-    {"t": "The round question mark button in the corner has the tour, help and settings, any time.", "point": "#djDockToggle"}]} },
+    {"t": "The round question mark button at the top right of the Daraja bar has the tour, help and settings, any time.", "point": "#djDockToggle"}]} },
   train:[
    {"t": "Let's set up One Thing. Five minutes, then it runs your mornings.", "keep": ".modewrap.show"},
    {"t": "Step one: when it opens, it asks whose list this is. Type your first name and tap A child or A grown-up. You can add the rest of the family later, from the name at the top.", "keep": ".modewrap.show", "js": "try{openPicker(true);var n=document.getElementById('pNew');if(n)n.style.display='block';}catch(e){}", "point": "#pName"},
@@ -1247,7 +1247,7 @@ const APPS = {
     "Everything stays on this phone. There is no account and no bank login, and nothing is sent anywhere.",
     "Ahead of It is free, and nothing renews. If it helps you, you can give a suggested donation of nineteen dollars to Loving Indeed, a charity. It is optional.",
     "Ahead of It is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the one thing to do next, so nothing in your day sneaks up on you.",
-    {"t": "The round question mark button in the corner has the tour, help and settings, any time.", "point": "#djDockToggle"}]} },
+    {"t": "The round question mark button at the top right of the Daraja bar has the tour, help and settings, any time.", "point": "#djDockToggle"}]} },
   train:[
    {"t": "Setting up Ahead of It takes about five minutes, once. Then nothing catches you off guard again.", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('next');window.scrollTo(0,0)}catch(e){}"},
    {"t": "Step one: say who this list is for. Household, church, nonprofit, or a homeowners association. The library changes to match.", "point": "#modeLib", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('lib');window.scrollTo(0,0)}catch(e){}"},
@@ -1308,7 +1308,7 @@ const APPS = {
     "Then the habit. Every morning, read down the board and do the next steps that are yours.",
     {"t": "Your board saves on this phone by itself. No account, nothing to sign up for, and it works without internet. Tap Backup once a week to keep a copy.", "point": ".foot button[onclick='exportJSON()']"},
     "Next Step Board is free. A donation is optional.",
-    {"t": "And the question mark button in the corner has the tour and help any time you need them.", "point": "#djDockToggle", "js": "try{ window.scrollTo(0,0); }catch(e){}"}]} },
+    {"t": "And the question mark button at the top right of the Daraja bar has the tour and help any time you need them.", "point": "#djDockToggle", "js": "try{ window.scrollTo(0,0); }catch(e){}"}]} },
   name:'Next Step Board', em:'🗂', sub:"the next step for every project", fresh:true, cat:'work', price:'$9', testing:true,
   tag:"List your projects. For each one, write the next thing to do and whose turn it is. See them all on one screen.",
   try:A+'nextstep/', video:true,
@@ -1524,7 +1524,7 @@ const APPS = {
     "Your first two minutes: type the name on Home, add one person, then open Beginnings and answer the first question. One story is a book begun.",
     {"t": "Privacy: everything stays on this device. No account, and nothing is sent anywhere unless you choose to share it. So tap Save a backup now and then, and keep the file somewhere safe.", "point": "#scrHome button[onclick=\"backup()\"]", "js": "try{ CUR=null; goHome(); window.scrollTo(0,0); }catch(e){}"},
     "In My Own Words is free. A bound copy you can order is on its way.",
-    {"t": "And the question mark button in the corner has the tour, bigger text and help, any time.", "point": "#djDockToggle"}]} },
+    {"t": "And the question mark button at the top right of the Daraja bar has the tour, bigger text and help, any time.", "point": "#djDockToggle"}]} },
   train:[
    {"t": "Making a book with In My Own Words. Here's how a good session goes.", "js": "try{ CUR=null; goHome(); window.scrollTo(0,0); }catch(e){}"},
    {"t": "Before you start: sit somewhere quiet, close to the microphone, arm's reach or less. That one habit makes the words come out right.", "point": "#firstCard"},
@@ -1585,7 +1585,7 @@ const APPS = {
     "Your first ten minutes: type your first name, tap Start lesson one, and go page by page. You'll finish having asked an A I your very first question.",
     "Privacy: everything stays on this device. No account and no password. Nothing you type is sent anywhere, unless you choose to take your question to ChatGPT or Claude yourself.",
     {"t": "The whole course is free, all six lessons. A donation is optional.", "point": "#stage > p.soft"},
-    {"t": "And the question mark button in the corner has the tour, bigger text and help, any time.", "point": "#djDockToggle"}]} },
+    {"t": "And the question mark button at the top right of the Daraja bar has the tour, bigger text and help, any time.", "point": "#djDockToggle"}]} },
   train:[
    {"t": "Taking a Daraja Academy lesson. Here's all there is to it.", "point": "#top", "js": "try{ if(!window.__acSave){ window.__acSave=save; save=function(){}; } try{ voiceOn=false; }catch(e){} if(window.speechSynthesis) speechSynthesis.cancel(); home(); window.scrollTo(0,0); }catch(e){}"},
    {"t": "Step one: the teacher asks your first name. Type it and tap That's me. From then on it greets you by name.", "point": ".host"},
@@ -1745,7 +1745,7 @@ const APPS = {
     {"t": "Everything saves on this phone as you go. There is no account, and nothing is sent anywhere.", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){}"},
     {"t": "Daraja Compass is free.", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){}"},
     "Daraja Compass is AI-powered too: only if you ask, the sparkle button in the corner lets an AI explain the screen and your next step in plain words, so your plan fits your real day.",
-    {"t": "And the question mark button in the corner has the tour and help any time you need them.", "point": "#djDockToggle", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){} try{ if(window.__cv){ db.view=window.__cv.v; db.qi=window.__cv.qi; render(); window.scrollTo(0,0); } }catch(e){}"}]} },
+    {"t": "And the question mark button at the top right of the Daraja bar has the tour and help any time you need them.", "point": "#djDockToggle", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){} try{ if(window.__cv){ db.view=window.__cv.v; db.qi=window.__cv.qi; render(); window.scrollTo(0,0); } }catch(e){}"}]} },
   train:[
    {"t": "Using Daraja Compass. Give it a quiet ten minutes.", "point": "#main .go", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){} try{ if(!document.getElementById('vidHide')){ var s=document.createElement('style'); s.id='vidHide'; s.textContent='#djTip,#djStart{display:none!important}'; document.head.appendChild(s); } if(!window.__cv) window.__cv={v:db.view,qi:db.qi}; }catch(e){} try{ db.view='hello'; render(); setTimeout(function(){ if(document.activeElement && document.activeElement!==document.body) document.activeElement.blur(); },150); window.scrollTo(0,0); }catch(e){}"},
    {"t": "Step one: tap Start my Compass. The questions come one at a time, and the gold bar shows how far you are.", "point": "#main .prog", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){} try{ if(!document.getElementById('vidHide')){ var s=document.createElement('style'); s.id='vidHide'; s.textContent='#djTip,#djStart{display:none!important}'; document.head.appendChild(s); } if(!window.__cv) window.__cv={v:db.view,qi:db.qi}; }catch(e){} try{ db.view='q'; db.qi=0; render(); setTimeout(function(){ if(document.activeElement && document.activeElement!==document.body) document.activeElement.blur(); },150); window.scrollTo(0,0); }catch(e){}"},
@@ -1809,7 +1809,7 @@ const APPS = {
     "Everything stays on this phone. There are no accounts and no mailing service to sign up for.",
     "Message Assistant is free. A donation is optional.",
    "New in November: every piece written for a text message now offers WhatsApp as well as Messages, so a church or family group chat is one tap away.",
-    {"t": "And the question mark button in the corner has the tour and help any time you need them.", "point": "#djDockToggle", "js": "try{ window.scrollTo(0,0); }catch(e){}"}]} },
+    {"t": "And the question mark button at the top right of the Daraja bar has the tour and help any time you need them.", "point": "#djDockToggle", "js": "try{ window.scrollTo(0,0); }catch(e){}"}]} },
   train:[
    "Using Message Assistant. Ten minutes, and your whole campaign is planned.",
    {"t": "Step one: Tell it once. Type what you are promoting, for example a fall kickoff party, or the giving campaign.", "point": "#q_what", "js": "try{ window.scrollTo(0,0); }catch(e){}"},
@@ -1955,7 +1955,7 @@ const APPS = {
     "Privacy: no account and no ads. Your league lives on this device until your group connects its own free Google mailbox, so the data stays with your league.",
     "Pit Wall is free. Nothing renews.",
     "Pit Wall is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI looks at the drives you have left and suggests who to pick, so race weekend takes less homework.",
-    {"t": "And the question mark button in the corner has the tour, bigger text and help, any time.", "point": "#djDockToggle", "js": "try{ go('home'); }catch(e){}"}]},
+    {"t": "And the question mark button at the top right of the Daraja bar has the tour, bigger text and help, any time.", "point": "#djDockToggle", "js": "try{ go('home'); }catch(e){}"}]},
    join:{ title:'You got the link — how to join (2 minutes)', sub:'For the rest of the group: what the text does, and the one thing you have to do. Sound on.',
     lines:[
      {t:"Somebody in your league just texted you a link. This is what it does, and the one thing it needs from you. It takes about two minutes.", js:"try{go('home')}catch(e){}"},
@@ -2175,7 +2175,7 @@ const APPS = {
     "Serve Board is free. A donation is optional.",
    "New in November: once somebody is in, there is a WhatsApp button beside the text one — and it is there even for a person with no phone number saved, because no number goes into the link.",
     "Serve Board is AI-powered: when you want help, tap the sparkle button in the corner, and an AI suggests a fair rotation for the next four Sundays, so your ministry shares the load.",
-    {"t": "And the question mark button in the corner has the tour and help, any time you need them.", "point": "#djDockToggle"}]} },
+    {"t": "And the question mark button at the top right of the Daraja bar has the tour and help, any time you need them.", "point": "#djDockToggle"}]} },
   train:[
    {"t": "This is the training for Serve Board: how to set it up and fill your first month.", "js": "try{ var o=document.getElementById('svOv'); if(o) o.remove(); window.scrollTo(0,0); }catch(e){}", "point": "header"},
    "Step one: the welcome card. Choose Keep the examples to play with, or Start fresh with my own for a board with no example people.",
@@ -2238,7 +2238,7 @@ const APPS = {
     "The Shoebox Counter is free. A donation is optional.",
    "New in November: the still-needed message can go out on WhatsApp as well as by text or email — and WhatsApp is the only one of the three that reaches the whole church group at once.",
     "Shoebox Counter is AI-powered: when you want help, tap the sparkle button in the corner, and an AI looks at what you are short of and suggests what to buy first, so your ministry stretches every dollar.",
-    {"t": "And the question mark button in the corner has the tour and help, any time you need them.", "point": "#djDockToggle"}]} },
+    {"t": "And the question mark button at the top right of the Daraja bar has the tour and help, any time you need them.", "point": "#djDockToggle"}]} },
   train:[
    {"t": "This is the training for the Shoebox Counter: how to set up a drive and count what comes in.", "js": "try{ if(!document.getElementById('vidNoTip')){ var st=document.createElement('style'); st.id='vidNoTip'; st.textContent='#djTip{display:none !important}'; document.head.appendChild(st); } }catch(e){} try{ qaClose(); }catch(e){} try{ if(document.getElementById('sheet').classList.contains('show')) closeSheet(); }catch(e){} try{ var p=document.getElementById('occPreview'); if(p) p.classList.remove('show'); window.scrollTo(0,0); }catch(e){}", "point": "header h1"},
    {"t": "Step one: the welcome card. Choose Keep the examples to play with, or Start fresh with my own, for your item list with every count at zero.", "js": "try{ if(!document.getElementById('vidNoTip')){ var st=document.createElement('style'); st.id='vidNoTip'; st.textContent='#djTip{display:none !important}'; document.head.appendChild(st); } }catch(e){}"},
@@ -2409,7 +2409,7 @@ const APPS = {
     "Privacy: everything stays only on this phone. There is no account, and nothing is sent to anyone.",
     "The Key, church edition is free. A donation is optional.",
     "The Key is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI suggests what churches often forget to write down, without ever seeing your notes, so your ministry never hangs on one memory.",
-    {"t": "And the question mark button in the corner has the tour and help, any time you need them.", "point": "#djDockToggle"}]} },
+    {"t": "And the question mark button at the top right of the Daraja bar has the tour and help, any time you need them.", "point": "#djDockToggle"}]} },
   train:[
    {"t": "This is the training for The Key, church edition: how to fill it in, print it, and keep it current.", "js": "try{ window.scrollTo(0,0); }catch(e){}", "point": "#top"},
    "Step one: the welcome card. The first time you open the app, it offers a short tour. Then choose Keep the examples to play with, or Start fresh with my own for five empty sections.",
@@ -2610,7 +2610,7 @@ const APPS = {
     {"t": "Privacy: everything you tell Rafiki stays on this phone. No account, no password, and nothing you tell it is sent anywhere. Only the weather uses the internet, and only if you say yes.", "point": "#hello .v", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('hello'); window.scrollTo(0,0); }catch(e){}"},
     "Rafiki is free. A donation is optional.",
     "Rafiki is AI-powered: when you want more than a chat, tap the sparkle button in the corner to ask Rafiki something bigger, and a real AI answers like a kind friend, so your day feels less alone.",
-    {"t": "And the question mark button in the corner has the tour, bigger text and help, any time.", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('menu'); window.scrollTo(0,0); }catch(e){}"}]} },
+    {"t": "And the question mark button at the top right of the Daraja bar has the tour, bigger text and help, any time.", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('menu'); window.scrollTo(0,0); }catch(e){}"}]} },
   train:[
    {"t": "Here is how to get started with Rafiki. It takes about five minutes, and you can stop whenever you like.", "point": "#hello button[onclick=\"begin()\"]", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('hello'); window.scrollTo(0,0); }catch(e){}"},
    {"t": "Step one: turn your sound on and tap Say hello. If you cannot hear it, tap Test the sound, and it tells you what to fix.", "point": "#hello button[onclick^=\"soundCheck\"]"},
