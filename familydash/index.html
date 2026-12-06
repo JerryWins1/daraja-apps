@@ -400,7 +400,7 @@
   <div id="main"></div>
   <div class="mmhexit"><a class="mmhpill" href="../shop/#apps">‹ Back to all the apps</a><button class="mmhpill ghost" onclick="mmhTour(true)">🎬 Show me how this works</button></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--cyan);font-weight:800">Daraja store</a></div>
-  <p class="foot">My Money Helper v24.8 · 2026-12-06 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money.</p>
+  <p class="foot">My Money Helper v24.9 · 2026-12-06 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -2846,6 +2846,7 @@ function glanceHTML(){ var P = pulseData(pulseMonth()), m = P.m, x = three(m), m
   var N = [], dl = 0, lk = 0; try{ dl = dupList().filter(function(z){ return !z.f.done; }).length; }catch(e){} try{ lk = lookList().length; }catch(e){}
   if(P.q) N.push(['askRound()', '❓ Questions about payments', P.q]);
   if(P.sp.length) N.push(['spouseRound()', '💬 Questions for ' + esc(db.spouse || 'your spouse'), P.sp.length]);
+  var swN = 0; try{ swN = swAll().length; }catch(e){} if(swN) N.unshift(['openSafeWatch()', '🛡️ Worth a second look', swN]);
   if(dl) N.push(['openDups()', '👯 Charged twice?', dl]);
   var pd = 0; try{ if(db.accts.some(ppAcct)) pd = ppDupes().length; }catch(e){} if(pd) N.push(['ppCheck()', '🔁 PayPal charges counted twice', pd]);
   if(lk) N.push(['openLook()', '🔍 To look into', lk]);
@@ -3030,8 +3031,30 @@ function copyList(key){ var T = listTx(key).sort(function(a,b){ return a.d < b.d
 /* ── the flags chosen in setup, plus the warnings the engine raises ── */
 var FLAGS = { interest:['Interest', /interest charge|finance charge|purchase interest|interest charged/i], fees:['Fees', /\bfee\b|service charge|annual fee|late charge|late payment/i], cashadv:['Cash advances', /cash advance|cash adv/i],
   overdraft:['Overdrafts', /overdraft|\bnsf\b|insufficient/i], autopay:['A missing autopay', null], newsub:['A subscription not seen before', null], overseas:['Money sent overseas', /international|intl|foreign transaction|wire transfer|western union|remitly|wise\.com|worldremit|swift|moneygram/i] };
+/* v24.9 · a gentle second look (Jerry, 6 Dec: "yes build it"). Three things older families are most often tricked into:
+   paying with gift cards, sending money to someone new, and money to a crypto service. All of it is worked out on this
+   device, no AI. It asks, it never accuses, and one ✓ ("that was me") puts a line away for good. At most three a month. */
+var SW_GIFT = /gift ?card|giftcard|vanilla (visa|gift|mastercard)|green ?dot|moneypak|netspend|reloadit|prepaid (visa|card|mastercard)|razer gold/i,
+    SW_P2P = /zelle|venmo|cash ?app|square cash|apple cash/i, SW_WIRE = /wire transfer|western union|moneygram|remitly|worldremit/i,
+    SW_COIN = /bitcoin|\bbtc\b|crypto|coinbase|coinflip|coinme|bitcoin depot|coinstar.*(btc|coin)|kraken|binance|gemini trust/i;
+function swKey(d){ return String(d || '').toLowerCase().replace(/[0-9#*]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function safeWatch(m){ var N = []; try{ var T = txIn(m).filter(function(t){ return t.amt > 0 && !t.splitOf; }); if(!T.length) return N;
+    var first = {}, early = ''; db.tx.forEach(function(t){ if(!early || t.d < early) early = t.d; if(t.amt <= 0) return; var k = swKey(t.desc); if(!first[k] || t.d < first[k]) first[k] = t.d; });
+    var hasPast = early && early.slice(0,7) < m, F = db.flagsOn || {};
+    T.sort(function(a,b){ return b.amt - a.amt; }).forEach(function(t){ if(N.length >= 3) return; var d = t.desc || '', isNew = first[swKey(d)] === t.d, what = '<b>' + esc(d) + '</b>, ' + money(t.amt) + ' on ' + shortDate(t.d) + ' (' + esc(acctLabel(acct(t.a) || {})) + ')';
+      if(SW_GIFT.test(d) && t.amt >= 100) N.push({ k:'sw:' + t.id, em:'🛡️', t:'Gift card: ' + what + '. A present? Tap ✓. If someone asked to be paid in gift cards, stop and call your bank. No real company or office is paid that way.' });
+      else if(SW_COIN.test(d) && t.amt >= 100 && isNew) N.push({ k:'sw:' + t.id, em:'🛡️', t:'Money to a crypto service: ' + what + '. Your own plan? Tap ✓. If someone told you to do it, call your bank.' });
+      else if(hasPast && isNew && t.amt >= 200 && (SW_P2P.test(d) || (!F.overseas && SW_WIRE.test(d)))) N.push({ k:'sw:' + t.id, em:'🛡️', t:'First time money went here: ' + what + '. Someone you know? Tap ✓. If a person you have not met asked for it, call your bank.' }); });
+  }catch(e){} return N.filter(function(n){ return !db.seen[n.k]; }); }
+function swAll(){ var m = pulseMonth(), tm = thisMonth(); return safeWatch(m).concat(m !== tm ? safeWatch(tm) : []); }
+function swSeen(k){ db.seen[k] = 1; save(); render(); if(swAll().length) openSafeWatch(); else { closeSheet(); toast('All looked at. Thank you.'); } }
+function openSafeWatch(){ var S = swAll();
+  openSheet('<div class="stepno">A second look</div><h3>🛡️ Worth a second look</h3><p class="sub">These are payments of a kind that tricksters often ask for. Most are perfectly fine. Tap ✓ on each one you made yourself.</p>'
+    + (S.length ? S.map(function(n){ return '<div class="card" style="margin:8px 0;padding:12px 14px"><div style="font-size:15.5px;line-height:1.45">' + n.t.replace(' Tap ✓.', '') + '</div><button class="b primary full" style="margin-top:8px" onclick="swSeen(\'' + n.k.replace(/'/g, '') + '\')">✓ That was me</button></div>'; }).join('') : '<p class="sub">Nothing to look at. ✓</p>')
+    + '<div class="line ok" style="font-size:14.5px">Not sure about one? Call the number on the back of your card, or your bank, before doing anything else. <b>This app never asks you for money, a password or a code.</b></div>'
+    + '<button class="b ghost" style="width:100%" onclick="closeSheet()">Close</button>'); }
 function notices(m){
-  var N = [], T = txIn(m), F = db.flagsOn || {}, sp = spentBy(m), earlier = {};
+  var N = safeWatch(m), T = txIn(m), F = db.flagsOn || {}, sp = spentBy(m), earlier = {};
   if(yearOver()) N.push({ k:'yearover:' + db.historyFrom, em:'📅', t:'<b>' + esc(winLabel()) + '</b> is over. Save its year-end summary and start the new year.', go:'yearClose()', btn:'Close the year' });
   ['interest','fees','cashadv','overdraft','overseas'].forEach(function(f){ if(!F[f]) return; T.filter(function(t){ return t.amt > 0 && FLAGS[f][1].test(t.desc); }).slice(0,5).forEach(function(t){
     N.push({ k:f + ':' + t.id, em:f === 'overseas' ? '🌍' : '⚠️', t:FLAGS[f][0] + ': <b>' + esc(t.desc) + '</b>, ' + money(t.amt) + ' on ' + shortDate(t.d) + ' (' + esc(acctLabel(acct(t.a)||{})) + ').' }); }); });
