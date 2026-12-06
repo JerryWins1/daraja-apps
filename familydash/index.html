@@ -400,7 +400,7 @@
   <div id="main"></div>
   <div class="mmhexit"><a class="mmhpill" href="../shop/#apps">‹ Back to all the apps</a><button class="mmhpill ghost" onclick="mmhTour(true)">🎬 Show me how this works</button></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--cyan);font-weight:800">Daraja store</a></div>
-  <p class="foot">My Money Helper v24.6 · 2026-12-04 · Daraja Studio · Free. No account. No bank login. Everything stays on this device. The AI only ever drafts; it never moves money.</p>
+  <p class="foot">My Money Helper v24.7 · 2026-12-06 · Daraja Studio · Free. No account. No bank login. Everything stays on this device. The AI only ever drafts; it never moves money.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -1403,6 +1403,7 @@ function openGTKY(id){ QL.on = 0; try{ fillShort(); }catch(e){}
      chosen in one dropdown (recent ones on top), a note under it, and one blue button that always says what will be saved. */
   var cur = sg ? shName(sg.cat) : (t.cat && t.cat !== 'uncat' ? shName(t.cat) : ''), N = moveNames(); gkGuess = cur;
   openSheet('<div class="stepno">' + (GKA && RV ? 'Part 1 · account ' + (RV.i + 1) + ' of ' + RV.L.length + ' · ' + esc(acctLabel(a)) + ' · payment ' : ASKR ? 'The questions · ' : 'Getting to know you · item ') + n + ' of ' + tot + '</div>'
+    + (window.djAI && !id && GK.done === 0 && Q.length > 3 && Q.filter(function(x){ return !channel(x) && !x.sug && (!x.cat || x.cat === 'uncat'); }).length > 3 ? '<button class="b full" style="margin:6px 0 0" onclick="sortAI()">✨ Faster: let the AI suggest answers for all ' + Q.length + ' first</button>' : '')
     + '<div class="card" style="margin:8px 0 10px"><div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:24px">' + (t.amt < 0 ? '+' + money(-t.amt) : money(t.amt)) + '</b><span style="margin-left:auto;color:var(--soft);font-weight:700">' + shortDate(t.d) + '</span></div>'
     + '<div style="font-family:ui-monospace,Menlo,monospace;font-size:15px;margin-top:6px;word-break:break-word">' + esc(t.desc) + '</div><div class="sub" style="margin:4px 0 0">' + esc(acctLabel(a)) + (ch ? ' · ' + esc(ch) : '') + (t.src ? ' · from ' + esc(t.src) : '') + '</div>' + (ch === 'check' || ch === 'cash' || /zelle|venmo|cash ?app/i.test(t.desc) || bankish(t.desc) ? '' : '<a href="' + webLook(t.desc) + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-weight:800;color:var(--brand)">🔎 Search the web for “' + esc(webName(t.desc)) + '”</a>' + whatBtn(t.desc, 'gkWhat', t.id)) + stmtBtn(t.id) + repBtn(t.id) + payLine(t) + '</div>'
     + (tradeLike(t.desc) && !invAcct(a) ? '<div class="line warn" style="font-size:14.5px">📈 This looks like a trade inside an investment account. What happens inside it stays inside it — it isn’t spending.<button class="b small primary" style="display:block;margin-top:8px" onclick="invMark(\'' + t.a + '\')">Mark ' + esc(a.name || 'this account') + ' as an investment account</button></div>' : '')
@@ -1800,13 +1801,14 @@ function openSort(){ openGTKY(); }
 function uncatCount(){ return queue().length; }
 function sortAI(){
   var by = {}; queue().forEach(function(t){ var k = channel(t) ? t.desc + ' (' + money(t.amt) + ')' : (mkey(t.desc) || t.desc); by[k] = t.id; });
+  var W = {}; queue().forEach(function(t){ if(channel(t)) return; var k = mkey(t.desc) || t.desc; if(!W[k]) W[k] = aiWords(t.desc); });
   var D = Object.keys(by).slice(0,80); if(!D.length) return;
   var names = db.cats.map(function(c){ return catLabel(c); }).concat([SYS.onetime.name]);
   ask({ title:'Suggest answers', want:'json', circle:false,
-    prompt:'These are payments from my bank statements, and my budget categories. Suggest the best category for each. Answer with JSON only: {"payment exactly as given": "category exactly as given"}. If you cannot tell, leave it out.\n\nCategories:\n' + names.join('\n') + '\n\nPayments:\n' + D.join('\n'),
+    prompt:'These are payments from my bank statements, and my budget categories. Suggest the best category for each. Some payments are given as: short name = the words on the statement. Answer with JSON only: {"short name or payment exactly as given": "category exactly as given"}. If you cannot tell, leave it out.\n\nCategories:\n' + names.join('\n') + '\n\nPayments:\n' + D.map(function(k){ return W[k] && W[k].toLowerCase() !== k ? k + ' = ' + W[k] : k; }).join('\n'),
     onResult:function(v){ if(!v || typeof v !== 'object'){ alert('That answer did not come back in the expected shape.'); return; }
       var byName = {}; db.cats.forEach(function(c){ byName[catLabel(c).toLowerCase()] = c.id; }); byName[SYS.onetime.name.toLowerCase()] = 'onetime';
-      var n = 0; Object.keys(v).forEach(function(k){ var cid = byName[String(v[k]||'').toLowerCase().trim()], tid = by[k]; if(!cid || !tid) return;
+      var n = 0; Object.keys(v).forEach(function(k0){ var k = by[k0] ? k0 : aiKey(k0, D), cid = byName[String(v[k0]||'').toLowerCase().trim()], tid = by[k]; if(!cid || !tid) return;
         db.tx.forEach(function(t){ if(t.id === tid || (!channel(t) && mkey(t.desc) === k && !db.asked[t.id])){ t.cat = cid; t.sug = 1; n++; } }); });
       save(); render(); GK = null; toast(n + ' suggestions added. You still say yes to each one.'); if(QL.on) openQList(); else openGTKY(); } });
 }
@@ -2226,7 +2228,7 @@ function sortState(id){ var L = acctLines(id), done = L.filter(function(t){ retu
 /* after any answer: every line nobody has confirmed yet gets guessed again with what the app now knows */
 function reguess(){ var n = 0; db.tx.forEach(function(t){ if(db.asked[t.id] || !inWin(t)) return; var g = guessCat(t.desc, t.amt, acct(t.a), t.bcat); if(g !== 'uncat' && g !== t.cat){ t.cat = g; n++; } }); return n; }
 function sortHub(){ var A = sortAccts(), S = A.map(function(a){ return sortState(a.id); }), next = A.filter(function(a, i){ return S[i].left > 0; })[0], empty = A.filter(function(a, i){ return !S[i].n && (fmBadPdfs(a).length || !(FMF[(a.mapG || mapOf(a)) + '|' + (a.srel || a.sfolder)] || []).length); }), later = S.reduce(function(s,x){ return s + x.later; },0);
-  openSheet('<div class="stepno">Sort each account</div><h3>One account at a time</h3><p class="sub">One payee at a time, with the app’s guess already picked. One answer sorts every line from that payee, and it’s remembered next month.</p>'
+  openSheet('<div class="stepno">Sort each account</div><h3>' + (next ? 'The fast way first' : 'One account at a time') + '</h3><p class="sub">' + (next ? '<b>Fastest:</b> the app and its AI guess every payee, and you check one list. Or go one payee at a time. Either way, each answer is remembered next month.' : 'One payee at a time, with the app’s guess already picked. One answer sorts every line from that payee, and it’s remembered next month.') + '</p>'
     + A.map(function(a, i){ var s = S[i], p = s.n ? Math.round((s.done + s.later) / s.n * 100) : 0, ok = s.n > 0 && !s.left;
       if(!s.n){ var bp = fmBadPdfs(a).length, files = (FMF[(a.mapG || mapOf(a)) + '|' + (a.srel || a.sfolder)] || []).length, out = db.tx.filter(function(t){ return t.a === a.id; }), om = {};
         out.forEach(function(t){ om[t.d.slice(0,7)] = 1; }); var oms = Object.keys(om).sort();   /* v7.7 · no lines is not "sorted" (Jerry, 18 Nov: the old checking account showed ✓ with 0 lines) */
@@ -2237,8 +2239,8 @@ function sortHub(){ var A = sortAccts(), S = A.map(function(a){ return sortState
         + '<div class="meter" style="margin:8px 0"><i style="width:' + p + '%;background:var(--ok)"></i></div><div class="sub" style="margin:0">' + s.n + ' lines · ' + s.done + ' sorted' + (s.later ? ' · ' + s.later + ' to look into' : '') + '</div>'
         + (ok ? '' : '<div class="row" style="gap:8px;margin-top:8px"><button class="b small primary" style="flex:1" onclick="sortIn(\'' + a.id + '\')">👆 Sort it here</button></div><div class="sub" style="margin:6px 0 0;font-size:13px">or <a href="#" onclick="sortMake(\'' + a.id + '\');return false">a spreadsheet</a> · <a href="#" onclick="SORTA=\'' + a.id + '\';document.getElementById(\'shIn\').click();return false">give one back</a></div>') + '</div>'; }).join('')
     + '<input type="file" id="shIn" accept=".xlsx,.xls,.csv" style="display:none" onchange="shRead(this.files[0]);this.value=\'\'">'
-    + '<div class="stickfoot">' + (next ? '<button class="b primary full" style="margin-top:0" onclick="sortIn(\'' + next.id + '\')">👆 Next: ' + esc(acctLabel(next)) + '</button>' : '<button class="b primary full" style="margin-top:0" onclick="ckMark(\'sort\');askRound()">All sorted — on to the questions' + (later ? ' (' + later + ')' : '') + '</button>')
-    + (next ? '<button class="b full" onclick="guessList()">📋 See every guess in one list — fix the wrong ones</button><button class="b full" onclick="sortRestForMe()">✨ Sort the rest for me</button>' : '')
+    + '<div class="stickfoot">' + (next ? '<button class="b primary full" style="margin-top:0" onclick="sortFast()">⚡ Fastest: guess them all, I check one list</button><button class="b full" onclick="sortIn(\'' + next.id + '\')">👆 One at a time: ' + esc(acctLabel(next)) + '</button>' : '<button class="b primary full" style="margin-top:0" onclick="ckMark(\'sort\');askRound()">All sorted — on to the questions' + (later ? ' (' + later + ')' : '') + '</button>')
+    + (next ? '<button class="b full" onclick="sortRestForMe()">✨ Sort the rest for me, no checking</button>' : '')
     + (lookList().length ? '<button class="b full" onclick="openLook()">🔍 To look into (' + lookList().length + ')</button>' : '')
     + (dupList().some(function(x){ return !x.f.done; }) ? '<button class="b full" onclick="openDups()">👯 Charged twice? (' + dupList().filter(function(x){ return !x.f.done; }).length + ')</button>' : '')
     + '<button class="b ghost" style="width:100%" onclick="closeSheet();render()">Done for now</button></div>'); }
@@ -2436,6 +2438,11 @@ function sortInSave(){ var S = SIN, g = S.groups[S.i];
 /* v9.6 · Jerry, 20 Nov: "I don't know if I want to go through each credit card one. Maybe you do your best to sort it out …
    give me a button to the dashboard." Every line not yet done takes the app's best guess; a line it can't guess stays
    "Not sorted yet". Each can still be changed later. */
+/* v24.7 · Jerry, 6 Dec: the fast way goes first. Everything the app can guess is guessed, the AI is asked once about the
+   payees with no guess (the person still sees the words and taps Send), and it all lands on one list to check. */
+var SFAI = 0;
+function sortFast(){ if(!db.catsChecked) return catReview(function(){ sortFast(); }); reguess(); sortAccts().forEach(function(a){ autoKnown(a.id); }); save(); render(); guessList();
+  if(window.djAI && !SFAI && sinLines().some(function(t){ return !channel(t); })){ SFAI = 1; sinAI(); } }
 function sortRestForMe(){ var n = 0, left = 0; reguess(); sortAccts().forEach(function(a){ autoKnown(a.id);
     acctLines(a.id).forEach(function(t){ if((db.asked[t.id] && t.cat !== 'uncat') || db.notSure.indexOf(t.id) >= 0) return; if(t.cat && t.cat !== 'uncat'){ db.asked[t.id] = 1; t.autoAcc = 1; n++; } else left++; }); });
   save(); render(); toast(n + ' line' + (n===1?'':'s') + ' sorted by the app’s best guess' + (left ? '; ' + left + ' it couldn’t guess stay “not sorted yet”' : '') + '.'); sortHub(); }
@@ -2477,14 +2484,18 @@ function sinAllSave(){ var S = SIN, C = sinConfident(S), n = 0, keep = {};
 /* lines with no guess at all, on every account still to sort */
 function sinLines(){ var L = []; sortAccts().forEach(function(a){ acctLines(a.id).forEach(function(t){ if((db.asked[t.id] && t.cat !== 'uncat') || db.notSure.indexOf(t.id) >= 0) return; if(!t.cat || t.cat === 'uncat') L.push(t); }); }); return L; }
 function sinUnguessed(){ try{ return sinLines().length; }catch(e){ return 0; } }
-function sinAI(){ var by = {}; sinLines().forEach(function(t){ if(channel(t)) return; var k = mkey(t.desc) || t.desc; if(k) by[k] = 1; });
+/* v24.7 · the AI gets the short name AND the statement's own words (long numbers taken out), because two words alone sent
+   "fox valley" for FOX VALLEY ORTHOPAEDICS and it came back as Groceries. Still no amounts and no account numbers. */
+function aiWords(d){ return String(d || '').replace(/[0-9]{3,}/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 48); }
+function aiKey(k, D){ if(D.indexOf(k) >= 0) return k; var s = String(k).split(' = ')[0].trim().toLowerCase(); return D.indexOf(s) >= 0 ? s : ''; }
+function sinAI(){ var by = {}; sinLines().forEach(function(t){ if(channel(t)) return; var k = mkey(t.desc) || t.desc; if(k && !by[k]) by[k] = aiWords(t.desc); });
   var D = Object.keys(by).slice(0, 200); if(!D.length){ alert('The lines left are checks or cash — only you know those.'); return; }
   var names = db.cats.map(function(c){ return catLabel(c); }).concat([SYS.onetime.name]);
   ask({ title:'Suggest answers', want:'json', circle:false,
-    prompt:'These are payees from my bank and credit card statements, and my budget categories. Suggest the best category for each. Answer with JSON only: {"payee exactly as given": "category exactly as given"}. If you cannot tell, leave it out.\n\nCategories:\n' + names.join('\n') + '\n\nPayees:\n' + D.join('\n'),
+    prompt:'These are payees from my bank and credit card statements, and my budget categories. Suggest the best category for each. Each payee is given as: short name = the words on the statement. Answer with JSON only: {"short name exactly as given": "category exactly as given"}. If you cannot tell, leave it out.\n\nCategories:\n' + names.join('\n') + '\n\nPayees:\n' + D.map(function(k){ return k + ' = ' + by[k]; }).join('\n'),
     onResult:function(v){ if(!v || typeof v !== 'object'){ alert('That answer did not come back in the expected shape.'); return; }
       var byName = {}; db.cats.forEach(function(c){ byName[catLabel(c).toLowerCase()] = c.id; byName[c.name.toLowerCase()] = byName[c.name.toLowerCase()] || c.id; }); byName[SYS.onetime.name.toLowerCase()] = 'onetime';
-      var n = 0; Object.keys(v).forEach(function(k){ var cid = byName[String(v[k]||'').toLowerCase().trim()]; if(!cid || D.indexOf(k) < 0) return;
+      var n = 0; Object.keys(v).forEach(function(k0){ var cid = byName[String(v[k0]||'').toLowerCase().trim()], k = aiKey(k0, D); if(!cid || !k) return;
         db.tx.forEach(function(t){ if(!db.asked[t.id] && (!t.cat || t.cat === 'uncat') && !channel(t) && (mkey(t.desc) || t.desc) === k){ t.cat = cid; t.sug = 1; n++; } }); });
       save(); render(); toast(n + ' line' + (n===1?'':'s') + ' have a suggestion now.'); guessList(); } }); }
 /* v10.4 · Jerry, 24 Nov: "If you could go through them, and then I could look over your answers and just correct the ones that
@@ -2494,17 +2505,18 @@ var GL = [];
 function guessRows(){ var by = {}; sortAccts().forEach(function(a){ acctLines(a.id).forEach(function(t){ if((db.asked[t.id] && t.cat !== 'uncat') || db.notSure.indexOf(t.id) >= 0 || channel(t) || t.look || t.subAsk || !t.cat || t.cat === 'uncat') return;
       var k = t.a + '|' + (mkey(t.desc) || t.desc) + '|' + t.cat; (by[k] = by[k] || { T:[], ai:false }).T.push(t); if(t.sug) by[k].ai = true; }); });
   return Object.keys(by).map(function(k){ var r = by[k]; r.tot = r.T.reduce(function(s,t){ return s + Math.abs(t.amt); }, 0); return r; }).sort(function(a,b){ return b.tot - a.tot; }); }
-function guessList(){ GL = guessRows(); var left = 0; try{ left = sinUnguessed(); }catch(e){}
+function guessList(){ GL = guessRows(); var left = 0, glAI = 0; try{ left = sinUnguessed(); if(window.djAI){ var gk = {}; sinLines().forEach(function(t){ if(!channel(t)) gk[mkey(t.desc) || t.desc] = 1; }); glAI = Object.keys(gk).length; } }catch(e){}
   var names = shCatNames().filter(function(n){ return n !== 'Help: (type their name)'; }).sort(function(x,y){ return x.localeCompare(y); }), lines = GL.reduce(function(s,r){ return s + r.T.length; }, 0);
   openSheet('<div class="stepno">Sort each account</div><h3>📋 Every guess, in one list</h3>'
     + '<p class="sub">' + (GL.length ? lines + ' line' + (lines===1?'':'s') + ' from ' + GL.length + ' payee' + (GL.length===1?'':'s') + ', biggest first. Change any category that’s wrong; untick any you want to sort one at a time. ✨ = your AI’s suggestion.' : 'No guesses waiting.') + '</p>'
+    + (glAI ? '<button class="b full' + (GL.length ? '' : ' primary') + '" style="margin:0 0 8px" onclick="sinAI()">✨ Let the AI suggest the ' + glAI + ' payee' + (glAI===1?'':'s') + ' with no guess yet</button>' : '')
     + (GL.length ? '<label class="ck" style="margin:0 0 6px"><input type="checkbox" checked onchange="Array.prototype.forEach.call(document.querySelectorAll(\'#sheetIn [data-gl]\'),function(b){b.checked=this.checked;},this);glCount()"> Tick or untick them all</label>' : '')
     + GL.slice(0, 400).map(function(r, i){ var t = r.T[0], cur = shName(t.cat);
       return '<div style="border-top:1px solid var(--line);padding:8px 0;display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-gl="' + i + '" checked onchange="glCount()" style="flex:0 0 22px;width:22px;height:22px;min-height:0;margin:4px 0 0;padding:0">'
         + '<div style="flex:1;min-width:0"><div style="font-family:ui-monospace,Menlo,monospace;font-size:13.5px;font-weight:700;word-break:break-word">' + (r.ai ? '✨ ' : '') + esc(t.desc) + '</div><div class="sub" style="margin:2px 0 4px;font-size:12.5px">' + esc(acctLabel(acct(t.a) || {})) + ' · ' + r.T.length + ' line' + (r.T.length===1?'':'s') + ' · ' + money(r.tot) + '</div>'
         + '<select data-glc="' + i + '" style="width:100%;font-size:15px;padding:6px;border-radius:10px">' + names.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div></div>'; }).join('')
     + (GL.length > 400 ? '<p class="sub">And ' + (GL.length - 400) + ' more — accept these first and the rest show next.</p>' : '')
-    + (left && window.djAI ? '<button class="b full" style="margin-top:10px" onclick="sinAI()">✨ Let my AI suggest the ' + left + ' line' + (left===1?'':'s') + ' with no guess yet</button>' : left ? '<p class="sub">' + left + ' line' + (left===1?'':'s') + ' have no guess yet — they come up one at a time.</p>' : '')
+    + (left && !glAI ? '<p class="sub">' + left + ' line' + (left===1?'':'s') + ' have no guess yet (checks, cash, or a name nobody could place) — they come up one at a time.</p>' : '')
     + '<div class="stickfoot"><button class="b primary full" id="glGo" style="margin-top:0" onclick="guessSave()">' + (GL.length ? '✓ Accept ' + Math.min(GL.length, 400) + ' payees' : 'Back') + '</button><button class="b ghost" style="width:100%" onclick="sortHub()">Back to the accounts</button></div>'); }
 function glCount(){ var n = document.querySelectorAll('#sheetIn [data-gl]:checked').length, b = document.getElementById('glGo'); if(b) b.textContent = n ? '✓ Accept ' + n + ' payee' + (n===1?'':'s') : 'Nothing ticked'; }
 function guessSave(){ if(!GL.length){ sortHub(); return; } var n = 0, p = 0;

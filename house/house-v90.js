@@ -913,7 +913,8 @@
       toggleBtn.onclick = function(){ dockSheet(); };
       dockEl.appendChild(toggleBtn);
     }
-    if(toggleBtn) dockEl.appendChild(toggleBtn);   /* always the bottom of the stack */
+    /* v90.4 · 5 Dec 2026: only move the ? when it is not already last. Putting it back in the same place takes it out of the page for an instant, and a real press that was down at that instant was lost (found by humanpress.py: Jar by Jar 0 of 3, Every Day and GameDay 1 of 3). */
+    if(toggleBtn && dockEl.lastElementChild !== toggleBtn) dockEl.appendChild(toggleBtn);   /* always the bottom of the stack */
     var smp = document.getElementById('djShowMe'); if(smp && toggleBtn && smp.nextSibling !== toggleBtn) dockEl.insertBefore(smp, toggleBtn);
     paint();
     dockSeat();
