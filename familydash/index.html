@@ -400,7 +400,7 @@
   <div id="main"></div>
   <div class="mmhexit"><a class="mmhpill" href="../shop/#apps">‹ Back to all the apps</a><button class="mmhpill ghost" onclick="mmhTour(true)">🎬 Show me how this works</button></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--cyan);font-weight:800">Daraja store</a></div>
-  <p class="foot">My Money Helper v24.9 · 2026-12-06 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
+  <p class="foot">My Money Helper v25.0 · 2026-12-06 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -2847,6 +2847,7 @@ function glanceHTML(){ var P = pulseData(pulseMonth()), m = P.m, x = three(m), m
   if(P.q) N.push(['askRound()', '❓ Questions about payments', P.q]);
   if(P.sp.length) N.push(['spouseRound()', '💬 Questions for ' + esc(db.spouse || 'your spouse'), P.sp.length]);
   var swN = 0; try{ swN = swAll().length; }catch(e){} if(swN) N.unshift(['openSafeWatch()', '🛡️ Worth a second look', swN]);
+  try{ paysToMove().forEach(function(x){ N.push(['openPays(\'' + x.a.id + '\')', '🔁 Bills to move from ' + esc(x.a.name), x.left]); }); }catch(e){}
   if(dl) N.push(['openDups()', '👯 Charged twice?', dl]);
   var pd = 0; try{ if(db.accts.some(ppAcct)) pd = ppDupes().length; }catch(e){} if(pd) N.push(['ppCheck()', '🔁 PayPal charges counted twice', pd]);
   if(lk) N.push(['openLook()', '🔍 To look into', lk]);
@@ -4272,6 +4273,7 @@ function openAcct(id, done){
     + '<div id="acPay"><label>How does this card get paid?</label>' + taps('pay', [['full','The full balance, on autopay','recommended'],['min','The minimum','the app warns: this costs interest'],['hand','By hand']], a.payMode || 'full') + '</div>'
     + (id ? '<label class="ck"><input type="checkbox" id="acCl"' + (a.closed?' checked':'') + '> This account is closed — keep its history</label>' : '')
     + '<p class="sub" style="margin-top:10px">Never a full account number, a password or a PIN.</p>'
+    + (id && paysFrom(id).length ? '<button class="b full" onclick="openPays(\'' + id + '\')">🔁 What pays itself from here (' + paysFrom(id).length + ')</button>' : '')
     + '<button class="b primary full" onclick="saveAcct(\'' + (id||'') + '\')">' + (id ? 'Save' : 'Add it') + '</button>'
     + (id ? '<button class="b ghost" style="width:100%;color:var(--red)" onclick="delAcct(\'' + id + '\')">Remove it</button>' : '')
     + '<button class="b ghost" style="width:100%" onclick="acctBack()">Back</button>');
@@ -4280,15 +4282,53 @@ function openAcct(id, done){
 function acTypeChanged(){ var t = document.getElementById('acType').value, T = TYPES[t];
   document.getElementById('acPay').style.display = t === 'card' ? '' : 'none'; var st = !!T.st; document.getElementById('acL4').style.display = document.getElementById('acL4L').style.display = (st || /invest|retire|college|mortgage|heloc|loan/.test(t)) ? '' : 'none';
   document.getElementById('acBalL').textContent = T.s === 'n' ? 'How many miles or points today' : T.s === 'l' ? 'How much is owed today' : (/home|vehicle|otherA/.test(t) ? 'What it is worth today (your best guess)' : 'Balance today'); }
+/* v25.0 · Jerry, 6 Dec: his checking account was hacked and closed, and the bills that paid themselves from it were on no
+   list — "I missed some and they came back when the vendor told me it was unpaid … give me a list so I can rebuild."
+   For each account: every payee that takes money from it on a schedule (monthly, quarterly, yearly), with the usual amount
+   and day. Close the account and the list comes up to tick off, one bill moved at a time, and to print. It can only list
+   what is in the statements loaded for that account. */
+function paysFrom(id){ var G = {}, AM = {}, out = []; try{
+    db.tx.forEach(function(t){ if(t.a !== id || t.amt <= 0 || t.splitOf || channel(t)) return; AM[t.d.slice(0,7)] = 1; var k = mkey(t.desc) || t.desc; if(!k) return; (G[k] = G[k] || []).push(t); });
+    var am = Object.keys(AM).length, bill = {}; ['util','phone','cins','mortgage','hoa','subs','ptax','give','save'].forEach(function(w){ try{ var c = catByKw(w); if(c) bill[c] = 1; }catch(e){} });
+    Object.keys(G).forEach(function(k){ if((db.payNot || {})[id + '|' + k]) return; var T = G[k].sort(function(a,b){ return a.d < b.d ? -1 : 1; }), n = T.length, ms = {}, tot = 0; T.forEach(function(t){ ms[t.d.slice(0,7)] = 1; tot += t.amt; });
+      var M = Object.keys(ms).length, avg = r2(tot / n), last = T[n-1]; if(avg < 1) return;
+      var steadyA = T.every(function(t){ return Math.abs(t.amt - avg) <= Math.max(3, avg * .15); }), days = T.map(function(t){ return +t.d.slice(8,10); }).sort(function(a,b){ return a - b; }), day = days[Math.floor((days.length - 1) / 2)], spread = days[days.length-1] - days[0];
+      var gap = n > 1 ? daysBetween(T[0].d, last.d) / (n - 1) : 0, isBill = !!bill[last.cat] || last.cat === 'xfer';
+      var monthly = (M >= 3 || (M >= 2 && am <= 3)) && n <= M * 1.3 && gap < 45 && (steadyA || spread <= 6 || isBill), every = !monthly && n >= 2 && steadyA && gap >= 75;
+      if(!monthly && !every) return;
+      var how = monthly ? 'every month' : gap < 120 ? 'about every 3 months' : gap < 240 ? 'about twice a year' : gap < 420 ? 'about once a year' : 'now and then';
+      out.push({ k:k, desc:last.desc, name:webName(last.desc) || last.desc, avg:avg, exact:steadyA && T.every(function(t){ return Math.abs(t.amt - avg) < 0.005; }), day:day, how:how, last:last.d, n:n, cat:last.cat, moved:!!(db.payMoved || {})[id + '|' + k] }); });
+  }catch(e){} return out.sort(function(a,b){ return b.avg - a.avg; }); }
+function paysSpan(id){ var lo = '', hi = ''; db.tx.forEach(function(t){ if(t.a !== id) return; if(!lo || t.d < lo) lo = t.d; if(t.d > hi) hi = t.d; }); return lo ? monthName(lo.slice(0,7), true) + (lo.slice(0,7) !== hi.slice(0,7) ? ' to ' + monthName(hi.slice(0,7), true) : '') : ''; }
+function paysRows(id, print){ var P = paysFrom(id);
+  return P.map(function(p, i){ var line = (p.exact ? money(p.avg) : 'about ' + money(p.avg, 1)) + ' · ' + p.how + ' · around the ' + nth(p.day) + ' · last on ' + yDate(p.last), cn = p.cat === 'xfer' ? 'money moving (a card, a loan or savings)' : (shName(p.cat) || '');
+    if(print) return '<tr><td style="width:26px">' + (p.moved ? '☑' : '☐') + '</td><td><b>' + esc(p.name) + '</b>' + (String(p.desc).toLowerCase() === String(p.name).toLowerCase() ? '' : '<br><small>' + esc(p.desc) + '</small>') + '</td><td>' + esc(line) + '</td></tr>';
+    return '<div style="border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;align-items:flex-start"><input type="checkbox" aria-label="Moved" ' + (p.moved ? 'checked ' : '') + 'onchange="paysTick(\'' + id + '\',' + i + ',this.checked)" style="flex:0 0 24px;width:24px;height:24px;min-height:0;margin:2px 0 0;padding:0">'
+      + '<div style="flex:1;min-width:0"><b style="font-size:16px;word-break:break-word' + (p.moved ? ';text-decoration:line-through;opacity:.6' : '') + '">' + esc(p.name) + '</b><div class="sub" style="margin:2px 0 0;font-size:13.5px">' + esc(line) + (cn ? ' · ' + esc(cn) : '') + '</div>'
+      + (String(p.desc).toLowerCase() === String(p.name).toLowerCase() ? '' : '<div style="font-family:ui-monospace,Menlo,monospace;font-size:12px;opacity:.75;word-break:break-word">' + esc(p.desc) + '</div>') + '<a href="#" onclick="paysNot(\'' + id + '\',' + i + ');return false" style="font-size:13px;font-weight:700;color:var(--brand)">Not a bill — take it off this list</a></div></div>'; }).join(''); }
+function paysPrint(id){ var a = acct(id) || {}, P = paysFrom(id);
+  return '<h2>What pays itself from ' + esc(acctLabel(a)) + '</h2><p>From the statements loaded for this account (' + esc(paysSpan(id)) + '). A bill that never showed in them is not here. Tick each one when it has been moved to the new account.</p><table><tr><th></th><th>Who</th><th>Usual amount and day</th></tr>' + paysRows(id, true) + '</table><p>' + P.length + ' in all. My Money Helper · ' + yDate(today()) + '</p>'; }
+function openPays(id){ var a = acct(id); if(!a) return; var P = paysFrom(id), mv = P.filter(function(p){ return p.moved; }).length, span = paysSpan(id);
+  openSheet('<div class="stepno">' + esc(acctLabel(a)) + '</div><h3>🔁 What pays itself from here</h3>'
+    + '<p class="sub">' + (a.closed ? '<b>This account is closed.</b> Each of these needs a new place to be paid from. Tick each one as you move it.' : 'Bills and payments that come out of this account on a schedule. If this account ever has to be closed, this is the list to move.') + '</p>'
+    + (P.length ? '<p class="sub" id="paysCount" style="font-weight:800">' + mv + ' of ' + P.length + ' moved</p>' + paysRows(id) : '<p class="sub">Nothing found yet. The app needs a few months of this account’s statements to see what repeats.</p>')
+    + '<p class="sub" style="font-size:13px;margin-top:12px">Found in the statements loaded for this account' + (span ? ' (' + esc(span) + ')' : '') + '. A bill that never showed in them can’t be listed, and a paper check shows only its number. A yearly bill needs two years to be seen.</p>'
+    + '<div class="stickfoot">' + (P.length ? '<button class="b primary full" style="margin-top:0" onclick="document.getElementById(\'printable\').innerHTML=paysPrint(\'' + id + '\');window.print()">🖨️ Print the list</button>' : '') + '<button class="b ghost" style="width:100%" onclick="closeSheet();render()">Close</button></div>'); }
+function paysTick(id, i, on){ var p = paysFrom(id)[i]; if(!p) return; db.payMoved = db.payMoved || {}; if(on) db.payMoved[id + '|' + p.k] = today(); else delete db.payMoved[id + '|' + p.k]; save(); var el = document.getElementById('sheetIn'), sc = el ? el.scrollTop : 0; openPays(id); el = document.getElementById('sheetIn'); if(el) el.scrollTop = sc; }
+function paysNot(id, i){ var p = paysFrom(id)[i]; if(!p) return; db.payNot = db.payNot || {}; db.payNot[id + '|' + p.k] = 1; save(); toast('Taken off the list.'); var el = document.getElementById('sheetIn'), sc = el ? el.scrollTop : 0; openPays(id); el = document.getElementById('sheetIn'); if(el) el.scrollTop = sc; }
+/* closed accounts that still have bills nobody has moved, and whose last line is recent enough to matter */
+function paysToMove(){ var out = []; try{ db.accts.forEach(function(a){ if(!a.closed || a.notPersonal) return; var ls = lastSeen(a.id); if(!ls || daysBetween(ls, today()) > 200) return; var left = paysFrom(a.id).filter(function(p){ return !p.moved; }).length; if(left) out.push({ a:a, left:left }); }); }catch(e){} return out; }
 function saveAcct(id){
   var name = document.getElementById('acName').value.trim(); if(!name){ alert('Give it a name first.'); return; }
   if(/\d{6,}/.test(name.replace(/\s/g,''))){ alert('That looks like an account number. Use a plain name, and only the last 4 digits in their own box.'); return; }
   var l4 = document.getElementById('acL4').value.replace(/\D/g,'').slice(-4);
   var a = id ? acct(id) : { id:uid(), hist:[] }, bal = Math.abs(num(document.getElementById('acBal').value)), own = tapVal('own') || 'family';
   a.name = name; a.type = document.getElementById('acType').value; a.last4 = l4 || ''; a.notPersonal = own === 'other'; a.familyUse = own === 'famuse';
-  a.payMode = a.type === 'card' ? (tapVal('pay') || 'full') : undefined; a.autopay = a.payMode === 'full'; var cl = document.getElementById('acCl'); a.closed = cl ? cl.checked : false;
+  a.payMode = a.type === 'card' ? (tapVal('pay') || 'full') : undefined; a.autopay = a.payMode === 'full'; var cl = document.getElementById('acCl'), wasCl = !!a.closed; a.closed = cl ? cl.checked : false;
   if(!id || r2(bal) !== r2(a.bal||0)) setBal(a, bal); if(document.getElementById('acBal').value.trim() !== '') delete a.balUnknown;
-  if(!id) db.accts.push(a); save(); render(); acctBack();
+  if(!id) db.accts.push(a); save(); render();
+  if(id && a.closed && !wasCl && paysFrom(id).length){ openPays(id); return; }
+  acctBack();
 }
 
 /* ── the monthly routine: five steps ── */
