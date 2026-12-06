@@ -619,6 +619,9 @@
   .need .nline b{color:var(--ink);font-variant-numeric:tabular-nums}
   /* who is left: one line a player, the name giving way first, so nothing runs off the tile */
   .need .nrow{margin-top:7px;padding-top:6px;border-top:1px solid var(--sep)}
+  .need .nmore{margin-top:6px} .need .nmore summary{list-style:none;cursor:pointer;min-height:38px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--label);-webkit-tap-highlight-color:transparent}
+  .need .nmore summary::-webkit-details-marker{display:none} .need .nmore summary::after{content:"▾";font-size:12px} .need .nmore[open] summary::after{content:"▴"}
+  body.ff-brief .need .nmore{display:none}
   .need .nrow span{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin-bottom:2px}
   .need .nrow i{display:flex;align-items:baseline;gap:8px;font-style:normal;font-size:12px;padding:2px 0 2px 8px;border-left:3px solid var(--sep);margin:2px 0}
   .need .nrow i b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:700}
@@ -829,7 +832,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.62 · 2026-12-06</small></div>
+<div class="stamp"><small id="stamp">v4.63 · 2026-12-06</small></div>
 
 <script>
 /* =========================================================================
@@ -2558,8 +2561,16 @@ function needCalc(r, statusMap){
     iNeed: opMore - gap,          // what my players still to come must score, if theirs score what is projected
     theyNeed: gap + meMore };     // and the same for them
 }
+// v4.63: the two lists of who is still to play are folded behind one tap, so the line-up starts
+// near the top of the screen (they were a screen and a half tall on a Sunday morning). Whether he
+// has them open is remembered through every refresh.
+let NEED_OPEN = false;
+document.addEventListener("toggle", e=>{ const d = e.target; if(d && d.classList && d.classList.contains("nmore")){ NEED_OPEN = d.open; try{ syncSlideHeights && document.querySelectorAll("#cards .slides").forEach(box=>{ const el = box.children[Math.round(box.scrollLeft/(box.clientWidth||1))]; if(el) box.style.height = el.offsetHeight+"px"; }); }catch(err){} } }, true);
 function needHTML(r, statusMap){
   const c = needCalc(r, statusMap); if(!c) return "";
+  // v4.63 (Jerry, 6 Dec: the line-up should come sooner). With nobody shown as played and nobody
+  // shown as still to come, the game times did not arrive, so there is nothing true to say here.
+  if(!c.anyPlayed && !c.meL.length && !c.opL.length) return "";
   const who = n => n===1 ? "player" : "players";
   let cls = "", head, line;
   if(!c.anyPlayed){
@@ -2588,7 +2599,7 @@ function needHTML(r, statusMap){
   }
   const row = (label, L) => `<div class="nrow"><span>${label} · ${L.length} left</span>${L.length ? L.map(x=>`<i class="${x.st}"><b>${esc(x.p.name)}</b><em>${esc(x.p.pos||"")} · ${x.st==="live" ? n1(x.p.pts)+" so far" : "proj "+n1(x.p.projPts)}</em></i>`).join("") : `<i><em>nobody</em></i>`}</div>`;
   return `<div class="need ${cls}"><div class="nhead"><span>What you need to win</span><b>${esc(head)}</b></div>
-    <div class="nline">${line}</div>${row("You", c.meL)}${row("Them", c.opL)}</div>`;
+    <div class="nline">${line}</div>${c.meL.length || c.opL.length ? `<details class="nmore"${NEED_OPEN ? " open" : ""}><summary>Who is still to play · you ${c.meL.length}, them ${c.opL.length}</summary>${row("You", c.meL)}${row("Them", c.opL)}</details>` : ""}</div>`;
 }
 // Assistant Manager's parts, in HIS order: what he said he wants help with first, starred, then
 // the rest as they always were. Until he has answered, the usual order, and an offer to set it up.
@@ -2710,6 +2721,7 @@ async function update(quiet){
   renderDash(results, statusByWeek, boards);
   syncSlideHeights();
   restoreCards(snap);
+  if(RETURN_SNAP && !$("main").hidden){ const rs = RETURN_SNAP; RETURN_SNAP = null; restoreCards(rs); if(!rs.y) window.scrollTo(0,0); }
   syncPush();
   } finally {
     $("update").disabled = false; $("updateLbl").textContent = "Update"; busy = false;
@@ -3159,11 +3171,34 @@ function openTeam(i, toFix, slide){
   setTimeout(()=>{ if(toFix || slide || one) goGroup(i, toFix, slide); showRoster(i, slide); }, 80);
 }
 function closeTeam(){
+  STEP_BACK = false;
   if(COPILOT.length === 1) ONE_SHUT = true;
   TEAM_KEY = null; TEAM_BACK = false; syncBoard(); window.scrollTo(0,0);
   try{ fitScoreLines(); fitTickers(); }catch(e){}
 }
-function backToBoard(){ if(!(TEAM_BACK && window.djBack && djBack.go())) closeTeam(); }
+function backToBoard(){ stepDrop(); if(!(TEAM_BACK && window.djBack && djBack.go())) closeTeam(); }
+/* v4.63 (Jerry, 6 Dec: "you go back it should go back to my team"). On a team's screen, sliding to
+   another matchup or to the standings is one step away from his own matchup, so the phone's Back
+   takes that one step first and only the next Back leaves the team. STEP_BACK says the step is on
+   the house's trail; it comes off again when he gets back to his matchup any other way. */
+let STEP_BACK = false, STEP_T = 0;
+function stepBox(){ const g = document.querySelector("#cards > .grp.on") || (COPILOT.length === 1 ? document.querySelector("#cards > .grp") : null); return g ? g.querySelector(".slides") : null; }
+function stepToMine(){
+  STEP_BACK = false;
+  const box = stepBox(); if(!box) return;
+  const to = box.clientWidth * +(box.dataset.start||0);
+  try{ box.scrollTo({ left: to, behavior:"smooth" }); }catch(e){ box.scrollLeft = to; }
+}
+function stepDrop(){ if(STEP_BACK && window.djBack){ STEP_BACK = false; const box = stepBox(); if(box) box.scrollLeft = box.clientWidth * +(box.dataset.start||0); djBack.go(); STEP_BACK = false; } }
+function stepWatch(box){
+  if(!window.djBack || boardClassic() || $("main").hidden || !box.clientWidth || box !== stepBox()) return;
+  const n = box.children.length, start = +(box.dataset.start||0), idx = Math.round(box.scrollLeft / box.clientWidth);
+  const mine = idx === start || (n >= 4 && idx >= n-1);       // the far end is a copy of his own matchup
+  if(!mine && !STEP_BACK && !djBack.navigating()){ djBack.push(stepToMine); STEP_BACK = true; }
+  else if(mine && STEP_BACK){ STEP_BACK = false; djBack.go(); STEP_BACK = false; }
+}
+document.addEventListener("scroll", e=>{ const box = e.target; if(!box || !box.classList || !box.classList.contains("slides")) return;
+  clearTimeout(STEP_T); STEP_T = setTimeout(()=>stepWatch(box), 220); }, true);
 // A tap on a tile: in if it is shut, out if it is the one that is open.
 function tapTile(i, k, toFix){
   if(boardClassic()){ goGroup(i, toFix, k ? k+1 : 0); return; }
@@ -3274,7 +3309,15 @@ function syncSlideHeights(){
 }
 
 /* ============================== view switching ============================== */
+// v4.63: where he was on the scores screen when he left it for NFL, League tools or the assistant,
+// and one step on the house's trail so the phone's own Back brings him back to it.
+let RETURN_SNAP = null, VIEW_BACK = false;
 function show(which){
+  const side = which==="nfl" || which==="mgr" || which==="asst";
+  if(!$("main").hidden && which!=="main"){
+    try{ RETURN_SNAP = side ? snapCards() : null; }catch(e){ RETURN_SNAP = null; }
+    if(side && window.djBack && !djBack.navigating() && !VIEW_BACK){ djBack.push(()=>{ VIEW_BACK = false; goMain(); }); VIEW_BACK = true; }
+  } else if(which==="main" && VIEW_BACK && window.djBack){ VIEW_BACK = false; if(djBack.go()) return; }
   $("main").hidden = which!=="main";
   $("setupHome").hidden = which!=="setupHome";
   $("wizard").hidden = which!=="wizard";
@@ -3906,7 +3949,7 @@ $("teamsBtn").addEventListener("click", ()=> goHome());
 $("update").addEventListener("click", ()=>{ if($("main").hidden){ if(PICKS.length || EXAMPLE) goMain(); } else update(); });
 // Fantasy is "all my scores": from anywhere it lands on the board, never on one team's screen.
 $("tbScores").addEventListener("click", ()=>{
-  if($("main").hidden){ TEAM_KEY = null; TEAM_BACK = false; if(PICKS.length || EXAMPLE) goMain(); }
+  if($("main").hidden){ TEAM_KEY = null; TEAM_BACK = false; STEP_BACK = false; VIEW_BACK = false; RETURN_SNAP = null; if(window.djBack) djBack.clear(); if(PICKS.length || EXAMPLE) goMain(); }
   else if($("main").classList.contains("teamOpen")){ backToBoard(); }
   else window.scrollTo({top:0, behavior:"smooth"}); });
 // your assistant: the offer, the way in from Assistant Manager, and the answers
