@@ -252,6 +252,18 @@
   .roster .rpts b{font-size:14.5px} .roster .rpts i{font-style:normal;font-weight:600;font-size:11.5px;color:var(--dim);margin-left:3px}
   .roster .rname em.rdelta{font-weight:800;font-variant-numeric:tabular-nums}
   .roster .rname em.rdelta.up{color:var(--good)} .roster .rname em.rdelta.down{color:var(--badink)}
+  .story{margin:10px 0 2px;border:var(--gl1);border-radius:12px;padding:6px 10px;font-size:13.5px;line-height:1.35} .story > div + div{border-top:1px solid var(--sep);margin-top:5px;padding-top:5px}
+  .story span{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--label)} .story p{margin:1px 0 0;color:var(--ink)} .story b{font-variant-numeric:tabular-nums} .story b.up{color:var(--good)} .story b.down{color:var(--badink)}
+  .h2h{margin-top:12px;border:var(--gl1);border-radius:12px;padding:0 8px 6px}
+  .h2h summary{list-style:none;cursor:pointer;min-height:42px;display:flex;align-items:center;font-size:13px;font-weight:800;color:var(--label);-webkit-tap-highlight-color:transparent}
+  .h2h summary::-webkit-details-marker{display:none} .h2h summary::after{content:"▴";margin-left:auto;font-size:12px} .h2h:not([open]) summary::after{content:"▾"}
+  .h2h .hhead,.h2h .hrow{display:grid;grid-template-columns:26px 1fr 1fr;gap:6px;align-items:center}
+  .h2h .hhead{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);padding-bottom:2px}
+  .h2h .hrow{padding:5px 0;border-top:1px solid var(--sep);font-size:12.5px} .h2h .hrow > i{font-style:normal;font-size:10px;font-weight:800;color:var(--dim)}
+  .h2h .hp{display:flex;align-items:center;gap:5px;min-width:0;padding:3px 4px;border-radius:8px} .h2h .hp > span{min-width:0}
+  .h2h .hp b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .h2h .hp em{display:block;font-style:normal;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .h2h .hp .rlogo{flex:none;width:20px;height:20px} .h2h .hp.none{color:var(--dim);justify-content:center}
+  .h2h .hrow.w .hp:nth-of-type(1), .h2h .hrow.l .hp:nth-of-type(2){background:rgba(74,222,128,.16)}
   .rlegend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10.5px;font-weight:700;color:var(--dim);margin:0 0 6px}
   .rlegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
   .kickAlert{background:rgba(255,107,90,.18);border:1px solid var(--bad);color:var(--ink);border-radius:12px;padding:9px 12px;margin:0 0 10px;
@@ -852,7 +864,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.64 · 2026-12-06</small></div>
+<div class="stamp"><small id="stamp">v4.65 · 2026-12-06</small></div>
 
 <script>
 /* =========================================================================
@@ -872,13 +884,14 @@ function n1(x){ return (Math.round((x||0)*100)/100).toFixed(2); }
 /* ---- shared: real NFL game status by team abbreviation, one fetch per update ---- */
 const SCOREBOARD_CACHE = {};   // NFL week number -> {abbr: 'pre'|'in'|'post'}
 const KICKOFFS = {};           // NFL week number -> {abbr: kickoff time in ms}
+const GAMEINFO = {};           // v4.65: NFL week number -> {abbr: {opp, us, them, detail}} for the game line under a player
 async function nflGameStatus(week){
   // The scoreboard's OWN default week can lag a fantasy site's week rollover by a day or two
   // (seen 9/22: fantasy already on week 3, this endpoint still defaulting to week 2's final scores).
   // Always ask for an explicit week so "done" never means "last week's game", not "this week's".
   if(!week) return {};
   if(SCOREBOARD_CACHE[week]) return SCOREBOARD_CACHE[week];
-  const map = {}, kick = {};
+  const map = {}, kick = {}, info = {};
   try{
     const res = await fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week="+week+"&seasontype=2&_="+Date.now(), {cache:"no-store"});
     const d = await res.json();
@@ -889,9 +902,11 @@ async function nflGameStatus(week){
       (comp.competitors||[]).forEach(c=>{
         const abbr = c.team && c.team.abbreviation; if(abbr){ map[abbr]=state; if(at) kick[abbr]=at; }
       });
+      try{ const cs = comp.competitors||[], det = (comp.status && comp.status.type && (comp.status.type.shortDetail || comp.status.type.detail)) || "";
+        cs.forEach((c,i)=>{ const o = cs[1-i], abbr = c.team && c.team.abbreviation; if(abbr && o && o.team) info[abbr] = { opp:o.team.abbreviation, us:c.score, them:o.score, detail:det }; }); }catch(e){}
     });
   }catch(e){ /* leave map empty — starters detail just won't show this update */ }
-  SCOREBOARD_CACHE[week] = map; KICKOFFS[week] = kick;
+  SCOREBOARD_CACHE[week] = map; KICKOFFS[week] = kick; GAMEINFO[week] = info;
   return map;
 }
 function starterCounts(starters, statusMap){
@@ -1385,7 +1400,7 @@ function nflBadgeHTML(abbr){
    for, and a finished player says how far over or under he came in. Each group adds itself up. */
 function rosterRowsHTML(starters, statusMap, bench){
   const wk = Object.keys(SCOREBOARD_CACHE).find(w=>SCOREBOARD_CACHE[w]===statusMap);
-  const kick = (wk && KICKOFFS[wk]) || {};
+  const kick = (wk && KICKOFFS[wk]) || {}, gi = (wk && GAMEINFO[wk]) || {};
   const stOf = s => s.empty ? "bye" : playerStatus(s.teamAbbr, statusMap);
   const row = (s, isBench) => {
     const st = stOf(s);
@@ -1404,11 +1419,14 @@ function rosterRowsHTML(starters, statusMap, bench){
     if(st==="wait" && kick[s.teamAbbr]){ try{ when = new Date(kick[s.teamAbbr]).toLocaleString([], {weekday:"short", hour:"numeric", minute:"2-digit"}); }catch(e){} }
     const delta = (!isBench && proj > 0 && (st==="done" || (st==="live" && diff >= 0)))
       ? `<em class="rdelta ${diff>=0?"up":"down"}">${diff>=0?"▲":"▼"} ${n1(Math.abs(diff))} ${diff>=0?"over":"under"}</em>` : "";
+    // v4.65: a player who is on the field says what his game is doing, so you know how much time he has left
+    const g = gi[s.teamAbbr];
+    if(st==="live" && g && g.us!=null && g.them!=null) when = `${esc(s.teamAbbr)} ${esc(g.us)}–${esc(g.opp)} ${esc(g.them)}${g.detail ? "<br>"+esc(g.detail) : ""}`;
     const got = (st==="wait" || st==="bye") ? "–" : n1(pts);
     return `<div class="rrow st-${st}${isBench?" bench":""}${tappable?" tappable":""}"${rowAttrs}>
       <span class="rpos">${esc(s.pos||"")}</span>
       ${nflBadgeHTML(s.teamAbbr)}
-      <span class="rname"><b>${esc(s.name||(s.empty?"Empty slot":"—"))}</b>${when?`<em>${esc(when)}</em>`:""}${delta}</span>
+      <span class="rname"><b>${esc(s.name||(s.empty?"Empty slot":"—"))}</b>${when?`<em>${st==="live" ? when : esc(when)}</em>`:""}${delta}</span>
       ${injTag}${byeTag}
       <span class="rpts"><b>${got}</b><i>/ ${proj>0?n1(proj):"–"}</i></span>
     </div>${newsPanel}`;
@@ -2405,7 +2423,9 @@ function cardHTML(cfg, r, err, statusMap, statusMapNext, board){
       <div class="mid">VS</div>
       ${sideHTML(r.opp, lead==="opp"?"lead":"", statusMap, oppRosterId)}
     </div>
+    ${storyHTML(r, statusMap)}
     ${rosterPanels}
+    ${h2hHTML(r, statusMap)}
     <div class="foot"><span><b>${verdict}</b> by ${n1(Math.abs(r.me.pts-r.opp.pts))}</span><span>${odds}</span></div>
     ${needHTML(r, statusMap)}
     ${board && (board.games||[]).length ? `<button class="link stGo" type="button" data-go="standings">🏅 Standings ›</button>` : ""}
@@ -2581,6 +2601,32 @@ function fixHTML(problems, platform){
    what it has now; where the platform sends no side projection, it is the pre-game projection
    of everybody who has not finished, less what the ones on the field have already scored.
    Nothing here is a model's guess, and nothing is fetched for it. */
+/* v4.65: the story in one line, then the two sides spot by spot. Both read only what is already on
+   the screen: points and projections ESPN sent for each starter. A live player is not judged against
+   a full-game projection (he is not finished), so "over/under" counts finished players only. */
+function storyHTML(r, statusMap){
+  const side = (s) => { const L = (s.starters||[]).filter(p=>p && !p.empty && p.name), st = p => playerStatus(p.teamAbbr, statusMap);
+    const done = L.filter(p=>st(p)==="done" && +p.projPts>0);
+    return { n: L.length, live: L.filter(p=>st(p)==="live").length, wait: L.filter(p=>st(p)==="wait").length, done: done.length,
+             diff: done.reduce((a,p)=>a+(+p.pts||0)-(+p.projPts||0), 0) }; };
+  const me = side(r.me), op = side(r.opp);
+  if(!me.n) return "";
+  const say = (x) => x.done ? `<b class="${x.diff>=0?"up":"down"}">${n1(Math.abs(x.diff))} ${x.diff>=0?"over":"under"}</b>` : "<b>—</b>";
+  return `<div class="story"><div><span>Finished players vs projection</span><p>You ${say(me)} · Them ${say(op)}</p></div>
+    <div><span>Still to come</span><p>You ${me.live} playing, ${me.wait} to play · Them ${op.live}, ${op.wait}</p></div></div>`;
+}
+function h2hHTML(r, statusMap){
+  const A = (r.me.starters||[]), B = (r.opp.starters||[]), n = Math.max(A.length, B.length); if(!n) return "";
+  const pr = (p) => { if(!p || p.empty || !p.name) return `<span class="hp none">—</span>`; const st = playerStatus(p.teamAbbr, statusMap);
+    return `<span class="hp st-${st}">${nflBadgeHTML(p.teamAbbr)}<span><b>${esc(p.name)}</b><em>${(st==="wait"||st==="bye") ? "–" : n1(+p.pts||0)} / ${+p.projPts>0 ? n1(+p.projPts) : "–"}</em></span></span>`; };
+  let win = 0, lose = 0, rows = "";
+  const pl = p => p && !p.empty && p.name && ["live","done"].indexOf(playerStatus(p.teamAbbr, statusMap))>=0;   // a spot is only scored once somebody in it has played
+  for(let i=0;i<n;i++){ const a = A[i], b = B[i], ap = pl(a) ? (+a.pts||0) : 0, bp = pl(b) ? (+b.pts||0) : 0, any = pl(a) || pl(b);
+    if(any && ap>bp) win++; else if(any && bp>ap) lose++;
+    rows += `<div class="hrow ${!any ? "" : ap>bp?"w":bp>ap?"l":""}"><i>${esc((a&&a.pos)||(b&&b.pos)||"")}</i>${pr(a)}${pr(b)}</div>`; }
+  return `<details class="h2h" open><summary>Head to head · you ${win}, them ${lose}</summary>
+    <div class="hhead"><i></i><span>You</span><span>Them</span></div>${rows}</details>`;
+}
 function needLeft(side, statusMap){
   return (side.starters||[]).filter(p=>p && !p.empty && p.name).map(p=>({ p, st:playerStatus(p.teamAbbr, statusMap) }))
     .filter(x=>x.st==="wait" || x.st==="live");
@@ -2857,6 +2903,9 @@ function kickSay(ms){
   if(m < 24*60) return "kickoff " + Math.floor(m/60) + "h " + (m%60) + "m";
   return "kickoff " + kickWhen(ms);
 }
+// v4.65 (Jerry, 6 Dec: "you could put the team names on the first page"): on the tile for his own
+// matchup each side shows its team's name; "You" and "Them" stay as the words screen readers get.
+function tileName(S, n){ return (S.t && S.t.name) ? shortName(S.t.name, n) : S.who; }
 function mineGame(c){
   return { mine:true, final:c.final, started:c.started, odds:c.odds, was:c.oddsWas, kick:(!c.started && !c.final) ? firstKick(c.wk, c.meT, c.opT) : 0,
     L:{ who:"You", t:c.meT, pts:c.mePts, proj:c.meProj, k:c.meC, d:c.dMe, me:true }, R:{ who:"Them", t:c.opT, pts:c.oppPts, proj:c.oppProj, k:c.opC, d:c.dOpp } };
@@ -2897,7 +2946,7 @@ function gaugeBody(gm){
   const showProj = !gm.final && (gm.L.proj > 0 || gm.R.proj > 0);
   const delta = (S, mineSide) => (S.d ? `<em class="${(S.d>0) === mineSide ? "g" : "b"}">${S.d>0?"+":"−"}${tk1(Math.abs(S.d))}</em>` : "");
   const side = (S, lead, left) => `<span class="gzSide${S.me?" me":""}">${S.t && S.t.logo ? `<img class="gzLogo" src="${esc(S.t.logo)}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="gzLogo"></span>`}
-      <span class="gzWho">${esc(S.who)}${gm.mine ? delta(S, left) : ""}</span><b class="gzNum${lead?" lead":""}">${n1(S.pts)}</b>${showProj ? `<span class="gzProj">proj ${S.proj>0 ? tk1(S.proj) : "–"}</span>` : ""}${leftWords(S.k, gm.final)}</span>`;
+      <span class="gzWho">${esc(gm.mine ? tileName(S, 14) : S.who)}${gm.mine ? delta(S, left) : ""}</span><b class="gzNum${lead?" lead":""}">${n1(S.pts)}</b>${showProj ? `<span class="gzProj">proj ${S.proj>0 ? tk1(S.proj) : "–"}</span>` : ""}${leftWords(S.k, gm.final)}</span>`;
   const ghost = (gm.mine && gm.was!=null && gm.odds!=null && Math.abs(gm.was - gm.odds) >= 0.02) ? (()=>{ const [gx, gy] = needleXY(gm.was); return `<line class="gGhost" x1="60" y1="58" x2="${gx.toFixed(1)}" y2="${gy.toFixed(1)}"/>`; })() : "";
   return `<span class="gzBody">${side(gm.L, diff>0, true)}
       <span class="gzMid${off?" off":""}"><svg viewBox="0 0 120 66" aria-hidden="true">
@@ -2914,7 +2963,7 @@ function slimBody(gm){
   if(gm.final){ frac = 1; num = gm.mine ? (diff>0 ? "W" : diff<0 ? "L" : "T") : "F"; col = !gm.mine ? "var(--gold)" : diff>0 ? "var(--good)" : diff<0 ? "var(--bad)" : "var(--gold)"; }
   else if(gm.odds!=null){ const o = gm.mine ? gm.odds : Math.max(gm.odds, 1-gm.odds); frac = Math.max(0.03, o); num = Math.round(o*100)+"%"; col = !gm.mine ? "var(--gold)" : o>=0.6 ? "var(--good)" : o>=0.4 ? "var(--gold)" : "var(--bad)"; }
   else { frac = 0.12; num = "–"; col = "var(--gold)"; }
-  const line = (S, lead) => `<span class="sbLine${lead?" lead":""}"><i>${esc(gm.mine ? S.who : shortName(S.who, 9))}</i><b>${n1(S.pts)}</b></span>`;
+  const line = (S, lead) => `<span class="sbLine${lead?" lead":""}"><i>${esc(gm.mine ? tileName(S, 9) : shortName(S.who, 9))}</i><b>${n1(S.pts)}</b></span>`;
   return `<span class="sbBody"><span class="sbScores">${line(gm.L, diff>0)}${line(gm.R, diff<0)}</span>
       <span class="sbRing"><span class="sbDial"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="dedge" cx="50" cy="50" r="48"/><circle class="dtrack" cx="50" cy="50" r="${R}"/>
         <circle class="darc" cx="50" cy="50" r="${R}" stroke="${col}" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${esc(num)}</b></span></span></span>`;
