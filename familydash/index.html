@@ -389,6 +389,7 @@
   .fmDials .gldial svg{ width:96px; height:96px; } .fmDials .gldial{ padding:12px 2px; }
   .fmDials .gldial svg circle + circle{ filter:drop-shadow(0 0 6px currentColor); }
 .seg{display:flex;gap:8px;margin:4px 0 8px}.seg button{flex:1;padding:12px 8px;border-radius:12px;border:1px solid var(--line,#33506b);background:transparent;color:inherit;font:inherit;font-weight:700;min-height:44px}.seg button.on{background:#2a86d0;color:#fff;border-color:#2a86d0}
+input[type=date],input[type=month]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
 </style>
 </head>
 <body>
@@ -402,7 +403,7 @@
   <div id="main"></div>
   <div class="mmhexit"><a class="mmhpill" href="../shop/#apps">‹ Back to all the apps</a><button class="mmhpill ghost" onclick="mmhTour(true)">🎬 Show me how this works</button></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--cyan);font-weight:800">Daraja store</a></div>
-  <p class="foot">My Money Helper v25.8 · 2026-12-09 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
+  <p class="foot">My Money Helper v25.9 · 2026-12-09 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -1181,10 +1182,11 @@ function openManual(){
   var A = db.accts.filter(function(a){ return !a.closed; });
   if(!A.length){ alert('Add an account first — even “Cash” as a checking account works.'); openAcct(); return; }
   var KIND = { card:'card', checking:'checking', savings:'savings', cash:'cash', invest:'investment', mortgage:'loan' };
-  var seenP = {}, P = []; db.tx.slice().reverse().forEach(function(t){ var k = mkey(t.desc); if(k && !seenP[k] && t.desc !== 'Added by hand' && P.length < 40){ seenP[k] = 1; P.push(t.desc); } });
+  var cnt = {}, raw = {}; db.tx.forEach(function(t){ if(t.amt <= 0 || t.cat === 'xfer' || t.cat === 'inc' || t.splitOf || t.desc === 'Added by hand') return; var k = mkey(t.desc); if(!k) return; cnt[k] = (cnt[k] || 0) + 1; raw[k] = t.desc; });
+  var P = Object.keys(cnt).sort(function(x, y){ return cnt[y] - cnt[x]; }).slice(0, 12).map(function(k){ var lab = tidyName(String(webName(raw[k]))).split(/\s+/).filter(function(w){ return !/\d/.test(w) && !/^[A-Za-z]{2}$/.test(w); }).slice(0, 2).join(' '); return [lab, raw[k]]; }).filter(function(x, i, A){ return x[0] && x[0].length < 26 && A.map(function(y){ return y[0]; }).indexOf(x[0]) === i; }).slice(0, 6); MN_RAWV = {}; P.forEach(function(x){ MN_RAWV[x[0]] = x[1]; });
   openSheet('<h3>Add one by hand</h3><p class="sub">For something that is not on a statement yet: cash, a check, or a card swipe you want to count today.</p>'
     + '<label for="mnAc">Which account did it come out of?</label><select id="mnAc" onchange="mnAsk()">' + A.map(function(a){ return '<option value="' + a.id + '">' + esc(a.name) + (KIND[a.type] ? ' · ' + KIND[a.type] : '') + '</option>'; }).join('') + '</select>'
-    + '<label for="mnW" id="mnWl">Where did it go? (a store, a person, a bill)</label><input id="mnW" list="mnP" placeholder="Starbucks, farmers market, the plumber" autocomplete="off" oninput="mnAsk()"><datalist id="mnP">' + P.map(function(p){ return '<option value="' + esc(p) + '">'; }).join('') + '</datalist>'
+    + '<label for="mnW" id="mnWl">Where did it go? (a store, a person, a bill)</label><input id="mnW" list="mnP" placeholder="Starbucks, farmers market, the plumber" autocomplete="off" oninput="mnAsk()">' + (P.length ? '<div class="mchips" style="margin:6px 0 2px">' + P.map(function(p, i){ return '<button type="button" onclick="mnPick(' + i + ')">' + esc(p[0]) + '</button>'; }).join('') + '</div>' : '')
     + '<label for="mnA">How much?</label><input id="mnA" inputmode="decimal" placeholder="0">'
     + '<label>Which way did the money go?</label><div class="seg" id="mnDir"><button type="button" class="on" onclick="mnDir(0,0)">Money out (spent)</button><button type="button" onclick="mnDir(1,0)">Money in (paid to us)</button></div>'
     + '<label for="mnD">Date</label><input id="mnD" type="date" value="' + today() + '">'
@@ -1192,7 +1194,8 @@ function openManual(){
     + '<button class="b primary full" onclick="saveManual()">Add it</button><button class="b ghost" style="width:100%" onclick="closeSheet()">Cancel</button>');
   MN_IN = 0; MN_TOUCHED = 0; MN_USER = 0; var c = document.getElementById('mnC'); if(c) c.onchange = function(){ MN_TOUCHED = 1; mnAsk(1); };
 }
-var MN_IN = 0, MN_TOUCHED = 0, MN_USER = 0;
+var MN_IN = 0, MN_TOUCHED = 0, MN_USER = 0, MN_RAWV = {}, MN_PL = [];
+function mnPick(i){ var b = document.querySelectorAll('#sheetIn .mchips button')[i]; if(!b) return; var el = document.getElementById('mnW'); el.value = b.textContent; MN_TOUCHED = 0; mnAsk(); }
 function mnDir(v, auto){ MN_IN = v; if(!auto) MN_USER = 1; var b = document.querySelectorAll('#mnDir button'); for(var i=0;i<b.length;i++) b[i].className = (i === v ? 'on' : ''); document.getElementById('mnWl').textContent = v ? 'Who paid it? (an employer, a person, a refund from…)' : 'Where did it go? (a store, a person, a bill)'; MN_TOUCHED = 0; mnAsk(); }
 /* the screen guesses as the family types: the place, the account and the direction decide the category */
 function mnAsk(kept){
@@ -1202,9 +1205,9 @@ function mnAsk(kept){
   if(!w){ g.innerHTML = ''; return; }
   if(!MN_USER){ var want = (INCOME.test(w) && w.length > 4) ? 1 : 0; if(want !== MN_IN){ mnDir(want, 1); return; } }
   if(MN_TOUCHED) return;
-  var cid = '', k = mkey(w);
+  var cid = '', k = mkey(MN_RAWV[w] || w);
   var prior = db.tx.filter(function(t){ return mkey(t.desc) === k && t.cat && t.cat !== 'uncat'; })[0];
-  if(prior) cid = prior.cat; else { var r = guessCat(w, MN_IN ? -1 : 1, a, ''); cid = r; }
+  if(prior) cid = prior.cat; else { var r = guessCat(MN_RAWV[w] || w, MN_IN ? -1 : 1, a, ''); cid = r; }
   if(MN_IN && (!cid || cid === 'uncat' || cid === 'xfer')) cid = 'inc';
   if(!MN_IN && cid === 'inc') cid = 'uncat';
   if(cid && cid !== 'uncat'){ c.value = cid; g.innerHTML = '✨ Looks like <b>' + esc(catName(cid)) + '</b>' + (prior ? ' (same as last time)' : '') + '. Change it below if it is wrong.'; }
@@ -2061,7 +2064,7 @@ function rvSubsList(){ var G = {};
     L.push({ k:k, desc:G[k].nm ? G[k].nm + ' · ' + last.desc : last.desc, amt:last.amt, cyc:cyc || 'once', a:last.a, last:last.d, n:same.length, up:up }); });
   return L.sort(function(a,b){ return (b.cyc === 'year' ? b.amt / 12 : b.amt) - (a.cyc === 'year' ? a.amt / 12 : a.amt); }); }
 function rvSubsStart(){ RV = { st:'subs', L:rvSubsList(), i:0 }; db.subRev = db.subRev || {}; if(!RV.L.length){ openSheet('<h3>No subscriptions found</h3><p class="sub">Nothing charges the same amount on a regular cycle in these statements.</p><div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="rvNextPart(\'subs\')">Next part</button></div>'); return; } rvSubs(); }
-/* v25.8 · who uses it: the household's own names and names already given, one tap */
+/* v25.9 · who uses it: the household's own names and names already given, one tap */
 function whoChips(){ var N = [], add = function(x){ x = String(x || '').trim(); if(x && x.length < 24 && N.indexOf(x) < 0) N.push(x); };
   String(db.people || '').split(/,| and | & /i).forEach(add); Object.keys(db.subRev || {}).forEach(function(k){ add((db.subRev[k] || {}).who); }); N = N.filter(function(x){ return !/^(just me|the family|our family)$/i.test(x); }).slice(0, 6);
   return N.length ? '<div class="mchips" style="margin:6px 0">' + N.map(function(x){ return '<button type="button" onclick="document.getElementById(\'rvWho\').value=\'' + esc(x).replace(/\'/g, '\\\'') + '\'">' + esc(x) + '</button>'; }).join('') + '</div>' : ''; }
@@ -4388,7 +4391,7 @@ function openAcct(id, done){
   acTypeChanged();
 }
 var AC_TOUCHED = 0;
-/* v25.8 · the name usually says what it is: "Blue Visa" is a card, "Lake house" is a home. Guess it, say so, one tap to change. */
+/* v25.9 · the name usually says what it is: "Blue Visa" is a card, "Lake house" is a home. Guess it, say so, one tap to change. */
 function acGuessType(){ var n = (document.getElementById('acName').value || '').toLowerCase(), g = document.getElementById('acGuess'), sel = document.getElementById('acType'); if(!g || !sel || AC_TOUCHED) return;
   var R = [[/mortgage/,'mortgage'],[/heloc|home equity/,'heloc'],[/auto loan|car loan|truck loan|student loan|loan/,'loan'],[/credit|visa|mastercard|amex|american express|discover|\bcard\b/,'card'],[/checking|chk|joint account|everyday/,'checking'],[/saving|emergency fund|rainy/,'savings'],[/401|403\(b\)|\bira\b|roth|pension|retire/,'retire'],[/529|college|education/,'college'],[/brokerage|invest|stock|etf|index fund/,'invest'],[/cash value|whole life|universal life/,'cashval'],[/miles|points|rewards/,'miles'],[/car\b|truck|suv|vehicle|boat|motorcycle|rv\b/,'vehicle'],[/house|home|cabin|condo|lake|cottage|property|farm|land/,'home']], hit = '';
   for(var i=0;i<R.length;i++) if(R[i][0].test(n)){ hit = R[i][1]; break; }
@@ -4999,7 +5002,7 @@ function mapStep(){ if(!MAP) MAP = { i:0 }; var g = MAPG[MAP.i]; if(!g){ MAP = n
     + '<button class="b full" onclick="' + (g.policy ? 'mapPolicy()' : 'mapAdd(\'' + g.k + '\')') + '">＋ Add ' + (A.length ? 'another ' : /^[aeiou]/i.test(g.one) ? 'an ' : 'a ') + esc(g.one) + '</button>'
     + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="MAP.i++;mapStep()">' + (A.length ? 'That’s all of them — next' : 'We don’t have any — next') + '</button>' + (MAP.i ? '<button class="b ghost" style="width:100%" onclick="MAP.i--;mapStep()">Back</button>' : '<button class="b ghost" style="width:100%" onclick="MAP=null;closeSheet();render()">Done for now</button>') + '</div>');
 }
-/* v25.8 · the bank and the kind already say what to call it: offer "Chase checking" before the family has to think of a name */
+/* v25.9 · the bank and the kind already say what to call it: offer "Chase checking" before the family has to think of a name */
 function mapNm(){ var n = document.getElementById('mpN'), i = document.getElementById('mpI'); if(!n || !i) return; var t = document.getElementById('mpT'), kind = t ? (TYPES[t.value] || {}).t : ''; var bank = (i.value || '').trim();
   n.placeholder = bank ? 'Skip this, or: ' + bank + (kind ? ' ' + kind.toLowerCase() : '') : n.placeholder; }
 function mapAdd(k, id){ var g = mapGroup(k), a = id ? acct(id) : null, T = g.types;
