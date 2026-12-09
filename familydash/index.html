@@ -402,7 +402,7 @@
   <div id="main"></div>
   <div class="mmhexit"><a class="mmhpill" href="../shop/#apps">‹ Back to all the apps</a><button class="mmhpill ghost" onclick="mmhTour(true)">🎬 Show me how this works</button></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--cyan);font-weight:800">Daraja store</a></div>
-  <p class="foot">My Money Helper v25.5 · 2026-12-09 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
+  <p class="foot">My Money Helper v25.6 · 2026-12-09 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -697,8 +697,13 @@ function openAccounts(){ ACCT_DONE = null; LASTLIST = function(){ openAccounts()
 function openBalances(){
   var A = db.accts.filter(function(a){ return !a.closed; });
   if(!A.length){ openAcct(); return; }
-  openSheet('<h3>Update balances</h3><p class="sub">Type today’s number for each one. For a home or a car, your best guess is fine — once or twice a year is enough.</p>'
-    + A.map(function(a){ var T = TYPES[a.type]; return '<label for="bl_' + a.id + '">' + T.em + ' ' + esc(a.name) + (T.s === 'l' ? ' <span class="pill">owed</span>' : '') + (a.asOf ? ' <span class="pill">' + shortDate(a.asOf) + '</span>' : '') + '</label><input id="bl_' + a.id + '" inputmode="decimal" value="' + (a.balUnknown ? '' : (a.bal||0)) + '" placeholder="unknown — type today’s balance">'; }).join('')
+  var t0 = today(); function age(a){ if(!a.asOf) return 9999; return Math.round((new Date(t0) - new Date(a.asOf)) / 86400000); }
+  A = A.slice().sort(function(x, y){ return age(y) - age(x); });
+  var stale = A.filter(function(a){ return age(a) > 30; }).length;
+  openSheet('<h3>Update balances</h3><p class="sub">' + (stale ? 'The oldest are first. ' + (A.length - stale) + ' were updated in the last 30 days and are at the bottom. ' : 'Everything was updated in the last 30 days. ') + 'For a home or a car, your best guess is fine — once or twice a year is enough.</p>'
+    + A.map(function(a){ var T = TYPES[a.type], ag = age(a); return '<label for="bl_' + a.id + '">' + T.em + ' ' + esc(a.name) + (T.s === 'l' ? ' <span class="pill">owed</span>' : '') + '</label>'
+      + '<div class="sub" style="margin:-2px 0 4px;font-size:13px">' + (a.asOf && !a.balUnknown ? 'Was ' + money(a.bal || 0, 1) + ' on ' + shortDate(a.asOf) + (ag > 90 ? ' · <b style="color:#f0b45a">' + Math.round(ag / 30) + ' months ago</b>' : '') : 'No balance yet') + '</div>'
+      + '<input id="bl_' + a.id + '" inputmode="decimal" value="' + (a.balUnknown ? '' : (a.bal||0)) + '" placeholder="unknown — type today’s balance">'; }).join('')
     + '<button class="b primary full" onclick="saveBalances()">Save the balances</button><button class="b ghost" style="width:100%" onclick="closeSheet()">Cancel</button>');
 }
 function saveBalances(){ db.accts.forEach(function(a){ var el = document.getElementById('bl_' + a.id); if(el && !(a.balUnknown && el.value.trim() === '')){ setBal(a, Math.abs(num(el.value))); delete a.balUnknown; } }); save(); closeSheet(); render(); toast('Balances saved for today.'); if(CK) setTimeout(function(){ openCheckup(CK); }, 300); }
@@ -4349,8 +4354,8 @@ function openAcct(id, done){
   ACCT_DONE = done || null; var a = id ? acct(id) : { id:'', name:'', type:'checking', bal:0, payMode:'full' };
   var own = a.notPersonal ? 'other' : a.familyUse ? 'famuse' : 'family';
   openSheet('<h3>' + (id ? esc(a.name) : 'Add an account or a thing') + '</h3>'
-    + '<label for="acName">What do you call it?</label><input id="acName" value="' + esc(a.name) + '" placeholder="Joint checking, Blue card, Lake house…">'
-    + '<label for="acType">What is it?</label><select id="acType" onchange="acTypeChanged()">' + Object.keys(TYPES).map(function(k){ return '<option value="' + k + '"' + (a.type===k?' selected':'') + '>' + TYPES[k].em + ' ' + TYPES[k].t + '</option>'; }).join('') + '</select>'
+    + '<label for="acName">What do you call it?</label><input id="acName" value="' + esc(a.name) + '" placeholder="Joint checking, Blue card, Lake house…"' + (id ? '' : ' oninput="acGuessType()"') + '>'
+    + '<div id="acGuess" class="sub" style="margin:6px 0 0"></div><label for="acType">What is it?</label><select id="acType" onchange="AC_TOUCHED=1;acTypeChanged()">' + Object.keys(TYPES).map(function(k){ return '<option value="' + k + '"' + (a.type===k?' selected':'') + '>' + TYPES[k].em + ' ' + TYPES[k].t + '</option>'; }).join('') + '</select>'
     + '<label for="acL4" id="acL4L">Last 4 digits (optional)</label><input id="acL4" inputmode="numeric" maxlength="4" value="' + esc(a.last4||'') + '" placeholder="1234">'
     + '<label for="acBal" id="acBalL">Balance today</label><input id="acBal" inputmode="decimal" value="' + (a.bal || '') + '" placeholder="0">'
     + '<label>Whose money is this?</label>' + taps('own', [['family','Family money'],['other','It belongs to someone else','a business or nonprofit — left out completely'],['famuse','In another name, but used for family spending','counted as family spending']], own)
@@ -4363,6 +4368,12 @@ function openAcct(id, done){
     + '<button class="b ghost" style="width:100%" onclick="acctBack()">Back</button>');
   acTypeChanged();
 }
+var AC_TOUCHED = 0;
+/* v25.6 · the name usually says what it is: "Blue Visa" is a card, "Lake house" is a home. Guess it, say so, one tap to change. */
+function acGuessType(){ var n = (document.getElementById('acName').value || '').toLowerCase(), g = document.getElementById('acGuess'), sel = document.getElementById('acType'); if(!g || !sel || AC_TOUCHED) return;
+  var R = [[/mortgage/,'mortgage'],[/heloc|home equity/,'heloc'],[/auto loan|car loan|truck loan|student loan|loan/,'loan'],[/credit|visa|mastercard|amex|american express|discover|\bcard\b/,'card'],[/checking|chk|joint account|everyday/,'checking'],[/saving|emergency fund|rainy/,'savings'],[/401|403\(b\)|\bira\b|roth|pension|retire/,'retire'],[/529|college|education/,'college'],[/brokerage|invest|stock|etf|index fund/,'invest'],[/cash value|whole life|universal life/,'cashval'],[/miles|points|rewards/,'miles'],[/car\b|truck|suv|vehicle|boat|motorcycle|rv\b/,'vehicle'],[/house|home|cabin|condo|lake|cottage|property|farm|land/,'home']], hit = '';
+  for(var i=0;i<R.length;i++) if(R[i][0].test(n)){ hit = R[i][1]; break; }
+  if(hit){ sel.value = hit; acTypeChanged(); g.innerHTML = '✨ Sounds like <b>' + TYPES[hit].t + '</b> — change it below if that is wrong.'; } else { g.innerHTML = ''; if(!n){ sel.value = 'checking'; acTypeChanged(); } } }
 function acTypeChanged(){ var t = document.getElementById('acType').value, T = TYPES[t];
   document.getElementById('acPay').style.display = t === 'card' ? '' : 'none'; var st = !!T.st; document.getElementById('acL4').style.display = document.getElementById('acL4L').style.display = (st || /invest|retire|college|mortgage|heloc|loan/.test(t)) ? '' : 'none';
   document.getElementById('acBalL').textContent = T.s === 'n' ? 'How many miles or points today' : T.s === 'l' ? 'How much is owed today' : (/home|vehicle|otherA/.test(t) ? 'What it is worth today (your best guess)' : 'Balance today'); }
@@ -5021,12 +5032,30 @@ function mapFiles(id){ var a = acct(id); if(!a) return mapStep(); var g = mapGro
     + '<div class="stickfoot">' + (MW ? '<button class="b primary full" style="margin-top:0" onclick="mwNext()">' + (MW.i + 1 < MW.ids.length ? 'Next account (' + (MW.i + 2) + ' of ' + MW.ids.length + ')' : 'That\u2019s all of them') + '</button><button class="b ghost" style="width:100%" onclick="MW=null;closeSheet()">Stop for now</button>' : '<button class="b primary full" style="margin-top:0" onclick="' + (MAP ? 'mapStep()' : 'openMap()') + '">' + (MAP ? 'Done with this one' : 'Back to the map') + '</button>') + '</div>');
 }
 /* insurance policies are not accounts: a name, a company, a premium and how often it is paid */
-function mapPolicy(id){ var P = db.policies = db.policies || [], p = id ? P.filter(function(x){ return x.id === id; })[0] : null;
+var POL_KIND = [['Home','Home','year'],['Car','Car','half year'],['Term life','Life','month'],['Health','Health','month'],['Umbrella','Umbrella','year'],['Long-term care','Care','year']];
+var INS_RE = /insur|state farm|geico|allstate|progressive|farm bureau|liberty mutual|nationwide|\busaa\b|travelers|lemonade|\berie\b|\bamica\b|\baflac\b|northwestern mutual|new york life|mass ?mutual|prudential|metlife|blue cross|\baetna\b|\bcigna\b|\bhumana\b/i;
+/* what the statements already say about one company: how many payments, the usual amount, how often */
+function polFind(q){ q = String(q||'').toLowerCase().trim(); if(q.length < 3) return null;
+  var T = db.tx.filter(function(t){ return t.amt > 0 && String(t.desc||'').toLowerCase().indexOf(q) >= 0; }).sort(function(x, y){ return x.d < y.d ? -1 : 1; }); if(!T.length) return null;
+  var A = T.map(function(t){ return t.amt; }).sort(function(x, y){ return x - y; }), amt = A[Math.floor(A.length/2)], every = '';
+  if(T.length > 1){ var G = []; for(var i=1;i<T.length;i++) G.push((new Date(T[i].d) - new Date(T[i-1].d)) / 86400000); G.sort(function(x, y){ return x - y; }); var g = G[Math.floor(G.length/2)]; every = g <= 40 ? 'month' : g <= 100 ? 'quarter' : g <= 200 ? 'half year' : 'year'; }
+  return { n:T.length, amt:r2(amt), every:every }; }
+function polPayees(){ var seen = {}, out = []; db.tx.forEach(function(t){ if(t.amt > 0 && INS_RE.test(t.desc || '')){ var k = mkey(t.desc) || String(t.desc).toLowerCase(); if(!seen[k]){ seen[k] = 1; out.push(t.desc); } } }); return out.slice(0, 6); }
+function polUse(co){ var el = document.getElementById('poC'); if(el){ el.value = co; polAsk(); } }
+function polKind(i){ var K = POL_KIND[i]; document.getElementById('poN').value = K[0]; var e = document.getElementById('poE'); if(e) e.value = K[2]; polAsk(); }
+function polAsk(){ var co = document.getElementById('poC').value, f = polFind(co), g = document.getElementById('poG'); if(!g) return;
+  if(!f){ g.innerHTML = ''; return; }
+  var P = document.getElementById('poP'), E = document.getElementById('poE'); if(P && !P.value) P.value = f.amt; if(E && f.every && !E.dataset.set) E.value = f.every;
+  g.innerHTML = '✨ Found <b>' + f.n + '</b> payment' + (f.n > 1 ? 's' : '') + ' to this company in your statements — about <b>' + money(f.amt, 1) + '</b>' + (f.every ? ', about every ' + f.every : '') + '. I filled those in; change them if they are not right.'; }
+function mapPolicy(id){ var P = db.policies = db.policies || [], p = id ? P.filter(function(x){ return x.id === id; })[0] : null, found = p ? [] : polPayees();
   openSheet('<div class="stepno">🛡️ Insurance policies</div><h3>' + (p ? 'This policy' : 'A new policy') + '</h3>'
+    + (p ? '' : '<label>What kind is it?</label><div class="mchips">' + POL_KIND.map(function(k, i){ return '<button type="button" onclick="polKind(' + i + ')">' + k[0] + '</button>'; }).join('') + '</div>')
     + '<label for="poN">What it covers</label><input id="poN" value="' + esc(p ? p.name : '') + '" placeholder="Home, Car, Term life, Long-term care">'
-    + '<label for="poC">Company</label><input id="poC" value="' + esc(p ? p.company : '') + '" placeholder="State Farm">'
+    + (found.length ? '<label>Insurance payments already in your statements — tap one</label><div class="mchips">' + found.map(function(f){ return '<button type="button" onclick="polUse(\'' + esc(f).replace(/\'/g, '\\\'') + '\')">' + esc(f.slice(0, 28)) + '</button>'; }).join('') + '</div>' : '')
+    + '<label for="poC">Company</label><input id="poC" value="' + esc(p ? p.company : '') + '" placeholder="State Farm" oninput="polAsk()">'
+    + '<div id="poG" class="sub" style="margin:6px 0"></div>'
     + '<label for="poP">Premium</label><input id="poP" inputmode="decimal" value="' + esc(p && p.premium || '') + '">'
-    + '<label for="poE">Paid every</label><select id="poE">' + ['month','quarter','half year','year'].map(function(e){ return '<option' + (p && p.every === e ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select>'
+    + '<label for="poE">Paid every</label><select id="poE" onchange="this.dataset.set=1">' + ['month','quarter','half year','year'].map(function(e){ return '<option' + (p && p.every === e ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select>'
     + '<label for="poR">Renews in (optional)</label><input id="poR" type="month" value="' + esc(p && p.renew || '') + '">'
     + '<button class="b primary full" onclick="mapPolicySave(\'' + (id||'') + '\')">Save it</button>' + (p ? '<button class="b full" onclick="db.policies=db.policies.filter(function(x){return x.id!==\'' + id + '\'});save();mapBack()">Remove it</button>' : '') + '<button class="b ghost" style="width:100%" onclick="mapBack()">Back</button>'); }
 function mapPolicySave(id){ var n = document.getElementById('poN').value.trim(); if(!n){ alert('What does it cover?'); return; }
