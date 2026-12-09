@@ -30,6 +30,7 @@
 <meta name="apple-mobile-web-app-title" content="My Money Helper">
 <meta name="theme-color" content="#5B6B7A">
 <style>
+  html{ touch-action:manipulation; }
   :root{ color-scheme:light;
     --bg:#F5F3EE; --surface:#FFFFFF; --ink:#1D2530; --soft:#56606B; --line:#DFDAD0;
     --brand:#1E4A6B; --accent:#C9702F; --ok:#2F6E52; --gold:#D9A93F; --red:#B23B2B; --amber:#9A6412; --paper:#F7F5F0; }
@@ -400,7 +401,7 @@
   <div id="main"></div>
   <div class="mmhexit"><a class="mmhpill" href="../shop/#apps">‹ Back to all the apps</a><button class="mmhpill ghost" onclick="mmhTour(true)">🎬 Show me how this works</button></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--cyan);font-weight:800">Daraja store</a></div>
-  <p class="foot">My Money Helper v25.1 · 2026-12-06 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
+  <p class="foot">My Money Helper v25.2 · 2026-12-09 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -2782,6 +2783,7 @@ function pulseHTML(){ var P = pulseData(pulseMonth()), mn = monthName(P.m).split
   if(P.q) lines.push(P.q + ' question' + (P.q===1?'':'s') + ' for you');
   if(P.sp.length) lines.push(P.sp.length + ' question' + (P.sp.length===1?'':'s') + ' for ' + esc(db.spouse || 'your spouse'));
   if(P.backup) lines.push('<a href="#" onclick="backupOpen();return false" style="color:var(--red)">No backup saved yet</a>');
+  try{ var _sc = syncChip(); if(_sc) lines.push(_sc); }catch(e){}
   if(P.q) act.push(['askRound()', P.q === 1 ? 'Answer the question' : 'Answer the questions']);
   else if(P.sp.length) act.push(['spouseRound()', 'Answer ' + esc(db.spouse || 'your spouse') + '’s questions']);
   else if(P.noInc) act.push(['setupQ(0, true)', 'Add our income']);
@@ -2854,6 +2856,7 @@ function glanceHTML(){ var P = pulseData(pulseMonth()), m = P.m, x = three(m), m
   if(P.miss.length) N.push(['openAudit()', '📄 Statements missing for ' + esc(mn), P.miss.length]);
   if(P.jar && P.jar.bad) N.push(['openPart2()', '🐖 ' + esc(P.jar.t), '!']);
   if(P.backup) N.push(['backupOpen()', '💾 No backup saved yet', '!']);
+  try{ var _si = syncInfo(); if(_si && _si.c !== 'ok') N.push(['openSync()', '🔄 ' + esc(_si.t), '!']); }catch(e){}
   gvLeft().forEach(function(x){ if(!x.shown) N.push([x.go, x.t, x.n]); });   /* v18.8 · set aside in a chat: chased until done */
   h += askHTML().replace('<div class="card" id="askCard">', '<div class="glbox" id="askCard" style="margin-top:10px">');   /* v15.2 · Jerry, 26 Nov: Ask right under the dials, above Needs you */
   if(N.length) h += '<div class="glbox" id="needsYou" style="background:#FFF6E5;color:#1D2530"><h3 style="color:#1D2530">Needs you<small style="color:#5A6470 !important">' + N.length + '</small></h3>' + N.map(function(r){ return '<button class="glrow tap" onclick="' + r[0] + '"><span class="t">' + r[1] + '</span><span class="pill">' + r[2] + '</span></button>'; }).join('') + '</div>';
@@ -2885,11 +2888,64 @@ function newMonthDone(added){ NEWM = 0; var n = 0, card = 0; sortAccts().forEach
 /* Ask my spouse: the question waits on this device for when they sit down. Nothing financial goes out by text. */
 function spouseRound(){ db.askList = (db.askList||[]).concat((db.spouseQ||[]).filter(function(id){ return !db.asked[id]; })); db.notSure = db.notSure.filter(function(id){ return (db.spouseQ||[]).indexOf(id) < 0; }); save(); GK = null; ASKR = 1; openGTKY(); }
 
+
+/* v25.2 · TWO DEVICES (Jerry, 9 Dec 2026): desktop for the main work, phone for small adds. A small file carries NEW payments from one device to the other;
+   nothing is ever overwritten. Edits and removals are not shared yet. "known" = every payment id this device has already shared or taken in, so a payment
+   removed here is not brought back by the other device's file. With a passcode the file is scrambled with it. */
+var SYNCPLAN = null, SYNCENC = '';
+function syncS(){ if(!db.sync) db.sync = { inn:'', out:'', known:{} }; if(!db.sync.known) db.sync.known = {}; return db.sync; }
+function syncUnshared(){ var s = syncS(), n = 0; db.tx.forEach(function(t){ if(!s.known[t.id]) n++; }); return n; }
+function syncDays(iso){ return iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : null; }
+function syncAgo(iso){ if(!iso) return ''; var ms = Date.now() - new Date(iso).getTime(), d = Math.floor(ms / 864e5); if(d <= 0){ var h = Math.floor(ms / 36e5); return h < 1 ? 'just now' : h + (h === 1 ? ' hour' : ' hours') + ' ago'; } return d === 1 ? 'yesterday' : d + ' days ago'; }
+function syncInfo(){ var s = db && db.sync; if(!s || (!s.inn && !s.out)) return null; var n = syncUnshared(), days = syncDays(s.inn), c, t;
+  if(!s.inn){ c = 'warn'; t = 'Waiting for your other device’s file'; }
+  else if(days > 14){ c = 'bad'; t = 'Last took in the other device’s file ' + days + ' days ago. Share before you add more.'; }
+  else if(n > 0){ c = 'warn'; t = n + ' new here, not shared yet'; }
+  else if(days > 3){ c = 'warn'; t = 'Last took in the other device’s file ' + days + ' days ago'; }
+  else { c = 'ok'; t = 'In step with your other device · took in its file ' + syncAgo(s.inn); }
+  return { c:c, t:t, n:n }; }
+function syncChip(){ var i = syncInfo(); if(!i) return ''; return '<a href="#" onclick="openSync();return false" style="color:' + (i.c === 'ok' ? 'var(--ok)' : i.c === 'bad' ? 'var(--red)' : 'var(--amber)') + '">' + (i.c === 'ok' ? '🟢' : i.c === 'bad' ? '🔴' : '🟡') + ' ' + esc(i.t) + '</a>'; }
+function openSync(){ var s = syncS(), i = syncInfo(), n = syncUnshared();
+  openSheet('<div class="stepno">Two devices</div><h3>🔄 Using a computer and a phone?</h3>'
+    + '<p class="sub">Each device keeps its own copy. This moves the <b>new payments</b> added on one over to the other, in a small file. <b>Nothing is ever overwritten.</b> Edits and removed lines are not shared yet.</p>'
+    + (i ? '<div class="line ' + i.c + '">' + (i.c === 'ok' ? '🟢 ' : i.c === 'bad' ? '🔴 ' : '🟡 ') + esc(i.t) + '</div>' : '<div class="line warn">Not shared with another device yet.</div>')
+    + (s.out ? '<div class="line">Last file saved here: ' + syncAgo(s.out) + '.</div>' : '')
+    + '<p class="sub" style="font-size:14px"><b>First time:</b> make both devices start the same. On the computer, Household → Backup → “Save a backup now”, then “Bring back a backup” on the phone. After that, use the two buttons below on each device, one then the other.</p>'
+    + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="syncMake()">⬆️ Save a file for my other device' + (n ? ' (' + n + ' new)' : '') + '</button>'
+    + '<button class="b full" onclick="document.getElementById(\'syIn\').click()">⬇️ Take in my other device’s file</button><input type="file" id="syIn" accept=".fmshare,.json,.txt" style="display:none" onchange="syncTake(this.files[0]);this.value=\'\'">'
+    + '<button class="b ghost" style="width:100%" onclick="closeSheet()">Close</button></div>'); }
+function syncMake(){ var s = syncS(), body = JSON.stringify({ fmshare:1, made:new Date().toISOString(), tx:db.tx });
+  function done(text){ var u = URL.createObjectURL(new Blob([text], { type:'application/octet-stream' })), l = document.createElement('a'); l.href = u; l.download = 'Family Money ' + (SPACE === 'practice' ? 'PRACTICE ' : '') + 'share ' + today() + '.fmshare'; document.body.appendChild(l); l.click(); setTimeout(function(){ URL.revokeObjectURL(u); l.remove(); }, 3000);
+    db.tx.forEach(function(x){ s.known[x.id] = 1; }); s.out = new Date().toISOString(); save(); render(); openSync(); toast('Saved. On your other device, tap “Take in my other device’s file”.'); }
+  if(LOCK){ var iv = crypto.getRandomValues(new Uint8Array(12)); crypto.subtle.encrypt({ name:'AES-GCM', iv:iv }, LOCK.key, new TextEncoder().encode(body)).then(function(ct){ done('ENCS:' + JSON.stringify({ s:b64(LOCK.salt), i:b64(iv), c:b64(ct) })); }); }
+  else done(body); }
+function syncTake(f){ if(!f) return; var r = new FileReader(); r.onload = function(){ var t = String(r.result || ''); if(t.slice(0, 5) === 'ENCS:'){ SYNCENC = t;
+      openSheet('<div class="stepno">Two devices</div><h3>🔐 Type the passcode</h3><p class="sub">That file is scrambled. Type the passcode from the device that made it.</p><input id="syPass" type="password" autocomplete="off" placeholder="Passcode" style="font-size:18px" onkeydown="if(event.key===\'Enter\')syncOpenEnc()"><p id="syMsg" class="sub" style="min-height:1.2em;margin:6px 0 0"></p><div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="syncOpenEnc()">Open it</button><button class="b ghost" style="width:100%" onclick="openSync()">Back</button></div>'); return; }
+    var d = null; try{ d = JSON.parse(t); }catch(e){} syncPlan(d); }; r.readAsText(f); }
+function syncOpenEnc(){ var el = document.getElementById('syPass'), pass = el ? el.value : '', m = document.getElementById('syMsg'); if(!pass) return;
+  try{ var env = JSON.parse(SYNCENC.slice(5)); lockKey(pass, unb64(env.s)).then(function(k){ return crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(env.i) }, k, unb64(env.c)); })
+    .then(function(pt){ syncPlan(JSON.parse(new TextDecoder().decode(pt))); }).catch(function(){ if(m){ m.style.color = 'var(--red)'; m.textContent = 'That passcode didn’t open it. Try again.'; } if(el){ el.value = ''; el.focus(); } }); }catch(e){ if(m) m.textContent = 'That file could not be read.'; } }
+function syncPlan(d){ if(!d || d.fmshare !== 1 || !Array.isArray(d.tx)){ alert('That isn’t a Two devices file. (A full backup is different: use “Bring back a backup” for that.)'); return; }
+  var s = syncS(), have = {}, add = [], same = 0, gone = 0, noacct = 0, bad = 0;
+  db.tx.forEach(function(x){ have[x.id] = 1; });
+  d.tx.forEach(function(x){ if(!x || !x.id || typeof x.amt !== 'number' || typeof x.d !== 'string'){ bad++; return; } if(have[x.id]){ same++; return; } if(s.known[x.id]){ gone++; return; } if(!acct(x.a)){ noacct++; return; } add.push(x); });
+  SYNCPLAN = { add:add, ids:d.tx.map(function(x){ return x && x.id; }).filter(Boolean) };
+  openSheet('<div class="stepno">Two devices</div><h3>' + (add.length ? '⬇️ ' + add.length + ' new payment' + (add.length === 1 ? '' : 's') + ' to add' : '✅ Nothing new to add') + '</h3>'
+    + '<p class="sub">From a file made ' + esc(d.made ? syncAgo(d.made) : 'earlier') + '. <b>Nothing here is changed or removed.</b></p>'
+    + '<div class="line ok">' + same + ' already here</div>'
+    + (gone ? '<div class="line">' + gone + ' you removed here earlier — left out</div>' : '')
+    + (noacct ? '<div class="line warn">' + noacct + ' belong to an account this device does not have — left out. Start this device from a backup of the other one, then try again.</div>' : '')
+    + (bad ? '<div class="line warn">' + bad + ' could not be read — left out</div>' : '')
+    + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="syncApply()">' + (add.length ? 'Add ' + add.length + ' to this device' : 'Done') + '</button><button class="b ghost" style="width:100%" onclick="openSync()">Cancel</button></div>'); }
+function syncApply(){ var p = SYNCPLAN, s = syncS(); if(!p){ closeSheet(); return; }
+  p.add.forEach(function(x){ db.tx.push(JSON.parse(JSON.stringify(x))); }); p.ids.forEach(function(id){ s.known[id] = 1; });
+  try{ catFix(); }catch(e){} s.inn = new Date().toISOString(); SYNCPLAN = null; save(); render(); openSync(); toast(p.add.length ? 'Added ' + p.add.length + ' payment' + (p.add.length === 1 ? '' : 's') + '.' : 'Up to date.'); }
+
 /* backup: a file of exactly what is kept here. With a passcode it is the scrambled copy, so it needs the same passcode to open. */
 function backupOpen(){ openSheet('<div class="stepno">Backup</div><h3>💾 Keep a copy somewhere safe</h3><p class="sub">Everything lives in this browser on this device. If the browser’s data is cleared, or the device is lost, the backup is how you get it back. ' + (LOCK ? 'Your copy is scrambled with your passcode — it opens only with the same passcode. <b>If the passcode is forgotten, nobody can open it, not even us.</b>' : '<b>You have no passcode, so this copy is not scrambled.</b> Keep it somewhere private, or set a passcode first.') + '</p>'
     + (db.backupAt ? '<div class="line ok">Last saved ' + shortDate(db.backupAt) + '.</div>' : '<div class="line warn">No backup saved yet.</div>')
     + '<p class="sub" style="font-size:14px">The spreadsheet and the printout are for reading, or handing to someone you trust. They aren’t scrambled, so keep them private. Only the backup brings the app back on a new phone or computer.</p>'
-    + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="backupNow()">⬇️ Save a backup now</button><div class="row" style="gap:8px"><button class="b" style="flex:1" onclick="backupSheet()">📊 Spreadsheet</button><button class="b" style="flex:1" onclick="backupPrint()">🖨️ Print it</button></div><button class="b full" onclick="document.getElementById(\'bkIn\').click()">Bring back a backup</button><input type="file" id="bkIn" accept=".fmbak,.json,.txt" style="display:none" onchange="backupRestore(this.files[0]);this.value=\'\'">' + (LOCK ? '' : '<button class="b full" onclick="promiseScreen()">🔐 Set a passcode first</button>') + '<button class="b ghost" style="width:100%" onclick="closeSheet()">Close</button></div>'); }
+    + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="backupNow()">⬇️ Save a backup now</button><div class="row" style="gap:8px"><button class="b" style="flex:1" onclick="backupSheet()">📊 Spreadsheet</button><button class="b" style="flex:1" onclick="backupPrint()">🖨️ Print it</button></div><button class="b full" onclick="document.getElementById(\'bkIn\').click()">Bring back a backup</button><input type="file" id="bkIn" accept=".fmbak,.json,.txt" style="display:none" onchange="backupRestore(this.files[0]);this.value=\'\'">' + (LOCK ? '' : '<button class="b full" onclick="promiseScreen()">🔐 Set a passcode first</button>') + '<button class="b full" onclick="openSync()">🔄 Using a computer and a phone?</button><button class="b ghost" style="width:100%" onclick="closeSheet()">Close</button></div>'); }
 function backupNow(){ db.backupAt = today(); Promise.resolve(save()).then(function(){ setTimeout(function(){ var raw = ''; try{ raw = localStorage.getItem(KEY) || ''; }catch(e){}
     if(!raw){ alert('Nothing to back up yet.'); return; } var u = URL.createObjectURL(new Blob([raw], { type:'application/octet-stream' })), l = document.createElement('a'); l.href = u; l.download = 'Family Money ' + (SPACE === 'practice' ? 'PRACTICE ' : '') + 'backup ' + today() + '.fmbak'; document.body.appendChild(l); l.click(); setTimeout(function(){ URL.revokeObjectURL(u); l.remove(); }, 3000);
     render(); backupOpen(); toast('Saved. Keep it in iCloud, a USB stick, or an email to yourself.'); }, 300); }); }
@@ -3579,7 +3635,7 @@ function gdAsk(){ var el = document.getElementById('gdQ'), v = el ? el.value.tri
 var FEAT = { openBudget:['✏️','Our budget'], budStart:['🔁','How often'], openPart2:['📅','Yearly bills'], rvSubsStart:['🔁','Subscriptions'], budgetXlsx:['⬇️','Budget spreadsheet'],
   openWaiting:['⏳','Waiting on us'], openBalance:['⚖️','Does it balance?'], openXfers:['🔁','Money moving'], openDups:['👯','Charged twice?'], sortHub:['📊','Sort each account'], openTx:['📃','Everything this month'], openLists:['📋','Lists'],
   openMonth:['📅','The month'], openReport:['📝','Report'], openNote:['💬','The note'], openCheckup:['🗓️','Check-up'], openFlow:['🗺️','Where it went'], openCompare:['📊','This year vs last'],
-  openHome:['🏡','Our household'], openAccounts:['🏦','Our accounts'], openBalances:['🧮','Update balances'], openNetWorth:['📊','Net worth'], openInvest:['📈','Investments'], openAway:['🧭','If I’m away'], openAdvisors:['🧑‍💼','Our advisors'], backupOpen:['💾','Backup'], openSettings:['⚙️','Settings'], openImport:['＋','Add statements'] };
+  openHome:['🏡','Our household'], openAccounts:['🏦','Our accounts'], openBalances:['🧮','Update balances'], openNetWorth:['📊','Net worth'], openInvest:['📈','Investments'], openAway:['🧭','If I’m away'], openAdvisors:['🧑‍💼','Our advisors'], backupOpen:['💾','Backup'], openSync:['🔄','Two devices'], openSettings:['⚙️','Settings'], openImport:['＋','Add statements'] };
 function useNote(k){ if(!db || GD_MUTE || db.ex) return; db.use = db.use || {}; var u = db.use[k] = db.use[k] || { n:0, last:'' }, now = Date.now(); if(u.t && now - u.t < 20 * 60000) return; u.n++; u.t = now; u.last = today(); db.useFrom = db.useFrom || today(); save(); }
 Object.keys(FEAT).forEach(function(k){ var f = window[k]; if(typeof f !== 'function') return; window[k] = function(){ if(!SHBACK) useNote(k); return f.apply(this, arguments); }; });
 function shortcuts(){ var U = db.use || {}, H = db.hide || {}; return Object.keys(U).filter(function(k){ return FEAT[k] && U[k].n >= 3 && !(db.noShort || {})[k]; }).sort(function(a, b){ return U[b].n - U[a].n; }).slice(0, 4); }
@@ -3686,7 +3742,7 @@ function toolRows(k){ var q = queue().length, IA = invAccts(), ai = (db.prof||{}
   var R = { budget:[['gvStart(\'budget\')','✨ Go through it with me','how often, the amounts, the yearly bills — one question at a time'],['openBudget()','✏️ Our budget','move each monthly amount up or down'],['budStart()','🔁 How often each kind comes','every month, a few times a year, or only when it comes up'],['openPart2()','📅 Bills once or twice a year','what is set aside for each, and when it is due'],['rvSubsStart()','🔁 Subscriptions','what repeats every month: keep or cancel'],['budgetXlsx()','⬇️ Budget spreadsheet','parts 1, 2 and 3, with formulas'],['yearPick()','📅 Our year','which twelve months we are working on · ' + esc(winLabel())]],
     check:[['gvStart(\'check\')','✨ Check them with me','doubles, transfers, balances and what’s waiting — one at a time'],['openWaiting()','⏳ Waiting on us','everything set aside for later, in one list', waitN() || ''],['openBalance()','⚖️ Does it balance?','each statement against what the app read', (function(){ try{ return stmtChecks().filter(function(c){ return !c.ok; }).length || '✓'; }catch(e){ return ''; } })()],['openXfers()','🔁 Money moving between our accounts','card payments and transfers, each with its partner', (function(){ try{ return xferPairs().U.length || '✓'; }catch(e){ return ''; } })()],['openDups()','👯 Charged twice?','same shop, same amount, a day or two apart', (function(){ try{ return dupList().filter(function(z){ return !z.f.done; }).length || '✓'; }catch(e){ return ''; } })()],db.accts.some(ppAcct) ? ['ppCheck()','🔁 PayPal counted twice?','a PayPal purchase that also shows on a card', (function(){ try{ return ppDupes().length || '✓'; }catch(e){ return ''; } })()] : null,ai ? ['aiHandoff(1)','📥 New month from ' + esc(aiWho().name),'same chat, one spreadsheet back'] : ['sortHub()','📊 Sort each account','the fast way first, or one payee at a time'],['openTx()','📃 Everything this month','every line, ' + txIn(view).length + ' of them'],['rvOpen()','📌 What’s still open','anything not settled yet'],['openLists()','📋 Lists','help, business, 529, not sure']],
     reports:[['gvStart(\'month\')','✨ Go through the month with me','statements, sorting, the check-up and the note — one at a time'],['openMonth()','📅 The month','check-up, report and the note together'],['openFlow()','🗺️ Where the money went','a picture from each account to each kind of spending'],['openCompare()','📊 This year vs last','each kind of spending, side by side'],['openMap()','🗺️ Our money map','what is set up, account by account · ' + mapScore() + '% complete']],
-    home:[['openHome()','🏡 Our household','due dates, where things are, documents'],['openAccounts()','🏦 Our accounts','every account, what it is for, open or closed'],['openBalances()','🧮 Update balances','bank, cards, home, car — for net worth'],['openNetWorth()','📊 Net worth','what we own minus what we owe'],IA.length ? ['openInvest()','📈 Investments', IA.length + ' account' + (IA.length===1?'':'s')] : null,['openPaidFrom()','🔗 What’s paid from where','if an account ever closes, what moves with it'],['openAway()','🧭 If I’m away','what’s due, and who to call'],['openAdvisors()','🧑‍💼 Our advisors','CPA and financial advisor'],['backupOpen()','💾 Backup', db.backupAt ? 'saved ' + shortDate(db.backupAt) : 'not saved yet'],['openSettings()','⚙️ Settings','every setup answer, and Set it up with me']] };
+    home:[['openHome()','🏡 Our household','due dates, where things are, documents'],['openAccounts()','🏦 Our accounts','every account, what it is for, open or closed'],['openBalances()','🧮 Update balances','bank, cards, home, car — for net worth'],['openNetWorth()','📊 Net worth','what we own minus what we owe'],IA.length ? ['openInvest()','📈 Investments', IA.length + ' account' + (IA.length===1?'':'s')] : null,['openPaidFrom()','🔗 What’s paid from where','if an account ever closes, what moves with it'],['openAway()','🧭 If I’m away','what’s due, and who to call'],['openAdvisors()','🧑‍💼 Our advisors','CPA and financial advisor'],['backupOpen()','💾 Backup', db.backupAt ? 'saved ' + shortDate(db.backupAt) : 'not saved yet'],['openSync()','🔄 Two devices', (function(){ var i = syncInfo(); return i ? i.t : 'use a computer and a phone together'; })()],['openSettings()','⚙️ Settings','every setup answer, and Set it up with me']] };
   var L3 = { 'openHome()':1, 'openBalances()':1, 'openNetWorth()':1, 'openInvest()':1, 'openPaidFrom()':1, 'openAway()':1, 'openAdvisors()':1, 'openCompare()':1, 'openMap()':1 }, L2 = { 'gvStart(\'budget\')':1, 'openBudget()':1, 'budStart()':1, 'openPart2()':1, 'rvSubsStart()':1, 'budgetXlsx()':1, 'sortHub()':1, 'rvOpen()':1 }; L3['openLists()'] = 1;
   return (R[k] || []).filter(Boolean).filter(function(r){ return lvl() >= 3 || (!L3[r[0]] && (lvl() >= 2 || !L2[r[0]])); }); }   /* v19.0 · each row only at its level */
 function openTools(k){ var t = TOOLS[k]; LASTLIST = function(){ openTools(k); };
