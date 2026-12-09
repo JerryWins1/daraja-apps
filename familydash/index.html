@@ -402,7 +402,7 @@
   <div id="main"></div>
   <div class="mmhexit"><a class="mmhpill" href="../shop/#apps">‹ Back to all the apps</a><button class="mmhpill ghost" onclick="mmhTour(true)">🎬 Show me how this works</button></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--cyan);font-weight:800">Daraja store</a></div>
-  <p class="foot">My Money Helper v25.6 · 2026-12-09 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
+  <p class="foot">My Money Helper v25.7 · 2026-12-09 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -1961,18 +1961,24 @@ function rvHead(){ var R = RV, it = R.L[R.i], o = it.k === 'p' ? (db.policies||[
   return { o:o, h:'<div class="stepno">Part 1 · account ' + (R.i + 1) + ' of ' + R.L.length + '</div><div class="card" style="margin:6px 0 10px;padding:10px 14px"><b>' + esc(nm) + '</b></div>' }; }
 function rvQs(it, o){ if(it.k === 'p') return ['pEvery','pFor']; if(it.k === 'e') return ['eWho'];
   var g = o.mapG || mapOf(o), Q = ['whose']; if(g === 'bank') Q.push('joint'); if(g === 'card') Q.push('pay', 'open'); return Q; }
+function rvGuessEvery(o){ var f = polFind(o.inst || o.name); return f && f.every ? (f.every === 'half year' ? 'half' : f.every) : null; }
+function rvLastTx(o){ var T = db.tx.filter(function(t){ return t.a === o.id; }).map(function(t){ return t.d; }).sort(); return T.length ? T[T.length - 1] : null; }
+function rvGuessOpen(o){ var l = rvLastTx(o); if(!l || !db.tx.length) return null; var all = db.tx.map(function(t){ return t.d; }).sort(), top = all[all.length - 1]; return (new Date(top) - new Date(l)) / 86400000 > 120 ? 'closed' : 'open'; }
+function rvHint(q, o){ if(q === 'pEvery' && rvGuessEvery(o)) return '<p class="sub">✨ Your statements show it paid about every ' + (rvGuessEvery(o) === 'half' ? 'half year' : rvGuessEvery(o)) + '. I picked that — change it if it is wrong.</p>';
+  if(q === 'open' && rvGuessOpen(o) === 'closed') return '<p class="sub">✨ Nothing has been charged to it since ' + shortDate(rvLastTx(o)) + ' — it looks closed. I picked that; change it if it is wrong.</p>';
+  if(q === 'open' && rvGuessOpen(o) === 'open') return '<p class="sub">✨ It has recent charges — it looks open.</p>'; return ''; }
 function rvAcct(){ var R = RV, it = R.L[R.i]; if(!it){ GKA = null; rvNextPart('acct'); return; }
   var H = rvHead(), o = H.o, Q = rvQs(it, o), q = Q[R.q]; if(!o){ R.i++; R.q = 0; rvAcct(); return; }
   if(!q){ if(it.k === 'a' && counts(o)){ GKA = o.id; GK = null; if(queue().length){ openGTKY(); return; } } rvAcctNext(); return; }
   var T = { whose:['Whose money is in this account?', [['family','Ours — family money'],['famuse','In another name, but used for family spending','counted as family'],['other','A business’s or a nonprofit’s','left out of family spending']], o.notPersonal ? 'other' : o.familyUse ? 'famuse' : null],
     joint:['Is it joint, and is it the account that pays the bills?', [['jp','Joint, and it pays the bills'],['j','Joint, but the bills come from elsewhere'],['op','In one name, and it pays the bills'],['o','In one name, bills come from elsewhere']], o.joint != null ? (o.joint ? 'j' : 'o') + (o.paysBills ? 'p' : '') : null],
     pay:['How does this card get paid?', [['full','The full statement balance, on autopay','no interest'],['min','The minimum','this costs interest'],['hand','By hand']], o.payMode || null],
-    open:['Is this card still open?', [['open','Open'],['closed','Closed','its history is kept']], o.closed ? 'closed' : null],
-    pEvery:['Is the premium paid monthly or yearly?', [['month','Monthly'],['year','Once a year'],['half','Twice a year']], o.every || null],
+    open:['Is this card still open?', [['open','Open'],['closed','Closed','its history is kept']], o.closed ? 'closed' : rvGuessOpen(o)],
+    pEvery:['Is the premium paid monthly or yearly?', [['month','Monthly'],['year','Once a year'],['half','Twice a year']], o.every || rvGuessEvery(o)],
     pFor:['Does it build a cash value meant for something?', [['none','No — it is plain insurance'],['edu','Yes — for education'],['other','Yes — for something else']], o.purpose || null],
     eWho:['Which grandchild or child is it for?', null, null] }[q];
   var body = T[1] ? taps('rv', T[1], T[2]) : '<label for="rvW">Their first name</label><input id="rvW" value="' + esc(o.forWho || '') + '" placeholder="e.g. Emma"><label for="rvM">How much goes in each month (blank if nothing)</label><input id="rvM" inputmode="decimal" value="' + (o.monthly || '') + '">';
-  openSheet(H.h + '<div class="stepno">question ' + (R.q + 1) + ' of ' + Q.length + '</div><h3>' + T[0] + '</h3>' + body
+  openSheet(H.h + '<div class="stepno">question ' + (R.q + 1) + ' of ' + Q.length + '</div><h3>' + T[0] + '</h3>' + rvHint(q, o) + body
     + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="rvAcctSave(\'' + q + '\')">Next</button><button class="b ghost" style="width:100%" onclick="rvAcctNext()">Skip this account</button></div>'); }
 function rvAcctSave(q){ var R = RV, it = R.L[R.i], o = rvHead().o, v = tapVal('rv');
   if(q === 'eWho'){ o.forWho = document.getElementById('rvW').value.trim(); var m = num(document.getElementById('rvM').value); o.monthly = m > 0 ? r2(m) : 0; }
@@ -3808,12 +3814,17 @@ function part2Card(){
   return '<div class="card" id="p2Card"><h2>📅 Bills once or twice a year<small>' + money(p2Budget(),1) + ' a month</small></h2>' + p2Cats().map(function(c){ var st = p2State(c);
     return '<div class="trow" onclick="openPart2()" style="cursor:pointer"><span>' + esc(catLabel(c)) + '<small>' + (st.unknown ? 'unknown — type last year’s amount' : money(st.per,1) + ' a month · ' + (st.dueM ? 'next due ' + monthName(st.dueM, true) + (st.each != null ? ' (' + money(st.each,1) + ')' : '') : 'no due month set')) + '</small>' + (st.warn ? '<small style="color:var(--red);font-weight:800">' + esc(st.warn) + '</small>' : '') + '</span><b>' + (st.unknown ? 'unknown' : money(st.bal,1)) + '</b></div>'; }).join('') + '<p class="sub" style="margin:6px 0 0">The amount on the right is what’s been set aside and not yet spent.</p></div>';
 }
+function p2Hist(c){ var T = db.tx.filter(function(t){ return t.cat === c.id && t.amt > 0; }); if(!T.length) return null; var last = T.map(function(t){ return t.d; }).sort().pop(), cut = new Date(last); cut.setFullYear(cut.getFullYear() - 1);
+  var Y = T.filter(function(t){ return new Date(t.d) > cut; }), tot = 0, M = {}; Y.forEach(function(t){ tot += t.amt; M[+t.d.slice(5, 7)] = 1; }); return tot > 0 ? { tot:Math.round(tot), months:Object.keys(M).map(Number).sort(function(x, y){ return x - y; }) } : null; }
+function p2Hint(c){ if(c.yearly != null) return ''; var H = p2Hist(c); if(!H) return '';
+  return '<div class="sub" style="margin:6px 0">✨ Your statements show <b>' + money(H.tot, 1) + '</b> paid over the last year, in ' + H.months.map(function(m){ return MONS[m - 1]; }).join(', ') + '. <button class="b small" style="margin:4px 0 0" onclick="p2Use(\'' + c.id + '\',' + H.tot + ',[' + H.months.join(',') + '])">Use these</button></div>'; }
+function p2Use(id, amt, months){ var y = document.getElementById('y_' + id); if(y) y.value = amt; document.querySelectorAll('.mchips button[data-c="' + id + '"]').forEach(function(b){ b.classList.toggle('on', months.indexOf(+b.dataset.m) >= 0); }); toast('Filled in from your statements. Change anything that is wrong.'); }
 function openPart2(){
   db.p2seen[thisMonth()] = 1; save();
   openSheet('<h3>Bills once or twice a year</h3><p class="sub">Each one sets aside a twelfth of its yearly cost each month from ' + monthName(db.budgetFrom) + ', so the month it’s paid still looks normal.</p>'
     + p2Cats().map(function(c){ var st = p2State(c);
       return '<div class="card"><h2>' + esc(catLabel(c)) + '<small>' + (st.unknown ? 'unknown' : money(st.bal,1) + ' set aside') + '</small></h2>'
-        + '<label for="y_' + c.id + '">Yearly cost</label><input id="y_' + c.id + '" inputmode="decimal" placeholder="unknown" value="' + (c.yearly == null ? '' : c.yearly) + '">'
+        + p2Hint(c) + '<label for="y_' + c.id + '">Yearly cost</label><input id="y_' + c.id + '" inputmode="decimal" placeholder="unknown" value="' + (c.yearly == null ? '' : c.yearly) + '">'
         + '<label for="o_' + c.id + '">Already set aside when the budget started</label><input id="o_' + c.id + '" inputmode="decimal" placeholder="0" value="' + (c.open || '') + '">'
         + '<label>Months it’s due</label><div class="mchips">' + [1,2,3,4,5,6,7,8,9,10,11,12].map(function(k){ return '<button class="' + ((c.due||[]).indexOf(k) >= 0 ? 'on' : '') + '" onclick="this.classList.toggle(\'on\')" data-m="' + k + '" data-c="' + c.id + '">' + new Date(2026, k-1, 1).toLocaleDateString('en-US',{ month:'short' }) + '</button>'; }).join('') + '</div>'
         + (st.unknown ? '<p class="sub">Unknown. Last year’s bill or a statement line will fill it in — the app won’t guess.</p>' : '<p class="sub">' + money(st.saved,1) + ' set aside so far (counting from ' + monthName(db.budgetFrom, true) + '), ' + money(st.paid,1) + ' paid out.' + (st.warn ? ' <b style="color:var(--red)">' + esc(st.warn) + '</b>' : '') + '</p>')
@@ -4369,7 +4380,7 @@ function openAcct(id, done){
   acTypeChanged();
 }
 var AC_TOUCHED = 0;
-/* v25.6 · the name usually says what it is: "Blue Visa" is a card, "Lake house" is a home. Guess it, say so, one tap to change. */
+/* v25.7 · the name usually says what it is: "Blue Visa" is a card, "Lake house" is a home. Guess it, say so, one tap to change. */
 function acGuessType(){ var n = (document.getElementById('acName').value || '').toLowerCase(), g = document.getElementById('acGuess'), sel = document.getElementById('acType'); if(!g || !sel || AC_TOUCHED) return;
   var R = [[/mortgage/,'mortgage'],[/heloc|home equity/,'heloc'],[/auto loan|car loan|truck loan|student loan|loan/,'loan'],[/credit|visa|mastercard|amex|american express|discover|\bcard\b/,'card'],[/checking|chk|joint account|everyday/,'checking'],[/saving|emergency fund|rainy/,'savings'],[/401|403\(b\)|\bira\b|roth|pension|retire/,'retire'],[/529|college|education/,'college'],[/brokerage|invest|stock|etf|index fund/,'invest'],[/cash value|whole life|universal life/,'cashval'],[/miles|points|rewards/,'miles'],[/car\b|truck|suv|vehicle|boat|motorcycle|rv\b/,'vehicle'],[/house|home|cabin|condo|lake|cottage|property|farm|land/,'home']], hit = '';
   for(var i=0;i<R.length;i++) if(R[i][0].test(n)){ hit = R[i][1]; break; }
@@ -4980,19 +4991,22 @@ function mapStep(){ if(!MAP) MAP = { i:0 }; var g = MAPG[MAP.i]; if(!g){ MAP = n
     + '<button class="b full" onclick="' + (g.policy ? 'mapPolicy()' : 'mapAdd(\'' + g.k + '\')') + '">＋ Add ' + (A.length ? 'another ' : /^[aeiou]/i.test(g.one) ? 'an ' : 'a ') + esc(g.one) + '</button>'
     + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="MAP.i++;mapStep()">' + (A.length ? 'That’s all of them — next' : 'We don’t have any — next') + '</button>' + (MAP.i ? '<button class="b ghost" style="width:100%" onclick="MAP.i--;mapStep()">Back</button>' : '<button class="b ghost" style="width:100%" onclick="MAP=null;closeSheet();render()">Done for now</button>') + '</div>');
 }
+/* v25.7 · the bank and the kind already say what to call it: offer "Chase checking" before the family has to think of a name */
+function mapNm(){ var n = document.getElementById('mpN'), i = document.getElementById('mpI'); if(!n || !i) return; var t = document.getElementById('mpT'), kind = t ? (TYPES[t.value] || {}).t : ''; var bank = (i.value || '').trim();
+  n.placeholder = bank ? 'Skip this, or: ' + bank + (kind ? ' ' + kind.toLowerCase() : '') : n.placeholder; }
 function mapAdd(k, id){ var g = mapGroup(k), a = id ? acct(id) : null, T = g.types;
   var names = BANKS.map(function(b){ return b[1]; }).filter(function(v, i, s){ return s.indexOf(v) === i; });
   openSheet('<div class="stepno">' + g.em + ' ' + g.t + '</div><h3>' + (a ? 'Change this ' : 'A new ') + esc(g.one) + '</h3>'
-    + '<label for="mpI">' + (g.k === 'own' ? 'What is it called?' : g.k === 'pay' ? 'Which app?' : 'Which bank or company?') + '</label><input id="mpI" list="mpBanks" value="' + esc(a ? (a.inst || a.name) : '') + '" placeholder="' + 'for example, ' + (g.k === 'card' ? 'Capital One' : g.k === 'pay' ? 'Venmo' : g.k === 'edu' ? 'Bright Start 529' : g.k === 'own' ? 'Grandchildren’s fund' : 'Meadowbrook Credit Union') + '"><datalist id="mpBanks">' + names.map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>'
+    + '<label for="mpI">' + (g.k === 'own' ? 'What is it called?' : g.k === 'pay' ? 'Which app?' : 'Which bank or company?') + '</label><input id="mpI" list="mpBanks" oninput="mapNm()" value="' + esc(a ? (a.inst || a.name) : '') + '" placeholder="' + 'for example, ' + (g.k === 'card' ? 'Capital One' : g.k === 'pay' ? 'Venmo' : g.k === 'edu' ? 'Bright Start 529' : g.k === 'own' ? 'Grandchildren’s fund' : 'Meadowbrook Credit Union') + '"><datalist id="mpBanks">' + names.map(function(n){ return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>'
     + (g.k !== 'own' ? '<label for="mpN">A name for it, if it needs one</label><input id="mpN" value="' + esc(a && a.inst && a.name !== a.inst ? a.name : '') + '" placeholder="' + 'for example, ' + (g.k === 'edu' ? 'Emma’s 529' : g.k === 'card' ? 'Travel card' : 'Joint checking') + '">' : '')
-    + (T.length > 1 ? '<label for="mpT">What kind</label><select id="mpT">' + T.map(function(t){ return '<option value="' + t + '"' + (a && a.type === t ? ' selected' : '') + '>' + TYPES[t].em + ' ' + TYPES[t].t + '</option>'; }).join('') + '</select>' : '')
+    + (T.length > 1 ? '<label for="mpT">What kind</label><select id="mpT" onchange="mapNm()">' + T.map(function(t){ return '<option value="' + t + '"' + (a && a.type === t ? ' selected' : '') + '>' + TYPES[t].em + ' ' + TYPES[t].t + '</option>'; }).join('') + '</select>' : '')
     + (g.track === 'either' ? '<label for="mpTr">Follow it how?</label><select id="mpTr"><option value="lines"' + (a && a.track === 'lines' ? ' selected' : '') + '>Every line — it has statements to read</option><option value="total"' + (a && a.track !== 'lines' ? ' selected' : '') + '>Just the total — for reporting</option></select>' : '')
     + mapRoleHTML(g, a)
     + '<label for="mpL4">Last 4 digits (optional)</label><input id="mpL4" inputmode="numeric" maxlength="4" value="' + esc(a ? a.last4 || '' : '') + '">'
     + (g.track !== 'lines' ? '<label for="mpB">' + (g.k === 'loan' ? 'Balance owed today' : 'Total today') + ' (optional)</label><input id="mpB" inputmode="decimal" value="' + (a && !a.balUnknown ? a.bal || '' : '') + '" placeholder="from the latest statement">' : '')
-    + '<label class="ck"><input type="checkbox" id="mpCl"' + (a && a.closed ? ' checked' : '') + ' onchange="document.getElementById(\'mpClW\').style.display=this.checked?\'block\':\'none\'"> It was closed this year</label>'
+    + '<details class="mpOld"' + ((a && (a.closed || a.openM)) ? ' open' : '') + '><summary style="font-weight:800;margin:12px 0;cursor:pointer">Did it open or close this year?</summary><label class="ck"><input type="checkbox" id="mpCl"' + (a && a.closed ? ' checked' : '') + ' onchange="document.getElementById(\'mpClW\').style.display=this.checked?\'block\':\'none\'"> It was closed this year</label>'
     + '<div id="mpClW" style="display:' + (a && a.closed ? 'block' : 'none') + '"><label for="mpCM">Its last statement was for</label><input id="mpCM" type="month" value="' + esc(a && a.closedM || '') + '">' + mapRepHTML(g, a) + '</div>'
-    + '<label for="mpOM">Opened this year? Its first month (optional)</label><input id="mpOM" type="month" value="' + esc(a && a.openM || '') + '">'
+    + '<label for="mpOM">Opened this year? Its first month (optional)</label><input id="mpOM" type="month" value="' + esc(a && a.openM || '') + '"></details>'
     + '<button class="b primary full" onclick="mapSave(\'' + k + '\',\'' + (id||'') + '\')">' + (g.track === 'total' ? 'Save it' : 'Save — then its statements') + '</button><button class="b ghost" style="width:100%" onclick="mapBack()">Back</button>');
 }
 /* v13.0 · Jerry, 25 Nov: "in the very beginning we have the file and folder mapping. wouldn't that be the time to ask what the function of
