@@ -3836,6 +3836,9 @@
      · openPing: once a day per app per phone, "OPEN|app:<key>|day:YYYY-MM-DD" — no name, no
        id, no cookie (credentials omitted), nothing typed. Not on tester or control pages, the
        store's ?tour=1 camera, the test copy, inside a frame, or My Safety Plan. A failure is silent.
+       v90.5 (9 Dec 2026): a link may carry ?src=<tag>, and then the line ends "|src:<tag>" so the
+       morning report can say how many opens came from an email or a post. Nothing else changes,
+       and with no ?src= nothing new is sent. Still no name, no id, no cookie.
      Both go to the same mailbox as the testers' reports (testers/config.json → mailbox), as
      action 'report' with the tagged first line, so they land in the HQ sheet's messages tab
      where tools/morning-report/digest.py counts them. */
@@ -3895,6 +3898,31 @@
       });
     };
   }
+  /* v90.5 · 9 Dec 2026 — WHERE AN OPEN CAME FROM. Jerry asked how many people open Christmas
+     Countdown and My Scores from the links in his emails, and later from a Facebook post. A link
+     carries ?src=email or ?src=fb, and the daily open line carries that through as |src:<tag>.
+     It stays anonymous: no name, no id, no cookie, nothing typed, and nothing new is sent when
+     there is no ?src=.
+
+     READ AT LOAD, NOT AT SEND, and that is the whole reason this is a variable rather than two
+     lines inside openPing. The ping does not go when the page opens: it waits for the app list,
+     and retries for up to half a minute. Apps tidy a tracking parameter out of the address bar
+     with replaceState as soon as they start, so by the time the ping fires the ?src= is often
+     already gone and every open would look untagged.
+
+     A tag is 1 to 16 lowercase letters, digits and dashes. Anything else is dropped rather than
+     cleaned up, because a tag is something Jerry types into his own link: if it does not match,
+     the honest answer is no tag, not a guess at what he meant.
+     To undo: delete DJ_SRC and the one line below that appends it. */
+  var DJ_SRC = (function(){
+    try{
+      var m = /[?&]src=([^&#]*)/.exec(location.search || '');
+      if(!m) return '';
+      var t = decodeURIComponent(m[1] || '').toLowerCase();
+      return /^[a-z0-9-]{1,16}$/.test(t) ? t : '';
+    }catch(e){ return ''; }
+  })();
+
   function openPing(tries){
     if(embedded || !document.body || crisisPage() || djSandbox() || typeof fetch !== 'function') return;
     if(/[?&]tour=1(&|$)/.test(location.search)) return;   /* the store's camera, not a person */
@@ -3909,7 +3937,9 @@
     var k = myStoreKey(); if(!k) return;                    /* only pages that are apps on the store */
     try{ if(localStorage.getItem(mark) === today) return; localStorage.setItem(mark, today); }catch(e){ return; }
     k = djRefKey(k);
-    djSend({ action:'report', who:'', name:'Anonymous', app:k, contact:'', text:'OPEN|app:' + k + '|day:' + today });
+    var line = 'OPEN|app:' + k + '|day:' + today;
+    if(DJ_SRC) line += '|src:' + DJ_SRC;
+    djSend({ action:'report', who:'', name:'Anonymous', app:k, contact:'', text:line });
   }
 
   /* ── 15 · the daily hello (19 Sep 2026) ───────────────────────────────────────

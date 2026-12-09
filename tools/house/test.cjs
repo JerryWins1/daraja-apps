@@ -2977,6 +2977,91 @@ async function shouting(b, port){
   await p.close(); await ctx.close();
 }
 
+/* ── opensrc ──────────────────────────────────────────────────────────────────
+ * v90.5 lets a link say where an open came from: ?src=email on the address adds
+ * |src:email to the once-a-day open line. This group guards the two things that
+ * matter and are easy to break by accident.
+ *
+ * ONE: the line stays anonymous and stays the same when there is no tag. The open
+ * ping is the only thing the house sends without being asked, so a change that
+ * quietly added a field to it would be the worst kind of regression -- invisible
+ * on screen, and about a person rather than an app.
+ *
+ * TWO: a tag that is not 1-16 lowercase letters, digits and dashes is DROPPED. A
+ * pipe is the one that would really hurt: the morning report splits this line on
+ * pipes, so ?src=a|b could invent a field.
+ *
+ * It serves the LIVE urls from this working copy instead of using the suite's
+ * localhost server, because the ping only fires when the page's host matches the
+ * app's own `try` url in the catalogue. On localhost myStoreKey() finds nothing
+ * and NOTHING IS EVER SENT -- which reads exactly like a pass if you are only
+ * checking that no tag leaked. Half an hour went into that hole; it is why every
+ * case below asserts the whole line, including the ones that expect no tag. */
+async function opensrc(b){
+  const LIVE = 'https://jerrywins1.github.io/daraja-apps/';
+  const MIME = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
+                 '.png':'image/png', '.jpg':'image/jpeg', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json' };
+  const fromDisk = pn => {
+    let f = path.join(ROOT, decodeURIComponent(pn).replace(/^\/daraja-apps/, ''));
+    try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); } catch (e) {}
+    return fs.readFileSync(f);
+  };
+  async function line(app, query, tidy){
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const sent = [];
+    await ctx.route('**script.google.com/**', async r => {       // first, so it wins over the LIVE route
+      let body = ''; try { const bu = r.request().postDataBuffer(); body = bu ? bu.toString('utf8') : (r.request().postData() || ''); } catch (e) {}
+      sent.push(body);
+      await r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+    });
+    await ctx.route(LIVE.replace('https://', '**') + '**', async r => {
+      const u = new URL(r.request().url());
+      let body; try { body = fromDisk(u.pathname); } catch (e) { return r.fulfill({ status: 404, body: 'no' }); }
+      /* an app tidying ?src= out of the address bar once it starts -- after the house
+       * script, which is the first script on every app and runs synchronously */
+      if (tidy && u.pathname.endsWith('/' + app + '/')) body = Buffer.from(String(body).replace('</head>',
+        '<script>document.addEventListener("DOMContentLoaded",function(){try{history.replaceState(null,"",location.pathname);}catch(e){}});</script></head>'));
+      r.fulfill({ status: 200, body, contentType: MIME[path.extname(u.pathname)] || 'text/html' });
+    });
+    const p = await ctx.newPage();
+    await p.goto(LIVE + app + '/' + query, { waitUntil: 'load' });
+    const until = Date.now() + 25000;
+    while (sent.length === 0 && Date.now() < until) await p.waitForTimeout(400);
+    await p.waitForTimeout(500);
+    const m = /"text":"(OPEN\|[^"]*)"/.exec(sent.join(' ') || '');
+    await ctx.close();
+    return m ? m[1] : '(nothing sent)';
+  }
+  const DAY = '\\|day:\\d{4}-\\d\\d-\\d\\d';
+  const plain = new RegExp('^OPEN\\|app:everyday' + DAY + '$');
+  const cases = [
+    ['the open line is unchanged when no link said where it came from', '',                    plain],
+    ['a link that says email is counted as email',                     '?src=email',           new RegExp('^OPEN\\|app:everyday' + DAY + '\\|src:email$')],
+    ['and one that says fb as fb',                                     '?src=fb',              new RegExp('\\|src:fb$')],
+    ['SRC=EMAIL and src=email are the same tag',                       '?src=EMAIL',           new RegExp('\\|src:email$')],
+    ['a tag may hold digits and dashes',                               '?src=a-b-1',           new RegExp('\\|src:a-b-1$')],
+    ['sixteen characters is still a tag',                              '?src=' + 'x'.repeat(16), new RegExp('\\|src:x{16}$')],
+    ['seventeen is not, and is dropped rather than cut short',         '?src=' + 'x'.repeat(17), plain],
+    ['a tag with a space in it is dropped',                            '?src=bad%20tag',       plain],
+    ['a tag holding a script tag is dropped',                          '?src=%3Cscript%3E',    plain],
+    ['A PIPE CANNOT REACH THE LINE AND INVENT A FIELD',                '?src=a%7Cb',           plain],
+    ['an empty src adds nothing',                                      '?src=',                plain],
+    ['another parameter is not mistaken for src',                      '?utm=email',           plain],
+    ['the store camera still sends nothing at all',                    '?tour=1&src=email',    '(nothing sent)'],
+  ];
+  for (const [name, q, want] of cases) {
+    const got = await line('everyday', q, false);
+    ck(name, want instanceof RegExp ? want.test(got) : got === want, got);
+  }
+  ck('the open line never carries a name, an id or anything typed',
+     !/who":"[^"]|name":"(?!Anonymous)|contact":"[^"]/.test(await line('everyday', '?src=email', false)) , 'checked on the sent line');
+  /* the one the whole design is for */
+  const kept = await line('everyday', '?src=email', true);
+  ck('the tag survives an app tidying ?src= out of the address bar', /\|src:email$/.test(kept), kept);
+  const other = await line('whoscoming', '?src=fb', false);
+  ck('it works the same on another app', new RegExp('^OPEN\\|app:whoscoming' + DAY + '\\|src:fb$').test(other), other);
+}
+
 async function alive(b, port){
   console.log('\nThe house is actually RUNNING on every app, not merely linked');
   /* 3 Dec, and this is the third time this exact fault has reached Jerry. Advent carried a
@@ -3493,6 +3578,7 @@ async function wayback(b, port){
     ['agreed', () => agreed(b, s.port)],
     ['read', () => read(b, s.port)],
     ['alive', () => alive(b, s.port)],
+    ['opensrc', () => opensrc(b)],
     ['shouting', () => shouting(b, s.port)],
     ['look', () => look(b, s.port)],
     ['reach', () => reach(b, s.port)],
