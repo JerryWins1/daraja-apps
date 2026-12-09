@@ -388,6 +388,7 @@
   #main > .glmid.fmDials{ background:#0F2233 !important; border:var(--gl2) !important; border-radius:18px; padding:14px 12px; margin:0 0 16px; box-shadow:0 8px 22px rgba(0,0,0,.35) !important; }
   .fmDials .gldial svg{ width:96px; height:96px; } .fmDials .gldial{ padding:12px 2px; }
   .fmDials .gldial svg circle + circle{ filter:drop-shadow(0 0 6px currentColor); }
+.seg{display:flex;gap:8px;margin:4px 0 8px}.seg button{flex:1;padding:12px 8px;border-radius:12px;border:1px solid var(--line,#33506b);background:transparent;color:inherit;font:inherit;font-weight:700;min-height:44px}.seg button.on{background:#2a86d0;color:#fff;border-color:#2a86d0}
 </style>
 </head>
 <body>
@@ -401,7 +402,7 @@
   <div id="main"></div>
   <div class="mmhexit"><a class="mmhpill" href="../shop/#apps">‹ Back to all the apps</a><button class="mmhpill ghost" onclick="mmhTour(true)">🎬 Show me how this works</button></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--cyan);font-weight:800">Daraja store</a></div>
-  <p class="foot">My Money Helper v25.4 · 2026-12-09 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
+  <p class="foot">My Money Helper v25.5 · 2026-12-09 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -1174,16 +1175,42 @@ function afterImportNext(){
 function openManual(){
   var A = db.accts.filter(function(a){ return !a.closed; });
   if(!A.length){ alert('Add an account first — even “Cash” as a checking account works.'); openAcct(); return; }
-  openSheet('<h3>Add one by hand</h3><label for="mnD">Date</label><input id="mnD" type="date" value="' + today() + '"><label for="mnW">What for</label><input id="mnW" placeholder="Farmers market">'
-    + '<label for="mnA">How much was spent</label><input id="mnA" inputmode="decimal" placeholder="0"><label class="ck"><input type="checkbox" id="mnIn"> This was money coming in</label>'
-    + '<label for="mnAc">From</label><select id="mnAc">' + A.map(function(a){ return '<option value="' + a.id + '">' + esc(a.name) + '</option>'; }).join('') + '</select>'
-    + '<label for="mnC">Category</label><select id="mnC">' + catOptions('uncat') + '</select>'
+  var KIND = { card:'card', checking:'checking', savings:'savings', cash:'cash', invest:'investment', mortgage:'loan' };
+  var seenP = {}, P = []; db.tx.slice().reverse().forEach(function(t){ var k = mkey(t.desc); if(k && !seenP[k] && t.desc !== 'Added by hand' && P.length < 40){ seenP[k] = 1; P.push(t.desc); } });
+  openSheet('<h3>Add one by hand</h3><p class="sub">For something that is not on a statement yet: cash, a check, or a card swipe you want to count today.</p>'
+    + '<label for="mnAc">Which account did it come out of?</label><select id="mnAc" onchange="mnAsk()">' + A.map(function(a){ return '<option value="' + a.id + '">' + esc(a.name) + (KIND[a.type] ? ' · ' + KIND[a.type] : '') + '</option>'; }).join('') + '</select>'
+    + '<label for="mnW" id="mnWl">Where did it go? (a store, a person, a bill)</label><input id="mnW" list="mnP" placeholder="Starbucks, farmers market, the plumber" autocomplete="off" oninput="mnAsk()"><datalist id="mnP">' + P.map(function(p){ return '<option value="' + esc(p) + '">'; }).join('') + '</datalist>'
+    + '<label for="mnA">How much?</label><input id="mnA" inputmode="decimal" placeholder="0">'
+    + '<label>Which way did the money go?</label><div class="seg" id="mnDir"><button type="button" class="on" onclick="mnDir(0,0)">Money out (spent)</button><button type="button" onclick="mnDir(1,0)">Money in (paid to us)</button></div>'
+    + '<label for="mnD">Date</label><input id="mnD" type="date" value="' + today() + '">'
+    + '<div id="mnGuess" class="sub" style="margin:10px 0 4px"></div><label for="mnC" id="mnCl">Filed under</label><select id="mnC">' + catOptions('uncat') + '</select>'
     + '<button class="b primary full" onclick="saveManual()">Add it</button><button class="b ghost" style="width:100%" onclick="closeSheet()">Cancel</button>');
+  MN_IN = 0; MN_TOUCHED = 0; MN_USER = 0; var c = document.getElementById('mnC'); if(c) c.onchange = function(){ MN_TOUCHED = 1; mnAsk(1); };
+}
+var MN_IN = 0, MN_TOUCHED = 0, MN_USER = 0;
+function mnDir(v, auto){ MN_IN = v; if(!auto) MN_USER = 1; var b = document.querySelectorAll('#mnDir button'); for(var i=0;i<b.length;i++) b[i].className = (i === v ? 'on' : ''); document.getElementById('mnWl').textContent = v ? 'Who paid it? (an employer, a person, a refund from…)' : 'Where did it go? (a store, a person, a bill)'; MN_TOUCHED = 0; mnAsk(); }
+/* the screen guesses as the family types: the place, the account and the direction decide the category */
+function mnAsk(kept){
+  var w = (document.getElementById('mnW').value || '').trim(), c = document.getElementById('mnC'), g = document.getElementById('mnGuess'); if(!c || !g) return;
+  var a = db.accts.filter(function(x){ return x.id === document.getElementById('mnAc').value; })[0];
+  if(kept){ g.innerHTML = ''; return; }
+  if(!w){ g.innerHTML = ''; return; }
+  if(!MN_USER){ var want = (INCOME.test(w) && w.length > 4) ? 1 : 0; if(want !== MN_IN){ mnDir(want, 1); return; } }
+  if(MN_TOUCHED) return;
+  var cid = '', k = mkey(w);
+  var prior = db.tx.filter(function(t){ return mkey(t.desc) === k && t.cat && t.cat !== 'uncat'; })[0];
+  if(prior) cid = prior.cat; else { var r = guessCat(w, MN_IN ? -1 : 1, a, ''); cid = r; }
+  if(MN_IN && (!cid || cid === 'uncat' || cid === 'xfer')) cid = 'inc';
+  if(!MN_IN && cid === 'inc') cid = 'uncat';
+  if(cid && cid !== 'uncat'){ c.value = cid; g.innerHTML = '✨ Looks like <b>' + esc(catName(cid)) + '</b>' + (prior ? ' (same as last time)' : '') + '. Change it below if it is wrong.'; }
+  else { c.value = 'uncat'; g.innerHTML = 'Not sure yet — pick one below, and next time it remembers.'; }
 }
 function saveManual(){ var amt = Math.abs(num(document.getElementById('mnA').value)); if(!amt){ alert('How much?'); return; }
-  if(document.getElementById('mnIn').checked) amt = -amt;
-  db.tx.push({ id:uid(), a:document.getElementById('mnAc').value, d:document.getElementById('mnD').value || today(), desc:document.getElementById('mnW').value.trim() || 'Added by hand', amt:amt, cat:document.getElementById('mnC').value });
-  save(); closeSheet(); render(); toast('Added.'); }
+  if(MN_IN) amt = -amt;
+  var w = document.getElementById('mnW').value.trim(), cid = document.getElementById('mnC').value, tx = { id:uid(), a:document.getElementById('mnAc').value, d:document.getElementById('mnD').value || today(), desc:w || 'Added by hand', amt:amt, cat:cid };
+  db.tx.push(tx);
+  if(w && MN_TOUCHED && cid && cid !== 'uncat') learn(w, cid);
+  save(); closeSheet(); render(); toast('Added' + (cid && cid !== 'uncat' ? ' to ' + catName(cid) : '') + '.'); }
 
 /* ── sorting what the app could not ── */
 function doPick(desc, txid){ var c = document.getElementById('pcC').value, all = document.getElementById('pcAll').checked, n = 0;
