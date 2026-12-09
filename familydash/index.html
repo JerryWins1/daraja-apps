@@ -402,7 +402,7 @@
   <div id="main"></div>
   <div class="mmhexit"><a class="mmhpill" href="../shop/#apps">‹ Back to all the apps</a><button class="mmhpill ghost" onclick="mmhTour(true)">🎬 Show me how this works</button></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--cyan);font-weight:800">Daraja store</a></div>
-  <p class="foot">My Money Helper v25.7 · 2026-12-09 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
+  <p class="foot">My Money Helper v25.8 · 2026-12-09 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -2061,6 +2061,10 @@ function rvSubsList(){ var G = {};
     L.push({ k:k, desc:G[k].nm ? G[k].nm + ' · ' + last.desc : last.desc, amt:last.amt, cyc:cyc || 'once', a:last.a, last:last.d, n:same.length, up:up }); });
   return L.sort(function(a,b){ return (b.cyc === 'year' ? b.amt / 12 : b.amt) - (a.cyc === 'year' ? a.amt / 12 : a.amt); }); }
 function rvSubsStart(){ RV = { st:'subs', L:rvSubsList(), i:0 }; db.subRev = db.subRev || {}; if(!RV.L.length){ openSheet('<h3>No subscriptions found</h3><p class="sub">Nothing charges the same amount on a regular cycle in these statements.</p><div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="rvNextPart(\'subs\')">Next part</button></div>'); return; } rvSubs(); }
+/* v25.8 · who uses it: the household's own names and names already given, one tap */
+function whoChips(){ var N = [], add = function(x){ x = String(x || '').trim(); if(x && x.length < 24 && N.indexOf(x) < 0) N.push(x); };
+  String(db.people || '').split(/,| and | & /i).forEach(add); Object.keys(db.subRev || {}).forEach(function(k){ add((db.subRev[k] || {}).who); }); N = N.filter(function(x){ return !/^(just me|the family|our family)$/i.test(x); }).slice(0, 6);
+  return N.length ? '<div class="mchips" style="margin:6px 0">' + N.map(function(x){ return '<button type="button" onclick="document.getElementById(\'rvWho\').value=\'' + esc(x).replace(/\'/g, '\\\'') + '\'">' + esc(x) + '</button>'; }).join('') + '</div>' : ''; }
 function rvSubs(){ var R = RV, s = R.L[R.i]; if(!s){ rvSubsSum(); return; } var was = db.subRev[s.k] || {};
   var store = /apple\.com|itunes/i.test(s.desc) ? '<div class="line warn">Apple bills many apps under one name. To see the real name: on the iPhone, open <b>Settings</b>, tap your name, then <b>Subscriptions</b>.</div>'
     : /google/i.test(s.desc) ? '<div class="line warn">Google Play bills apps under its own name. To see the real one: open the <b>Play Store</b>, tap your picture, then <b>Payments &amp; subscriptions</b>.</div>'
@@ -2070,7 +2074,7 @@ function rvSubs(){ var R = RV, s = R.L[R.i]; if(!s){ rvSubsSum(); return; } var 
     + '<div style="font-family:ui-monospace,Menlo,monospace;font-size:15px;margin-top:6px;word-break:break-word">' + esc(s.desc) + '</div><div class="sub" style="margin:4px 0 0">' + esc(acctLabel(acct(s.a)||{})) + ' · last charged ' + shortDate(s.last) + ' · ' + s.n + ' time' + (s.n===1?'':'s') + '</div></div>' + (s.up ? '<div class="line warn">📈 Went up: ' + money(s.up.from) + ' → ' + money(s.up.to) + ' on ' + shortDate(s.up.d) + '.</div>' : '') + store
     + '<h3 style="font-size:19px">' + (s.cyc === 'once' ? 'Is this a subscription — and do you want to keep it?' : 'Do you want to keep it?') + '</h3>'
     + taps('rv', [['keep','Keep it'],['cancel','Cancel it','the app checks the next statement to see it stopped'],['later','Decide later','kept on the open list'],['not','It isn’t a subscription','a one-time charge']], was.say || null)
-    + '<label for="rvWho">Who uses it? (optional)</label><input id="rvWho" value="' + esc(was.who || '') + '" placeholder="e.g. the grandkids">'
+    + '<label for="rvWho">Who uses it? (optional)</label><input id="rvWho" value="' + esc(was.who || '') + '" placeholder="e.g. the grandkids">' + whoChips()
     + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="rvSubsSave()">Next</button><button class="b ghost" style="width:100%" onclick="rvSubsSum()">Stop here — see the list</button></div>'); }
 function rvSubsSave(){ var R = RV, s = R.L[R.i], v = tapVal('rv') || 'keep';
   db.subRev[s.k] = { say:v, who:document.getElementById('rvWho').value.trim(), at:today(), amt:s.amt, cyc:s.cyc, a:s.a, desc:s.desc, up:s.up || null }; save(); R.i++;
@@ -2210,9 +2214,9 @@ function winLabel(){ if(!db.historyFrom) return 'everything'; var f = db.history
   if(f.slice(5) === '01' && t === f.slice(0,4) + '-12') return f.slice(0,4); return monthName(f, true) + ' – ' + (t ? monthName(t, true) : 'now'); }
 function lastDay(m){ var p = m.split('-'); return ymd(new Date(+p[0], +p[1], 0)); }
 var YP_NEXT = '';
-function yearPick(next){ YP_NEXT = next || ''; var y = new Date().getFullYear(), cur = db.hfSet && db.historyFrom ? db.historyFrom.slice(0,4) : String(y), first = db.tx.reduce(function(a,t){ return t.d < a ? t.d : a; }, '9999');
+function yearPick(next){ YP_NEXT = next || ''; var y = new Date().getFullYear(), lastTx = db.tx.reduce(function(a,t){ return t.d > a ? t.d : a; }, ''), cur = db.hfSet && db.historyFrom ? db.historyFrom.slice(0,4) : (lastTx && lastTx.slice(0,4) === String(y-1) ? String(y-1) : String(y)), first = db.tx.reduce(function(a,t){ return t.d < a ? t.d : a; }, '9999');
   var own = db.hfSet && db.historyFrom && !(db.historyFrom.slice(5) === '01-01' && (db.historyTo||'').slice(5) === '12-31');
-  openSheet('<div class="stepno">Our year</div><h3>Which year are we working on?</h3><p class="sub">Most families use January to December, like taxes. The app only counts what falls inside it.' + (first < '9999' ? ' Your statements go back to ' + shortDate(first) + ', ' + first.slice(0,4) + '.' : '') + '</p>'
+  openSheet('<div class="stepno">Our year</div><h3>Which year are we working on?</h3><p class="sub">Most families use January to December, like taxes. The app only counts what falls inside it.' + (first < '9999' ? ' Your statements go back to ' + shortDate(first) + ', ' + first.slice(0,4) + (lastTx ? ' and run to ' + shortDate(lastTx) + ', ' + lastTx.slice(0,4) + (!db.hfSet && lastTx.slice(0,4) === String(y-1) ? ' — so I picked last year' : '') : '') + '.' : '') + '</p>'
     + taps('yr', [[String(y), 'This year — January to December ' + y, 'recommended'], [String(y-1), 'Last year — January to December ' + (y-1), 'to finish or tidy a year that is over'], ['own', 'Our own 12 months', 'a fiscal year that starts in another month']], own ? 'own' : cur)
     + '<div id="yrOwn" style="display:' + (own ? '' : 'none') + '"><label for="yrF">Starting month</label><input id="yrF" type="month" value="' + (own ? db.historyFrom.slice(0,7) : '') + '"><label for="yrT">Ending month</label><input id="yrT" type="month" value="' + (own && db.historyTo ? db.historyTo.slice(0,7) : '') + '"></div>'
     + '<p class="sub" style="margin-top:10px">Statements from the year before are kept too, so this year can be compared with last. They are never counted or asked about.</p>'
@@ -3282,7 +3286,7 @@ function gvLoopFound(){ var Q = function(k){ return SQ.filter(function(x){ retur
   var k = ['homes','cars','inc'].filter(function(x){ return !(db.sqDone || {})[Q(x).ask]; })[0]; if(!k) return null; var q = Q(k), i = SQ.indexOf(q);
   if(G.edit[k] && k === 'inc' && !(db.incomes || []).some(function(x){ return x.found; })) db.incomes = gvFoundInc().map(function(x){ return { id:uid(), name:x.name, amt:x.amt, found:1 }; });
   if(G.edit[k]) return { say:esc(q.ask.replace(/<[^>]+>/g, '')) + (k === 'inc' ? ' Tap ＋ to add another, or change any amount.' : k === 'cars' ? ' Type a name and tap ＋ Add for each one.' : ''), card:'<div class="gvcCard">' + q.html() + '</div>', after:q.after, html:'<button class="rec" onclick="gvHH(' + i + ')">Next ›</button>' };
-  var say, yes;
+  var say, yes, two = false;
   if(k === 'homes'){ var H = gvFoundHomes(), nm = H.states.map(function(c){ return USST[c].replace(/\b\w/g, function(x){ return x.toUpperCase(); }) + ' home'; });
     if(H.states.length >= 2){ say = 'Your power and water bills come from ' + H.states.length + ' states, so it looks like you have ' + H.states.length + ' homes: <b>' + esc(nm.length > 2 ? nm.slice(0, -1).join(', ') + ' and ' + nm[nm.length - 1] : nm.join(' and ')) + '</b>. Is that right?'   /* v24.2 · Jerry's run: "Georgia home and Florida home and Illinois home" */; yes = 'gvHomesYes(' + JSON.stringify(nm).replace(/"/g, '&quot;') + ',' + JSON.stringify(H.states).replace(/"/g, '&quot;') + ')'; }
     else if(H.cos >= 2){ return { say:'You pay ' + H.cos + ' different utility companies, so there may be two homes. Do you have more than one?', html:'<button class="rec" onclick="gv().edit.homes=1;save();render()">Yes — let me name them</button><button onclick="gvHomesYes([&quot;Our home&quot;],[])">No, just one</button>' }; }
@@ -3290,9 +3294,10 @@ function gvLoopFound(){ var Q = function(k){ return SQ.filter(function(x){ retur
   else if(k === 'cars'){ var C = gvFoundCars(); say = C.length ? 'I see car costs on the statements: <b>' + esc(C.join(', ')) + '</b>. How many cars do you have?' : 'I don’t see a car loan or car insurance on the statements. Do you have a car?';
     return { say:say, html:[['1','One car'],['2','Two cars'],['3','Three'],['0','No cars']].map(function(x){ return '<button' + ((C.length ? x[0] === '1' : x[0] === '0') ? ' class="rec"' : '') + ' onclick="gvCars(' + x[0] + ')">' + x[1] + '</button>'; }).join('') + '<button onclick="gv().edit.cars=1;save();render()">Let me name them</button>' }; }
   else { var I = gvFoundInc(), tot = I.reduce(function(s, x){ return s + x.amt; }, 0);
-    if(I.length){ say = 'Here’s the money coming in each month, from your statements: ' + I.map(function(x){ return '<b>' + esc(x.name) + '</b> about ' + money(x.amt, 1); }).join(', ') + ' — <b>' + money(tot, 1) + '</b> a month in all. Is that right?'; yes = 'gvIncYes()'; }
+    if(I.length){ say = 'Here’s the money coming in each month, from your statements: ' + I.map(function(x){ return '<b>' + esc(x.name) + '</b> about ' + money(x.amt, 1); }).join(', ') + ' — <b>' + money(tot, 1) + '</b> a month in all. Is that right?'; yes = 'gvIncYes()'; if(I.length >= 2 && db.peopleTap === 'me'){ two = true; say += ' <span style="display:block;margin-top:6px">✨ That looks like two people’s income, but you said “Just me.” Is there a spouse or partner in this too?</span>'; } }
     else { say = 'I couldn’t find regular income on the statements. Let’s write it in.'; G.edit.inc = 1; save(); return gvLoopFound(); } }
-  return { say:say, html:(yes ? '<button class="rec" onclick="' + yes + '">Yes, that’s right</button>' : '') + '<button onclick="gv().edit[\'' + k + '\']=1;save();render()">' + (k === 'inc' ? '＋ There’s more, or change one' : yes ? 'No, let me change it' : 'Let me tell you') + '</button>' }; }
+  return { say:say, html:(two ? '<button onclick="gvTwo()">Yes — me and my spouse</button>' : '') + (yes ? '<button class="rec" onclick="' + yes + '">Yes, that’s right</button>' : '') + '<button onclick="gv().edit[\'' + k + '\']=1;save();render()">' + (k === 'inc' ? '＋ There’s more, or change one' : yes ? 'No, let me change it' : 'Let me tell you') + '</button>' }; }
+function gvTwo(){ db.peopleTap = 'two'; gvSay('Me and my spouse'); save(); render(); }
 function gvQDone(k, said){ var q = SQ.filter(function(x){ return x.key === k; })[0]; db.sqDone = db.sqDone || {}; db.sqDone[q.ask] = 1; gvSay(said, 'sq:' + k); rebuildPlan(); save(); render(); }
 function gvHomesYes(N, S){ db.homes = N; db.homeSt = S; gvQDone('homes', N.length > 1 ? N.join(' and ') : 'One home'); }
 function gvCars(n){ db.cars = n ? Array.apply(null, Array(n)).map(function(_, i){ return n === 1 ? 'Our car' : 'Car ' + (i + 1); }) : []; gvQDone('cars', n ? n + (n === 1 ? ' car' : ' cars') : 'No cars'); }
@@ -4029,7 +4034,10 @@ function shareDue(){ if(SPACE !== 'ours' || !db || db.ex) return; try{
   localStorage.setItem('dj_shared_due_familydash', JSON.stringify({ app:'My Money Helper', em:'💰', url:'https://jerrywins1.github.io/daraja-apps/familydash/', updated:today(), items:I }));
 }catch(e){} }
 
-function openAdvisors(){ openSheet('<h3>Our advisors</h3><p class="sub">The app points out tax and investment questions and leaves the answers to them.</p><label for="avC">CPA</label><input id="avC" value="' + esc(db.cpa) + '" placeholder="Name, and how to reach them"><label for="avA">Financial advisor</label><input id="avA" value="' + esc(db.advisor) + '" placeholder="Name, and how to reach them">'
+function advFound(re){ var seen = {}, out = []; db.tx.forEach(function(t){ if(t.amt > 0 && re.test(t.desc || '')){ var k = mkey(t.desc) || String(t.desc).toLowerCase(); if(!seen[k]){ seen[k] = 1; out.push(tidyName(String(webName(t.desc)))); } } }); return out.slice(0, 4); }
+function advChips(id, L){ return L.length ? '<div class="sub" style="margin:2px 0">✨ In your statements — tap if it is the one:</div><div class="mchips" style="margin:4px 0 8px">' + L.map(function(x){ return '<button type="button" onclick="document.getElementById(\'' + id + '\').value=\'' + esc(x).replace(/\'/g, '\\\'') + '\'">' + esc(x.slice(0, 30)) + '</button>'; }).join('') + '</div>' : ''; }
+function openAdvisors(){ var CP = db.cpa ? [] : advFound(/\bcpa\b|accounting|tax prep|h ?& ?r block|turbotax|bookkeep/i), FA = db.advisor ? [] : advFound(/edward jones|raymond james|ameriprise|merrill|wealth|financial advis|capital group|lpl financ|vanguard advis/i);
+  openSheet('<h3>Our advisors</h3><p class="sub">The app points out tax and investment questions and leaves the answers to them.</p><label for="avC">CPA</label>' + advChips('avC', CP) + '<input id="avC" value="' + esc(db.cpa) + '" placeholder="Name, and how to reach them"><label for="avA">Financial advisor</label>' + advChips('avA', FA) + '<input id="avA" value="' + esc(db.advisor) + '" placeholder="Name, and how to reach them">'
   + '<button class="b primary full" onclick="db.cpa=document.getElementById(\'avC\').value.trim();db.advisor=document.getElementById(\'avA\').value.trim();save();render();closeSheet();toast(\'Saved.\')">Save</button><button class="b ghost" style="width:100%" onclick="closeSheet()">Close</button>'); }
 function welcomeHTML(){
   return '<div class="card welcome"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="8" width="56" height="48" rx="12" fill="#1E4A6B"/><rect x="14" y="34" width="8" height="14" rx="2" fill="#D9A93F"/><rect x="28" y="24" width="8" height="24" rx="2" fill="#F5F3EE"/><rect x="42" y="16" width="8" height="32" rx="2" fill="#C9702F"/></svg>'
@@ -4380,7 +4388,7 @@ function openAcct(id, done){
   acTypeChanged();
 }
 var AC_TOUCHED = 0;
-/* v25.7 · the name usually says what it is: "Blue Visa" is a card, "Lake house" is a home. Guess it, say so, one tap to change. */
+/* v25.8 · the name usually says what it is: "Blue Visa" is a card, "Lake house" is a home. Guess it, say so, one tap to change. */
 function acGuessType(){ var n = (document.getElementById('acName').value || '').toLowerCase(), g = document.getElementById('acGuess'), sel = document.getElementById('acType'); if(!g || !sel || AC_TOUCHED) return;
   var R = [[/mortgage/,'mortgage'],[/heloc|home equity/,'heloc'],[/auto loan|car loan|truck loan|student loan|loan/,'loan'],[/credit|visa|mastercard|amex|american express|discover|\bcard\b/,'card'],[/checking|chk|joint account|everyday/,'checking'],[/saving|emergency fund|rainy/,'savings'],[/401|403\(b\)|\bira\b|roth|pension|retire/,'retire'],[/529|college|education/,'college'],[/brokerage|invest|stock|etf|index fund/,'invest'],[/cash value|whole life|universal life/,'cashval'],[/miles|points|rewards/,'miles'],[/car\b|truck|suv|vehicle|boat|motorcycle|rv\b/,'vehicle'],[/house|home|cabin|condo|lake|cottage|property|farm|land/,'home']], hit = '';
   for(var i=0;i<R.length;i++) if(R[i][0].test(n)){ hit = R[i][1]; break; }
@@ -4991,7 +4999,7 @@ function mapStep(){ if(!MAP) MAP = { i:0 }; var g = MAPG[MAP.i]; if(!g){ MAP = n
     + '<button class="b full" onclick="' + (g.policy ? 'mapPolicy()' : 'mapAdd(\'' + g.k + '\')') + '">＋ Add ' + (A.length ? 'another ' : /^[aeiou]/i.test(g.one) ? 'an ' : 'a ') + esc(g.one) + '</button>'
     + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="MAP.i++;mapStep()">' + (A.length ? 'That’s all of them — next' : 'We don’t have any — next') + '</button>' + (MAP.i ? '<button class="b ghost" style="width:100%" onclick="MAP.i--;mapStep()">Back</button>' : '<button class="b ghost" style="width:100%" onclick="MAP=null;closeSheet();render()">Done for now</button>') + '</div>');
 }
-/* v25.7 · the bank and the kind already say what to call it: offer "Chase checking" before the family has to think of a name */
+/* v25.8 · the bank and the kind already say what to call it: offer "Chase checking" before the family has to think of a name */
 function mapNm(){ var n = document.getElementById('mpN'), i = document.getElementById('mpI'); if(!n || !i) return; var t = document.getElementById('mpT'), kind = t ? (TYPES[t.value] || {}).t : ''; var bank = (i.value || '').trim();
   n.placeholder = bank ? 'Skip this, or: ' + bank + (kind ? ' ' + kind.toLowerCase() : '') : n.placeholder; }
 function mapAdd(k, id){ var g = mapGroup(k), a = id ? acct(id) : null, T = g.types;
