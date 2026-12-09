@@ -92,7 +92,9 @@ def sales_of(M, today=None):
             day=kv.get('day') if re.match(r'\d{4}-\d\d-\d\d$',kv.get('day','')) else (d.get('B','') or '')[:10]
             yield kv,day
     opens=collections.defaultdict(lambda:{'last_day':0,'last_7_days':0,'all_time':0})
+    by_src=collections.defaultdict(lambda:collections.Counter())  # 9 Dec 2026: OPEN lines may carry |src:email (a ?src= tag on the link)
     for kv,day in tagged('OPEN'):
+        if kv.get('src'): by_src[kv['src']][kv.get('app') or '?']+=1
         o=opens[kv.get('app') or '?']; o['all_time']+=1
         if week<=day<=last: o['last_7_days']+=1
         if day==last: o['last_day']+=1
@@ -109,7 +111,7 @@ def sales_of(M, today=None):
         k=kv.get('kind') or 'other'; fb['all_time'][k]+=1; fbapp[kv.get('app') or '?']+=1
         if week<=day<=last: fb['last_7_days'][k]+=1
     return {'last_day':last,'week_from':week,
-            'opens':{k:opens[k] for k in sorted(opens,key=lambda k:(-opens[k]['last_7_days'],-opens[k]['all_time'],k))},'opens_total':tot,
+            'opens':{k:opens[k] for k in sorted(opens,key=lambda k:(-opens[k]['last_7_days'],-opens[k]['all_time'],k))},'opens_total':tot,'opens_by_src':{k:dict(v) for k,v in by_src.items()},
             'messages':{'last_7_days':dict(fb['last_7_days']),'all_time':dict(fb['all_time']),'by_app':dict(fbapp.most_common())},
             'interest':{'total':n,'last_day':new,'kenya_yes':kenya,'by_shelf':dict(shelf.most_common()),'by_app':dict(app.most_common())}}
 out={'updated':datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),'apps':apps,'phones':{**{'Veronicah':['iPhone · 428px (earlier report)']},**{k:sorted(v) for k,v in sorted(dev.items())}},
