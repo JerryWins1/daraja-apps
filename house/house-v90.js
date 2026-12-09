@@ -2057,16 +2057,47 @@
     /* 1 Dec. Jerry, from a store link: "One icon for every Daraja app, Index.Html included."
        go= pointed at shop/index.html and the name was taken off the FILE. Drop a trailing file
        name first, then ask the catalogue what the app is really called, and say nothing at all
-       rather than something that looks like a mistake. */
+       rather than something that looks like a mistake.
+
+       9 Dec: it still said "Whoscoming included" -- a folder name with a capital letter on the
+       front, which is the same fault in a smaller hat. The catalogue WAS being asked; it just is
+       not loaded yet when this paints, because the screen comes up the moment the marker is seen
+       and the app list is fetched. So the fallback did the talking almost every time, and only
+       looked right for apps whose folder happens to match their name.
+
+       THE FALLBACK IS GONE. There is no way to turn a folder into a name: who-is-coming,
+       whoscoming and ourtable are not "Who's Coming" and "Our Table" by any rule. If the
+       catalogue does not know the app, the sentence simply stops at "One icon for every Daraja
+       app." -- which is true, and is what the 1 Dec note above already said to do.
+
+       And rather than settle for that, it now goes and gets the list, then paints again. */
+    var goSeg = '';
+    /* TWO LISTS, TWO SHAPES, and this is why the 1 Dec fix never worked. The store catalogue is
+       an object keyed by app: APPS.whoscoming.name === "Who\u2019s Coming". The front door keeps
+       its OWN list, an array of {k, em, n, f, sub}. This screen only ever runs on the front door
+       -- an app carrying the marker forwards there, a few lines above -- so APPS[seg] was always
+       undefined and the name always came from the folder. Read both shapes. */
+    function nameFromCatalogue(){
+      try{
+        if(!goSeg) return '';
+        if(/^(shop|store)$/i.test(goSeg)) return 'the Daraja store';
+        if(typeof APPS === 'undefined' || !APPS) return '';
+        if(Array.isArray(APPS)){
+          for(var i = 0; i < APPS.length; i++){
+            var a = APPS[i]; if(!a) continue;
+            var k = a.k || String(a.f || '').replace(/\/$/, '');
+            if(k === goSeg) return a.n || a.name || '';
+          }
+          return '';
+        }
+        return (APPS[goSeg] && (APPS[goSeg].name || APPS[goSeg].n)) || '';
+      }catch(e){ return ''; }
+    }
     try{ if(goTo){
       var path = goTo.replace(/[?#].*$/, '').replace(/\/[^\/]*\.[a-z0-9]+$/i, '').replace(/\/$/, '');
       var seg = path.split('/').pop() || '';
-      if(/^(shop|store)$/i.test(seg)) goName = 'the Daraja store';
-      else if(/^[a-z0-9][a-z0-9-]*$/i.test(seg)){
-        var known = '';
-        try{ if(typeof APPS !== 'undefined' && APPS[seg] && APPS[seg].name) known = APPS[seg].name; }catch(e2){}
-        goName = known || seg.replace(/[-_]+/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
-      }
+      if(/^(shop|store)$/i.test(seg) || /^[a-z0-9][a-z0-9-]*$/i.test(seg)) goSeg = seg;
+      goName = nameFromCatalogue();
     } }catch(e){}
     var w = document.createElement('div'); w.id = 'djInstall';
     w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
@@ -2109,12 +2140,27 @@
        its first line was "if the card exists, do nothing" — so on Android it showed three
        manual steps and never became the one-tap Install, measured 22 Nov. This takes it. */
     w.__up = function(){ if(w.parentNode) paint(); };
+    /* the list was not there when this painted, so go and get it and say the real name */
+    if(goSeg && !goName && typeof loadApps === 'function'){
+      try{ loadApps(function(){ try{ var n = nameFromCatalogue(); if(n && w.parentNode){ goName = n; paint(); } }catch(e){} }); }catch(e){}
+    }
     function close(how){
       DJ_HOLD = 0;
       try{ localStorage.setItem(key, how); }catch(e){}
       if(w.parentNode) w.parentNode.removeChild(w);
       var go = djGoParam();
       if(go){ setTimeout(function(){ try{ location.replace(go); }catch(e){ location.href = go; } }, 250); return; }
+      /* 9 Dec: with nowhere to go on to, this left dj_install=1 sitting in the address. The
+         screen was answered and gone, but the marker that summons it was still there, so a
+         reload, a back, or anything that returned to that address put the full-screen takeover
+         up again. Take the marker out of the bar as we leave. replaceState, so there is nothing
+         new to go back to -- and it changes only the address, never where anyone lands. */
+      try{
+        if(/[?&]dj_install=1/.test(location.search)){
+          var clean = location.pathname + location.search.replace(/([?&])dj_install=1&?/, '$1').replace(/[?&]$/, '') + location.hash;
+          history.replaceState(null, '', clean);
+        }
+      }catch(e){}
       /* one at a time, never both: the setup offer takes its turn once this is answered */
       setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 400);
     }
