@@ -29,6 +29,21 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
+
+/* 10 Dec 2026 -- THE CHECKS FIND THE BUILD, THEY NEVER NAME IT. Three of them read
+   house-v89.js by name. Every app had moved to house-v90.js and v89 was loaded by nothing, so
+   those checks were green against a file that never shipped. Worse, they were green by luck:
+   the two safe-area rules in strip() had been rewritten in v90 (a BAR_H variable where v89 had
+   a literal 20px), and the v89 spellings would have gone red the moment they were pointed at
+   the live build. A check on the shared house must read the shared house. */
+function liveHouse() {
+  const dir = path.join(ROOT, 'house');
+  const b = fs.readdirSync(dir).filter(f => /^house-v\d+\.js$/.test(f)).sort();
+  if (b.length !== 1) throw new Error('expected exactly one shared house build in house/, found: ' + (b.join(', ') || 'none'));
+  return path.join(dir, b[0]);
+}
+/* the bar's height is a literal in some versions and the BAR_H variable in others */
+const BARH = "(?:\\d+px|' \\+ BAR_H \\+ 'px)";
 const TYPES = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json',
                 '.css':'text/css', '.png':'image/png', '.svg':'image/svg+xml',
                 '.m4a':'audio/mp4', '.webmanifest':'application/manifest+json' };
@@ -1299,8 +1314,8 @@ function voice(){
      hostage to one app's words. So the rule is tested on markup the suite owns, and Advent is
      read as a BONUS -- if it still has a card with links in it, that card is checked too; if it
      does not, this says so and moves on. */
-  const builds = fs.readdirSync(path.join(ROOT, 'house')).filter(f => /^house-v89/.test(f)).sort();
-  ck('there is a build with the tour voice in it', builds.length === 2, builds);
+  const builds = fs.readdirSync(path.join(ROOT, 'house')).filter(f => /^house-v\d+.*\.js$/.test(f)).sort();
+  ck('there is a build with the tour voice in it', builds.length > 0, builds);
   for (const f of builds) {
     const src = fs.readFileSync(path.join(ROOT, 'house', f), 'utf8');
     const m = src.match(/var SAY_DARAJA[\s\S]*?\n {2}\}\n/);
@@ -1366,9 +1381,10 @@ function standard(){
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
     const n = f.replace(/^house-/, '').replace(/\.js$/, '');
     /* A build frozen before the standard existed cannot be held to it, and is not drift.
-       house-v65-watch.js is one: shop/watch.html is frozen on it and another chat owns it.
        It is PRINTED rather than quietly skipped, for the same reason same() prints its pins --
-       a frozen build nobody remembers is how the oldest code in the house goes unnoticed. */
+       a frozen build nobody remembers is how the oldest code in the house goes unnoticed.
+       10 Dec 2026: there are none. house-v65-watch.js was the last one and shop/watch.html is
+       on the shared build now; if this ever prints again, something has been frozen since. */
     if (!/--glAI:/.test(src) && !/var\(--glAI/.test(src)) {
       console.log('     ' + f + ' predates the standard (no gold tokens) -- skipped, another chat owns it');
       continue;
@@ -1636,7 +1652,7 @@ async function tint(b, port){
   ck('the store is not an app, so it has no strip', !shop.strip, shop);
 
   /* a colour nobody else has, or "a lavender one" stops meaning anything */
-  const src = fs.readFileSync(path.join(ROOT, 'house', 'house-v89.js'), 'utf8');
+  const src = fs.readFileSync(liveHouse(), 'utf8');
   const tbl = src.slice(src.indexOf('var APP_TINT = {'), src.indexOf('};', src.indexOf('var APP_TINT = {')));
   const cols = (tbl.match(/#[0-9A-Fa-f]{6}/g) || []).map(c => c.toUpperCase());
   ck('every app in the table has a colour', cols.length > 30, cols.length);
@@ -1650,14 +1666,15 @@ async function tint(b, port){
      A CLOUD BROWSER HAS NO NOTCH, so env(safe-area-inset-top) is 0 here and the real thing can
      only be judged on Jerry's phone. What CAN be checked is that the house asks for the space at
      all, and that a phone without a notch is left exactly as it was. */
-  const house = fs.readFileSync(path.join(ROOT, 'house', 'house-v89.js'), 'utf8');
+  const house = fs.readFileSync(liveHouse(), 'utf8');
+  ck('the bar height is a named thing, not a number repeated four times', /var BAR_H\b/.test(house));
   for (const [what, re] of [
-        ['the strip', /height:calc\(20px \+ env\(safe-area-inset-top/],
+        ['the strip', new RegExp('height:calc\\(' + BARH + ' \\+ env\\(safe-area-inset-top')],
         ['its words sit below the clock', /padding-top:env\(safe-area-inset-top/],
         /* on html since the same evening: body carries the text-size zoom, and a rule there
            is what threw away each app's own allowance. The dedicated check is below. */
-        ['the page below it', /html\{padding-top:calc\(20px \+ env\(safe-area-inset-top/],
-        ['and the wash', /top:calc\(20px \+ env\(safe-area-inset-top/]])
+        ['the page below it', new RegExp('html\\{padding-top:calc\\(' + BARH + ' \\+ env\\(safe-area-inset-top')],
+        ['and the wash', new RegExp('top:calc\\(' + BARH + ' \\+ env\\(safe-area-inset-top')]])
     ck('  allows for the status bar: ' + what, re.test(house));
   /* and nothing moved on a phone that has no notch */
   /* 29 Nov, from Jerry's screenshot with #909 live: the strip's blue band was there with NO
@@ -1671,7 +1688,7 @@ async function tint(b, port){
      (house.match(/padding[^']*padding[^']*/) || [''])[0].slice(0, 60));
   /* the room is on html: body carries the text-size zoom, which stretches it, and a rule on body
      is what threw away each app's own allowance in the first place */
-  ck('  the room for it is on html, not body', /html\{padding-top:calc\(20px \+ env\(/.test(house));
+  ck('  the room for it is on html, not body', new RegExp('html\\{padding-top:calc\\(' + BARH + ' \\+ env\\(').test(house));
   ck('  so an app’s own body padding is left alone', a.bodyPad === '0px', a.bodyPad);
 
   /* An iPhone paints behind the clock from the ROOT background, over whatever a fixed element

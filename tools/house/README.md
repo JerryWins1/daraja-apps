@@ -6,12 +6,17 @@
 
 Needs Playwright, which a cloud container already has.
 
-## Where the block lives (since 25 Nov 2026)
+## Where the block lives (since 25 Nov 2026; one build only since 10 Dec 2026)
 
-The block is ONE file, `house/house-v88.js` (the number follows the house version). A page carries only
-`<script id="dj-house-v88" src="../house/house-v88.js" charset="utf-8"></script>` in the place the
+The block is ONE file, `house/house-v90.js` (the number follows the house version). A page carries only
+`<script id="dj-house-v90" src="../house/house-v90.js" charset="utf-8"></script>` in the place the
 pasted copy used to be: a plain script tag, never `defer` or `async`, because the block patches
 globals at load and must run before the app's own script.
+
+**There is one build, and the checks find it rather than name it** (`liveHouse()` in `test.cjs`).
+Until 10 Dec 2026 three checks read `house-v89.js` by name while every page loaded v90, so they
+were green against a file that never shipped. If you add a second `house/house-v<n>.js`,
+`liveHouse()` throws on purpose — that is the whole point of it.
 
 - **Change the block by editing that one file.** Then bump each app's sw.js cache name, or a phone
   keeps the old file. (The workers are network-first, so this only matters offline.)
@@ -20,9 +25,11 @@ globals at load and must run before the app's own script.
   safe to run twice. Anything it cannot do cleanly it prints under NEEDS A HAND.
 - A beta copy sits one folder deeper, so `tools/rollout.js` adds one `../` on `start` and takes it
   off on `promote`.
-- `familydash/` and `shop/watch.html` carry their own copies, moved out unchanged to
-  `house/house-v88-familydash.js` and `house/house-v65-watch.js`. Family Dash's has its own AI-sheet
-  options and no donate mode; folding it into the shared file would change what that app does.
+- **Nothing carries its own copy any more.** Family Dash and `shop/watch.html` each used to.
+  Family Dash moved onto the shared build; `shop/watch.html` followed on 10 Dec 2026, and
+  `house/house-v65-watch.js` and the two orphaned `house-v89*` builds were deleted with it.
+  The player needs nothing from the house, so house v90.6 keeps the colour strip and the ? dock
+  off `/shop/` — the paths the rest of the house already stood aside for.
 
 ## Why it is here
 
