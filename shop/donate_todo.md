@@ -14,6 +14,12 @@ group pages belong to the shared-layer chat.
 | `home/index.html` (the door) | outside testing, each tile reads "try it · $X" | in donate mode, "free" |
 | `shop/next/index.html` (the new store) | its own copy of prices, Get buttons and PHASE checks | the same donate branch as `shop/index.html` |
 | `business/`, `church-apps/`, `organize/`, `start/` (group pages Jerry texts) | prices in plain words, "Family membership" tags, "bought on its own" | read PHASE, or carry hidden donate wording the way `shop/index.html` now does (`data-paid` / `data-donate` / `data-give`) |
+
+**DONE 10 Dec 2026** for the four group pages: `business/`, `start/`, `organize/` and `church-apps/`.
+The gold "Founding members: your first year is free, then half price" line is now "Every app here is free. If
+one helps you, a gift is welcome, and never required.", and "Nobody pays anything while it's in testing" is
+trimmed to "You'll never be asked for a card." Jerry settled it by tap: *"Say it is free"*. `church-apps/`
+already read PHASE and had no gold line; only its note needed the trim.
 | `academy/index.html` | "The course is $19 — all six are open while we're testing" | "The whole course is free" |
 | In-app price words in `ahead-of-it/`, `business-manager/`, `business-manager-ke/`, `church-clubhouse/`, `church-gameday/`, `church/care/`, `drumbeat/` | a price or "one-time" in the app's own about or help text | free wording, or hide in donate mode |
 | `shop/policies.html` | refunds within 30 days; "your membership covers every update" | a donations paragraph: who receives (Loving InDeed, Inc.), that gifts are optional, and the refund route for a donation, which is the charity's, not Daraja's (CPA to confirm the wording) |
@@ -33,6 +39,12 @@ group pages belong to the shared-layer chat.
 
 A Founding Tester's reward is a discount on something that would now be free. That reward needs
 a new shape before PHASE flips, and it is a promise already made to people, so it is Jerry's.
+
+**DONE 10 Dec 2026.** Jerry chose it by tap: *"Just early access"*. All five pages now read
+"As a thank-you, Founding Testers see every new app first, before it reaches the store" (a church
+gets "your church sees..."): `join/friends/` (all three editions), `join/church/`, `testers/` (the
+`kind:'founding'` reward object), `friends/` and `kenya/`. The Kenyan squad is untouched and still
+sees its KES rates. `founding/index.html` already said the apps are free and needed nothing.
 
 ## Changelog-only mentions (nothing to change)
 
