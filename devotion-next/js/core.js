@@ -1,10 +1,11 @@
 /* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='v2.0.0-a3 · 2026-12-10';
+var DV_VERSION='v2.0.0-a4 · 2026-12-10';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
   if(mem) return mem;
-  try{ var raw=localStorage.getItem(DV_KEY); mem=raw?JSON.parse(raw):null; }catch(e){ mem=null; }
+  try{ var raw=localStorage.getItem(DV_KEY); try{ mem=raw?JSON.parse(raw):null; }catch(pe){ mem=null; try{ localStorage.setItem('dv_state_corrupt_copy',raw); }catch(x){} } }catch(e){ mem=null; }
+  if(Array.isArray(mem)) mem=null;
   if(!mem||typeof mem!=='object') mem={};
   var d={name:'',bible:'',apps:[],pace:'year',start:'',order:null,setupDone:false,tourDone:false,
     checkins:{},tiles:[],journal:[],prayers:[],group:null,size:'normal',reminder:'06:30'};
@@ -59,7 +60,7 @@ function passageFor(refs){
 function minutesFor(n){ return Math.max(1,Math.round(n*25/150)); }
 
 /* read aloud: chopped into small pieces so no browser engine gives up part-way */
-var speaking=false, queue=[];
+var speaking=false, queue=[], speechId=0;
 function splitForSpeech(text,max){
   max=max||180; var clean=text.replace(/\s+/g,' ').trim(); if(!clean) return [];
   var sentences=clean.match(/[^.!?]+[.!?]*\s*/g)||[clean], out=[], cur='';
@@ -67,10 +68,10 @@ function splitForSpeech(text,max){
   if(cur.trim()) out.push(cur.trim()); return out;
 }
 function speechOK(){ return 'speechSynthesis' in window; }
-function stopSpeech(){ speaking=false; queue=[]; try{ speechSynthesis.cancel(); }catch(e){} }
+function stopSpeech(){ speaking=false; queue=[]; speechId++; try{ speechSynthesis.cancel(); }catch(e){} }
 function speak(text,onEnd){
-  if(!speechOK()) return false; stopSpeech(); speaking=true; queue=splitForSpeech(text);
-  (function next(){ if(!speaking||!queue.length){ speaking=false; if(onEnd) onEnd(); return; }
+  if(!speechOK()) return false; stopSpeech(); speaking=true; queue=splitForSpeech(text); var my=speechId;
+  (function next(){ if(my!==speechId) return; if(!speaking||!queue.length){ speaking=false; if(onEnd) onEnd(); return; }
     var u=new SpeechSynthesisUtterance(queue.shift()); u.rate=0.95; u.onend=next; u.onerror=next; try{ speechSynthesis.speak(u); }catch(e){ speaking=false; } })();
   return true;
 }
@@ -82,7 +83,7 @@ function fill(t,refs){ if(!refs||!refs.length) return t.replace(/\{ref(Text)?\}/
   var r=refs[0], b=bookBy(r.o), text=refLabel(r); return t.replace(/\{ref\}/g,r.o+'.'+r.c).replace(/\{refText\}/g,encodeURIComponent(text)); }
 function launchCandidates(p,refs){
   var out=[]; var rf=p.ref?refs:null;
-  if(p.scheme&&isIOS()) out.push(fill(p.scheme,rf));   // a web page cannot open an app by address on a computer
+  if(p.scheme&&isIOS()&&!p.web) out.push(fill(p.scheme,rf));   // a web page cannot open an app by address on a computer; a web address opens the app too when the phone knows it
   if(p.web) out.push(fill(p.web,rf));
   if(p.ios&&isIOS()) out.push(p.ios);
   return out;
@@ -100,19 +101,37 @@ var PART_LABEL={apps:'Listen: my apps and shortcuts',read:'Read: today\u2019s pa
 /* shortcuts: check an address before saving it */
 function cleanAddress(a){ a=(a||'').trim(); if(!a) return null; if(!/^https?:\/\//i.test(a)) a='https://'+a; try{ var u=new URL(a); if(!/^https?:$/.test(u.protocol)||u.hostname.indexOf('.')<0) return null; return u.href; }catch(e){ return null; } }
 /* life group rotation */
-function nextDates(cadence,count,from){ var step=cadence==='weekly'?7:cadence==='biweekly'?14:30, out=[], n=dayNum(from||ymd());
-  for(var i=0;i<count;i++){ var d=new Date((n+i*step)*86400000); out.push(d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')); } return out; }
+function pad2(n){ return String(n).padStart(2,'0'); }
+function nextDates(cadence,count,from){ var f=(from||ymd()).split('-'), y=+f[0], m=+f[1]-1, d=+f[2], out=[];
+  for(var i=0;i<count;i++){ var dt;
+    if(cadence==='monthly'){ var tm=m+i, ty=y+Math.floor(tm/12); tm=((tm%12)+12)%12; var dim=new Date(Date.UTC(ty,tm+1,0)).getUTCDate(); dt=new Date(Date.UTC(ty,tm,Math.min(d,dim))); }
+    else dt=new Date(Date.UTC(y,m,d+i*(cadence==='weekly'?7:14)));
+    out.push(dt.getUTCFullYear()+'-'+pad2(dt.getUTCMonth()+1)+'-'+pad2(dt.getUTCDate())); } return out; }
 /* bring a copy back, including one saved by the old Devotion app */
+function arr(x){ return Array.isArray(x)?x:[]; }
 function importBackup(d){
-  if(d&&d.app==='devotion'&&d.tables){ var t=d.tables, n={journal:0,prayers:0,days:0};
-    (t.journal_entries||[]).forEach(function(e){ var b={}; try{ b=JSON.parse(e.body_json||'{}'); }catch(x){}
+  if(!d||typeof d!=='object') return null;
+  if(d.app==='devotion'&&d.tables){ var t=d.tables, n={journal:0,prayers:0,days:0}, have={};
+    S.journal.forEach(function(e){ have['j'+e.d+'|'+e.t]=1; }); S.prayers.forEach(function(p){ have['p'+p.t]=1; });
+    var addJ=[];
+    arr(t.journal_entries).forEach(function(e){ try{ var b={}; try{ b=JSON.parse(e.body_json||'{}')||{}; }catch(x){ b={}; }
       var txt=[b.text,b.scripture,b.observation,b.application,b.prayer].filter(Boolean).join('\n\n'); if(!txt&&!e.one_word) return;
-      S.journal.push({d:e.local_date||'',t:txt||e.one_word||'',old:true}); n.journal++; });
-    (t.prayers||[]).forEach(function(p){ S.prayers.push({id:Date.now()+n.prayers,t:p.text,at:p.created_at,ans:!!p.answered_at,note:p.answer_note||'',arch:!!p.archived}); n.prayers++; });
-    (t.sessions||[]).forEach(function(s){ if(s.confirmed&&s.local_date&&!S.checkins[s.local_date]){ S.checkins[s.local_date]=true; n.days++; } });
-    var kv={}; (t.kv||[]).forEach(function(r){ kv[r.key]=r.value; });
-    var g=(t.groups||[])[0]; if(g&&!S.group){ S.group={name:g.name,kind:g.kind||'weekly',members:(t.group_members||[]).filter(function(m){return m.group_id===g.id;}).map(function(m){return {n:m.name,p:m.phone||''};}),meetings:[]}; }
+      var k='j'+(e.local_date||'')+'|'+(txt||e.one_word); if(have[k]) return; have[k]=1;
+      addJ.push({d:String(e.local_date||''),t:String(txt||e.one_word||''),old:true}); n.journal++; }catch(x){} });
+    addJ.sort(function(a,b){return a.d<b.d?-1:1;}); S.journal=addJ.concat(S.journal);
+    arr(t.prayers).forEach(function(p){ try{ if(!p.text||have['p'+p.text]) return; have['p'+p.text]=1; S.prayers.push({id:Date.now()+n.prayers,t:String(p.text),at:p.created_at||'',ans:!!p.answered_at,note:String(p.answer_note||''),arch:!!p.archived}); n.prayers++; }catch(x){} });
+    arr(t.sessions).forEach(function(s){ if(s&&s.confirmed&&s.local_date&&!S.checkins[s.local_date]){ S.checkins[s.local_date]=true; n.days++; } });
+    var g=arr(t.groups)[0]; if(g&&!S.group){ S.group={name:String(g.name||'Group'),kind:g.kind||'weekly',members:arr(t.group_members).filter(function(m){return m.group_id===g.id;}).map(function(m){return {n:String(m.name||''),p:String(m.phone||'')};}),meetings:[]}; }
     S.setupDone=true; S.tourDone=true; saveState(); return n; }
-  if(d&&typeof d==='object'&&('setupDone' in d)){ Object.assign(S,d); saveState(); return {journal:0,prayers:0,days:0,same:true}; }
+  if('setupDone' in d){ var keep={name:'string',bible:'string',pace:'string',start:'string',reminder:'string',size:'string'}, ok=true;
+    ['apps','tiles','journal','prayers'].forEach(function(k){ if(k in d&&!Array.isArray(d[k])) ok=false; });
+    if(!ok||(d.checkins&&typeof d.checkins!=='object')) return null;
+    var snap=JSON.stringify(S); try{ localStorage.setItem('dv_before_restore',snap); }catch(x){}
+    ['name','bible','pace','start','reminder','size'].forEach(function(k){ if(typeof d[k]==='string') S[k]=d[k]; });
+    ['apps','tiles','journal','prayers'].forEach(function(k){ if(Array.isArray(d[k])) S[k]=d[k]; });
+    if(d.checkins&&typeof d.checkins==='object'&&!Array.isArray(d.checkins)) S.checkins=d.checkins;
+    if(d.group&&typeof d.group==='object'&&Array.isArray(d.group.members)&&Array.isArray(d.group.meetings)) S.group=d.group;
+    if(Array.isArray(d.order)) S.order=d.order;
+    S.setupDone=true; S.tourDone=true; saveState(); return {journal:0,prayers:0,days:0,same:true}; }
   return null;
 }

@@ -50,7 +50,7 @@ function setup(){
   steps=all.filter(function(f,i){return i!==3||(S.apps.length>0);});
   if(step>=steps.length) step=steps.length-1;
   app.innerHTML='<div class="card">'+steps[step]()+'<div class="row" style="margin-top:14px">'+(step?'<button id="bk">Back</button>':'')+'<button class="primary" id="nx">'+(step===steps.length-1?'Start my morning':'Next')+'</button></div><p class="note" style="margin-top:10px">Step '+(step+1)+' of '+steps.length+'</p></div>';
-  if(step===0){document.getElementById('nm').oninput=function(e){S.name=e.target.value;};document.getElementById('tr1').onclick=function(){try{djTour.start();}catch(x){}};}
+  if(step===0){document.getElementById('nm').oninput=function(e){S.name=e.target.value;saveState();};document.getElementById('tr1').onclick=function(){try{djTour.start();}catch(x){}};}
   [].forEach.call(app.querySelectorAll('#bib button'),function(b){b.onclick=function(){S.bible=S.bible===b.dataset.s?'':b.dataset.s;setup();};});
   [].forEach.call(app.querySelectorAll('#dev button'),function(b){b.onclick=function(){var i=S.apps.indexOf(b.dataset.s);i<0?S.apps.push(b.dataset.s):S.apps.splice(i,1);setup();};});
   [].forEach.call(app.querySelectorAll('#pace button'),function(b){b.onclick=function(){S.pace=b.dataset.id;setup();};});
@@ -76,12 +76,12 @@ function today(){
   });
   document.getElementById('dn').onclick=function(){S.checkins[ymd()]=!S.checkins[ymd()];saveState();today();};
   var aq=document.getElementById('aq');if(aq)aq.onclick=function(){try{djAI.ask({prompt:'Help me understand today\u2019s Bible reading, '+refsLabel(refs)+' (King James Version). In plain words: what is it about, what stands out, and one question to think about today.'});}catch(e){}};
-  [].forEach.call(app.querySelectorAll('[data-i]'),function(b){b.onclick=function(){var t=tiles[+b.dataset.i];if(t&&t.u)window.open(t.u,'_blank');};});
+  [].forEach.call(app.querySelectorAll('[data-i]'),function(b){b.onclick=function(){var t=tiles[+b.dataset.i];if(t&&t.u&&cleanAddress(t.u))window.open(t.u,'_blank');};});
 }
 /* ---------- Journal ---------- */
 function journal(){
   app.innerHTML='<h1>Journal</h1><div class="card"><label>What is on your heart today?</label><textarea id="jt" rows="4"></textarea><div class="row" style="margin-top:8px"><button class="primary" id="js">Save entry</button><button id="jp">Add a photo</button></div><input type="file" id="jf" accept="image/*" class="hide"><img id="jv" alt="" style="display:none;max-width:100%;border-radius:12px;margin-top:8px"></div><div id="jl"></div>';
-  function list(){document.getElementById('jl').innerHTML=S.journal.slice().reverse().map(function(e){return '<div class="card"><p class="note">'+esc(e.d)+'</p><p>'+esc(e.t).replace(/\n/g,'<br>')+'</p>'+(e.img?'<img alt="Photo with this entry" style="max-width:100%;border-radius:12px" src="'+e.img+'">':'')+'</div>';}).join('')||'<p class="soft">No entries yet.</p>';}
+  function list(){document.getElementById('jl').innerHTML=S.journal.slice().reverse().map(function(e){return '<div class="card"><p class="note">'+esc(e.d)+'</p><p>'+esc(e.t).replace(/\n/g,'<br>')+'</p>'+(e.img&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(e.img)?'<img alt="Photo with this entry" style="max-width:100%;border-radius:12px" src="'+e.img+'">':'')+'</div>';}).join('')||'<p class="soft">No entries yet.</p>';}
   list();var pic=null;
   document.getElementById('jp').onclick=function(){document.getElementById('jf').click();};
   document.getElementById('jf').onchange=function(e){var f=e.target.files[0];if(!f)return;var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var m=900,r=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);pic=cv.toDataURL('image/jpeg',0.7);var v=document.getElementById('jv');v.src=pic;v.style.display='block';URL.revokeObjectURL(u);};im.src=u;};
@@ -95,7 +95,7 @@ function bindOrder(redo){[].forEach.call(document.querySelectorAll('#ord button'
 function prayers(){
   var open=S.prayers.filter(function(p){return !p.ans&&!p.arch;}),done=S.prayers.filter(function(p){return p.ans&&!p.arch;});
   app.innerHTML='<h1>Prayers</h1><div class="card"><label>Add a prayer</label><textarea id="pt" rows="2"></textarea><div class="row" style="margin-top:8px"><button class="primary" id="pa">Add</button></div></div>'+
-   (open.length?open.map(function(p){return '<div class="card"><p>'+esc(p.t)+'</p><div class="row"><button data-a="ans" data-id="'+p.id+'">Answered</button><button data-a="arch" data-id="'+p.id+'">Set aside</button></div></div>';}).join(''):'<p class="soft">No open prayers.</p>')+
+   (open.length?open.map(function(p){return '<div class="card"><p>'+esc(p.t)+'</p><div class="row"><button data-a="ans" data-id="'+esc(p.id)+'">Answered</button><button data-a="arch" data-id="'+esc(p.id)+'">Set aside</button></div></div>';}).join(''):'<p class="soft">No open prayers.</p>')+
    (done.length?'<h2 style="margin-top:18px">Answered</h2>'+done.map(function(p){return '<div class="card"><p>'+esc(p.t)+'</p>'+(p.note?'<p class="note">'+esc(p.note)+'</p>':'')+'</div>';}).join(''):'');
   document.getElementById('pa').onclick=function(){var t=document.getElementById('pt').value.trim();if(!t)return;S.prayers.push({id:Date.now(),t:t,at:ymd(),ans:false,note:'',arch:false});saveState();prayers();};
   [].forEach.call(app.querySelectorAll('[data-a]'),function(b){b.onclick=function(){var p=S.prayers.filter(function(x){return String(x.id)===b.dataset.id;})[0];if(!p)return;if(b.dataset.a==='ans'){p.ans=true;p.at2=ymd();}else p.arch=true;saveState();prayers();};});
@@ -116,7 +116,7 @@ function group(){
   document.getElementById('ma').onclick=function(){var n=document.getElementById('mn').value.trim();if(!n)return;g.members.push({n:n,p:document.getElementById('mp').value.trim()});saveState();group();};
   [].forEach.call(app.querySelectorAll('[data-rm]'),function(b){b.onclick=function(){g.members.splice(+b.dataset.rm,1);saveState();group();};});
   document.getElementById('gm').onclick=function(){var last=g.meetings.map(function(m){return m.d;}).sort().pop(),start=ymd();
-    var ds=nextDates(g.kind,7,start).filter(function(d){return !last||d>last;}).slice(0,6);var base=g.meetings.length;
+    var all=nextDates(g.kind,60,last&&last>start?last:start),ds=all.filter(function(d){return !last||d>last;}).slice(0,6);var base=g.meetings.length;
     ds.forEach(function(d,i){var host=g.members.length?g.members[(base+i)%g.members.length].n:'';g.meetings.push({d:d,host:host});});saveState();group();};
 }
 /* ---------- Settings ---------- */
@@ -139,7 +139,7 @@ function settings(){
     document.getElementById('n1').onclick=function(){r.textContent='Not saved. If nothing opened, your browser may have blocked the new tab. Allow pop-ups for this site and try again, or check the address.';};};
   document.getElementById('ex').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='devotion-'+ymd()+'.json';a.click();};
   document.getElementById('im').onclick=function(){document.getElementById('fi').click();};
-  document.getElementById('fi').onchange=function(e){var f=e.target.files[0];if(!f)return;f.text().then(function(t){var r=document.getElementById('ir');try{var n=importBackup(JSON.parse(t));
+  document.getElementById('fi').onchange=function(e){var f=e.target.files[0];if(!f)return;f.text().then(function(t){var r=document.getElementById('ir');if(!confirm('Bring this copy back? It will be added to what is here. Your current things are saved first, just in case.')){return;}try{var n=importBackup(JSON.parse(t));
     if(!n){r.textContent='That file does not look like a Devotion copy.';return;}
     r.textContent=n.same?'Restored.':'Brought back '+n.journal+' journal entries, '+n.prayers+' prayers and '+n.days+' days read. Your own file was not changed.';setTimeout(render,1500);}catch(x){r.textContent='That file could not be read.';}});};
 }
@@ -152,12 +152,13 @@ window.dvExample=function(){if(REAL===null){REAL=JSON.stringify(S);window.DV_DEM
   if(!S.journal.length)S.journal=[{d:longDate(),t:'Grateful for a quiet start to the day.'}];
   if(!S.group)S.group={name:'Tuesday group',kind:'weekly',members:[{n:'Ann',p:''},{n:'Bob',p:''}],meetings:nextDates('weekly',3,ymd()).map(function(d,i){return {d:d,host:['Ann','Bob','Ann'][i]};})};};
 window.dvRestore=function(){var o=JSON.parse(REAL||'{}');Object.keys(S).forEach(function(k){delete S[k];});Object.keys(o).forEach(function(k){S[k]=o[k];});};
-window.dvKeep=function(){if(REAL===null){tab='today';render();return;}var had=REAL&&JSON.parse(REAL).setupDone;window.DV_DEMO=false;if(had){dvRestore();}else{S.checkins={};}REAL=null;saveState();tab='today';render();};
+setInterval(function(){if(window.DV_DEMO&&!document.getElementById('djTour')&&REAL!==null){var had=JSON.parse(REAL).setupDone;window.DV_DEMO=false;dvRestore();REAL=null;if(!had){step=0;}render();}},1500);
+window.dvKeep=function(){if(REAL===null){tab='today';render();return;}window.DV_DEMO=false;dvRestore();var had=S.setupDone;REAL=null;step=0;saveState();tab='today';render();};   /* the house tour ends with "Let's go": the person's OWN state comes back; a new person goes on to their own setup, never to the examples */
 window.dvFresh=function(){if(REAL===null){tab='today';render();return;}var had=REAL&&JSON.parse(REAL).setupDone,o=JSON.parse(REAL||'{}');window.DV_DEMO=false;
   if(had){dvRestore();REAL=null;saveState();tab='today';render();return;}
   Object.keys(S).forEach(function(k){delete S[k];});
   var d={name:'',bible:'',apps:[],pace:'year',start:'',order:null,setupDone:false,tourDone:false,checkins:{},tiles:[],journal:[],prayers:[],group:null,size:'normal',reminder:'06:30'};
-  for(var k in d)S[k]=d[k];REAL=null;step=0;saveState();render();};
+  for(var k in d)S[k]=d[k];if(o.name)S.name=o.name;if(o.bible)S.bible=o.bible;if(Array.isArray(o.apps))S.apps=o.apps;REAL=null;step=0;saveState();render();};
 render();keepMyData();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(reg){
   reg.addEventListener('updatefound',function(){var nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',function(){
