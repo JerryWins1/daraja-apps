@@ -868,7 +868,7 @@
       var el = document.getElementById(wanted[i]);
       if(el) found.push(el);
     }
-    if((!found.length && !(DJ_SIMPLE && !embedded)) || !document.body) return;   /* v90: the ? is on every app */
+    if((!found.length && !(DJ_SIMPLE && !embedded && !storePage())) || !document.body) return;   /* v90: the ? is on every app -- v90.6: the store is not an app */
     if(!dockEl){
       dockEl = document.createElement('div');
       dockEl.id = 'djDock';
@@ -986,6 +986,12 @@
   function kidsPage(){ try{ return !!window.DJ_KIDS || !!document.querySelector('meta[name="dj-kids"]'); }catch(e){ return false; } }
   /* v63: the crisis tool (My Safety Plan) gets no outside-AI or Tell-it buttons — a plan's names and numbers must never be sent anywhere — and its 988 bar stays on top of the ? sheet */
   function crisisPage(){ try{ return /\/safety\//.test(location.pathname) || !!document.getElementById('crisis'); }catch(e){ return false; } }
+  /* v90.6 · 10 Dec 2026: the store's own pages are not apps. Nearly every part of the house
+     already says so by path (the hello, the welcome, the tour, the My apps note -- see the
+     /(shop|home|control|...)/ tests further down), but the colour strip and the ? dock did not,
+     and the store's video player is the one /shop/ page that carries the house. The suite's own
+     "same look" check has always read "the store is not an app, so it has no strip". */
+  function storePage(){ try{ return /\/shop\//.test(location.pathname); }catch(e){ return false; } }
   /* v62 (found #25): the ? sheet row said "Help, backup, start fresh" but only reopened the welcome card.
      It now opens exactly those three things (backup only where the app has one). */
   function btn_lab(c, lab){ if(c.id !== 'djHelp') return lab; return ['?', document.getElementById('djBackup') ? 'Help, backup, start fresh' : 'Help and start fresh']; }
@@ -5371,7 +5377,7 @@
     try{
       if(embedded || document.getElementById('djTint') || !document.body) return;
       /* the store IS the way back, and the crisis tool and a kids page carry nothing of ours */
-      if(djFrontDoor() || crisisPage() || kidsPage()) return;
+      if(djFrontDoor() || crisisPage() || kidsPage() || storePage()) return;
       var c = appTint() || DJ_TINT_DEFAULT;
       var name = (document.title || '').split(/\s+[—·|]\s+/)[0].trim();
       if(!name) return;
