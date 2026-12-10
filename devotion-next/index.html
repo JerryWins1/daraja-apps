@@ -35,13 +35,13 @@ function render(){
   if(!S.setupDone) return setup();
   nav.className='';nav.innerHTML=[['today','Today'],['journal','Journal'],['prayers','Prayers'],['group','Group'],['settings','Settings']].map(function(x){return '<button class="'+(tab===x[0]?'on':'')+'" data-t="'+x[0]+'">'+x[1]+'</button>';}).join('');
   [].forEach.call(nav.querySelectorAll('button'),function(b){b.onclick=function(){go(b.dataset.t);};});
-  if(!S.tourDone) return tour(); ({today:today,journal:journal,prayers:prayers,group:group,settings:settings})[tab]();
+  ({today:today,journal:journal,prayers:prayers,group:group,settings:settings})[tab]();
 }
 /* ---------- setup: ask only what cannot be guessed ---------- */
 function setup(){
   nav.className='hide';
   var steps=[],all=[]; all=[
-   function(){return '<h1>Welcome to Devotion</h1><p class="soft">A quiet morning, in one place. Three quick questions, then your first reading.</p><label>What should I call you? (optional)</label><input id="nm" value="'+esc(S.name)+'" autocomplete="given-name">';},
+   function(){return '<h1>Welcome to Devotion</h1><p class="soft">A quiet morning, in one place. Three quick questions, then your first reading.</p><label>What should I call you? (optional)</label><input id="nm" value="'+esc(S.name)+'" autocomplete="given-name"><p style="margin-top:14px"><button id="tr1">Show me what Devotion does first</button></p>';},
    function(){return '<h2>Which Bible do you read in?</h2><p class="soft">Devotion has the King James Version built in. If you prefer another, tap it and we will open it for you each day.</p><div class="row" id="bib">'+chips(PROVIDERS.filter(function(p){return p.kind==='bible';}),[S.bible])+'</div>';},
    function(){return '<h2>Any devotion apps you already use?</h2><p class="soft">Pick any. They show up as buttons on Today. Skip if none.</p><div class="row" id="dev">'+chips(PROVIDERS.filter(function(p){return p.kind==='devotion';}),S.apps)+'</div>';},
    function(){return '<h2>What comes first in your morning?</h2><p class="soft">Use the arrows. You can change it any time in Settings.</p><div id="ord">'+orderHtml()+'</div>';},
@@ -50,13 +50,13 @@ function setup(){
   steps=all.filter(function(f,i){return i!==3||(S.apps.length>0);});
   if(step>=steps.length) step=steps.length-1;
   app.innerHTML='<div class="card">'+steps[step]()+'<div class="row" style="margin-top:14px">'+(step?'<button id="bk">Back</button>':'')+'<button class="primary" id="nx">'+(step===steps.length-1?'Start my morning':'Next')+'</button></div><p class="note" style="margin-top:10px">Step '+(step+1)+' of '+steps.length+'</p></div>';
-  if(step===0)document.getElementById('nm').oninput=function(e){S.name=e.target.value;};
+  if(step===0){document.getElementById('nm').oninput=function(e){S.name=e.target.value;};document.getElementById('tr1').onclick=function(){try{djTour.start();}catch(x){}};}
   [].forEach.call(app.querySelectorAll('#bib button'),function(b){b.onclick=function(){S.bible=S.bible===b.dataset.s?'':b.dataset.s;setup();};});
   [].forEach.call(app.querySelectorAll('#dev button'),function(b){b.onclick=function(){var i=S.apps.indexOf(b.dataset.s);i<0?S.apps.push(b.dataset.s):S.apps.splice(i,1);setup();};});
   [].forEach.call(app.querySelectorAll('#pace button'),function(b){b.onclick=function(){S.pace=b.dataset.id;setup();};});
   bindOrder(setup);
   var bk=document.getElementById('bk');if(bk)bk.onclick=function(){step--;setup();};
-  document.getElementById('nx').onclick=function(){if(step<steps.length-1){step++;setup();}else{S.setupDone=true;S.start=ymd();saveState();tab='today';render();}};
+  document.getElementById('nx').onclick=function(){if(step<steps.length-1){step++;setup();}else{S.setupDone=true;S.start=ymd();keepMyData();saveState();tab='today';render();}};
 }
 function chips(list,on){return list.map(function(p){return '<button class="chip'+(on.indexOf(p.slug)>=0?' on':'')+'" data-s="'+p.slug+'">'+esc(p.name)+'</button>';}).join('');}
 /* ---------- Today ---------- */
@@ -65,8 +65,8 @@ function today(){
   if(S.bible){var bp=providerBySlug(S.bible);if(bp)tiles.push({u:launchCandidates(bp,refs)[0],label:'Read in '+bp.name});}
   S.apps.forEach(function(s){var p=providerBySlug(s);if(p)tiles.push({u:launchCandidates(p,null)[0],label:'Open '+p.name});});
   S.tiles.forEach(function(t){tiles.push({u:t.url,label:t.label});});
-  var appsHtml='<div class="card"><h2>Listen</h2>'+(tiles.length?'<div class="row">'+tiles.map(function(t,i){return '<button data-i="'+i+'">'+esc(t.label)+'</button>';}).join('')+'</div><p class="note" style="margin-top:8px">These open in a new tab. Come back here when you are done.</p>':'<p class="soft">Add your devotion apps or a favourite web address in Settings.</p>')+'</div>';
-  var readHtml='<div class="card"><h2>Today\'s reading</h2><p>'+esc(refsLabel(refs))+'</p><div id="ps" class="soft">Loading…</div><div class="row" style="margin-top:10px"><button class="primary" id="rd">Read aloud</button><button id="dn">'+(S.checkins[ymd()]?'Done today ✓':'Mark as read')+'</button></div></div>';
+  var appsHtml='<div class="card" id="cl"><h2>Listen</h2>'+(tiles.length?'<div class="row">'+tiles.map(function(t,i){return '<button data-i="'+i+'">'+esc(t.label)+'</button>';}).join('')+'</div><p class="note" style="margin-top:8px">These open in a new tab. Come back here when you are done.</p>':'<p class="soft">Add your devotion apps or a favourite web address in Settings.</p>')+'</div>';
+  var readHtml='<div class="card" id="cr"><h2>Today\'s reading</h2><p>'+esc(refsLabel(refs))+'</p><div id="ps" class="soft">Loading…</div><div class="row" style="margin-top:10px"><button class="primary" id="rd">Read aloud</button><button id="dn">'+(S.checkins[ymd()]?'Done today ✓':'Mark as read')+'</button>'+(window.djAI?'<button id="aq">Ask about this reading</button>':'')+'</div></div>';
   app.innerHTML='<h1>'+greeting()+(S.name?', '+esc(S.name):'')+'</h1><p class="soft">'+longDate()+'</p>'+ord.map(function(k){return k==='apps'?appsHtml:readHtml;}).join('');
   passageFor(refs).then(function(v){var b=document.getElementById('ps');if(!b)return;
     if(!v.length){b.textContent='Could not load the text. Check your connection and try again.';return;}
@@ -75,31 +75,22 @@ function today(){
       if(!speak(v.map(function(x){return x.t;}).join(' '),function(){t.textContent='Read aloud';}))alert('Your browser cannot read aloud. Check that your phone is not on silent.');else t.textContent='Stop';};
   });
   document.getElementById('dn').onclick=function(){S.checkins[ymd()]=!S.checkins[ymd()];saveState();today();};
+  var aq=document.getElementById('aq');if(aq)aq.onclick=function(){try{djAI.ask({prompt:'Help me understand today\u2019s Bible reading, '+refsLabel(refs)+' (King James Version). In plain words: what is it about, what stands out, and one question to think about today.'});}catch(e){}};
   [].forEach.call(app.querySelectorAll('[data-i]'),function(b){b.onclick=function(){var t=tiles[+b.dataset.i];if(t&&t.u)window.open(t.u,'_blank');};});
 }
 /* ---------- Journal ---------- */
 function journal(){
-  app.innerHTML='<h1>Journal</h1><div class="card"><label>What is on your heart today?</label><textarea id="jt" rows="4"></textarea><div class="row" style="margin-top:8px"><button class="primary" id="js">Save entry</button></div></div><div id="jl"></div>';
-  function list(){document.getElementById('jl').innerHTML=S.journal.slice().reverse().map(function(e){return '<div class="card"><p class="note">'+esc(e.d)+'</p><p>'+esc(e.t).replace(/\n/g,'<br>')+'</p></div>';}).join('')||'<p class="soft">No entries yet.</p>';}
-  list();document.getElementById('js').onclick=function(){var t=document.getElementById('jt').value.trim();if(!t)return;S.journal.push({d:longDate(),t:t});saveState();journal();};
+  app.innerHTML='<h1>Journal</h1><div class="card"><label>What is on your heart today?</label><textarea id="jt" rows="4"></textarea><div class="row" style="margin-top:8px"><button class="primary" id="js">Save entry</button><button id="jp">Add a photo</button></div><input type="file" id="jf" accept="image/*" class="hide"><img id="jv" alt="" style="display:none;max-width:100%;border-radius:12px;margin-top:8px"></div><div id="jl"></div>';
+  function list(){document.getElementById('jl').innerHTML=S.journal.slice().reverse().map(function(e){return '<div class="card"><p class="note">'+esc(e.d)+'</p><p>'+esc(e.t).replace(/\n/g,'<br>')+'</p>'+(e.img?'<img alt="Photo with this entry" style="max-width:100%;border-radius:12px" src="'+e.img+'">':'')+'</div>';}).join('')||'<p class="soft">No entries yet.</p>';}
+  list();var pic=null;
+  document.getElementById('jp').onclick=function(){document.getElementById('jf').click();};
+  document.getElementById('jf').onchange=function(e){var f=e.target.files[0];if(!f)return;var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var m=900,r=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);pic=cv.toDataURL('image/jpeg',0.7);var v=document.getElementById('jv');v.src=pic;v.style.display='block';URL.revokeObjectURL(u);};im.src=u;};
+  document.getElementById('js').onclick=function(){var t=document.getElementById('jt').value.trim();if(!t&&!pic)return;S.journal.push({d:longDate(),t:t,img:pic||undefined});saveState();journal();};
 }
 
 /* ---------- order of the morning ---------- */
 function orderHtml(){var o=morningOrder();return o.map(function(k,i){return '<div class="card row" style="align-items:center;margin-bottom:8px"><span style="flex:1">'+(i+1)+'. '+esc(PART_LABEL[k])+'</span><button data-k="'+k+'" data-b="-1" aria-label="Move up"'+(i===0?' disabled':'')+'>&#9650;</button><button data-k="'+k+'" data-b="1" aria-label="Move down"'+(i===o.length-1?' disabled':'')+'>&#9660;</button></div>';}).join('');}
 function bindOrder(redo){[].forEach.call(document.querySelectorAll('#ord button'),function(b){b.onclick=function(){moveOrder(b.dataset.k,+b.dataset.b);redo();};});}
-/* ---------- quick tour: pictures to read, not buttons ---------- */
-var tp=0;
-function tour(){
-  nav.className='hide';
-  var pages=[
-   function(){var o=morningOrder();return '<h2>Your morning, as it will look</h2><p class="soft">This is a picture to read, not buttons to press.</p>'+o.map(function(k){return k==='apps'?'<div class="card" style="background:var(--bg)"><b>LISTEN</b><div class="row" style="margin-top:6px">'+(S.apps.map(function(s){var p=providerBySlug(s);return p?'<span class="chip" style="border:1px solid var(--line)">'+esc(p.name)+'</span>':'';}).join('')||'<span class="note">Your apps will appear here.</span>')+'</div></div>':'<div class="card" style="background:var(--bg)"><b>READ</b><p style="margin:6px 0 0">'+esc(refsLabel(todayRefs()))+'</p></div>';}).join('');},
-   function(){return '<h2>When you finish</h2><p>Come back here and tap <b>Mark as read</b>. Devotion never scolds you for a missed day. It just picks up where you are.</p><p class="soft">Your apps open in a new tab, so Devotion stays right here waiting.</p>';},
-   function(){return '<h2>Your own pages</h2><p><b>Journal</b> keeps what is on your heart. <b>Prayers</b> keeps a list and lets you mark them answered. <b>Group</b> helps a Life Group with dates, hosts and a text to everyone.</p><p class="soft">Everything stays on this device. Nothing is sent anywhere.</p>';}
-  ];
-  app.innerHTML='<div class="card"><p class="note">QUICK TOUR · '+(tp+1)+' OF '+pages.length+'</p>'+pages[tp]()+'<div class="row" style="margin-top:14px">'+(tp?'<button id="tb">Back</button>':'')+'<button class="primary" id="tn">'+(tp===pages.length-1?'Start my morning':'Next')+'</button></div></div>';
-  var b=document.getElementById('tb');if(b)b.onclick=function(){tp--;tour();};
-  document.getElementById('tn').onclick=function(){if(tp<pages.length-1){tp++;tour();}else{S.tourDone=true;saveState();tab='today';render();}};
-}
 /* ---------- prayers ---------- */
 function prayers(){
   var open=S.prayers.filter(function(p){return !p.ans&&!p.arch;}),done=S.prayers.filter(function(p){return p.ans&&!p.arch;});
@@ -152,7 +143,28 @@ function settings(){
     if(!n){r.textContent='That file does not look like a Devotion copy.';return;}
     r.textContent=n.same?'Restored.':'Brought back '+n.journal+' journal entries, '+n.prayers+' prayers and '+n.days+' days read. Your own file was not changed.';setTimeout(render,1500);}catch(x){r.textContent='That file could not be read.';}});};
 }
-render();
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+
+/* ---------- Welcome Tour hooks (house engine runs the tour; these set up its examples) ---------- */
+var REAL=null;
+window.dvTab=function(t){try{if(!S.setupDone){window.dvExample();}tab=t;render();window.scrollTo(0,0);}catch(e){}};
+window.dvExample=function(){if(REAL===null){REAL=JSON.stringify(S);window.DV_DEMO=true;}S.name=S.name||'Friend';S.bible='youversion';S.apps=['dwell','our-daily-bread'];S.setupDone=true;S.tourDone=true;S.start=ymd();
+  if(!S.prayers.length)S.prayers=[{id:1,t:'Wisdom for a hard decision',at:ymd(),ans:false,note:'',arch:false},{id:2,t:'My neighbour’s recovery',at:ymd(),ans:true,note:'Home from hospital',arch:false}];
+  if(!S.journal.length)S.journal=[{d:longDate(),t:'Grateful for a quiet start to the day.'}];
+  if(!S.group)S.group={name:'Tuesday group',kind:'weekly',members:[{n:'Ann',p:''},{n:'Bob',p:''}],meetings:nextDates('weekly',3,ymd()).map(function(d,i){return {d:d,host:['Ann','Bob','Ann'][i]};})};};
+window.dvRestore=function(){var o=JSON.parse(REAL||'{}');Object.keys(S).forEach(function(k){delete S[k];});Object.keys(o).forEach(function(k){S[k]=o[k];});};
+window.dvKeep=function(){if(REAL===null){tab='today';render();return;}var had=REAL&&JSON.parse(REAL).setupDone;window.DV_DEMO=false;if(had){dvRestore();}else{S.checkins={};}REAL=null;saveState();tab='today';render();};
+window.dvFresh=function(){if(REAL===null){tab='today';render();return;}var had=REAL&&JSON.parse(REAL).setupDone,o=JSON.parse(REAL||'{}');window.DV_DEMO=false;
+  if(had){dvRestore();REAL=null;saveState();tab='today';render();return;}
+  Object.keys(S).forEach(function(k){delete S[k];});
+  var d={name:'',bible:'',apps:[],pace:'year',start:'',order:null,setupDone:false,tourDone:false,checkins:{},tiles:[],journal:[],prayers:[],group:null,size:'normal',reminder:'06:30'};
+  for(var k in d)S[k]=d[k];REAL=null;step=0;saveState();render();};
+render();keepMyData();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(reg){
+  reg.addEventListener('updatefound',function(){var nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',function(){
+    if(nw.state==='installed'&&navigator.serviceWorker.controller&&!document.getElementById('dvUpd')){var d=document.createElement('div');d.id='dvUpd';
+      d.style.cssText='position:fixed;left:12px;right:12px;bottom:70px;z-index:9998;background:var(--brand);color:#fff;border-radius:12px;padding:12px 14px';
+      d.innerHTML='A new version of Devotion is ready. <button style="margin-left:8px;min-height:36px">Update now</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}});});
+}).catch(function(){});}
 window.addEventListener('pagehide',saveState);
-</script></body></html>
+</script><script id="dj-tour-v1">window.DJ_TOUR = {"slug": "devotion", "name": "Devotion", "isNew": "(function(){try{return !JSON.parse(localStorage.getItem('dv_state_v1')||'{}').setupDone;}catch(e){return true;}})()", "intro": [{"em": "🌅", "h": "Welcome to Devotion", "p": "A quiet morning, in one place: the day’s Bible reading, the devotion apps you already love, your prayers and your journal. Let me show you before you set anything up."}, {"em": "🤔", "h": "The problem it solves", "p": "A good morning habit gets scattered across apps and bookmarks. You open three things, forget where you were, and the quiet slips away."}, {"em": "📖", "h": "Benefit 1: the day’s reading, ready", "p": "A reading plan at your pace, with the King James text right here. Read it, or tap to hear it read aloud."}, {"em": "🎧", "h": "Benefit 2: your own apps, one tap away", "p": "Pick the devotion apps and web pages you use. They sit in the order you choose, and you come back to Devotion when you are done."}, {"em": "🙏", "h": "Benefit 3: prayers, journal and group", "p": "Keep a prayer list and mark answers. Write what is on your heart. Run a Life Group with dates, hosts and a text to everyone you press send on yourself."}, {"em": "🔒", "h": "Free. No account. Stays on your phone.", "p": "Nothing is sold and nothing to sign up for. Your journal and prayers stay on this device. Every app helps a student in Kenya stay in school."}], "demo": [{"say": "This is Today. Your apps are here, and the day’s reading below. Here are some examples.", "go": "dvTab('today')", "point": "#cl"}, {"say": "The reading, in the King James text. Tap Read aloud to listen, then Mark as read when you are done.", "go": "dvTab('today')", "point": "#cr"}, {"say": "Prayers: add one, and tap Answered when God answers it.", "go": "dvTab('prayers')", "point": "#pa"}, {"say": "A Life Group: members, upcoming dates with a host each time, and a text to everyone.", "go": "dvTab('group')", "point": "#gm"}], "screens": [{"say": "Today is home. Your own apps and the reading sit in the order you chose.", "go": "dvTab('today')", "point": "#cl"}, {"say": "Journal keeps what is on your heart, newest first.", "go": "dvTab('journal')", "point": "#js"}, {"say": "Prayers keeps your list, and the ones answered.", "go": "dvTab('prayers')", "point": "#pa"}, {"say": "Group helps a Life Group plan dates and hosts.", "go": "dvTab('group')", "point": "#gm"}, {"say": "Settings: change your apps, the order of your morning, add your own web shortcuts, and save a copy of everything.", "go": "dvTab('settings')", "point": "#ord"}], "keepNote": "The example apps, prayers and group stay so you can play. Change or remove any of them later.", "freshNote": "The examples go. Then a few quick questions set up your own morning.", "fresh": "try{dvFresh();}catch(e){}", "keep": "try{dvKeep();}catch(e){}"};</script>
+</body></html>

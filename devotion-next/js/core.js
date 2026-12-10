@@ -1,5 +1,5 @@
 /* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='2.0.0-alpha2';
+var DV_VERSION='v2.0.0-a3 · 2026-12-10';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
@@ -11,7 +11,11 @@ function loadState(){
   for(var k in d) if(!(k in mem)) mem[k]=d[k];
   return mem;
 }
-function saveState(){ try{ localStorage.setItem(DV_KEY,JSON.stringify(mem)); return true; }catch(e){ return false; } }
+function saveState(){ if(window.DV_DEMO) return true; try{ localStorage.setItem(DV_KEY,JSON.stringify(mem)); window.DV_SAVE_FAIL=false; return true; }catch(e){ window.DV_SAVE_FAIL=true; try{ showSaveNote(); }catch(x){} return false; } }
+function showSaveNote(){ if(document.getElementById('dvSaveNote')||!document.body) return; var d=document.createElement('div'); d.id='dvSaveNote'; d.setAttribute('role','alert');
+  d.style.cssText='position:fixed;left:12px;right:12px;top:56px;z-index:9999;background:#FFF3CD;color:#5a4400;border:1px solid #E0C36A;border-radius:12px;padding:12px 14px;font:15px/1.4 sans-serif';
+  d.innerHTML='Your changes could not be saved on this device. This can happen in a private window or when storage is full. Use <b>Save a copy</b> in Settings so nothing is lost. <button style="margin-top:8px;min-height:36px">Okay</button>'; d.querySelector('button').onclick=function(){ d.remove(); }; document.body.appendChild(d); }
+function keepMyData(){ try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){} }
 
 /* dates */
 function ymd(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
