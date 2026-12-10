@@ -403,7 +403,7 @@ input[type=date],input[type=month]{display:block;width:100%;max-width:100%;min-w
   <div id="main"></div>
   <div class="mmhexit"><a class="mmhpill" href="../shop/#apps">‹ Back to all the apps</a><button class="mmhpill ghost" onclick="mmhTour(true)">🎬 Show me how this works</button></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--cyan);font-weight:800">Daraja store</a></div>
-  <p class="foot">My Money Helper v25.9 · 2026-12-09 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
+  <p class="foot">My Money Helper v25.10 · 2026-12-09 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -2064,7 +2064,7 @@ function rvSubsList(){ var G = {};
     L.push({ k:k, desc:G[k].nm ? G[k].nm + ' · ' + last.desc : last.desc, amt:last.amt, cyc:cyc || 'once', a:last.a, last:last.d, n:same.length, up:up }); });
   return L.sort(function(a,b){ return (b.cyc === 'year' ? b.amt / 12 : b.amt) - (a.cyc === 'year' ? a.amt / 12 : a.amt); }); }
 function rvSubsStart(){ RV = { st:'subs', L:rvSubsList(), i:0 }; db.subRev = db.subRev || {}; if(!RV.L.length){ openSheet('<h3>No subscriptions found</h3><p class="sub">Nothing charges the same amount on a regular cycle in these statements.</p><div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="rvNextPart(\'subs\')">Next part</button></div>'); return; } rvSubs(); }
-/* v25.9 · who uses it: the household's own names and names already given, one tap */
+/* v25.10 · who uses it: the household's own names and names already given, one tap */
 function whoChips(){ var N = [], add = function(x){ x = String(x || '').trim(); if(x && x.length < 24 && N.indexOf(x) < 0) N.push(x); };
   String(db.people || '').split(/,| and | & /i).forEach(add); Object.keys(db.subRev || {}).forEach(function(k){ add((db.subRev[k] || {}).who); }); N = N.filter(function(x){ return !/^(just me|the family|our family)$/i.test(x); }).slice(0, 6);
   return N.length ? '<div class="mchips" style="margin:6px 0">' + N.map(function(x){ return '<button type="button" onclick="document.getElementById(\'rvWho\').value=\'' + esc(x).replace(/\'/g, '\\\'') + '\'">' + esc(x) + '</button>'; }).join('') + '</div>' : ''; }
@@ -4181,15 +4181,19 @@ function billPickSave(){ var seen = billSeen(), common = billCommon().filter(fun
   db.sqDone = db.sqDone || {}; db.sqDone['Bills that don’t come every month.'] = 1; save();
   if(!ids.length) return true; BW = { ids:ids, i:0, q:SQ.indexOf(SQ.filter(function(q){ return q.ask === 'Bills that don’t come every month.'; })[0]), edit:SQEDIT }; billStep(); return false; }
 var BOFT = [['1','Once a year'],['2','Twice a year'],['4','Every quarter'],['12','Most months, but it goes up and down'],['0','Some other months']];
+function billLast(c){ var T = db.tx.filter(function(t){ return t.cat === c.id && t.amt > 0; }).sort(function(a, b){ return a.d < b.d ? 1 : -1; }); return T[0] || null; }
+function billEscrowHint(c){ var m = db.accts.some(function(a){ return a.type === 'mortgage'; }); return m && /property tax|real estate tax|homeowner|home ?insurance|hazard|flood/i.test(c.name || '') && !billLast(c); }
+function billMonths(){ var M = Array.prototype.filter.call(document.querySelectorAll('#bwM button'), function(b){ return b.classList.contains('on'); }).length, v = { 1:'1', 2:'2', 4:'4' }[M] || (M === 12 ? '12' : (M ? '0' : null)); if(v){ var b = document.querySelector('#tp_bwO button[data-v="' + v + '"]'); if(b) tapPick('bwO', b); } }
 function billStep(){ var B = BW, c = cat(B.ids[B.i]); if(!c){ return billDone(); }
-  var times = c.oft || (c.due && c.due.length ? String(c.due.length > 4 ? 12 : c.due.length === 3 ? 0 : c.due.length) : ''), each = c.each != null ? c.each : (c.yearly != null && c.due && c.due.length ? r2(c.yearly / c.due.length) : '');
+  var times = c.oft || (c.due && c.due.length ? String(c.due.length > 4 ? 12 : c.due.length === 3 ? 0 : c.due.length) : ''), each = c.each != null ? c.each : (c.yearly != null && c.due && c.due.length ? r2(c.yearly / c.due.length) : ''), lastT = billLast(c), eh = billEscrowHint(c), guessAmt = each === '' && lastT;
+  if(guessAmt) each = r2(lastT.amt);
   openSheet('<div class="stepno">Bills that don’t come every month · ' + (B.i + 1) + ' of ' + B.ids.length + '</div>'
     + '<label for="bwN">What it is</label><input id="bwN" value="' + esc(c.name) + '">'
-    + '<label class="ck" style="margin-top:10px"><input type="checkbox" id="bwE"' + (c.escrow ? ' checked' : '') + ' onchange="document.getElementById(\'bwRest\').style.display=this.checked?\'none\':\'\'"> Paid inside the mortgage payment (escrow) — nothing to set aside</label>'
-    + '<div id="bwRest"' + (c.escrow ? ' style="display:none"' : '') + '><h3 style="font-size:18px;margin:12px 0 6px">How often?</h3>' + taps('bwO', BOFT.map(function(o){ return [o[0], o[1]]; }), times)
-    + '<h3 style="font-size:18px;margin:12px 0 6px">Which months?</h3><div class="mchips" id="bwM">' + MONS.map(function(m, k){ return '<button class="' + ((c.due || []).indexOf(k + 1) >= 0 ? 'on' : '') + '" data-m="' + (k + 1) + '" onclick="this.classList.toggle(\'on\')">' + m + '</button>'; }).join('') + '</div>'
+    + '<label class="ck" style="margin-top:10px"><input type="checkbox" id="bwE"' + (c.escrow || eh ? ' checked' : '') + ' onchange="document.getElementById(\'bwRest\').style.display=this.checked?\'none\':\'\'"> Paid inside the mortgage payment (escrow) — nothing to set aside</label>' + (eh ? '<p class="sub" style="font-size:13px;margin:4px 0 0">✨ You have a mortgage and no separate payment for this, so it is probably inside the mortgage payment. Untick it if you pay it yourself.</p>' : '')
+    + '<div id="bwRest"' + (c.escrow || eh ? ' style="display:none"' : '') + '><h3 style="font-size:18px;margin:12px 0 6px">How often?</h3>' + taps('bwO', BOFT.map(function(o){ return [o[0], o[1]]; }), times)
+    + '<h3 style="font-size:18px;margin:12px 0 6px">Which months?</h3><div class="mchips" id="bwM">' + MONS.map(function(m, k){ return '<button class="' + ((c.due || []).indexOf(k + 1) >= 0 ? 'on' : '') + '" data-m="' + (k + 1) + '" onclick="this.classList.toggle(\'on\');billMonths()">' + m + '</button>'; }).join('') + '</div>'
     + (c.due && c.due.length && !c.oft ? '<p class="sub" style="font-size:13px;margin:4px 0 0">Ticked from your statements — change them if they’re not right.</p>' : '')
-    + '<label for="bwA" style="margin-top:12px">Amount each time <small style="font-weight:600;color:var(--soft)">(blank = not known yet)</small></label><input id="bwA" inputmode="decimal" value="' + esc(String(each)) + '" placeholder="$"></div>'
+    + '<label for="bwA" style="margin-top:12px">Amount each time <small style="font-weight:600;color:var(--soft)">(blank = not known yet)</small></label><input id="bwA" inputmode="decimal" value="' + esc(String(each)) + '" placeholder="$">' + (guessAmt ? '<p class="sub" style="font-size:13px;margin:4px 0 0">✨ That is your last payment (' + shortDate(lastT.d) + '). Change it if this bill has gone up or down.</p>' : '') + '</div>'
     + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="billSave()">' + (B.i + 1 < B.ids.length ? 'Next bill' : 'Done') + '</button><div class="row" style="gap:6px">' + (B.i ? '<button class="b small" style="flex:1;margin:0" onclick="BW.i--;billStep()">← Back</button>' : '') + '<button class="b small" style="flex:1;margin:0" onclick="BW.i++;billStep()">Skip this one</button></div></div>'); }
 function billSave(){ var c = cat(BW.ids[BW.i]); if(!c) return; c.name = (document.getElementById('bwN').value || '').trim() || c.name; c.escrow = document.getElementById('bwE').checked;
   if(c.escrow){ c.yearly = 0; c.due = []; c.each = 0; c.part = 2; }
@@ -4391,7 +4395,7 @@ function openAcct(id, done){
   acTypeChanged();
 }
 var AC_TOUCHED = 0;
-/* v25.9 · the name usually says what it is: "Blue Visa" is a card, "Lake house" is a home. Guess it, say so, one tap to change. */
+/* v25.10 · the name usually says what it is: "Blue Visa" is a card, "Lake house" is a home. Guess it, say so, one tap to change. */
 function acGuessType(){ var n = (document.getElementById('acName').value || '').toLowerCase(), g = document.getElementById('acGuess'), sel = document.getElementById('acType'); if(!g || !sel || AC_TOUCHED) return;
   var R = [[/mortgage/,'mortgage'],[/heloc|home equity/,'heloc'],[/auto loan|car loan|truck loan|student loan|loan/,'loan'],[/credit|visa|mastercard|amex|american express|discover|\bcard\b/,'card'],[/checking|chk|joint account|everyday/,'checking'],[/saving|emergency fund|rainy/,'savings'],[/401|403\(b\)|\bira\b|roth|pension|retire/,'retire'],[/529|college|education/,'college'],[/brokerage|invest|stock|etf|index fund/,'invest'],[/cash value|whole life|universal life/,'cashval'],[/miles|points|rewards/,'miles'],[/car\b|truck|suv|vehicle|boat|motorcycle|rv\b/,'vehicle'],[/house|home|cabin|condo|lake|cottage|property|farm|land/,'home']], hit = '';
   for(var i=0;i<R.length;i++) if(R[i][0].test(n)){ hit = R[i][1]; break; }
@@ -5002,7 +5006,7 @@ function mapStep(){ if(!MAP) MAP = { i:0 }; var g = MAPG[MAP.i]; if(!g){ MAP = n
     + '<button class="b full" onclick="' + (g.policy ? 'mapPolicy()' : 'mapAdd(\'' + g.k + '\')') + '">＋ Add ' + (A.length ? 'another ' : /^[aeiou]/i.test(g.one) ? 'an ' : 'a ') + esc(g.one) + '</button>'
     + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="MAP.i++;mapStep()">' + (A.length ? 'That’s all of them — next' : 'We don’t have any — next') + '</button>' + (MAP.i ? '<button class="b ghost" style="width:100%" onclick="MAP.i--;mapStep()">Back</button>' : '<button class="b ghost" style="width:100%" onclick="MAP=null;closeSheet();render()">Done for now</button>') + '</div>');
 }
-/* v25.9 · the bank and the kind already say what to call it: offer "Chase checking" before the family has to think of a name */
+/* v25.10 · the bank and the kind already say what to call it: offer "Chase checking" before the family has to think of a name */
 function mapNm(){ var n = document.getElementById('mpN'), i = document.getElementById('mpI'); if(!n || !i) return; var t = document.getElementById('mpT'), kind = t ? (TYPES[t.value] || {}).t : ''; var bank = (i.value || '').trim();
   n.placeholder = bank ? 'Skip this, or: ' + bank + (kind ? ' ' + kind.toLowerCase() : '') : n.placeholder; }
 function mapAdd(k, id){ var g = mapGroup(k), a = id ? acct(id) : null, T = g.types;
