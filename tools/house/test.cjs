@@ -29,6 +29,21 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
+
+/* 10 Dec 2026 -- THE CHECKS FIND THE BUILD, THEY NEVER NAME IT. Three of them read
+   house-v89.js by name. Every app had moved to house-v90.js and v89 was loaded by nothing, so
+   those checks were green against a file that never shipped. Worse, they were green by luck:
+   the two safe-area rules in strip() had been rewritten in v90 (a BAR_H variable where v89 had
+   a literal 20px), and the v89 spellings would have gone red the moment they were pointed at
+   the live build. A check on the shared house must read the shared house. */
+function liveHouse() {
+  const dir = path.join(ROOT, 'house');
+  const b = fs.readdirSync(dir).filter(f => /^house-v\d+\.js$/.test(f)).sort();
+  if (b.length !== 1) throw new Error('expected exactly one shared house build in house/, found: ' + (b.join(', ') || 'none'));
+  return path.join(dir, b[0]);
+}
+/* the bar's height is a literal in some versions and the BAR_H variable in others */
+const BARH = "(?:\\d+px|' \\+ BAR_H \\+ 'px)";
 const TYPES = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json',
                 '.css':'text/css', '.png':'image/png', '.svg':'image/svg+xml',
                 '.m4a':'audio/mp4', '.webmanifest':'application/manifest+json' };
@@ -1299,8 +1314,8 @@ function voice(){
      hostage to one app's words. So the rule is tested on markup the suite owns, and Advent is
      read as a BONUS -- if it still has a card with links in it, that card is checked too; if it
      does not, this says so and moves on. */
-  const builds = fs.readdirSync(path.join(ROOT, 'house')).filter(f => /^house-v89/.test(f)).sort();
-  ck('there is a build with the tour voice in it', builds.length === 2, builds);
+  const builds = fs.readdirSync(path.join(ROOT, 'house')).filter(f => /^house-v\d+.*\.js$/.test(f)).sort();
+  ck('there is a build with the tour voice in it', builds.length > 0, builds);
   for (const f of builds) {
     const src = fs.readFileSync(path.join(ROOT, 'house', f), 'utf8');
     const m = src.match(/var SAY_DARAJA[\s\S]*?\n {2}\}\n/);
@@ -1366,9 +1381,10 @@ function standard(){
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
     const n = f.replace(/^house-/, '').replace(/\.js$/, '');
     /* A build frozen before the standard existed cannot be held to it, and is not drift.
-       house-v65-watch.js is one: shop/watch.html is frozen on it and another chat owns it.
        It is PRINTED rather than quietly skipped, for the same reason same() prints its pins --
-       a frozen build nobody remembers is how the oldest code in the house goes unnoticed. */
+       a frozen build nobody remembers is how the oldest code in the house goes unnoticed.
+       10 Dec 2026: there are none. house-v65-watch.js was the last one and shop/watch.html is
+       on the shared build now; if this ever prints again, something has been frozen since. */
     if (!/--glAI:/.test(src) && !/var\(--glAI/.test(src)) {
       console.log('     ' + f + ' predates the standard (no gold tokens) -- skipped, another chat owns it');
       continue;
@@ -1636,7 +1652,7 @@ async function tint(b, port){
   ck('the store is not an app, so it has no strip', !shop.strip, shop);
 
   /* a colour nobody else has, or "a lavender one" stops meaning anything */
-  const src = fs.readFileSync(path.join(ROOT, 'house', 'house-v89.js'), 'utf8');
+  const src = fs.readFileSync(liveHouse(), 'utf8');
   const tbl = src.slice(src.indexOf('var APP_TINT = {'), src.indexOf('};', src.indexOf('var APP_TINT = {')));
   const cols = (tbl.match(/#[0-9A-Fa-f]{6}/g) || []).map(c => c.toUpperCase());
   ck('every app in the table has a colour', cols.length > 30, cols.length);
@@ -1650,14 +1666,15 @@ async function tint(b, port){
      A CLOUD BROWSER HAS NO NOTCH, so env(safe-area-inset-top) is 0 here and the real thing can
      only be judged on Jerry's phone. What CAN be checked is that the house asks for the space at
      all, and that a phone without a notch is left exactly as it was. */
-  const house = fs.readFileSync(path.join(ROOT, 'house', 'house-v89.js'), 'utf8');
+  const house = fs.readFileSync(liveHouse(), 'utf8');
+  ck('the bar height is a named thing, not a number repeated four times', /var BAR_H\b/.test(house));
   for (const [what, re] of [
-        ['the strip', /height:calc\(20px \+ env\(safe-area-inset-top/],
+        ['the strip', new RegExp('height:calc\\(' + BARH + ' \\+ env\\(safe-area-inset-top')],
         ['its words sit below the clock', /padding-top:env\(safe-area-inset-top/],
         /* on html since the same evening: body carries the text-size zoom, and a rule there
            is what threw away each app's own allowance. The dedicated check is below. */
-        ['the page below it', /html\{padding-top:calc\(20px \+ env\(safe-area-inset-top/],
-        ['and the wash', /top:calc\(20px \+ env\(safe-area-inset-top/]])
+        ['the page below it', new RegExp('html\\{padding-top:calc\\(' + BARH + ' \\+ env\\(safe-area-inset-top')],
+        ['and the wash', new RegExp('top:calc\\(' + BARH + ' \\+ env\\(safe-area-inset-top')]])
     ck('  allows for the status bar: ' + what, re.test(house));
   /* and nothing moved on a phone that has no notch */
   /* 29 Nov, from Jerry's screenshot with #909 live: the strip's blue band was there with NO
@@ -1671,7 +1688,7 @@ async function tint(b, port){
      (house.match(/padding[^']*padding[^']*/) || [''])[0].slice(0, 60));
   /* the room is on html: body carries the text-size zoom, which stretches it, and a rule on body
      is what threw away each app's own allowance in the first place */
-  ck('  the room for it is on html, not body', /html\{padding-top:calc\(20px \+ env\(/.test(house));
+  ck('  the room for it is on html, not body', new RegExp('html\\{padding-top:calc\\(' + BARH + ' \\+ env\\(').test(house));
   ck('  so an app’s own body padding is left alone', a.bodyPad === '0px', a.bodyPad);
 
   /* An iPhone paints behind the clock from the ROOT background, over whatever a fixed element
@@ -2977,6 +2994,91 @@ async function shouting(b, port){
   await p.close(); await ctx.close();
 }
 
+/* ── opensrc ──────────────────────────────────────────────────────────────────
+ * v90.5 lets a link say where an open came from: ?src=email on the address adds
+ * |src:email to the once-a-day open line. This group guards the two things that
+ * matter and are easy to break by accident.
+ *
+ * ONE: the line stays anonymous and stays the same when there is no tag. The open
+ * ping is the only thing the house sends without being asked, so a change that
+ * quietly added a field to it would be the worst kind of regression -- invisible
+ * on screen, and about a person rather than an app.
+ *
+ * TWO: a tag that is not 1-16 lowercase letters, digits and dashes is DROPPED. A
+ * pipe is the one that would really hurt: the morning report splits this line on
+ * pipes, so ?src=a|b could invent a field.
+ *
+ * It serves the LIVE urls from this working copy instead of using the suite's
+ * localhost server, because the ping only fires when the page's host matches the
+ * app's own `try` url in the catalogue. On localhost myStoreKey() finds nothing
+ * and NOTHING IS EVER SENT -- which reads exactly like a pass if you are only
+ * checking that no tag leaked. Half an hour went into that hole; it is why every
+ * case below asserts the whole line, including the ones that expect no tag. */
+async function opensrc(b){
+  const LIVE = 'https://jerrywins1.github.io/daraja-apps/';
+  const MIME = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json',
+                 '.png':'image/png', '.jpg':'image/jpeg', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json' };
+  const fromDisk = pn => {
+    let f = path.join(ROOT, decodeURIComponent(pn).replace(/^\/daraja-apps/, ''));
+    try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); } catch (e) {}
+    return fs.readFileSync(f);
+  };
+  async function line(app, query, tidy){
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const sent = [];
+    await ctx.route('**script.google.com/**', async r => {       // first, so it wins over the LIVE route
+      let body = ''; try { const bu = r.request().postDataBuffer(); body = bu ? bu.toString('utf8') : (r.request().postData() || ''); } catch (e) {}
+      sent.push(body);
+      await r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+    });
+    await ctx.route(LIVE.replace('https://', '**') + '**', async r => {
+      const u = new URL(r.request().url());
+      let body; try { body = fromDisk(u.pathname); } catch (e) { return r.fulfill({ status: 404, body: 'no' }); }
+      /* an app tidying ?src= out of the address bar once it starts -- after the house
+       * script, which is the first script on every app and runs synchronously */
+      if (tidy && u.pathname.endsWith('/' + app + '/')) body = Buffer.from(String(body).replace('</head>',
+        '<script>document.addEventListener("DOMContentLoaded",function(){try{history.replaceState(null,"",location.pathname);}catch(e){}});</script></head>'));
+      r.fulfill({ status: 200, body, contentType: MIME[path.extname(u.pathname)] || 'text/html' });
+    });
+    const p = await ctx.newPage();
+    await p.goto(LIVE + app + '/' + query, { waitUntil: 'load' });
+    const until = Date.now() + 25000;
+    while (sent.length === 0 && Date.now() < until) await p.waitForTimeout(400);
+    await p.waitForTimeout(500);
+    const m = /"text":"(OPEN\|[^"]*)"/.exec(sent.join(' ') || '');
+    await ctx.close();
+    return m ? m[1] : '(nothing sent)';
+  }
+  const DAY = '\\|day:\\d{4}-\\d\\d-\\d\\d';
+  const plain = new RegExp('^OPEN\\|app:everyday' + DAY + '$');
+  const cases = [
+    ['the open line is unchanged when no link said where it came from', '',                    plain],
+    ['a link that says email is counted as email',                     '?src=email',           new RegExp('^OPEN\\|app:everyday' + DAY + '\\|src:email$')],
+    ['and one that says fb as fb',                                     '?src=fb',              new RegExp('\\|src:fb$')],
+    ['SRC=EMAIL and src=email are the same tag',                       '?src=EMAIL',           new RegExp('\\|src:email$')],
+    ['a tag may hold digits and dashes',                               '?src=a-b-1',           new RegExp('\\|src:a-b-1$')],
+    ['sixteen characters is still a tag',                              '?src=' + 'x'.repeat(16), new RegExp('\\|src:x{16}$')],
+    ['seventeen is not, and is dropped rather than cut short',         '?src=' + 'x'.repeat(17), plain],
+    ['a tag with a space in it is dropped',                            '?src=bad%20tag',       plain],
+    ['a tag holding a script tag is dropped',                          '?src=%3Cscript%3E',    plain],
+    ['A PIPE CANNOT REACH THE LINE AND INVENT A FIELD',                '?src=a%7Cb',           plain],
+    ['an empty src adds nothing',                                      '?src=',                plain],
+    ['another parameter is not mistaken for src',                      '?utm=email',           plain],
+    ['the store camera still sends nothing at all',                    '?tour=1&src=email',    '(nothing sent)'],
+  ];
+  for (const [name, q, want] of cases) {
+    const got = await line('everyday', q, false);
+    ck(name, want instanceof RegExp ? want.test(got) : got === want, got);
+  }
+  ck('the open line never carries a name, an id or anything typed',
+     !/who":"[^"]|name":"(?!Anonymous)|contact":"[^"]/.test(await line('everyday', '?src=email', false)) , 'checked on the sent line');
+  /* the one the whole design is for */
+  const kept = await line('everyday', '?src=email', true);
+  ck('the tag survives an app tidying ?src= out of the address bar', /\|src:email$/.test(kept), kept);
+  const other = await line('whoscoming', '?src=fb', false);
+  ck('it works the same on another app', new RegExp('^OPEN\\|app:whoscoming' + DAY + '\\|src:fb$').test(other), other);
+}
+
 async function alive(b, port){
   console.log('\nThe house is actually RUNNING on every app, not merely linked');
   /* 3 Dec, and this is the third time this exact fault has reached Jerry. Advent carried a
@@ -3493,6 +3595,7 @@ async function wayback(b, port){
     ['agreed', () => agreed(b, s.port)],
     ['read', () => read(b, s.port)],
     ['alive', () => alive(b, s.port)],
+    ['opensrc', () => opensrc(b)],
     ['shouting', () => shouting(b, s.port)],
     ['look', () => look(b, s.port)],
     ['reach', () => reach(b, s.port)],

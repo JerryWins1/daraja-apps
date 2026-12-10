@@ -189,7 +189,7 @@ button:disabled{opacity:.5;cursor:default}   /* 1 Dec 2026: a button that cannot
     </div>
   </section>
 
-  <p class="foot">Our Table v1.30 · 2026-12-05 · Daraja Studio · everything stays on this phone · donations help orphans and students in Kenya</p>
+  <p class="foot">Our Table v1.31 · 2026-12-09 · Daraja Studio · everything stays on this phone · donations help orphans and students in Kenya</p>
 </div>
 
 <nav>
@@ -878,6 +878,94 @@ $('famName').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefau
 render();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 otImportFromURL();
+</script>
+<script id="mit-think-v1">
+/* 9 Dec 2026 - "Make it think" layer (Jerry's rule). Nothing here leaves the phone. Every guess is shown with
+   a "✨ Looks like..." line the person can change; a change is remembered (own earlier recipes win). */
+(function(){ 'use strict';
+ const HK='dj_ot_think'; let H={items:{},nights:{}};
+ try{ const j=JSON.parse(localStorage.getItem(HK)||'{}'); if(j&&typeof j==='object'){ H.items=j.items||{}; H.nights=j.nights||{}; } }catch(e){}
+ const hsave=()=>{ try{ localStorage.setItem(HK,JSON.stringify(H)); }catch(e){} };
+ const words=s=>String(s||'').toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(w=>w.length>3&&!/^(with|from|your|style|the|and|dinner|night|easy)$/.test(w));
+ const hint=(id,after,html)=>{ let d=document.getElementById(id); if(!d){ d=document.createElement('div'); d.id=id; d.className='small'; d.style.cssText='margin:6px 0 2px;font-size:14px;color:var(--ok,#1F5C45);font-weight:700'; after.parentNode.insertBefore(d,after.nextSibling); } d.innerHTML=html||''; d.style.display=html?'':'none'; return d; };
+ /* ---------- 1. recipe editor ---------- */
+ const TAGRX=[['Slow cooker',/slow.?cooker|crock/i],['Sunday',/roast|pot roast|ham\b|brisket|prime rib|lasagna|turkey/i],['Comfort',/casserole|pot pie|mac(aroni)?\b|meatloaf|stew|chili|soup|lasagna|mashed|biscuits|dumpling|fried chicken/i],['Light',/salad|wrap|bowl|veggie|grilled fish|salmon|stir.?fry|zoodle/i],['Quick',/quick|15.?min|20.?min|30.?min|sandwich|quesadilla|tacos?\b|pasta\b|omelet|scrambled|burger|hot dog|stir.?fry|nachos/i],['Grandkids',/mac(aroni)? (and|&) cheese|nuggets|pizza|pb&?j|grilled cheese|spaghetti|hot dog|pancake/i],['Company',/beef wellington|prime rib|rack of|salmon|cobbler|ham\b|roast/i]];
+ let tagsTouched=false, guessShown=false;
+ function sim(name){ const w=new Set(words(name)); if(!w.size) return []; const lw=String(name||'').toLowerCase().trim().split(/\s+/).pop(); return db.recipes.filter(r=>{ if(r.id===editId||/\(example\)\s*$/.test(r.name||'')) return false; const rw=words(r.name); const sh=rw.filter(x=>w.has(x)).length; return sh>=2||(sh>=1&&String(r.name).toLowerCase().trim().split(/\s+/).pop()===lw); }); }
+ function guessTags(name){ const s=sim(name), cnt={}; s.forEach(r=>(r.tags||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1));
+  const fromMine=Object.keys(cnt).filter(t=>cnt[t]>=Math.max(1,Math.ceil(s.length/2))&&TAGS.includes(t));
+  if(fromMine.length) return {tags:fromMine.slice(0,2),why:'your other "'+(words(name).find(x=>s.some(r=>words(r.name).includes(x)))||'')+'" dinners'};
+  const out=[]; TAGRX.forEach(([t,rx])=>{ if(out.length<2&&rx.test(name)) out.push(t); }); return {tags:out,why:'the name'}; }
+ function guessTime(name,tags){ const t=sim(name).map(r=>r.time).filter(Boolean); if(t.length) return {v:t[0],why:'your other "'+(words(name).find(x=>sim(name).some(r=>words(r.name).includes(x)))||'')+'" dinner'};
+  if(tags.includes('Slow cooker')) return {v:'6 hours',why:'slow-cooker dinners'}; if(tags.includes('Quick')) return {v:'30 min',why:'a quick night'}; if(tags.includes('Sunday')) return {v:'2 hours',why:'a Sunday dinner'}; return null; }
+ function tableSize(){ const n=+db.servings||0; if(n) return {v:n,why:'the '+n+' at your table'}; const f=(db.family||[]).length; if(f>1) return {v:f,why:'the '+f+' people in your family list'};
+  const c={}; db.recipes.forEach(r=>{ if(+r.serves>0) c[r.serves]=(c[r.serves]||0)+1; }); const k=Object.keys(c).sort((a,b)=>c[b]-c[a])[0]; return k?{v:+k,why:'what most of your recipes feed'}:null; }
+ let eg={tags:'',time:'',serv:''};   /* what we filled, so we never overwrite the person */
+ function think(){ if(editId||!$('editSheet').classList.contains('on')) return; const nm=$('rName').value.trim(); const rn=$('rName'); let msg=[];
+  if(nm.length>=3){ if(!tagsTouched){ const g=guessTags(nm); if(g.tags.length){ editTags=g.tags.slice(); drawTagPick(); msg.push('a '+g.tags.join(' + ')+' night (from '+g.why+')'); } else if(eg.tags){ editTags=[]; drawTagPick(); } eg.tags=g.tags.join();
+    if(!tagsTouched&&g.tags.length===0) eg.tags=''; }
+   const tm=$('rTime'); if(!tm.dataset.touched){ const g=guessTime(nm,editTags); if(g&&(tm.value===''||tm.value===eg.time)){ tm.value=g.v; eg.time=g.v; msg.push('takes about '+g.v+' (from '+g.why+')'); } else if(!g&&tm.value===eg.time&&eg.time){ tm.value=''; eg.time=''; } } }
+  const sv=$('rServes'); if(!sv.dataset.touched&&(sv.value===''||sv.value===eg.serv)){ const g=tableSize(); if(g){ sv.value=g.v; eg.serv=String(g.v); msg.push('feeds '+g.v+' (from '+g.why+')'); } }
+  hint('mitEdHint',rn,msg.length?'✨ Looks like: '+msg.join(' · ')+'. Change any of it and I will remember.':''); }
+ const _oe=window.openEdit; window.openEdit=function(id){ tagsTouched=false; eg={tags:'',time:'',serv:''}; ['rTime','rServes','rCost'].forEach(i=>{ delete $(i).dataset.touched; });
+  const r=_oe.apply(this,arguments); try{ hint('mitEdHint',$('rName'),''); if(!id){ think(); editStart=editSnap(); } }catch(e){} return r; };
+ const _tt=window.toggleTag; window.toggleTag=function(t){ tagsTouched=true; return _tt.apply(this,arguments); };
+ document.addEventListener('input',e=>{ const t=e.target; if(!t||!t.id) return; if(t.id==='rName') think(); else if(t.id==='rTime'||t.id==='rServes'||t.id==='rCost'){ t.dataset.touched='1'; hint('mitEdHint',$('rName'),''); }
+  else if(t.id==='rIng'&&!editId&&!tagsTouched&&!editTags.length&&t.value.length>12){ const s=(t.value||'').toLowerCase(); if(/chicken|beef|pork|rice|pasta|potato/.test(s)&&splitIng(t.value).length<=3){ /* very short list = probably quick */ } } });
+ /* ---------- 2. quick add: seasonal ideas, tags guessed ---------- */
+ const SEAS={w:['Chili','Chicken noodle soup','Pot roast','Baked ziti','Beef stew'],sp:['Spaghetti and meatballs','Chicken salad wraps','Baked salmon','Tacos','Lemon chicken'],su:['Grilled burgers','BBQ chicken','Tacos','Pasta salad','Grilled brats'],f:['Meatloaf','Chicken pot pie','Slow cooker pulled pork','Sausage and peppers','Mac and cheese']};
+ function season(){ const m=new Date().getMonth(); return (m===11||m<2)?['w','winter']:(m<5)?['sp','spring']:(m<8)?['su','summer']:['f','fall']; }
+ function drawIdeas(){ const q=document.getElementById('qaName'); if(!q) return; const have=new Set(db.recipes.map(r=>String(r.name).toLowerCase().replace(/\s*\(example\)\s*$/,'')));
+  const s=season(), list=SEAS[s[0]].filter(n=>!have.has(n.toLowerCase())).slice(0,4);
+  const h=list.length?'✨ Dinners that fit '+s[1]+' - tap one if you cook it:<div class="chips" style="margin-top:4px">'+list.map(n=>'<span class="chip" role="button" tabindex="0" data-mit-qa="'+esc(n)+'">'+esc(n)+'</span>').join('')+'</div>':'';
+  const row=q.closest?q.closest('.row'):q.parentNode; hint('mitQaIdeas',row,h); }
+ const _qa=window.quickAdd; window.quickAdd=function(){ const before=db.recipes.length; const r=_qa.apply(this,arguments);
+  if(db.recipes.length>before){ const n=db.recipes[0]; const g=guessTags(n.name); if(g.tags.length&&!(n.tags||[]).length){ n.tags=g.tags; save(); } } drawIdeas(); return r; };
+ /* ---------- 3. family: you first ---------- */
+ function drawFamGuess(){ const f=document.getElementById('famName'); if(!f) return; let you=''; try{ you=(localStorage.getItem('dj_name')||'').trim(); }catch(e){}
+  const has=n=>(db.family||[]).some(p=>p.name.toLowerCase()===n.toLowerCase()); const out=[];
+  if(you&&!has(you)) out.push(you);
+  const h=out.length?'✨ Looks like you are '+esc(you)+(((db.family||[]).length)?'':' - start with yourself:')+' <span class="chip" role="button" tabindex="0" data-mit-fam="'+esc(you)+'">Add '+esc(you)+'</span>':'';
+  const row=f.closest?f.closest('.row'):f.parentNode; hint('mitFamGuess',row,h); }
+ const _rf=window.renderFamily; window.renderFamily=function(){ const r=_rf.apply(this,arguments); try{ drawFamGuess(); }catch(e){} return r; };
+ /* ---------- 4. shopping: your usuals + the aisle as you type ---------- */
+ const _ae=window.addExtra; window.addExtra=function(){ const t=($('extraItem').value||'').trim(); const n=db.extras.length; const r=_ae.apply(this,arguments);
+  if(t&&db.extras.length>n){ const k=t.toLowerCase().slice(0,40); H.items[k]={t:t,n:((H.items[k]||{}).n||0)+1,at:Date.now()}; const ks=Object.keys(H.items); if(ks.length>60){ ks.sort((a,b)=>H.items[a].at-H.items[b].at).slice(0,ks.length-60).forEach(x=>delete H.items[x]); } hsave(); } drawUsuals(); return r; };
+ function drawUsuals(){ const x=document.getElementById('extraItem'); if(!x) return; const onList=new Set([...db.extras.map(e=>e.text),...db.shop.map(e=>e.text||e.name||'')].map(s=>String(s).toLowerCase()));
+  const u=Object.values(H.items).filter(i=>i.n>=2&&!onList.has(i.t.toLowerCase())).sort((a,b)=>b.n-a.n||b.at-a.at).slice(0,6);
+  const row=x.closest?x.closest('.row'):x.parentNode; hint('mitUsuals',row,u.length?'✨ Things you add a lot (tap to add):<div class="chips" style="margin-top:4px">'+u.map(i=>'<span class="chip" role="button" tabindex="0" data-mit-item="'+esc(i.t)+'">'+esc(i.t)+'</span>').join('')+'</div>':''); }
+ const _rs=window.renderShop; window.renderShop=function(){ const r=_rs.apply(this,arguments); try{ drawUsuals(); }catch(e){} return r; };
+ /* ---------- 5. pick a dinner: your own earlier words, and "you already have it" ---------- */
+ const _op=window.openPick; window.openPick=function(d){ const r=_op.apply(this,arguments); try{ const pt=$('pickTxt'); if(pt){ const past=Object.values(H.nights).sort((a,b)=>b.n-a.n||b.at-a.at).slice(0,4);
+   const row=pt.closest('.row'); hint('mitPickPast',row,past.length?'✨ Nights you have put on before:<div class="chips" style="margin-top:4px">'+past.map(i=>'<span class="chip" role="button" tabindex="0" data-mit-night="'+esc(i.t)+'">'+esc(i.t)+'</span>').join('')+'</div>':''); } }catch(e){} return r; };
+ const _pt=window.pickText; window.pickText=function(){ const t=($('pickTxt').value||'').trim(); if(t){ const k=t.toLowerCase().slice(0,40); H.nights[k]={t:t,n:((H.nights[k]||{}).n||0)+1,at:Date.now()}; hsave(); } return _pt.apply(this,arguments); };
+ document.addEventListener('input',e=>{ const t=e.target; if(!t) return;
+  if(t.id==='pickTxt'){ const v=t.value.trim().toLowerCase(); let m=v.length>=3?db.recipes.find(r=>String(r.name).toLowerCase().indexOf(v)>=0||v.indexOf(String(r.name).toLowerCase())>=0):null;
+   const row=t.closest('.row'); hint('mitPickHave',row.parentNode.querySelector('label')||row,m?'✨ You already have "'+esc(m.name)+'" in your recipes - <span class="chip" role="button" tabindex="0" data-mit-use="'+esc(m.id)+'">Use that</span>':'');
+   const sv=$('pickSave'); if(sv&&!sv.dataset.touched){ const seen=(H.nights[v.slice(0,40)]||{}).n||0; if(!m&&seen>=1) { sv.checked=true; hint('mitPickSave',sv.closest('label'),'✨ You have put this on before, so it is ticked to be saved as a recipe. Untick if not.'); } else if(m||seen<1){ sv.checked=false; hint('mitPickSave',sv.closest('label'),''); } } }
+  if(t.id==='extraItem'){ const v=t.value.trim(); const row=t.closest('.row'); const a=v.length>=3?aisleOf(v):'Other'; hint('mitAisle',row,a&&a!=='Other'?'✨ Looks like it goes under '+esc(a):''); }
+  if(t.id==='tnAdd'){ const v=t.value.trim(); const sn=$('tnSoon'); const per=/chicken|beef|pork|fish|salmon|shrimp|ground|turkey|milk|cream|yogurt|berries|spinach|lettuce|greens|herbs?|cilantro|parsley|mushroom|avocado|banana|leftover|bread|deli/i.test(v);
+   if(sn&&!sn.dataset.touched){ sn.checked=per&&v.length>=3; hint('mitTnHint',sn.closest('label'),sn.checked?'✨ Ticked "needs using soon" - '+esc(v.split(/[,;]/)[0])+' does not keep long. Untick if it is frozen.':''); } } });
+ document.addEventListener('change',e=>{ const t=e.target; if(t&&(t.id==='tnSoon'||t.id==='pickSave')){ t.dataset.touched='1'; } });
+ /* ---------- 6. "what's in the kitchen": your recipes' usual ingredients ---------- */
+ const _dt=window.drawTonight; window.drawTonight=function(){ const r=_dt.apply(this,arguments); try{ const x=$('tnAdd'); if(!x) return r; const have=new Set(tItems().map(i=>sing(norm(i.t))));
+  const c={}; db.recipes.forEach(rc=>(rc.ing||[]).forEach(l=>{ const k=sing(norm(l)); if(k&&k.length>2&&k.length<24) c[k]=(c[k]||0)+1; }));
+  const top=Object.keys(c).filter(k=>c[k]>=2&&!have.has(k)&&!/^(salt|pepper|water|oil|butter|sugar|flour)$/.test(k)).sort((a,b)=>c[b]-c[a]).slice(0,6);
+  hint('mitTnChips',x.closest('.row'),top.length?'✨ Your recipes use these a lot - got any? <div class="chips" style="margin-top:4px">'+top.map(k=>'<span class="chip" role="button" tabindex="0" data-mit-have="'+esc(k)+'">'+esc(k)+'</span>').join('')+'</div>':''); }catch(e){} return r; };
+ /* ---------- one tap handler for every chip above ---------- */
+ function act(e){ const c=e.target.closest&&e.target.closest('[data-mit-qa],[data-mit-fam],[data-mit-item],[data-mit-night],[data-mit-use],[data-mit-have]'); if(!c) return; if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ') return; e.preventDefault();
+  const d=c.dataset;
+  if(d.mitQa){ $('qaName').value=d.mitQa; window.quickAdd(); }
+  else if(d.mitFam){ if(addFamily(d.mitFam)){ save(); render(); toast('Added '+d.mitFam); } }
+  else if(d.mitItem){ $('extraItem').value=d.mitItem; window.addExtra(); }
+  else if(d.mitNight){ $('pickTxt').value=d.mitNight; $('pickTxt').dispatchEvent(new Event('input',{bubbles:true})); }
+  else if(d.mitUse){ setDay(pickDay,d.mitUse); closePick(); }
+  else if(d.mitHave){ $('tnAdd').value=d.mitHave; window.tnAdd(); } }
+ document.addEventListener('click',act); document.addEventListener('keydown',act);
+ /* first paint */
+ setTimeout(function(){ try{ drawIdeas(); drawFamGuess(); drawUsuals(); }catch(e){} },0);
+ window.__mitThink={guessTags:guessTags,season:season,tableSize:tableSize};
+})();
 </script>
 <script id="dj-levels-ourtable-v2">
 /* Daraja levels — the generic engine (20 Sep 2026). One Thing got the hand-made version; this is the

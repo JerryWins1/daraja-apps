@@ -90,6 +90,9 @@ if DATA:
         P(f"\n## Sales signals\n- App opens (one per phone per app per day): {t['last_day']} on {sl['last_day']} · {t['last_7_days']} in the last 7 days · {t['all_time']} all time")
         top = [f"{k} {v['last_7_days']}" for k, v in sl['opens'].items() if v['last_7_days']][:8]
         if top: P('- Most opened this week: ' + ', '.join(top))
+        bs = sl.get('opens_by_src') or {}
+        for src,apps_ in bs.items():
+            P('- Opens from links tagged "'+src+'": '+', '.join(k+' '+str(v) for k,v in sorted(apps_.items(),key=lambda kv:-kv[1])[:6]))
         P(f"- Keep me posted sign-ups: {it['total']} all time ({it['last_day']} new) · {it['kenya_yes']} want Kenya news")
         if it['by_shelf']: P('- By shelf: ' + ', '.join(f'{k} {v}' for k, v in it['by_shelf'].items()))
         if it['by_app']: P('- By app: ' + ', '.join(f'{k} {v}' for k, v in it['by_app'].items()))

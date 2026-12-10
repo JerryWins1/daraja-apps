@@ -868,7 +868,7 @@
       var el = document.getElementById(wanted[i]);
       if(el) found.push(el);
     }
-    if((!found.length && !(DJ_SIMPLE && !embedded)) || !document.body) return;   /* v90: the ? is on every app */
+    if((!found.length && !(DJ_SIMPLE && !embedded && !storePage())) || !document.body) return;   /* v90: the ? is on every app -- v90.6: the store is not an app */
     if(!dockEl){
       dockEl = document.createElement('div');
       dockEl.id = 'djDock';
@@ -986,6 +986,12 @@
   function kidsPage(){ try{ return !!window.DJ_KIDS || !!document.querySelector('meta[name="dj-kids"]'); }catch(e){ return false; } }
   /* v63: the crisis tool (My Safety Plan) gets no outside-AI or Tell-it buttons — a plan's names and numbers must never be sent anywhere — and its 988 bar stays on top of the ? sheet */
   function crisisPage(){ try{ return /\/safety\//.test(location.pathname) || !!document.getElementById('crisis'); }catch(e){ return false; } }
+  /* v90.6 · 10 Dec 2026: the store's own pages are not apps. Nearly every part of the house
+     already says so by path (the hello, the welcome, the tour, the My apps note -- see the
+     /(shop|home|control|...)/ tests further down), but the colour strip and the ? dock did not,
+     and the store's video player is the one /shop/ page that carries the house. The suite's own
+     "same look" check has always read "the store is not an app, so it has no strip". */
+  function storePage(){ try{ return /\/shop\//.test(location.pathname); }catch(e){ return false; } }
   /* v62 (found #25): the ? sheet row said "Help, backup, start fresh" but only reopened the welcome card.
      It now opens exactly those three things (backup only where the app has one). */
   function btn_lab(c, lab){ if(c.id !== 'djHelp') return lab; return ['?', document.getElementById('djBackup') ? 'Help, backup, start fresh' : 'Help and start fresh']; }
@@ -2057,16 +2063,47 @@
     /* 1 Dec. Jerry, from a store link: "One icon for every Daraja app, Index.Html included."
        go= pointed at shop/index.html and the name was taken off the FILE. Drop a trailing file
        name first, then ask the catalogue what the app is really called, and say nothing at all
-       rather than something that looks like a mistake. */
+       rather than something that looks like a mistake.
+
+       9 Dec: it still said "Whoscoming included" -- a folder name with a capital letter on the
+       front, which is the same fault in a smaller hat. The catalogue WAS being asked; it just is
+       not loaded yet when this paints, because the screen comes up the moment the marker is seen
+       and the app list is fetched. So the fallback did the talking almost every time, and only
+       looked right for apps whose folder happens to match their name.
+
+       THE FALLBACK IS GONE. There is no way to turn a folder into a name: who-is-coming,
+       whoscoming and ourtable are not "Who's Coming" and "Our Table" by any rule. If the
+       catalogue does not know the app, the sentence simply stops at "One icon for every Daraja
+       app." -- which is true, and is what the 1 Dec note above already said to do.
+
+       And rather than settle for that, it now goes and gets the list, then paints again. */
+    var goSeg = '';
+    /* TWO LISTS, TWO SHAPES, and this is why the 1 Dec fix never worked. The store catalogue is
+       an object keyed by app: APPS.whoscoming.name === "Who\u2019s Coming". The front door keeps
+       its OWN list, an array of {k, em, n, f, sub}. This screen only ever runs on the front door
+       -- an app carrying the marker forwards there, a few lines above -- so APPS[seg] was always
+       undefined and the name always came from the folder. Read both shapes. */
+    function nameFromCatalogue(){
+      try{
+        if(!goSeg) return '';
+        if(/^(shop|store)$/i.test(goSeg)) return 'the Daraja store';
+        if(typeof APPS === 'undefined' || !APPS) return '';
+        if(Array.isArray(APPS)){
+          for(var i = 0; i < APPS.length; i++){
+            var a = APPS[i]; if(!a) continue;
+            var k = a.k || String(a.f || '').replace(/\/$/, '');
+            if(k === goSeg) return a.n || a.name || '';
+          }
+          return '';
+        }
+        return (APPS[goSeg] && (APPS[goSeg].name || APPS[goSeg].n)) || '';
+      }catch(e){ return ''; }
+    }
     try{ if(goTo){
       var path = goTo.replace(/[?#].*$/, '').replace(/\/[^\/]*\.[a-z0-9]+$/i, '').replace(/\/$/, '');
       var seg = path.split('/').pop() || '';
-      if(/^(shop|store)$/i.test(seg)) goName = 'the Daraja store';
-      else if(/^[a-z0-9][a-z0-9-]*$/i.test(seg)){
-        var known = '';
-        try{ if(typeof APPS !== 'undefined' && APPS[seg] && APPS[seg].name) known = APPS[seg].name; }catch(e2){}
-        goName = known || seg.replace(/[-_]+/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
-      }
+      if(/^(shop|store)$/i.test(seg) || /^[a-z0-9][a-z0-9-]*$/i.test(seg)) goSeg = seg;
+      goName = nameFromCatalogue();
     } }catch(e){}
     var w = document.createElement('div'); w.id = 'djInstall';
     w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
@@ -2109,12 +2146,27 @@
        its first line was "if the card exists, do nothing" — so on Android it showed three
        manual steps and never became the one-tap Install, measured 22 Nov. This takes it. */
     w.__up = function(){ if(w.parentNode) paint(); };
+    /* the list was not there when this painted, so go and get it and say the real name */
+    if(goSeg && !goName && typeof loadApps === 'function'){
+      try{ loadApps(function(){ try{ var n = nameFromCatalogue(); if(n && w.parentNode){ goName = n; paint(); } }catch(e){} }); }catch(e){}
+    }
     function close(how){
       DJ_HOLD = 0;
       try{ localStorage.setItem(key, how); }catch(e){}
       if(w.parentNode) w.parentNode.removeChild(w);
       var go = djGoParam();
       if(go){ setTimeout(function(){ try{ location.replace(go); }catch(e){ location.href = go; } }, 250); return; }
+      /* 9 Dec: with nowhere to go on to, this left dj_install=1 sitting in the address. The
+         screen was answered and gone, but the marker that summons it was still there, so a
+         reload, a back, or anything that returned to that address put the full-screen takeover
+         up again. Take the marker out of the bar as we leave. replaceState, so there is nothing
+         new to go back to -- and it changes only the address, never where anyone lands. */
+      try{
+        if(/[?&]dj_install=1/.test(location.search)){
+          var clean = location.pathname + location.search.replace(/([?&])dj_install=1&?/, '$1').replace(/[?&]$/, '') + location.hash;
+          history.replaceState(null, '', clean);
+        }
+      }catch(e){}
       /* one at a time, never both: the setup offer takes its turn once this is answered */
       setTimeout(function(){ try{ setupOffer(); }catch(e){} }, 400);
     }
@@ -3836,6 +3888,9 @@
      · openPing: once a day per app per phone, "OPEN|app:<key>|day:YYYY-MM-DD" — no name, no
        id, no cookie (credentials omitted), nothing typed. Not on tester or control pages, the
        store's ?tour=1 camera, the test copy, inside a frame, or My Safety Plan. A failure is silent.
+       v90.5 (9 Dec 2026): a link may carry ?src=<tag>, and then the line ends "|src:<tag>" so the
+       morning report can say how many opens came from an email or a post. Nothing else changes,
+       and with no ?src= nothing new is sent. Still no name, no id, no cookie.
      Both go to the same mailbox as the testers' reports (testers/config.json → mailbox), as
      action 'report' with the tagged first line, so they land in the HQ sheet's messages tab
      where tools/morning-report/digest.py counts them. */
@@ -3895,6 +3950,31 @@
       });
     };
   }
+  /* v90.5 · 9 Dec 2026 — WHERE AN OPEN CAME FROM. Jerry asked how many people open Christmas
+     Countdown and My Scores from the links in his emails, and later from a Facebook post. A link
+     carries ?src=email or ?src=fb, and the daily open line carries that through as |src:<tag>.
+     It stays anonymous: no name, no id, no cookie, nothing typed, and nothing new is sent when
+     there is no ?src=.
+
+     READ AT LOAD, NOT AT SEND, and that is the whole reason this is a variable rather than two
+     lines inside openPing. The ping does not go when the page opens: it waits for the app list,
+     and retries for up to half a minute. Apps tidy a tracking parameter out of the address bar
+     with replaceState as soon as they start, so by the time the ping fires the ?src= is often
+     already gone and every open would look untagged.
+
+     A tag is 1 to 16 lowercase letters, digits and dashes. Anything else is dropped rather than
+     cleaned up, because a tag is something Jerry types into his own link: if it does not match,
+     the honest answer is no tag, not a guess at what he meant.
+     To undo: delete DJ_SRC and the one line below that appends it. */
+  var DJ_SRC = (function(){
+    try{
+      var m = /[?&]src=([^&#]*)/.exec(location.search || '');
+      if(!m) return '';
+      var t = decodeURIComponent(m[1] || '').toLowerCase();
+      return /^[a-z0-9-]{1,16}$/.test(t) ? t : '';
+    }catch(e){ return ''; }
+  })();
+
   function openPing(tries){
     if(embedded || !document.body || crisisPage() || djSandbox() || typeof fetch !== 'function') return;
     if(/[?&]tour=1(&|$)/.test(location.search)) return;   /* the store's camera, not a person */
@@ -3909,7 +3989,9 @@
     var k = myStoreKey(); if(!k) return;                    /* only pages that are apps on the store */
     try{ if(localStorage.getItem(mark) === today) return; localStorage.setItem(mark, today); }catch(e){ return; }
     k = djRefKey(k);
-    djSend({ action:'report', who:'', name:'Anonymous', app:k, contact:'', text:'OPEN|app:' + k + '|day:' + today });
+    var line = 'OPEN|app:' + k + '|day:' + today;
+    if(DJ_SRC) line += '|src:' + DJ_SRC;
+    djSend({ action:'report', who:'', name:'Anonymous', app:k, contact:'', text:line });
   }
 
   /* ── 15 · the daily hello (19 Sep 2026) ───────────────────────────────────────
@@ -5295,7 +5377,7 @@
     try{
       if(embedded || document.getElementById('djTint') || !document.body) return;
       /* the store IS the way back, and the crisis tool and a kids page carry nothing of ours */
-      if(djFrontDoor() || crisisPage() || kidsPage()) return;
+      if(djFrontDoor() || crisisPage() || kidsPage() || storePage()) return;
       var c = appTint() || DJ_TINT_DEFAULT;
       var name = (document.title || '').split(/\s+[—·|]\s+/)[0].trim();
       if(!name) return;
