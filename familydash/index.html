@@ -390,6 +390,7 @@
   .fmDials .gldial svg circle + circle{ filter:drop-shadow(0 0 6px currentColor); }
 .seg{display:flex;gap:8px;margin:4px 0 8px}.seg button{flex:1;padding:12px 8px;border-radius:12px;border:1px solid var(--line,#33506b);background:transparent;color:inherit;font:inherit;font-weight:700;min-height:44px}.seg button.on{background:#2a86d0;color:#fff;border-color:#2a86d0}
 input[type=date],input[type=month]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
+details.gkd{margin:10px 0 0;border:1px solid var(--line,#cbd5e1);border-radius:12px;padding:0 12px}details.gkd>summary{cursor:pointer;font-weight:800;padding:12px 0;list-style:none;color:var(--brand)}details.gkd>summary::-webkit-details-marker{display:none}details.gkd[open]{padding-bottom:10px}.gklinks a,.gklinks button{display:block;margin:6px 0}
 </style>
 </head>
 <body>
@@ -403,7 +404,7 @@ input[type=date],input[type=month]{display:block;width:100%;max-width:100%;min-w
   <div id="main"></div>
   <div class="mmhexit"><a class="mmhpill" href="../shop/#apps">‹ Back to all the apps</a><button class="mmhpill ghost" onclick="mmhTour(true)">🎬 Show me how this works</button></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--cyan);font-weight:800">Daraja store</a></div>
-  <p class="foot">My Money Helper v25.11 · 2026-12-10 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
+  <p class="foot">My Money Helper v25.12 · 2026-12-10 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -1178,6 +1179,11 @@ function afterImportNext(){
   if(CK){ setTimeout(function(){ openCheckup(CK); }, 400); return; }
   if(!db.budgetSet && db.tx.length) setTimeout(function(){ uncatCount() ? openSort(true) : openFirstLoad(); }, 500);
 }
+/* v25.12 · Jerry, 10 Dec: type 6, 9, 7 and it reads 0.06, 0.69, 6.97 — digits slide left like a till. A "." typed on purpose switches to normal typing. Only payment-sized boxes. */
+document.addEventListener('input', function(e){ var el = e.target; if(!el || !el.getAttribute || !el.getAttribute('data-cents')) return; var v = el.value;
+  if(el._free){ if(v === '') el._free = 0; return; }
+  if(/[.,]$/.test(v)){ el._free = 1; var w = v.slice(0, -1).replace(/\D/g, '').replace(/^0+/, ''); el.value = (w || '0') + '.'; return; }
+  var d = v.replace(/\D/g, '').replace(/^0+/, ''); if(!d){ el.value = ''; return; } while(d.length < 3) d = '0' + d; el.value = d.slice(0, -2) + '.' + d.slice(-2); });
 function openManual(){
   var A = db.accts.filter(function(a){ return !a.closed; });
   if(!A.length){ alert('Add an account first — even “Cash” as a checking account works.'); openAcct(); return; }
@@ -1187,7 +1193,7 @@ function openManual(){
   openSheet('<h3>Add one by hand</h3><p class="sub">For something that is not on a statement yet: cash, a check, or a card swipe you want to count today.</p>'
     + '<label for="mnAc">Which account did it come out of?</label><select id="mnAc" onchange="mnAsk()">' + A.map(function(a){ return '<option value="' + a.id + '">' + esc(a.name) + (KIND[a.type] ? ' · ' + KIND[a.type] : '') + '</option>'; }).join('') + '</select>'
     + '<label for="mnW" id="mnWl">Where did it go? (a store, a person, a bill)</label><input id="mnW" list="mnP" placeholder="Starbucks, farmers market, the plumber" autocomplete="off" oninput="mnAsk()">' + (P.length ? '<div class="mchips" style="margin:6px 0 2px">' + P.map(function(p, i){ return '<button type="button" onclick="mnPick(' + i + ')">' + esc(p[0]) + '</button>'; }).join('') + '</div>' : '')
-    + '<label for="mnA">How much?</label><input id="mnA" inputmode="decimal" placeholder="0">'
+    + '<label for="mnA">How much?</label><input id="mnA" inputmode="decimal" data-cents="1" placeholder="0.00" onfocus="this.select()">'
     + '<label>Which way did the money go?</label><div class="seg" id="mnDir"><button type="button" class="on" onclick="mnDir(0,0)">Money out (spent)</button><button type="button" onclick="mnDir(1,0)">Money in (paid to us)</button></div>'
     + '<label for="mnD">Date</label><input id="mnD" type="date" value="' + today() + '">'
     + '<div id="mnGuess" class="sub" style="margin:10px 0 4px"></div><label for="mnC" id="mnCl">Filed under</label><select id="mnC">' + catOptions('uncat') + '</select>'
@@ -1215,7 +1221,7 @@ function mnAsk(kept){
 }
 function saveManual(){ var amt = Math.abs(num(document.getElementById('mnA').value)); if(!amt){ alert('How much?'); return; }
   if(MN_IN) amt = -amt;
-  var w = document.getElementById('mnW').value.trim(), cid = document.getElementById('mnC').value, tx = { id:uid(), a:document.getElementById('mnAc').value, d:document.getElementById('mnD').value || today(), desc:w || 'Added by hand', amt:amt, cat:cid };
+  var w = document.getElementById('mnW').value.trim(), cid = document.getElementById('mnC').value, tx = { id:uid(), a:document.getElementById('mnAc').value, d:document.getElementById('mnD').value || today(), desc:w || 'Added by hand', amt:amt, cat:cid, hand:1 };
   db.tx.push(tx);
   if(w && MN_TOUCHED && cid && cid !== 'uncat') learn(w, cid);
   save(); closeSheet(); render(); toast('Added' + (cid && cid !== 'uncat' ? ' to ' + catName(cid) : '') + '.'); }
@@ -1405,10 +1411,11 @@ function inQueue(t){
 }
 function known(t){ var k = mkey(t.desc); return db.reclass.some(function(r){ return r.cat === t.cat && mkey(r.desc) === k && Math.abs(r.amt - t.amt) <= Math.max(5, Math.abs(r.amt) * .1); }); }
 function queue(){ return db.tx.filter(inQueue).filter(function(t){ return db.notSure.indexOf(t.id) < 0 && (!GKA || t.a === GKA); }).sort(function(a,b){ return a.d < b.d ? 1 : -1; }); }
-function amtHint(t, catId){ if(!(t.amt >= 100)) return '';
+function amtHint(t, catId){ if(!(t.amt >= 100) || /annual|yearly|member|tax|insur|premium|rent|mortgage|tuition|\bfees?\b|loan|payment|transfer|escrow/i.test(t.desc || '')) return '';
   var k = mkey(t.desc), P = db.tx.filter(function(x){ return x.id !== t.id && x.amt > 0 && ((k && mkey(x.desc) === k) || (catId && x.cat === catId)); }).map(function(x){ return x.amt; }).sort(function(a, b){ return a - b; });
   if(P.length < 5) return ''; var med = P[Math.floor(P.length / 2)]; if(!(med > 0 && t.amt >= med * 20)) return '';
-  var maybe = r2(t.amt / 100); return '<div class="line warn" style="font-size:14.5px">🤔 This is much more than usual here (usually about ' + money(med) + '). Did a decimal point slip? Maybe it was ' + money(maybe) + '. If so, tap “Not sure” and fix the amount in Statements.</div>'; }
+  var maybe = r2(t.amt / 100); return '<div class="line warn" id="amtHint" style="font-size:14.5px">🤔 Is ' + money(t.amt) + ' right? That is much more than usual here (about ' + money(med) + '). If a decimal point slipped, it was ' + money(maybe) + '.' + (t.hand ? '<div style="display:flex;gap:8px;margin-top:8px"><button class="b small primary" style="margin:0" onclick="fixAmt(\'' + t.id + '\',' + maybe + ')">Make it ' + money(maybe) + '</button><button class="b small" style="margin:0" onclick="document.getElementById(\'amtHint\').remove()">' + money(t.amt) + ' is right</button></div>' : ' If it is wrong, tap “Not sure” for now and check the statement.') + '</div>'; }
+function fixAmt(id, v){ var t = db.tx.filter(function(x){ return x.id === id; })[0]; if(!t) return; t.amt = (t.amt < 0 ? -1 : 1) * v; save(); var b = document.querySelector('#sheetIn .card b'); if(b) b.textContent = money(v); var h = document.getElementById('amtHint'); if(h) h.remove(); toast('Fixed: ' + money(v)); }
 function suggestFor(t){
   var ch = channel(t), k = mkey(t.desc);
   if(!ch && k && !t.keepGuess){ var r0 = db.rules.filter(function(x){ return x.k === k; })[0]; if(r0) return { cat:r0.cat, why:'You told me about ' + k + ' before.' }; }   /* v10.7 · a correction beats the first guess */
@@ -1453,24 +1460,30 @@ function openGTKY(id){ QL.on = 0; try{ fillShort(); }catch(e){}
      chosen in one dropdown (recent ones on top), a note under it, and one blue button that always says what will be saved. */
   var cur = sg ? shName(sg.cat) : (t.cat && t.cat !== 'uncat' ? shName(t.cat) : ''), N = moveNames(); gkGuess = cur;
   openSheet('<div class="stepno">' + (GKA && RV ? 'Part 1 · account ' + (RV.i + 1) + ' of ' + RV.L.length + ' · ' + esc(acctLabel(a)) + ' · payment ' : ASKR ? 'The questions · ' : 'Getting to know you · item ') + n + ' of ' + tot + '</div>'
-    + (window.djAI && !id && GK.done === 0 && Q.length > 3 && Q.filter(function(x){ return !channel(x) && !x.sug && (!x.cat || x.cat === 'uncat'); }).length > 3 ? '<button class="b full" style="margin:6px 0 0" onclick="sortAI()">✨ Faster: let the AI suggest answers for all ' + Q.length + ' first</button>' : '')
     + '<div class="card" style="margin:8px 0 10px"><div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:24px">' + (t.amt < 0 ? '+' + money(-t.amt) : money(t.amt)) + '</b><span style="margin-left:auto;color:var(--soft);font-weight:700">' + shortDate(t.d) + '</span></div>'
-    + '<div style="font-family:ui-monospace,Menlo,monospace;font-size:15px;margin-top:6px;word-break:break-word">' + esc(t.desc) + '</div><div class="sub" style="margin:4px 0 0">' + esc(acctLabel(a)) + (ch ? ' · ' + esc(ch) : '') + (t.src ? ' · from ' + esc(t.src) : '') + '</div>' + (ch === 'check' || ch === 'cash' || /zelle|venmo|cash ?app/i.test(t.desc) || bankish(t.desc) ? '' : '<a href="' + webLook(t.desc) + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-weight:800;color:var(--brand)">🔎 Search the web for “' + esc(webName(t.desc)) + '”</a>' + whatBtn(t.desc, 'gkWhat', t.id)) + stmtBtn(t.id) + repBtn(t.id) + payLine(t) + '</div>'
+    + '<div style="font-family:ui-monospace,Menlo,monospace;font-size:15px;margin-top:6px;word-break:break-word">' + esc(t.desc) + '</div><div class="sub" style="margin:4px 0 0">' + esc(acctLabel(a)) + (ch ? ' · ' + esc(ch) : '') + (t.src ? ' · from ' + esc(t.src) : '') + '</div>' + '</div>'
     + (tradeLike(t.desc) && !invAcct(a) ? '<div class="line warn" style="font-size:14.5px">📈 This looks like a trade inside an investment account. What happens inside it stays inside it — it isn’t spending.<button class="b small primary" style="display:block;margin-top:8px" onclick="invMark(\'' + t.a + '\')">Mark ' + esc(a.name || 'this account') + ' as an investment account</button></div>' : '')
     + amtHint(t, sg ? sg.cat : (t.cat !== 'uncat' ? t.cat : ''))
     + '<h3 style="font-size:19px;margin:14px 0 8px">' + (cur ? 'This looks like <b>' + esc(cur) + '</b> — right?' : 'What was this?') + '</h3>'
-    + (N.top.length ? '<div class="pick" id="gkChips">' + N.top.filter(function(n){ return n !== cur; }).slice(0, 4).map(function(n){ return '<button data-chip="' + esc(n) + '" onclick="gkChip(this.getAttribute(\'data-chip\'))">' + esc(n) + '</button>'; }).join('') + '</div>' : '')
+    + (N.top.length ? '<div class="pick" id="gkChips">' + N.top.filter(function(n){ return n !== cur; }).slice(0, 3).map(function(n){ return '<button data-chip="' + esc(n) + '" onclick="gkChip(this.getAttribute(\'data-chip\'))">' + esc(n) + '</button>'; }).join('') + '</div>' : '')
+    + (cur ? '<details class="gkd"><summary>Pick a different category ▾</summary>' : '')
     + '<select id="gkC" style="width:100%;font-size:17px;padding:10px;border-radius:12px;margin-top:8px" onchange="gkLab()">' + (cur ? '' : '<option value="">— pick one —</option>') + '<option value="__new">＋ A new category…</option><option value="__help">＋ Help for a person not listed…</option>'
-      + (N.top.length ? '<optgroup label="Used last">' + N.top.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</optgroup><optgroup label="All, A to Z">' + N.az.map(function(n){ return '<option' + (n === cur && N.top.indexOf(cur) < 0 ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</optgroup>' : N.az.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('')) + '</select>'
-    + '<label for="gkW" style="margin-top:12px">What was it? <small style="font-weight:600;color:var(--soft)">(a short note, optional — e.g. piano lessons)</small></label><input id="gkW" maxlength="60" value="' + esc(t.note && !/^part \d/.test(t.note) ? t.note : '') + '">'
+      + (N.top.length ? '<optgroup label="Used last">' + N.top.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</optgroup><optgroup label="All, A to Z">' + N.az.map(function(n){ return '<option' + (n === cur && N.top.indexOf(cur) < 0 ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</optgroup>' : N.az.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('')) + '</select>' + (cur ? '</details>' : '')
     + '<button class="b primary full" id="gkGo" style="margin-top:12px" onclick="gkGoSave(\'' + t.id + '\')">' + (cur ? '✓ ' + esc(cur) : 'Save') + '</button>'
+    + '<details class="gkd"><summary>＋ Add a note' + (db.lists.length ? ' or a list' : '') + ' ▾</summary>'
+    + '<label for="gkW" style="margin-top:8px">A short note <small style="font-weight:600;color:var(--soft)">(optional, e.g. piano lessons)</small></label><input id="gkW" maxlength="60" value="' + esc(t.note && !/^part \d/.test(t.note) ? t.note : '') + '">'
+    + (db.lists.length ? '<p class="sub" style="margin:10px 0 4px">Also add it to a list:</p>' + db.lists.map(function(l){ return '<label class="ck"><input type="checkbox" data-list="' + l.id + '"' + ((t.tags||[]).indexOf(l.id) >= 0 ? ' checked' : '') + '> ' + esc(l.name) + '</label>'; }).join('') : '') + '</details>'
     + '<button class="b full" onclick="gkAnswer(\'' + t.id + '\',\'unsure\',\'\')">🔍 Not sure — keep it for later</button>'
-    + (db.lists.length ? '<p class="sub" style="margin:10px 0 4px">Also add it to a list:</p>' + db.lists.map(function(l){ return '<label class="ck"><input type="checkbox" data-list="' + l.id + '"' + ((t.tags||[]).indexOf(l.id) >= 0 ? ' checked' : '') + '> ' + esc(l.name) + '</label>'; }).join('') : '')
+    + '<details class="gkd"><summary>More choices ▾</summary>'
+    + (ch === 'check' || ch === 'cash' ? '' : '') 
+    + '<div class="gklinks">'
+    + (ch === 'check' || ch === 'cash' || /zelle|venmo|cash ?app/i.test(t.desc) || bankish(t.desc) ? '' : '<a href="' + webLook(t.desc) + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-weight:800;color:var(--brand)">🔎 Search the web for “' + esc(webName(t.desc)) + '”</a>' + whatBtn(t.desc, 'gkWhat', t.id)) + stmtBtn(t.id) + repBtn(t.id) + payLine(t)
+    + '</div>'
     + (ch === 'check' ? '<p class="sub" style="margin:10px 0 4px">📒 The checkbook register usually says. Your bank’s website also shows a picture of each cashed check.</p>' : ch === 'cash' ? '<p class="sub" style="margin:10px 0 4px">💵 Cash: spending money, or for something specific?</p>' : '')
     + '<button class="b full" onclick="askSpouse(\'' + t.id + '\')">💬 Save it for ' + esc(db.spouse || 'my spouse') + ' to answer here</button>'
     + (Q.length > 3 ? '<button class="b full" onclick="openQList()">📋 See all ' + Q.length + ' as a list</button>' : '')
     + '<div style="text-align:center;margin-top:6px">' + watchBtn('answer', '1 min') + '</div>'
-    + (Q.length > 3 && !(window.djAI && !id && GK.done === 0 && Q.filter(function(x){ return !channel(x) && !x.sug && (!x.cat || x.cat === 'uncat'); }).length > 3) ? '<button class="b full" onclick="sortAI()">✨ Let my AI suggest answers for all ' + Q.length + '</button>' : '')
+    + (Q.length > 3 ? '<button class="b full" onclick="sortAI()">✨ ' + (window.djAI ? 'Let my AI suggest answers for all ' : 'Let my AI suggest answers for all ') + Q.length + '</button>' : '') + '</details>'
     + '<button class="b ghost" style="width:100%;margin-top:6px" onclick="GK=null;GKA=null;RV=null;closeSheet();render()">Done for now</button>');
 }
 /* v5.0 · Jerry, 17 Nov: "go out to the website that item was for." The app opens a web search in a new tab; it reads nothing itself. */
@@ -4198,7 +4211,7 @@ function billStep(){ var B = BW, c = cat(B.ids[B.i]); if(!c){ return billDone();
     + '<div id="bwRest"' + (c.escrow || eh ? ' style="display:none"' : '') + '><h3 style="font-size:18px;margin:12px 0 6px">How often?</h3>' + taps('bwO', BOFT.map(function(o){ return [o[0], o[1]]; }), times)
     + '<h3 style="font-size:18px;margin:12px 0 6px">Which months?</h3><div class="mchips" id="bwM">' + MONS.map(function(m, k){ return '<button class="' + ((c.due || []).indexOf(k + 1) >= 0 ? 'on' : '') + '" data-m="' + (k + 1) + '" onclick="this.classList.toggle(\'on\');billMonths()">' + m + '</button>'; }).join('') + '</div>'
     + (c.due && c.due.length && !c.oft ? '<p class="sub" style="font-size:13px;margin:4px 0 0">Ticked from your statements — change them if they’re not right.</p>' : '')
-    + '<label for="bwA" style="margin-top:12px">Amount each time <small style="font-weight:600;color:var(--soft)">(blank = not known yet)</small></label><input id="bwA" inputmode="decimal" value="' + esc(String(each)) + '" placeholder="$">' + (guessAmt ? '<p class="sub" style="font-size:13px;margin:4px 0 0">✨ That is your last payment (' + shortDate(lastT.d) + '). Change it if this bill has gone up or down.</p>' : '') + '</div>'
+    + '<label for="bwA" style="margin-top:12px">Amount each time <small style="font-weight:600;color:var(--soft)">(blank = not known yet)</small></label><input id="bwA" inputmode="decimal" data-cents="1" onfocus="this.select()" value="' + esc(String(each)) + '" placeholder="$">' + (guessAmt ? '<p class="sub" style="font-size:13px;margin:4px 0 0">✨ That is your last payment (' + shortDate(lastT.d) + '). Change it if this bill has gone up or down.</p>' : '') + '</div>'
     + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="billSave()">' + (B.i + 1 < B.ids.length ? 'Next bill' : 'Done') + '</button><div class="row" style="gap:6px">' + (B.i ? '<button class="b small" style="flex:1;margin:0" onclick="BW.i--;billStep()">← Back</button>' : '') + '<button class="b small" style="flex:1;margin:0" onclick="BW.i++;billStep()">Skip this one</button></div></div>'); }
 function billSave(){ var c = cat(BW.ids[BW.i]); if(!c) return; c.name = (document.getElementById('bwN').value || '').trim() || c.name; c.escrow = document.getElementById('bwE').checked;
   if(c.escrow){ c.yearly = 0; c.due = []; c.each = 0; c.part = 2; }
