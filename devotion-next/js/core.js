@@ -1,5 +1,5 @@
 /* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='2.0.0-alpha1';
+var DV_VERSION='2.0.0-alpha2';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
@@ -7,7 +7,7 @@ function loadState(){
   try{ var raw=localStorage.getItem(DV_KEY); mem=raw?JSON.parse(raw):null; }catch(e){ mem=null; }
   if(!mem||typeof mem!=='object') mem={};
   var d={name:'',bible:'',apps:[],pace:'year',start:'',order:null,setupDone:false,tourDone:false,
-    checkins:{},tiles:[],journal:[],prayers:[],size:'normal',reminder:'06:30'};
+    checkins:{},tiles:[],journal:[],prayers:[],group:null,size:'normal',reminder:'06:30'};
   for(var k in d) if(!(k in mem)) mem[k]=d[k];
   return mem;
 }
@@ -87,4 +87,28 @@ function openProvider(p,refs){
   // Must run straight from the tap, or the browser blocks the new tab.
   var urls=launchCandidates(p,refs); if(!urls.length) return false;
   try{ var w=window.open(urls[0],'_blank'); return !!w||true; }catch(e){ return false; }
+}
+
+/* morning order */
+function morningOrder(){ var d=['apps','read'], o=Array.isArray(S.order)?S.order.filter(function(x){return d.indexOf(x)>=0;}):[]; d.forEach(function(x){ if(o.indexOf(x)<0) o.push(x); }); return o; }
+function moveOrder(k,by){ var o=morningOrder(), i=o.indexOf(k), j=i+by; if(j<0||j>=o.length) return; var t=o[i]; o[i]=o[j]; o[j]=t; S.order=o; saveState(); }
+var PART_LABEL={apps:'Listen: my apps and shortcuts',read:'Read: today\u2019s passage'};
+/* shortcuts: check an address before saving it */
+function cleanAddress(a){ a=(a||'').trim(); if(!a) return null; if(!/^https?:\/\//i.test(a)) a='https://'+a; try{ var u=new URL(a); if(!/^https?:$/.test(u.protocol)||u.hostname.indexOf('.')<0) return null; return u.href; }catch(e){ return null; } }
+/* life group rotation */
+function nextDates(cadence,count,from){ var step=cadence==='weekly'?7:cadence==='biweekly'?14:30, out=[], n=dayNum(from||ymd());
+  for(var i=0;i<count;i++){ var d=new Date((n+i*step)*86400000); out.push(d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')); } return out; }
+/* bring a copy back, including one saved by the old Devotion app */
+function importBackup(d){
+  if(d&&d.app==='devotion'&&d.tables){ var t=d.tables, n={journal:0,prayers:0,days:0};
+    (t.journal_entries||[]).forEach(function(e){ var b={}; try{ b=JSON.parse(e.body_json||'{}'); }catch(x){}
+      var txt=[b.text,b.scripture,b.observation,b.application,b.prayer].filter(Boolean).join('\n\n'); if(!txt&&!e.one_word) return;
+      S.journal.push({d:e.local_date||'',t:txt||e.one_word||'',old:true}); n.journal++; });
+    (t.prayers||[]).forEach(function(p){ S.prayers.push({id:Date.now()+n.prayers,t:p.text,at:p.created_at,ans:!!p.answered_at,note:p.answer_note||'',arch:!!p.archived}); n.prayers++; });
+    (t.sessions||[]).forEach(function(s){ if(s.confirmed&&s.local_date&&!S.checkins[s.local_date]){ S.checkins[s.local_date]=true; n.days++; } });
+    var kv={}; (t.kv||[]).forEach(function(r){ kv[r.key]=r.value; });
+    var g=(t.groups||[])[0]; if(g&&!S.group){ S.group={name:g.name,kind:g.kind||'weekly',members:(t.group_members||[]).filter(function(m){return m.group_id===g.id;}).map(function(m){return {n:m.name,p:m.phone||''};}),meetings:[]}; }
+    S.setupDone=true; S.tourDone=true; saveState(); return n; }
+  if(d&&typeof d==='object'&&('setupDone' in d)){ Object.assign(S,d); saveState(); return {journal:0,prayers:0,days:0,same:true}; }
+  return null;
 }
