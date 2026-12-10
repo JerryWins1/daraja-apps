@@ -75,6 +75,7 @@
   .pill.closed,.pill.paid{ background:var(--goodSoft); color:var(--good); } .pill.overdue{ background:var(--bad); color:#fff; }
   .pill.lost{ background:#EEE; color:#777; }
   .chips{ display:flex; gap:8px; overflow-x:auto; padding:2px 0 8px; scrollbar-width:none; }
+  .hint.think{ color:#0b5a8a; font-weight:650; } .hint.think:empty{ display:none; } .hint.think .chip{ margin-left:4px; }
   .chip{ flex:none; min-height:40px; padding:6px 14px; border-radius:99px; border:1.5px solid var(--line); background:#fff; font-weight:750; font-size:15px; cursor:pointer; }
   .chip.on{ background:var(--brand); border-color:var(--brand); color:#fff; }
   label.f{ display:block; font-weight:750; font-size:15px; margin:12px 2px 5px; }
@@ -316,7 +317,7 @@ var S = null, preview = false;   /* preview: the tour is showing the example bus
 var KE = /\/business-manager-ke(\/|$)/.test(location.pathname) || /[?&]region=ke\b/.test(location.search);
 function L(us, ke){ return KE ? ke : us; }
 var TAXN = L('Sales tax', 'VAT'), CUR = L('$', 'KES'), TRIPMIN = L(300, 5000);
-var VER = 'v3.2 · 2026-12-04';
+var VER = 'v3.3 · 2026-12-09';
 /* Prices (membership model, Jerry 10 Oct 2026 — matches the business shelf page): quotes only $49 a year, the full
    office $149 a year; the $49 counts toward it, so the upgrade is $100 a year more. Founding members: first year free,
    then half price. Change them here only. No payment gates while testing — nobody pays. */
@@ -1280,8 +1281,8 @@ function contactBtns(c){
 }
 function custForm(c, prefix){
   prefix = prefix || 'c';
-  return '<label class="f" for="' + prefix + 'n">Name</label><input class="i" id="' + prefix + 'n" value="' + esc(c.name || '') + '" autocomplete="off" placeholder="First and last name">'
-    + '<div class="two"><div><label class="f" for="' + prefix + 'p">Phone</label><input class="i" id="' + prefix + 'p" type="tel" value="' + esc(c.phone || '') + '" placeholder="' + L('Mobile is best', 'e.g. 0712 345 678') + '"></div>'
+  return '<label class="f" for="' + prefix + 'n">Name</label><input class="i" id="' + prefix + 'n" value="' + esc(c.name || '') + '" autocomplete="off" oninput="BM.twinHint(\'' + prefix + '\')" placeholder="First and last name"><div class="hint think" id="' + prefix + 'tw"></div>'
+    + '<div class="two"><div><label class="f" for="' + prefix + 'p">Phone</label><input class="i" id="' + prefix + 'p" type="tel" oninput="BM.twinHint(\'' + prefix + '\')" value="' + esc(c.phone || '') + '" placeholder="' + L('Mobile is best', 'e.g. 0712 345 678') + '"></div>'
     + '<div><label class="f" for="' + prefix + 'e">Email</label><input class="i" id="' + prefix + 'e" type="email" value="' + esc(c.email || '') + '"></div></div>'
     + '<label class="f" for="' + prefix + 'a">Address</label><input class="i" id="' + prefix + 'a" value="' + esc(c.address || '') + '" placeholder="' + L('Where the work is', 'Estate or area, town — where the work is') + '">';
 }
@@ -1310,8 +1311,9 @@ VIEWS.newjob = function(){
   setHead(QM() ? 'New quote' : 'New job');
   var pre = route[1] || '';
   var opts = '<option value="">— New customer —</option>' + S.customers.slice().sort(function(a, b){ return a.name.localeCompare(b.name); }).map(function(c){ return '<option value="' + c.id + '"' + (c.id === pre ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('');
-  var h = '<div class="card"><label class="f" for="jc" style="margin-top:0">Customer</label><select class="i" id="jc" onchange="BM.toggleNewCust()">' + opts + '</select><div id="ncBox"' + (pre ? ' hidden' : '') + '>' + custForm({}, 'n') + '</div></div>';
-  h += '<div class="card"><label class="f" for="jt" style="margin-top:0">What’s the job?</label><input class="i" id="jt" placeholder="' + esc(sampleTitle()) + '">'
+  var h = '<div class="card"><label class="f" for="jc" style="margin-top:0">Customer</label><select class="i" id="jc" onchange="BM.toggleNewCust()">' + opts + '</select>' + recentChips(pre) + '<div class="hint think" id="jcHint"></div><div id="ncBox"' + (pre ? ' hidden' : '') + '>' + custForm({}, 'n') + '</div></div>';
+  after = function(){ jobThink(); };
+  h += '<div class="card"><label class="f" for="jt" style="margin-top:0">What’s the job?</label><input class="i" id="jt" placeholder="' + esc(sampleTitle()) + '"><div class="chips" id="jtChips" style="flex-wrap:wrap;margin-top:6px"></div><div class="hint think" id="jtHint"></div>'
     + '<label class="f" for="jd">Details <span class="muted small">(' + (F('estimates') && F('lineItems') ? 'the more you say, the better the price draft' : 'optional') + ' — tap the 🎤 on your keyboard to talk)</span></label><textarea class="i" id="jd" placeholder="What the customer wants, what you saw, sizes, how many hours — anything to remember"></textarea>';
   if(F('schedule')) h += '<label class="f" for="jb">What to bring <span class="muted small">(optional — it’s in the morning brief)</span></label><input class="i" id="jb" placeholder="' + L('e.g. 40-gal water heater, the long ladder', 'e.g. 5,000 L tank, the long ladder') + '">';
   if(!F('lineItems')) h += '<label class="f" for="jp">Price</label><input class="i" id="jp" inputmode="decimal" placeholder="' + L('$0.00', 'KES') + '">';
@@ -1322,7 +1324,7 @@ VIEWS.newjob = function(){
 };
 function sampleTitle(){ if(KE) return ({ construction:'Two-room extension', plumbing:'Fix leaking tank and pipes', electrical:'Rewire kitchen sockets', carpentry:'Fit kitchen cabinets', painting:'Paint sitting room and corridor', cleaning:'Deep clean — 3 bedroom house', windows:'Fit new window glass', lawn:'Trim hedge and clear compound', handyman:'Fix door and fit shelves', roofing:'Leaking mabati over kitchen', welding:'Make a gate and window grills', solar:'Fit a solar water heater', hvac:'Service the AC' })[S.biz.trade] || 'What needs doing';
   return ({ plumbing:'Replace water heater', hvac:'AC not cooling', electrical:'Add outlets in garage', carpentry:'Rebuild back deck stairs', painting:'Paint living room and hall', cleaning:'Deep clean — 3 bed house', windows:'All windows, inside and out', lawn:'Spring clean-up and mulch', handyman:'Hang shelves and fix door', roofing:'Leak over kitchen' })[S.biz.trade] || 'What needs doing'; }
-function toggleNewCust(){ $('ncBox').hidden = !!$('jc').value; }
+function toggleNewCust(){ $('ncBox').hidden = !!$('jc').value; jobThink(); }
 function saveNewJob(){
   var cid = $('jc').value;
   if(!cid){ var c = readCust('n'); if(!c.name){ alert('Who is the job for? Pick a customer or type a name.'); return; } if(phoneStop(c.phone)) return; c.id = uid(); c.created = today(); S.customers.push(c); cid = c.id; }
@@ -1520,10 +1522,10 @@ function addItem(jid){
 function pickPrice(jid, i){ var p = S.prices[i]; editItem(jid, -1, { name:p.name, qty:1, price:p.price }); }
 function editItem(jid, idx, preset){
   var j = job(jid), l = idx >= 0 ? j.items[idx] : (preset || { name:'', qty:1, price:'' });
-  sheet('<h3>' + (idx >= 0 ? 'Change item' : 'New item') + '</h3><label class="f" for="iN">What</label><input class="i" id="iN" value="' + esc(l.name) + '" placeholder="' + L('Labor, part, service…', 'Labour, part, service…') + '">'
-    + '<div class="two"><div><label class="f" for="iQ">How many</label><input class="i" id="iQ" inputmode="decimal" value="' + esc(l.qty) + '"></div><div><label class="f" for="iP">Price each</label><input class="i" id="iP" inputmode="decimal" value="' + esc(l.price) + '" placeholder="' + CUR + '"></div></div>'
+  sheet('<h3>' + (idx >= 0 ? 'Change item' : 'New item') + '</h3><label class="f" for="iN">What</label><input class="i" id="iN" value="' + esc(l.name) + '" autocomplete="off" placeholder="' + L('Labor, part, service…', 'Labour, part, service…') + '"' + (idx < 0 && !(preset && preset.name) ? ' oninput="BM.itemThink(this.value)"' : '') + '><div class="hint think" id="iH"></div>'
+    + '<div class="two"><div><label class="f" for="iQ">How many</label><input class="i" id="iQ" inputmode="decimal" value="' + esc(l.qty) + '"></div><div><label class="f" for="iP">Price each</label><input class="i" id="iP" inputmode="decimal" value="' + esc(l.price) + '" placeholder="' + CUR + '" oninput="BM._th.p=1"></div></div>'
     + '<div class="btns" style="margin-top:14px"><button class="btn main" onclick="BM.saveItem(\'' + jid + '\',' + idx + ')">Save</button>' + (idx >= 0 ? '<button class="btn danger" onclick="BM.delItem(\'' + jid + '\',' + idx + ')">Remove</button>' : '') + '</div>',
-    function(){ setTimeout(function(){ var f = (preset && preset.name) ? $('iP') : $('iN'); if(f) f.focus(); }, 80); });
+    function(){ BM._th = { p:!!(preset && preset.name) || idx >= 0 }; setTimeout(function(){ var f = (preset && preset.name) ? $('iP') : $('iN'); if(f) f.focus(); }, 80); });
 }
 function saveItem(jid, idx){
   var j = job(jid), l = { name:$('iN').value.trim(), qty:num($('iQ').value) || 1, price:num($('iP').value) };
@@ -1750,9 +1752,10 @@ function clockPick(jid){
 function clockIn(){ S.clock = { jobId:$('ckJ').value, who:$('ckW').value, start:Date.now() }; var j = job(S.clock.jobId); if(j && ['approved', 'scheduled'].indexOf(j.status) >= 0) j.status = 'working'; save(); closeSheet(); render(); toast('Clock started'); }
 function clockOut(){ var c = S.clock; if(!c) return; var hrs = Math.max(0.25, Math.round((Date.now() - c.start) / 36e5 * 4) / 4), j = job(c.jobId); if(j) (j.times = j.times || []).push({ who:c.who, date:ymd(new Date(c.start)), hours:hrs }); S.clock = null; save(); render(); toast('Logged ' + hrs + ' hours'); }
 function logHours(jid){
-  sheet('<h3>Log hours</h3><label class="f" for="lhW">Who</label><select class="i" id="lhW">' + S.crew.map(function(c){ return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('') + '</select>'
-    + '<div class="two"><div><label class="f" for="lhD">Day</label><input class="i" type="date" id="lhD" value="' + today() + '"></div><div><label class="f" for="lhH">Hours</label><input class="i" id="lhH" inputmode="decimal" placeholder="8"></div></div>'
-    + (S.crew.length ? '<button class="btn main full" style="margin-top:14px" onclick="BM.saveHours(\'' + jid + '\')">Save</button>' : '<p>Add your crew first in More → Crew.</p>'));
+  var HT = hoursThink(jid);
+  sheet('<h3>Log hours</h3><label class="f" for="lhW">Who</label><select class="i" id="lhW" onchange="BM.hoursWho()">' + S.crew.map(function(c){ return '<option value="' + c.id + '"' + (c.id === HT.who ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select><div class="hint think" id="lhHint">' + (HT.h ? '✨ ' + esc(HT.w) : '') + '</div>'
+    + '<div class="two"><div><label class="f" for="lhD">Day</label><input class="i" type="date" id="lhD" value="' + today() + '"></div><div><label class="f" for="lhH">Hours</label><input class="i" id="lhH" inputmode="decimal" value="' + (HT.h || '') + '" placeholder="8" oninput="BM._th.h=1"></div></div>'
+    + (S.crew.length ? '<button class="btn main full" style="margin-top:14px" onclick="BM.saveHours(\'' + jid + '\')">Save</button>' : '<p>Add your crew first in More → Crew.</p>'), function(){ BM._th = { h:false }; });
 }
 function saveHours(jid){ var h = num($('lhH').value); if(!h){ alert('How many hours?'); return; } (job(jid).times = job(jid).times || []).push({ who:$('lhW').value, date:$('lhD').value || today(), hours:h }); save(); closeSheet(); render(); }
 function delHours(jid, i){ if(!confirm('Remove these hours?')) return; job(jid).times.splice(i, 1); save(); render(); }
@@ -1823,9 +1826,9 @@ function payMsg(t){ t = String(t || '').replace(/\s+/g, ' ').trim(); if(!t) retu
   if(ref && $('pR')) $('pR').value = ref; if(am && $('pA')) $('pA').value = String(Math.round(num(am[1])));
   if((ref || am) && $('pM')) $('pM').value = 'M-Pesa'; }
 function payment(id){
-  var v = inv(id);
+  var v = inv(id), PT = payThink(v) || {};
   sheet('<h3>Record a payment</h3><label class="f" for="pA">Amount</label><input class="i" id="pA" inputmode="decimal" value="' + (KE ? String(Math.round(invBal(v))) : invBal(v).toFixed(2)) + '">'
-    + '<div class="two"><div><label class="f" for="pD">Date</label><input class="i" type="date" id="pD" value="' + today() + '"></div><div><label class="f" for="pM">How</label><select class="i" id="pM">' + METHODS.map(function(m){ return '<option>' + m + '</option>'; }).join('') + '</select></div></div>'
+    + '<div class="two"><div><label class="f" for="pD">Date</label><input class="i" type="date" id="pD" value="' + today() + '"></div><div><label class="f" for="pM">How</label><select class="i" id="pM">' + METHODS.map(function(m){ return '<option' + (PT.m === m ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select></div></div>' + (PT.w ? '<div class="hint think">✨ ' + esc(PT.w) + ' — change it if that’s not right.</div>' : '')
     + (KE ? '<label class="f" for="pR">M-Pesa code or bank reference <span class="muted small">(optional)</span></label><input class="i" id="pR" placeholder="e.g. SJK4XY12AB" autocapitalize="characters" autocomplete="off" spellcheck="false">'
       + '<label class="f" for="pS">Or paste the M-Pesa message <span class="muted small">(fills in the amount and code)</span></label><textarea class="i" id="pS" style="min-height:70px" placeholder="e.g. SJK4XY12AB Confirmed. Ksh21,600.00 received from GRACE WAMBUI…" oninput="BM.payMsg(this.value)"></textarea>' : '')
     + '<button class="btn good full" style="margin-top:14px" onclick="BM.savePayment(\'' + id + '\')">Save payment</button>');
@@ -1906,13 +1909,15 @@ function addExpense(id, jid){
   var e = id ? S.expenses.filter(function(x){ return x.id === id; })[0] : { date:today(), vendor:'', amount:'', cat:jid ? 'Materials & supplies' : '', jobId:jid || '', note:'' };
   var js = S.jobs.filter(function(j){ return j.status !== 'lost' && (j.status !== 'closed' || j.id === e.jobId); }).sort(function(a, b){ return b.num - a.num; }).slice(0, 40);
   sheet('<h3>' + (id ? 'Expense' : 'New expense') + '</h3>'
-    + '<div class="two"><div><label class="f" for="eA">Amount</label><input class="i" id="eA" inputmode="decimal" value="' + esc(e.amount) + '" placeholder="' + CUR + '"></div><div><label class="f" for="eD">Date</label><input class="i" type="date" id="eD" value="' + esc(e.date) + '"></div></div>'
-    + '<label class="f" for="eV">Where / what</label><input class="i" id="eV" value="' + esc(e.vendor) + '" placeholder="' + L('Home Depot, gas, insurance…', 'Hardware, fuel, airtime…') + '" oninput="if(!BM._catTouched) document.getElementById(\'eC\').value = BM.guessCat(this.value)">'
+    + '<label class="f" for="eV" style="margin-top:0">Where did it go? <span class="muted small">(the place or what it was)</span></label><input class="i" id="eV" value="' + esc(e.vendor) + '" autocomplete="off" placeholder="' + L('Home Depot, gas, insurance…', 'Hardware, fuel, airtime…') + '" oninput="BM.expThink(this.value)">'
+    + (id ? '' : vendChips())
+    + '<div class="hint think" id="eHint"></div>'
+    + '<div class="two"><div><label class="f" for="eA">Amount</label><input class="i" id="eA" inputmode="decimal" value="' + esc(e.amount) + '" placeholder="' + CUR + '" oninput="BM._th.a=1"></div><div><label class="f" for="eD">Date</label><input class="i" type="date" id="eD" value="' + esc(e.date) + '"></div></div>'
     + '<label class="f" for="eC">Kind of expense</label><select class="i" id="eC" onchange="BM._catTouched=1">' + CATS.map(function(c){ return '<option' + (c === (e.cat || 'Other business') ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>'
-    + '<label class="f" for="eJ">For a job? <span class="muted small">(so the job shows its real profit)</span></label><select class="i" id="eJ"><option value="">— Not for one job —</option>' + js.map(function(j){ return '<option value="' + j.id + '"' + (j.id === e.jobId ? ' selected' : '') + '>' + esc(j.title + ' — ' + cust(j.customerId).name) + '</option>'; }).join('') + '</select>'
+    + '<label class="f" for="eJ">For a job? <span class="muted small">(so the job shows its real profit)</span></label><select class="i" id="eJ" onchange="BM._th.j=1"><option value="">— Not for one job —</option>' + js.map(function(j){ return '<option value="' + j.id + '"' + (j.id === e.jobId ? ' selected' : '') + '>' + esc(j.title + ' — ' + cust(j.customerId).name) + '</option>'; }).join('') + '</select>'
     + '<label class="f" for="eN">Note</label><input class="i" id="eN" value="' + esc(e.note || '') + '">'
     + '<div class="btns" style="margin-top:14px"><button class="btn main" onclick="BM.saveExpense(\'' + (id || '') + '\')">Save</button>' + (id ? '<button class="btn danger" onclick="BM.delExpense(\'' + id + '\')">Delete</button>' : '') + '</div>'
-    + (e.receiptId ? '<button class="btn sm full" style="margin-top:10px" onclick="BM.closeSheet();BM.go(\'rcpt/' + e.receiptId + '\')">🧾 See the receipt this came from</button>' : '<p class="hint">Got the receipt? Use 📸 Receipt instead — it keeps a photo, and you can split items between jobs.</p>'), function(){ BM._catTouched = !!id; });
+    + (e.receiptId ? '<button class="btn sm full" style="margin-top:10px" onclick="BM.closeSheet();BM.go(\'rcpt/' + e.receiptId + '\')">🧾 See the receipt this came from</button>' : '<p class="hint">Got the receipt? Use 📸 Receipt instead — it keeps a photo, and you can split items between jobs.</p>'), function(){ BM._catTouched = !!id; BM._th = { a:!!id, j:!!id || !!jid }; });
 }
 function saveExpense(id){
   var a = num($('eA').value); if(!a){ alert('How much was it?'); return; }
@@ -2839,12 +2844,12 @@ function doneTodo(id){
 }
 function editTodo(id){
   var t = id ? todos().filter(function(x){ return x.id === id; })[0] : { text:'', due:'', repeat:'none', cat:'other', notes:'' };
-  sheet('<h3>' + (id ? 'To-do' : 'New to-do') + '</h3><label class="f" for="teT">What</label><input class="i" id="teT" value="' + esc(t.text) + '">'
-    + '<div class="two"><div><label class="f" for="teD">Due</label><input class="i" type="date" id="teD" value="' + esc(t.due) + '"></div><div><label class="f" for="teC">Kind</label><select class="i" id="teC">' + Object.keys(TCAT).map(function(k){ return '<option value="' + k + '"' + (k === t.cat ? ' selected' : '') + '>' + TCAT[k] + ' ' + { tax:'Taxes', vehicle:'Vehicle', insurance:'Insurance', license:L('License', 'Licence / permit'), money:'Money', other:'Other' }[k] + '</option>'; }).join('') + '</select></div></div>'
-    + '<label class="f" for="teR">Repeats</label><select class="i" id="teR">' + Object.keys(REPEAT).map(function(k){ return '<option value="' + k + '"' + (k === (t.repeat || 'none') ? ' selected' : '') + '>' + REPEAT[k] + '</option>'; }).join('') + '</select>'
+  sheet('<h3>' + (id ? 'To-do' : 'New to-do') + '</h3><label class="f" for="teT">What</label><input class="i" id="teT" value="' + esc(t.text) + '"' + (id ? '' : ' oninput="BM.todoThink(this.value)"') + '><div class="hint think" id="teH"></div>'
+    + '<div class="two"><div><label class="f" for="teD">Due</label><input class="i" type="date" id="teD" value="' + esc(t.due) + '"></div><div><label class="f" for="teC">Kind</label><select class="i" id="teC" onchange="BM._th.k=1">' + Object.keys(TCAT).map(function(k){ return '<option value="' + k + '"' + (k === t.cat ? ' selected' : '') + '>' + TCAT[k] + ' ' + { tax:'Taxes', vehicle:'Vehicle', insurance:'Insurance', license:L('License', 'Licence / permit'), money:'Money', other:'Other' }[k] + '</option>'; }).join('') + '</select></div></div>'
+    + '<label class="f" for="teR">Repeats</label><select class="i" id="teR" onchange="BM._th.r=1">' + Object.keys(REPEAT).map(function(k){ return '<option value="' + k + '"' + (k === (t.repeat || 'none') ? ' selected' : '') + '>' + REPEAT[k] + '</option>'; }).join('') + '</select>'
     + '<label class="f" for="teN">Notes</label><input class="i" id="teN" value="' + esc(t.notes || '') + '" placeholder="Policy #, website, who to call…">'
     + (t.lastDone ? '<p class="hint">Last done ' + fd(t.lastDone) + '.</p>' : '')
-    + '<div class="btns" style="margin-top:14px"><button class="btn main" onclick="BM.saveTodo(\'' + (id || '') + '\')">Save</button>' + (id && t.due ? '<button class="btn" onclick="BM.todoIcs(\'' + id + '\')">📅 Add to my calendar</button>' : '') + (id ? '<button class="btn danger" onclick="BM.delTodo(\'' + id + '\')">Delete</button>' : '') + '</div>');
+    + '<div class="btns" style="margin-top:14px"><button class="btn main" onclick="BM.saveTodo(\'' + (id || '') + '\')">Save</button>' + (id && t.due ? '<button class="btn" onclick="BM.todoIcs(\'' + id + '\')">📅 Add to my calendar</button>' : '') + (id ? '<button class="btn danger" onclick="BM.delTodo(\'' + id + '\')">Delete</button>' : '') + '</div>', function(){ BM._th = { k:!!id, r:!!id, n:!!id }; });
 }
 function saveTodo(id){
   var d = { text:$('teT').value.trim(), due:$('teD').value, repeat:$('teR').value, cat:$('teC').value, notes:$('teN').value.trim() };
@@ -3827,7 +3832,113 @@ document.getElementById('tabs').addEventListener('click', function(e){ var b = e
 document.getElementById('backBtn').addEventListener('click', back);
 
 /* everything the buttons call */
+
+/* ══ v3.3 · 9 Dec 2026 — "Make it think" (Jerry). Each screen that asks for data now uses what the app already knows:
+   past expenses, past jobs, past payments, the price list, the crew's last hours. A guess always shows in words
+   with a "✨" and is one tap to change; a correction is learned because the next guess starts from what was saved.
+   Everything stays on this phone. Old file saved as "Business Manager v3.2 before make-it-think (9 Dec 2026).html". */
+var TH = { a:false, j:false, h:false, k:false, r:false, n:false, p:false };
+function thHint(id, t){ var h = $(id); if(h) h.innerHTML = t ? '✨ ' + esc(t) : ''; }
+function nm(x){ return String(x || '').trim().toLowerCase(); }
+/* — expenses — */
+function lastExp(v){ var k = nm(v), b = null; if(!k) return null; S.expenses.forEach(function(e){ if(nm(e.vendor) === k && e.cat !== 'Personal (not business)' && (!b || e.date >= b.date)) b = e; }); return b; }
+function lastExpLoose(v){ var k = nm(v); if(k.length < 3) return null; var b = null; S.expenses.forEach(function(e){ var x = nm(e.vendor); if(x && (x.indexOf(k) === 0 || k.indexOf(x) === 0) && (!b || e.date >= b.date)) b = e; }); return b; }
+function pastVendors(){ var m = {}; S.expenses.forEach(function(e){ var k = nm(e.vendor); if(!k) return; var o = m[k] || (m[k] = { v:e.vendor, n:0, d:'' }); o.n++; if(e.date >= o.d){ o.d = e.date; o.v = e.vendor; } }); return Object.keys(m).map(function(k){ return m[k]; }).sort(function(a, b){ return b.n - a.n || b.d.localeCompare(a.d); }).slice(0, 6); }
+function vendChips(){ var pv = pastVendors(); TH.pv = pv; return pv.length ? '<div class="chips" style="flex-wrap:wrap;margin-top:6px">' + pv.map(function(x, i){ return '<button type="button" class="chip" onclick="BM.pickVendor(' + i + ')">' + esc(x.v) + '</button>'; }).join('') + '</div>' : ''; }
+function pickVendor(i){ var x = TH.pv && TH.pv[i]; if(!x) return; $('eV').value = x.v; expThink(x.v); }
+function expThink(v){
+  var le = lastExp(v) || lastExpLoose(v), cat = '', say = '';
+  if(le){ cat = le.cat; say = 'Looks like ' + le.cat + (num(le.amount) ? ', ' + money(le.amount) + ' like last time' : '') + ' — based on your last one here.'; }
+  else if(String(v || '').trim()){ cat = guessCat(v); if(cat !== 'Other business') say = 'Looks like ' + cat + ' — from the name.'; else cat = ''; }
+  if(cat && !BM._catTouched && $('eC')) $('eC').value = cat;
+  if(le && !BM._th.a && $('eA') && num(le.amount)) $('eA').value = String(le.amount);
+  if(le && le.jobId && !BM._th.j && $('eJ')){ var j = job(le.jobId); if(j && j.status !== 'lost' && j.status !== 'closed' && $('eJ').querySelector('option[value="' + le.jobId + '"]')){ $('eJ').value = le.jobId; say += ' Same job as before.'; } }
+  thHint('eHint', say);
+}
+/* — customers & jobs — */
+function ph9(p){ var d = String(p || '').replace(/\D/g, ''); return d.length >= 7 ? d.slice(-9) : ''; }
+function twinOf(name, phone, except){ var n = nm(name), p = ph9(phone), f = null; S.customers.forEach(function(c){ if(c.id === except || f) return; if((n && nm(c.name) === n) || (p && ph9(c.phone) === p)) f = c; }); return f; }
+function twinHint(prefix){
+  var el = $(prefix + 'tw'); if(!el) return;
+  var t = twinOf($(prefix + 'n').value, $(prefix + 'p').value, route[0] === 'editcust' ? route[1] : '');
+  if(!t){ el.innerHTML = ''; return; }
+  el.innerHTML = '✨ Looks like ' + esc(t.name) + ' is already in your customers. <button type="button" class="chip" style="min-height:34px;padding:2px 12px" onclick="BM.useTwin(\'' + t.id + '\',\'' + prefix + '\')">Use ' + esc(first(t.name)) + '</button>';
+}
+function useTwin(id, prefix){ if(prefix === 'n'){ $('jc').value = id; toggleNewCust(); } else go('cust/' + id); }
+function recentChips(pre){
+  if(pre || S.customers.length < 3) return '';
+  var last = {}; S.jobs.forEach(function(j){ last[j.customerId] = Math.max(last[j.customerId] || 0, j.num || 0); });
+  var r = S.customers.filter(function(c){ return last[c.id]; }).sort(function(a, b){ return last[b.id] - last[a.id]; }).slice(0, 4);
+  TH.rc = r; return r.length ? '<div class="small muted" style="margin-top:8px">Recent:</div><div class="chips" style="flex-wrap:wrap;margin-top:4px">' + r.map(function(c, i){ return '<button type="button" class="chip" onclick="BM.pickCust(' + i + ')">' + esc(first(c.name)) + '</button>'; }).join('') + '</div>' : '';
+}
+function pickCust(i){ var c = TH.rc && TH.rc[i]; if(!c) return; $('jc').value = c.id; toggleNewCust(); }
+function jobThink(){
+  var cid = $('jc') ? $('jc').value : '', c = cid ? cust(cid) : null, hb = $('jcHint'), chips = $('jtChips'); if(!chips) return;
+  var mine = cid ? S.jobs.filter(function(j){ return j.customerId === cid; }).sort(function(a, b){ return b.num - a.num; }) : [];
+  if(hb) hb.innerHTML = c && c.id ? '✨ ' + (c.address ? '📍 ' + esc(c.address) + ' · ' : '') + (mine.length ? 'last job: ' + esc(mine[0].title) + ' (' + fd(mine[0].created) + ')' : 'first job for ' + esc(first(c.name))) : '';
+  var seen = {}, pick = [];
+  mine.concat(S.jobs.slice().sort(function(a, b){ return b.num - a.num; })).forEach(function(j){ var k = nm(j.title); if(!k || seen[k] || pick.length >= 5) return; seen[k] = 1; pick.push(j); });
+  TH.jt = pick;
+  chips.innerHTML = pick.map(function(j, i){ return '<button type="button" class="chip" onclick="BM.pickTitle(' + i + ')">' + esc(j.title) + '</button>'; }).join('');
+  var lab = $('jt') && $('jt').previousElementSibling;
+  thHint('jtHint', pick.length ? 'Tap one of your earlier jobs to start from it — or just type.' : '');
+}
+function pickTitle(i){
+  var j = TH.jt && TH.jt[i]; if(!j) return; $('jt').value = j.title; var did = ['the name'];
+  if($('jd') && !$('jd').value.trim() && j.desc){ $('jd').value = j.desc; did.push('the details'); }
+  if($('jb') && !$('jb').value.trim() && j.bring){ $('jb').value = j.bring; did.push('what to bring'); }
+  if($('jp') && !$('jp').value.trim() && num(j.price)){ $('jp').value = String(j.price); did.push('the price'); }
+  thHint('jtHint', 'Copied ' + did.join(', ') + ' from #' + j.num + ' — change anything that’s different.');
+}
+/* — payments — */
+function payThink(v){
+  var last = null, cnt = {};
+  S.invoices.forEach(function(x){ (x.payments || []).forEach(function(p){ if(METHODS.indexOf(p.method) < 0) return; cnt[p.method] = (cnt[p.method] || 0) + 1; if(x.customerId === v.customerId && (!last || p.date >= last.date)) last = p; }); });
+  if(last) return { m:last.method, w:first(cust(v.customerId).name) + ' paid by ' + last.method + ' last time' };
+  var ks = Object.keys(cnt).sort(function(a, b){ return cnt[b] - cnt[a]; });
+  return ks.length ? { m:ks[0], w:'Most of your customers pay by ' + ks[0] } : null;
+}
+/* — hours — */
+function hoursThink(jid){
+  var best = null, byWho = {}, ids = S.crew.map(function(c){ return c.id; });
+  S.jobs.forEach(function(j){ (j.times || []).forEach(function(t){ if(ids.indexOf(t.who) < 0) return; var o = byWho[t.who]; if(!o || t.date >= o.date) byWho[t.who] = t; if(j.id === jid && (!best || t.date >= best.date)) best = t; }); });
+  TH.hw = byWho;
+  var any = null; Object.keys(byWho).forEach(function(k){ if(!any || byWho[k].date >= any.date) any = byWho[k]; });
+  var pick = best || any; if(!pick) return { who:ids[0] };
+  var c = S.crew.filter(function(x){ return x.id === pick.who; })[0];
+  return { who:pick.who, h:pick.hours, w:c.name + ' again — ' + pick.hours + ' hours, as last time. Change it if today was different.' };
+}
+function hoursWho(){ var o = (TH.hw || {})[$('lhW').value]; if(o && !BM._th.h){ $('lhH').value = o.hours; thHint('lhHint', 'Last time this person logged ' + o.hours + ' hours.'); } else if(!o && !BM._th.h){ $('lhH').value = ''; thHint('lhHint', ''); } }
+/* — to-dos — */
+function todoThink(txt){
+  var k = nm(txt), hit = null, say = '';
+  if(k.length < 3) { thHint('teH', ''); return; }
+  todos().forEach(function(t){ if(nm(t.text) === k && (!hit || (t.created || '') >= (hit.created || ''))) hit = t; });
+  var cat = '', rep = '', notes = '';
+  if(hit){ cat = hit.cat; rep = hit.repeat; notes = hit.notes; say = 'Same as your earlier “' + hit.text + '” — kind and repeat copied.'; }
+  else if(/tax|irs|941|kra|\bvat\b|paye|nssf|shif|nhif|turnover|quarterly/.test(k)) { cat = 'tax'; say = 'Looks like a tax date.'; }
+  else if(/insur|policy|premium/.test(k)) { cat = 'insurance'; say = 'Looks like insurance.'; }
+  else if(/truck|van\b|vehicle|oil|tire|tyre|inspection|registration|ntsa|plates?|brakes?/.test(k)) { cat = 'vehicle'; say = 'Looks like a vehicle thing.'; }
+  else if(/licen|permit|renew|certificate|bond/.test(k)) { cat = 'license'; rep = 'yearly'; say = 'Looks like a licence — most renew every year.'; }
+  else if(/invoice|pay |payment|loan|bill\b|deposit|collect/.test(k)) { cat = 'money'; say = 'Looks like a money thing.'; }
+  if(cat && !BM._th.k && $('teC')) $('teC').value = cat;
+  if(rep && REPEAT[rep] && !BM._th.r && $('teR')) $('teR').value = rep;
+  if(notes && !BM._th.n && $('teN') && !$('teN').value) $('teN').value = notes;
+  thHint('teH', say);
+}
+/* — price lines — */
+function itemThink(txt){
+  var k = nm(txt), p = null, say = '';
+  if(k.length < 3){ thHint('iH', ''); return; }
+  S.prices.forEach(function(x){ if(!p && nm(x.name) === k) p = x; });
+  if(!p){ var m = S.prices.filter(function(x){ return nm(x.name).indexOf(k) === 0; }); if(m.length === 1) p = m[0]; }
+  if(p){ say = 'In your price list: ' + p.name + (num(p.price) ? ' at ' + money(p.price) : '') + '.'; if(num(p.price) && !BM._th.p && $('iP')) $('iP').value = String(p.price); }
+  else { var pl = null; S.jobs.forEach(function(j){ (j.items || []).forEach(function(l){ if(nm(l.name) === k && num(l.price)) pl = l; }); }); if(pl){ say = 'You charged ' + money(pl.price) + ' for this before.'; if(!BM._th.p && $('iP')) $('iP').value = String(pl.price); } }
+  thHint('iH', say);
+}
+
 window.BM = {
+  _th:TH, twinHint:twinHint, useTwin:useTwin, pickCust:pickCust, jobThink:jobThink, pickTitle:pickTitle, expThink:expThink, pickVendor:pickVendor, hoursWho:hoursWho, todoThink:todoThink, itemThink:itemThink,
   go:go, back:back, closeSheet:closeSheet, relist:relist, guessCat:guessCat, _q:'', _cq:'',
   talkSave:talkSave, talkAI:talkAI, talkJob:talkJob, talkKind:talkKind, suLeave:suLeave, toNeeds:toNeeds, pinAdd:pinAdd, pinSave:pinSave, pinDel:pinDel, pinOpen:pinOpen, impNoTwins:impNoTwins, talkAmbPick:talkAmbPick, talkSplit:talkSplit, talkField:talkField, talkMic:talkMic, talkStart:talkStart, talkPhoto:talkPhoto, talkPlan:talkPlan, talkOpen:talkOpen,
   briefShow:briefShow, briefRead:briefRead, dayText:dayText, dtMin:dtMin, dtGo:dtGo,
