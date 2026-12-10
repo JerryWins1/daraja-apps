@@ -1,4 +1,5 @@
-/* Daraja Store — one shared catalog. v3.7 · 2026-11-26 (store wording: the toolkit bundle card no longer names a price; the donate-mode note says it is approved)
+/* Daraja Store — one shared catalog. v3.8 · 2026-12-10 (every customer app's videos now say the app is free: the free-and-gift line added to Business Manager, Duka, FlipKit and Quick Quote (2-minute and Explain it to me), On Guard (2-minute) and My Circle (Explain it to me); the tester welcome video no longer says apps get "good enough to sell". Feedback Studio, Daraja HQ, the tester training video and Zuri Ops are left silent on purpose — they are tools for Jerry and the testers, not apps anyone is given. All 12 re-recorded by name; Daraja Home's "Explain it to me" recorded for the first time. 151 recorded and current, 0 out of date.)
+  Daraja Store — one shared catalog. v3.7 · 2026-11-26 (store wording: the toolkit bundle card no longer names a price; the donate-mode note says it is approved)
    v3.5 · 2026-11-21 (Jerry: every video says the app is AI-powered — one line added to 103 videos, tied to what that app's ✨ button really does; not on My Safety Plan, The Clubhouse or Daraja HQ, where the house hides the AI. Spliced in his voice: shop/voicemaker.py --splice)
    v3.4 · 2026-11-06 (the Daraja HQ videos show the page instead of its password box — control/?tour=1; the video rules written out below instead of buried in this line)
    v3.3 · 2026-11-06 (every video recorded — 54 of them, incl. the 👋 Karibuni greeting for the testers; voicemaker --check says when one goes stale)
@@ -583,7 +584,8 @@ const APPS = {
     {t:"The customer signs on your phone, standing in their own kitchen. That is the moment most jobs are won or lost.", js:"try{BM.tourShow('jobs')}catch(e){}"},
     {t:"It works with no signal. In a basement, in a crawlspace, out on a site with one bar \u2014 the quote still goes out.", js:"try{BM.tourShow('home')}catch(e){}"},
     "Quick Quote is AI-powered: when you ask, its AI can suggest a price for the job, so the quote goes out sooner and more of your day goes on the work itself.",
-    {t:"And if you later want invoices, receipts and profit, turning on the full office keeps every quote, price and signature. Nothing is retyped. Go and try it \u2014 you cannot break the example.", js:"try{BM.tourShow('home')}catch(e){}"}
+    "Quick Quote is free. A donation is optional, and it helps orphans and students in Kenya, through Loving InDeed.",
+   {t:"And if you later want invoices, receipts and profit, turning on the full office keeps every quote, price and signature. Nothing is retyped. Go and try it \u2014 you cannot break the example.", js:"try{BM.tourShow('home')}catch(e){}"}
   ]} },
   name:'Quick Quote', em:'🧾', sub:"a price for the job in one minute", fresh:true, cat:'work', price:'$49 a year', testing:true,
   tag:"Describe the job and it writes a priced quote from your own price list. The customer can sign it on your phone. It works with no signal.",
@@ -609,6 +611,7 @@ const APPS = {
    {t:'The customer signs on your phone, standing in their own kitchen.', js:"try{BM.tourShow('job/j3');}catch(e){}", point:".steps"},
    {t:'It works with no signal \u2014 a basement, a crawlspace, a site with one bar. The quote still goes out.', js:"try{BM.tourShow('home');}catch(e){}"},
    "Quick Quote is AI-powered: when you ask, its AI can suggest a price for the job, so the quote goes out sooner and more of your day goes on the work itself.",
+   "Quick Quote is free, and so is the full office. A gift to Loving InDeed is welcome, and never required.",
    {t:'It is the quotes-only edition of Business Manager. Turn on the full office any time and every quote comes with you.', js:"try{BM.tourShow('more');}catch(e){}"}
   ]
  },
@@ -634,7 +637,8 @@ const APPS = {
     {t:"It opens in your phone's browser. Nothing to install, no account to make, and what you type stays on your phone.", js:"try{BM.tourShow('home')}catch(e){}"},
    "New in November: every message to a customer can go by WhatsApp as well as by text or email. On the Kenya edition it opens that customer's own WhatsApp; elsewhere it asks you which chat.",
     "Business Manager is AI-powered: when you ask, its AI can price a job, read a receipt or a statement, and polish a message to a customer, so less paperwork gets between you and your work.",
-    {t:"If all you want is quotes, start in quotes-only mode and the rest stays out of your way until you ask for it. That is the whole app. Go and try it with this example business \u2014 you cannot break anything.", js:"try{BM.tourShow('home')}catch(e){}"}
+    "Business Manager is free. A donation is optional, and it helps orphans and students in Kenya, through Loving InDeed.",
+   {t:"If all you want is quotes, start in quotes-only mode and the rest stays out of your way until you ask for it. That is the whole app. Go and try it with this example business \u2014 you cannot break anything.", js:"try{BM.tourShow('home')}catch(e){}"}
   ]} },
   name:'Business Manager', em:'🧰', sub:"the office for a one-truck business", fresh:true, cat:'work', price:'$149 a year', testing:true,
   tag:"For a plumber, painter or builder who works alone. Write quotes the customer can sign, send invoices, keep receipts by job, and see what you earned.",
@@ -668,6 +672,7 @@ const APPS = {
    {t:'To-dos carry the dates that cost you money if you miss them \u2014 truck registration, insurance renewal, the quarterly estimated taxes.', js:"try{BM.tourShow('todo');}catch(e){}"},
    {t:"New in November: the send row has a WhatsApp button next to Text it, and the invoice page your customer opens has one too — so they can send their M-Pesa code straight back.", js:"try{BM.tourShow('job/j3');}catch(e){}"},
    "Business Manager is AI-powered: when you ask, its AI can price a job, read a receipt or a statement, and polish a message to a customer, so less paperwork gets between you and your work.",
+   "Business Manager is free. If it helps your business, a gift to Loving InDeed is welcome, and never required.",
    {t:'It opens in your phone browser. Nothing to install, no account, and what you type stays on your phone.', js:"try{BM.tourShow('home');}catch(e){}"}
   ]
  },
@@ -742,7 +747,7 @@ const APPS = {
         "js": "try{window.scrollTo(0,0);}catch(e){} try{go('try');}catch(e){}"
       },
       {
-        "t": "Every app that gets good enough to sell helps a student in Kenya stay in school. That is what the testing is for. Not for us — for them."
+        "t": "Every app you help get right is free for everyone who uses it, and the gifts people send help a student in Kenya stay in school. That is what the testing is for. Not for us — for them."
       },
       "And Daraja apps are AI-powered: nearly every one has a sparkle button in the corner that asks an AI about the screen, to help people manage their day and do their work better.",
       {
@@ -2510,6 +2515,7 @@ const APPS = {
    {t:'And anyone you mark private never appears, with every switch turned on. Walt is marked private. Read those words and you will not find him.', point:"#preview"},
    {t:'What My Circle will not do: it will not send anything by itself. Everything is held on this phone, there is no account, and when an app wants to use it a tick box appears that says Include My Circle. Untick it and nothing goes.', point:".promise"},
    {t:'And if you ever want it gone, one button at the bottom erases it from this phone for good.', point:"#eraseBtn"},
+   "My Circle is free. A donation is optional.",
    {t:'That is My Circle. Fill it in once, and every Daraja app you own stops asking who your family is.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"#people"}
   ]} },
   lines:[
@@ -2556,6 +2562,7 @@ const APPS = {
    {t:'When it sells, tap Sold and type what you actually got. Not the asking price — what landed in your hand.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"#worthBig"},
    'There is a selling-safely card too: meet in public, take cash, trust your gut. Read it once.',
    'Nothing leaves your phone. No account, no listing fees to us, and we never see what you sold or what you got for it.',
+   "FlipKit is free. A donation is optional.",
    {t:'That is FlipKit. Go and add the thing you almost sold last spring — it is still in the garage.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"#worthBig"}
   ]} },
   lines:[
@@ -2567,6 +2574,7 @@ const APPS = {
    {t:"You tap copy, paste it into Facebook Marketplace, and the whole job took about ninety seconds.", point:"#notes"},
    {t:"Meanwhile the big number at the top shows what all of your stuff is worth together, and every time something sells, the cash line climbs. That number gets addictive in the best way.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#worthBig"},
    "There is even a selling-safely card: meet in public, take cash, and trust your gut.",
+   "FlipKit is free. If it helps you clear the garage, a gift to Loving InDeed is welcome, and never required.",
    {t:"Your first flip shows you how it works, and everything after that is yours. Go add the thing you almost sold last spring.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#worthBig"}
   ],
   train:[
@@ -2698,6 +2706,7 @@ const APPS = {
    {"t": "For the email from your daughter, tap Help me answer. Say what you mean in your own words, and it writes a kind reply. Nothing is sent until you tap Send, and then say yes.", "js": "try{porchTour.scene('reply')}catch(e){}", "point": "#f-draft"},
    {"t": "There is a to-do list with big check boxes, a place to talk with your helper, and a board where the family can leave notes. Every question can be read out loud, and the words come in three sizes.", "js": "try{porchTour.scene('todo')}catch(e){}", "point": ".todo"},
    {"t": "Sorting your real Gmail, talking with your helper and the family board all work when you open On Guard inside Claude, with your own Claude account. The try-it page below shows example emails, so you can see how it works first.", "js": "try{porchTour.scene('home')}catch(e){}", "point": ".card .btn-big"},
+   "On Guard is free. A gift to Loving InDeed is welcome, and never required.",
    "If you know someone who dreads their inbox, show them this one. Try it below."],
   name:'On Guard', em:'🏮', sub:"sort your email and spot scams", cat:'later', price:'$29 one-time', testing:true, fresh:true, video:true,
   tag:"It sorts your email into what needs an answer, what can wait, and what looks like a scam. It can read mail to you and help you write back. This page shows example mail; to sort your own Gmail you open it inside Claude.",
@@ -2732,7 +2741,8 @@ const APPS = {
     {"t": "Bills: rent, wages and internet each month. Paying a bill also records it as money out.", "js": "try{closeSheet();}catch(e){} try{go('money','bills');window.scrollTo(0,0);}catch(e){}", "point": "#billList"},
     {"t": "The report writes itself: sales, profit, money out, the cash count, deni, low stock and offers. Copy it to WhatsApp.", "js": "try{closeSheet();}catch(e){} try{go('money','report');window.scrollTo(0,0);}catch(e){}", "point": "#repText"},
     "Duka is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so less time goes on the books and more on your work.",
-    {"t": "That is Duka: sell, keep stock, count the cash, remember who owes, and bring customers back. Asante for watching.", "js": "try{closeSheet();}catch(e){} try{go('today');window.scrollTo(0,0);}catch(e){}"}
+    "Duka is free. A donation is optional.",
+   {"t": "That is Duka: sell, keep stock, count the cash, remember who owes, and bring customers back. Asante for watching.", "js": "try{closeSheet();}catch(e){} try{go('today');window.scrollTo(0,0);}catch(e){}"}
   ]} },
   name:'Duka', em:'📱', sub:"run a phone shop from your phone", fresh:true, cat:'work', also:['kenya'], price:'', testing:true,
   tag:"For a phone and electronics shop in Kenya. Record each sale, keep count of stock, count the cash each evening, and track repairs and debts. It works with no signal.",
@@ -2751,7 +2761,8 @@ const APPS = {
     {"t": "Every evening, count the cash. Duka tells you if the drawer is short.", "js": "try{closeSheet();}catch(e){} try{go('money','cash');window.scrollTo(0,0);}catch(e){}", "point": "#countCard"},
     {"t": "Money out, bills and the M-Pesa paste keep every shilling recorded.", "js": "try{closeSheet();}catch(e){} try{go('money','out');window.scrollTo(0,0);}catch(e){}", "point": "#oMsg"},
     "Duka is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so less time goes on the books and more on your work.",
-    {"t": "And the weekly report writes itself. Copy it to WhatsApp. That's Duka.", "js": "try{closeSheet();}catch(e){} try{go('money','report');window.scrollTo(0,0);}catch(e){}", "point": "#repText"}
+    "Duka is free. If it helps your shop, a gift to Loving InDeed is welcome, and never required.",
+   {"t": "And the weekly report writes itself. Copy it to WhatsApp. That's Duka.", "js": "try{closeSheet();}catch(e){} try{go('money','report');window.scrollTo(0,0);}catch(e){}", "point": "#repText"}
   ],
   train:[
     {"t": "Step by step: setting up Duka and using it every day.", "js": "try{closeSheet();}catch(e){} try{go('today');window.scrollTo(0,0);}catch(e){}"},
