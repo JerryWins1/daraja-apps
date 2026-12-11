@@ -1,4 +1,6 @@
-/* Daraja Store — one shared catalog. v3.7 · 2026-11-26 (store wording: the toolkit bundle card no longer names a price; the donate-mode note says it is approved)
+/* Daraja Store — one shared catalog. v3.9 · 2026-12-10 (Daraja Home's three videos rewritten from scratch: the front door was rebuilt into a simple My apps list in v2.0 (4 Dec) and its videos still described the old shelves-and-frame page — every step targeted #host, #nav, #frameOut, #shelfView .grid and h2.shelf and called showShelf(), openApp() and closeApp(), none of which exist on home/index.html any more, so all three failed every visual check. The new scripts walk the real page: header, h1, #note, #list, .empty, .app, a.btn, #putBtn and .foot, seeding and emptying the list with parent.tourSet('dj_myapps', …) + draw() so the empty state and a filled list can both be shown. Overview 13 lines, setup 9, Explain it to me 17. The free-and-gift line also added to the four tools left silent in v3.8 — Feedback Studio (all three), Daraja HQ (Explain it to me), Zuri Ops (both) and the tester kickoff — and to the Business Manager Kenya explainer, so all 42 apps and tools with videos now say the apps are free. 11 re-recorded by name. 151 recorded and current, 0 out of date.)
+  v3.8 · 2026-12-10 (every customer app's videos now say the app is free: the free-and-gift line added to Business Manager, Duka, FlipKit and Quick Quote (2-minute and Explain it to me), On Guard (2-minute) and My Circle (Explain it to me); the tester welcome video no longer says apps get "good enough to sell". All 12 re-recorded by name; Daraja Home's "Explain it to me" recorded for the first time.)
+  Daraja Store — one shared catalog. v3.7 · 2026-11-26 (store wording: the toolkit bundle card no longer names a price; the donate-mode note says it is approved)
    v3.5 · 2026-11-21 (Jerry: every video says the app is AI-powered — one line added to 103 videos, tied to what that app's ✨ button really does; not on My Safety Plan, The Clubhouse or Daraja HQ, where the house hides the AI. Spliced in his voice: shop/voicemaker.py --splice)
    v3.4 · 2026-11-06 (the Daraja HQ videos show the page instead of its password box — control/?tour=1; the video rules written out below instead of buried in this line)
    v3.3 · 2026-11-06 (every video recorded — 54 of them, incl. the 👋 Karibuni greeting for the testers; voicemaker --check says when one goes stale)
@@ -282,6 +284,7 @@ const APPS = {
          {
            "t": "There are two more videos about this page, and they are in the Videos tab under Daraja HQ. One is how the apps get made and looked after. The other goes through every rule we work by, so you know what is in there."
          },
+         'Every Daraja app is free to the people who use it, and a gift to Loving InDeed is welcome, and never required.',
          {
            "t": "If you ever feel lost, open Daraja HQ and start at Apps. Everything else is one tap from here. That is the whole page — there is nothing else to learn."
          }
@@ -583,7 +586,8 @@ const APPS = {
     {t:"The customer signs on your phone, standing in their own kitchen. That is the moment most jobs are won or lost.", js:"try{BM.tourShow('jobs')}catch(e){}"},
     {t:"It works with no signal. In a basement, in a crawlspace, out on a site with one bar \u2014 the quote still goes out.", js:"try{BM.tourShow('home')}catch(e){}"},
     "Quick Quote is AI-powered: when you ask, its AI can suggest a price for the job, so the quote goes out sooner and more of your day goes on the work itself.",
-    {t:"And if you later want invoices, receipts and profit, turning on the full office keeps every quote, price and signature. Nothing is retyped. Go and try it \u2014 you cannot break the example.", js:"try{BM.tourShow('home')}catch(e){}"}
+    "Quick Quote is free. A donation is optional, and it helps orphans and students in Kenya, through Loving InDeed.",
+   {t:"And if you later want invoices, receipts and profit, turning on the full office keeps every quote, price and signature. Nothing is retyped. Go and try it \u2014 you cannot break the example.", js:"try{BM.tourShow('home')}catch(e){}"}
   ]} },
   name:'Quick Quote', em:'🧾', sub:"a price for the job in one minute", fresh:true, cat:'work', price:'$49 a year', testing:true,
   tag:"Describe the job and it writes a priced quote from your own price list. The customer can sign it on your phone. It works with no signal.",
@@ -609,6 +613,7 @@ const APPS = {
    {t:'The customer signs on your phone, standing in their own kitchen.', js:"try{BM.tourShow('job/j3');}catch(e){}", point:".steps"},
    {t:'It works with no signal \u2014 a basement, a crawlspace, a site with one bar. The quote still goes out.', js:"try{BM.tourShow('home');}catch(e){}"},
    "Quick Quote is AI-powered: when you ask, its AI can suggest a price for the job, so the quote goes out sooner and more of your day goes on the work itself.",
+   "Quick Quote is free, and so is the full office. A gift to Loving InDeed is welcome, and never required.",
    {t:'It is the quotes-only edition of Business Manager. Turn on the full office any time and every quote comes with you.', js:"try{BM.tourShow('more');}catch(e){}"}
   ]
  },
@@ -634,7 +639,8 @@ const APPS = {
     {t:"It opens in your phone's browser. Nothing to install, no account to make, and what you type stays on your phone.", js:"try{BM.tourShow('home')}catch(e){}"},
    "New in November: every message to a customer can go by WhatsApp as well as by text or email. On the Kenya edition it opens that customer's own WhatsApp; elsewhere it asks you which chat.",
     "Business Manager is AI-powered: when you ask, its AI can price a job, read a receipt or a statement, and polish a message to a customer, so less paperwork gets between you and your work.",
-    {t:"If all you want is quotes, start in quotes-only mode and the rest stays out of your way until you ask for it. That is the whole app. Go and try it with this example business \u2014 you cannot break anything.", js:"try{BM.tourShow('home')}catch(e){}"}
+    "Business Manager is free. A donation is optional, and it helps orphans and students in Kenya, through Loving InDeed.",
+   {t:"If all you want is quotes, start in quotes-only mode and the rest stays out of your way until you ask for it. That is the whole app. Go and try it with this example business \u2014 you cannot break anything.", js:"try{BM.tourShow('home')}catch(e){}"}
   ]} },
   name:'Business Manager', em:'🧰', sub:"the office for a one-truck business", fresh:true, cat:'work', price:'$149 a year', testing:true,
   tag:"For a plumber, painter or builder who works alone. Write quotes the customer can sign, send invoices, keep receipts by job, and see what you earned.",
@@ -668,6 +674,7 @@ const APPS = {
    {t:'To-dos carry the dates that cost you money if you miss them \u2014 truck registration, insurance renewal, the quarterly estimated taxes.', js:"try{BM.tourShow('todo');}catch(e){}"},
    {t:"New in November: the send row has a WhatsApp button next to Text it, and the invoice page your customer opens has one too — so they can send their M-Pesa code straight back.", js:"try{BM.tourShow('job/j3');}catch(e){}"},
    "Business Manager is AI-powered: when you ask, its AI can price a job, read a receipt or a statement, and polish a message to a customer, so less paperwork gets between you and your work.",
+   "Business Manager is free. If it helps your business, a gift to Loving InDeed is welcome, and never required.",
    {t:'It opens in your phone browser. Nothing to install, no account, and what you type stays on your phone.', js:"try{BM.tourShow('home');}catch(e){}"}
   ]
  },
@@ -742,7 +749,7 @@ const APPS = {
         "js": "try{window.scrollTo(0,0);}catch(e){} try{go('try');}catch(e){}"
       },
       {
-        "t": "Every app that gets good enough to sell helps a student in Kenya stay in school. That is what the testing is for. Not for us — for them."
+        "t": "Every app you help get right is free for everyone who uses it, and the gifts people send help a student in Kenya stay in school. That is what the testing is for. Not for us — for them."
       },
       "And Daraja apps are AI-powered: nearly every one has a sparkle button in the corner that asks an AI about the screen, to help people manage their day and do their work better.",
       {
@@ -772,50 +779,54 @@ const APPS = {
    {t:"One last thing. The Testers' List is a shared page: the apps to try, what the other testers found, and what got fixed. Tick I tried it when you finish an app.", js:"try{hideReport();var k=JSON.parse(sessionStorage.getItem('__djDemo')||'null');if(k){['dj_ourtable_v1','feedback_studio_v1'].forEach(function(n,i){var v=i?k.f:k.o;if(v==null)localStorage.removeItem(n);else localStorage.setItem(n,v);});sessionStorage.removeItem('__djDemo');setTimeout(function(){location.reload();},1500);}}catch(e){}"},
    "That is all there is. Open an app in the tester. Use it. Point at what is wrong. Say why. Send it. Thank you. Every app that gets better because of you helps a student in Kenya stay in school."]
  },
-
  home: {
-  extra:{ firsttime:{title:'Explain it to me', sub:'About three minutes, for a first-timer: what the front door is, and why you would put it on your phone. Sound on.', lines:[
-   {t:'Welcome. This explains Daraja itself — not one of the apps, but the front door they all live behind.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"#host"},
-   {t:'Daraja means bridge in Swahili. That is the whole idea: a short way across from where you are to the thing you were trying to do.', point:"#host"},
-   {t:'Here is the problem it solves. Once you are using three or four small apps, you stop being able to find them. They scatter across your phone, buried in folders, and you end up not using the ones you liked.', point:"#host"},
-   {t:'Daraja is one page that holds them all. Put it on your home screen once, and it is the only icon you need.', js:"try{showShelf('home');}catch(e){}", point:"h2.shelf"},
-   {t:'The apps you use sit together under Mine, so the ones you actually open are the ones you see first.', point:"#shelfView .grid"},
-   {t:'Tap one and it opens right there inside Daraja, with a back arrow to bring you home again. No hunting, no going back to a browser.', js:"try{openApp('everyday');}catch(e){}", point:"#frame .bar button"},
-   {t:'If you would rather give an app its own window, there is open on its own — handy for the one you live in all day.', point:"#frameOut"},
-   {t:'New apps turn up here by themselves as they are built. Nothing to update, nothing to reinstall.', js:"try{closeApp();showShelf('home');}catch(e){}", point:"#shelfView .grid"},
-   {t:'It works with no signal. Once it has loaded, it keeps working on a train, in a basement, or out where the bars run out.', js:"try{showShelf('church');}catch(e){}", point:"h2.shelf"},
-   {t:'Nothing is sent anywhere. No account to make, no password, no ads. What each app knows stays on your phone.', point:"#nav"},
-   {t:'Two links sit at the bottom: the store, for anything you have not got yet, and what’s new, for what has changed lately.', js:"try{window.scrollTo(0,document.body.scrollHeight);}catch(e){}", point:".foot"},
-   {t:'Daraja itself is free, and always will be. Right now every app in it is free too.', point:".foot"},
-   {t:'If an app helps you, you can give a suggested donation to Loving Indeed, a charity. It is optional, and nothing is locked if you do not.', point:".foot"},
-   "Daraja is AI-powered too: when you are not sure, tap the sparkle button in the corner, and an AI tells you which app to open, so your day starts in the right place.",
-   {t:'That is the front door. Add it to your home screen, and everything else is one tap away.', js:"try{showShelf('home');window.scrollTo(0,0);}catch(e){}", point:"h2.shelf"}
+  extra:{ firsttime:{title:'Explain it to me', sub:'About three minutes, for a first-timer: what the front door is, how it fills itself, and why you would put it on your phone. Sound on.', lines:[
+   {t:'Welcome. This explains Daraja itself — not one of the apps, but the front door they all live behind.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"#list"},
+   {t:'Daraja means bridge in Swahili. That is the whole idea: a short way across from where you are to the thing you were trying to do.', point:"header"},
+   {t:'Here is the problem it solves. Once you are using three or four small apps, you stop being able to find them. They scatter across your phone, buried in folders, and you end up not using the ones you liked.', point:"header"},
+   {t:'So Daraja is one page, called My apps, and it holds every app this phone has opened.', point:"h1"},
+   {t:'On a brand new phone it is empty, and it says so plainly: no apps here yet.', js:"try{parent.tourSet('dj_myapps','{}');draw();}catch(e){}", point:".empty"},
+   {t:'Use a few apps and the page fills itself. You never add anything by hand, and there is no list to tidy.', js:"try{parent.tourSet('dj_myapps',JSON.stringify({'ourtable':{t:4,m:'',n:'Our Table'},'thekey':{t:3,m:'',n:'The Key'},'ahead-of-it':{t:2,m:'',n:'Ahead of It'},'ff':{t:1,m:'',n:'My Scores'}}));draw();}catch(e){}", point:"#list"},
+   {t:'Each row is one app — its picture, its name, and one line saying what it is for.', point:".app"},
+   {t:'Tap the row and the app opens. Your phone’s own back arrow brings you here again.', point:".app"},
+   {t:'The app you used last sits at the top, so the one you are in and out of all day is always the first thing under your thumb.', point:"#list"},
+   {t:'Below the list is one button to the store, for anything you have not got yet.', point:"a.btn"},
+   {t:'And this one puts Daraja on your phone, so it sits beside your other apps as a picture. You do that once, and then the button goes away.', js:"try{document.getElementById('putBtn').hidden=false;}catch(e){}", point:"#putBtn"},
+   {t:'New apps turn up as they are built. Nothing to update, nothing to reinstall.', point:"#list"},
+   {t:'It works with no signal. Once an app has loaded, it keeps working on a train, in a basement, or out where the bars run out.', js:"try{window.scrollTo(0,document.body.scrollHeight);}catch(e){}", point:".foot"},
+   {t:'Nothing is sent anywhere. No account to make, no password, no ads. What each app knows stays on your phone.', point:".foot"},
+   'Daraja is AI-powered too: when you are not sure, tap the sparkle button in the corner, and ask it a question about the screen you are on.',
+   {t:'Every app in Daraja is free. If one helps you, a gift to Loving InDeed is welcome, and never required.', point:".foot"},
+   {t:'That is the front door. Put it on your home screen, and everything else is one tap away.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"header"}
   ]} },
   name:'Daraja', em:'🌉', sub:"all your apps in one place", fresh:true, cat:'free', price:'Free', testing:true,
   tag:"One page that holds every app you use from this store, so you only need one picture on your phone.",
   try:BASE+'home/',
   train:[
-   {t:'Setting up your front door — about three minutes, once.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"#host"},
-   {t:'Open Daraja in your phone’s browser. That link is the only address you need to remember.', point:"#host"},
-   {t:'Now put it on your home screen. On an iPhone, tap the share button and choose Add to Home Screen. On Android, open the browser menu and choose Install or Add to Home screen.', point:"#host"},
-   {t:'That gives you a Daraja icon beside your other apps. From then on it opens straight up, with no address bar in the way.', js:"try{showShelf('home');}catch(e){}", point:"h2.shelf"},
-   {t:'Tap any app once to start using it, and it joins Mine so it is waiting for you next time.', point:"#shelfView .grid"},
-   {t:'There is also open on its own, which gives an app its own window for the day. It is the same app and the same information \u2014 the one Daraja icon is still all you need to add.', js:"try{openApp('everyday');}catch(e){}", point:"#frameOut"},
-   "Daraja is AI-powered too: when you are not sure, tap the sparkle button in the corner, and an AI tells you which app to open, so your day starts in the right place.",
-   {t:'That is the whole setup. New apps will appear on their own, so there is nothing to come back and do.', js:"try{closeApp();showShelf('home');}catch(e){}", point:"#nav"}
+   {t:'Setting up your front door — about two minutes, once.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"#list"},
+   {t:'Open Daraja in your phone’s browser. This page is the only address you need to remember.', point:"header"},
+   {t:'Scroll down to the button that says put Daraja on my phone, and tap it. The steps for your own phone come up one at a time.', js:"try{document.getElementById('putBtn').hidden=false;}catch(e){}", point:"#putBtn"},
+   {t:'That gives you a Daraja picture beside your other apps. From then on it opens straight up, with no address bar in the way.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"header"},
+   {t:'The first time, the list is empty. That is right — it fills itself.', js:"try{parent.tourSet('dj_myapps','{}');draw();}catch(e){}", point:".empty"},
+   {t:'Tap see all the apps to go to the store, and open anything you like the look of.', point:"a.btn"},
+   {t:'Come back to Daraja and the apps you opened are waiting here, newest first. Nothing to add by hand.', js:"try{parent.tourSet('dj_myapps',JSON.stringify({'ourtable':{t:4,m:'',n:'Our Table'},'thekey':{t:3,m:'',n:'The Key'},'ahead-of-it':{t:2,m:'',n:'Ahead of It'},'ff':{t:1,m:'',n:'My Scores'}}));draw();}catch(e){}", point:"#list"},
+   'Daraja is AI-powered too: when you are not sure, tap the sparkle button in the corner, and ask it a question about the screen you are on.',
+   {t:'That is the whole setup. New apps appear on their own, so there is nothing to come back and do.', js:"try{window.scrollTo(0,document.body.scrollHeight);}catch(e){}", point:".foot"}
   ],
   lines:[
-   {t:'This is Daraja — your family of apps behind one front door.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"#host"},
-   {t:'Daraja means bridge in Swahili.', point:"#host"},
-   {t:'Once you are using three or four small apps, you stop being able to find them. They scatter across your phone and you quietly stop using them.', point:"#host"},
-   {t:'This is one page that holds them all. Add it to your home screen and it is the only icon you need.', js:"try{showShelf('home');}catch(e){}", point:"h2.shelf"},
-   {t:'The apps you use gather under Mine, so what you actually open is what you see first.', point:"#shelfView .grid"},
-   {t:'Tap one and it opens inside Daraja, with a back arrow home. Or open it on its own if you prefer its own window.', js:"try{openApp('everyday');}catch(e){}", point:"#frameOut"},
-   {t:'New apps appear here by themselves. Nothing to update, nothing to reinstall.', js:"try{closeApp();showShelf('home');}catch(e){}", point:"#shelfView .grid"},
-   {t:'It works with no signal, and nothing is sent anywhere — no account, no password, no ads.', point:"#nav"},
-   {t:'Daraja is free and always will be, and right now so is every app in it.', js:"try{window.scrollTo(0,document.body.scrollHeight);}catch(e){}", point:".foot"},
-   "Daraja is AI-powered too: when you are not sure, tap the sparkle button in the corner, and an AI tells you which app to open, so your day starts in the right place.",
-   {t:'If an app helps you, you can give a suggested donation to Loving Indeed, a charity. It is optional, and the app is yours either way.', point:".foot"}
+   {t:'This is Daraja — every app you use, behind one picture on your phone.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"#list"},
+   {t:'Daraja means bridge in Swahili: a short way across from where you are to the thing you were trying to do.', point:"header"},
+   {t:'On a new phone the page is empty, and it says so. There is nothing to set up.', js:"try{parent.tourSet('dj_myapps','{}');draw();}catch(e){}", point:".empty"},
+   {t:'Open an app from the store and it appears here. This is the page once you have used a few.', js:"try{parent.tourSet('dj_myapps',JSON.stringify({'ourtable':{t:4,m:'',n:'Our Table'},'thekey':{t:3,m:'',n:'The Key'},'ahead-of-it':{t:2,m:'',n:'Ahead of It'},'ff':{t:1,m:'',n:'My Scores'}}));draw();}catch(e){}", point:"#list"},
+   {t:'Each row is one app: its picture, its name, and one line about what it does. Tap it and the app opens.', point:".app"},
+   {t:'The one you used last is at the top, so the app you live in is always the first thing under your thumb.', point:"#list"},
+   {t:'Under the list is one button to the store, for anything you have not got yet.', point:"a.btn"},
+   {t:'And this one puts Daraja on your phone as a picture. You do that once.', js:"try{document.getElementById('putBtn').hidden=false;}catch(e){}", point:"#putBtn"},
+   {t:'New apps turn up here as they are built. Nothing to update, nothing to reinstall.', point:"#list"},
+   {t:'It works with no signal, and nothing is sent anywhere — no account, no password, no ads.', js:"try{window.scrollTo(0,document.body.scrollHeight);}catch(e){}", point:".foot"},
+   'Daraja is AI-powered too: when you are not sure, tap the sparkle button in the corner, and ask it a question about the screen you are on.',
+   {t:'Every app in Daraja is free. If one helps you, a gift to Loving InDeed is welcome, and never required.', point:".foot"},
+   {t:'That is the front door. One picture on your phone, and everything else is one tap away.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"header"}
   ]
  },
  everyday: {
@@ -1462,6 +1473,7 @@ const APPS = {
     "A good comment is short and specific. Not, this is bad. Better: I did not understand the word variable in the second box.",
     "Your comments stay on your device until you clear them. If you come back later, it asks whether to keep adding or start fresh. There is no account.",
     "Feedback Studio is the tool my testers use to tell me what they find.",
+    'Every Daraja app is free to the people who use it, and a gift to Loving InDeed is welcome, and never required.',
     "That is all you need. Open an app, talk while you use it, and let the report do the remembering."]} },
   train:[
    {"t": "Using Feedback Studio for the first time. Here is the whole routine. It works on a phone or a computer.", "js": "try{ var af=document.getElementById('appframe'); if(af && af.style.display==='none' && !document.getElementById('vidWel')){ var w=document.createElement('style'); w.id='vidWel'; w.textContent='#welcome{display:flex!important}'; document.head.appendChild(w); } }catch(e){} try{ if(!document.getElementById('vidHide')){ var s=document.createElement('style'); s.id='vidHide'; s.textContent='#djStart,#djTip{display:none!important}'; document.head.appendChild(s); } }catch(e){} try{ if(document.body.classList.contains('fsSideOn')) document.getElementById('fsSideBtn').click(); }catch(e){}"},
@@ -1473,6 +1485,7 @@ const APPS = {
    {"t": "Step six: tap Comments to see everything you said. If voice will not work, type in the box and tap Add.", "point": "#fsSideBtn", "js": "try{ if(!document.body.classList.contains('fsSideOn')) document.getElementById('fsSideBtn').click(); }catch(e){}"},
    {"t": "Step seven: pick who the report is for here: Claude, ChatGPT, Gemini, or my developer.", "point": "#repFor"},
    {"t": "Step eight: tap I'm done, build the report. Then Copy to clipboard, or Download, and paste it wherever it needs to go.", "point": "#actions .btn.green"},
+   'Every Daraja app is free to the people who use it, and a gift to Loving InDeed is welcome, and never required.',
    {"t": "You will know it worked when the report reads your own words back with their times. That is a finished session. Tap Start screen at the top to review the next app.", "js": "try{ if(document.body.classList.contains('fsSideOn')) document.getElementById('fsSideBtn').click(); }catch(e){}"}],
   lines:[
    {"t": "This is Feedback Studio, for anyone who builds apps, and anyone who tests them.", "js": "try{ var af=document.getElementById('appframe'); if(af && af.style.display==='none' && !document.getElementById('vidWel')){ var w=document.createElement('style'); w.id='vidWel'; w.textContent='#welcome{display:flex!important}'; document.head.appendChild(w); } }catch(e){} try{ if(!document.getElementById('vidHide')){ var s=document.createElement('style'); s.id='vidHide'; s.textContent='#djStart,#djTip{display:none!important}'; document.head.appendChild(s); } }catch(e){} try{ if(document.body.classList.contains('fsSideOn')) document.getElementById('fsSideBtn').click(); }catch(e){}"},
@@ -1486,6 +1499,7 @@ const APPS = {
    {"t": "The benefit: honest feedback in five minutes, instead of a meeting nobody schedules. One session can save a week of guessing.", "js": "try{ if(document.body.classList.contains('fsSideOn')) document.getElementById('fsSideBtn').click(); }catch(e){}"},
    "Your comments stay on your own device. There is no account to make.",
    "If you build anything, it saves you an afternoon of notes.",
+   'Every Daraja app is free to the people who use it, and a gift to Loving InDeed is welcome, and never required.',
    "Try it below, on any app you like."],
   name:'Feedback Studio', em:'🎙', sub:'talk while you test', cat:'off', off: 'on hold, Jerry 23 Nov 2026 (was on the work shelf)', price:'$12', testing:true,
   tag:'Use an app, talk out loud — your voice becomes the builder\'s to-do list',
@@ -1701,6 +1715,7 @@ const APPS = {
    {t:"During the day: log each expense and payment as it happens. It works with no signal; everything waits.", js:"try{go('bills');}catch(e){}"},
    {t:"It learns your habits and warns you before the float runs out.", js:"try{go('today');}catch(e){}", point:"#alerts"},
    "Zuri Ops is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so your field team gets more done at work.",
+   'Every Daraja app is free to the people who use it, and a gift to Loving InDeed is welcome, and never required.',
    {t:"Friday: the Friday Report builds itself — and when the phone finds internet, everything syncs to the HQ dashboard on its own.", js:"try{go('report');}catch(e){}"}],
   lines:[
    {t:"This is Zuri Ops — built for a real internet company in Maai Mahiu, Kenya.", js:"try{go('today');}catch(e){}"},
@@ -1709,6 +1724,7 @@ const APPS = {
    {t:"Built for teams that work where the signal doesn't — everything works offline first.", js:"try{go('bills');}catch(e){}"},
    "If you run a small field team anywhere in the world, this pattern fits you too. Ask us.",
    "Zuri Ops is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so your field team gets more done at work.",
+   'Every Daraja app is free to the people who use it, and a gift to Loving InDeed is welcome, and never required.',
    {t:"Try the demo below and see a day in the field.", js:"try{go('today');}catch(e){}"}]},
  compass: {
   extra:{ firsttime:{title:"Explain it to me", sub:"About four minutes, for a first-timer: what it is for, who it helps, and every main screen. Sound on.", lines:[
@@ -2510,6 +2526,7 @@ const APPS = {
    {t:'And anyone you mark private never appears, with every switch turned on. Walt is marked private. Read those words and you will not find him.', point:"#preview"},
    {t:'What My Circle will not do: it will not send anything by itself. Everything is held on this phone, there is no account, and when an app wants to use it a tick box appears that says Include My Circle. Untick it and nothing goes.', point:".promise"},
    {t:'And if you ever want it gone, one button at the bottom erases it from this phone for good.', point:"#eraseBtn"},
+   "My Circle is free. A donation is optional.",
    {t:'That is My Circle. Fill it in once, and every Daraja app you own stops asking who your family is.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"#people"}
   ]} },
   lines:[
@@ -2556,6 +2573,7 @@ const APPS = {
    {t:'When it sells, tap Sold and type what you actually got. Not the asking price — what landed in your hand.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"#worthBig"},
    'There is a selling-safely card too: meet in public, take cash, trust your gut. Read it once.',
    'Nothing leaves your phone. No account, no listing fees to us, and we never see what you sold or what you got for it.',
+   "FlipKit is free. A donation is optional.",
    {t:'That is FlipKit. Go and add the thing you almost sold last spring — it is still in the garage.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"#worthBig"}
   ]} },
   lines:[
@@ -2567,6 +2585,7 @@ const APPS = {
    {t:"You tap copy, paste it into Facebook Marketplace, and the whole job took about ninety seconds.", point:"#notes"},
    {t:"Meanwhile the big number at the top shows what all of your stuff is worth together, and every time something sells, the cash line climbs. That number gets addictive in the best way.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#worthBig"},
    "There is even a selling-safely card: meet in public, take cash, and trust your gut.",
+   "FlipKit is free. If it helps you clear the garage, a gift to Loving InDeed is welcome, and never required.",
    {t:"Your first flip shows you how it works, and everything after that is yours. Go add the thing you almost sold last spring.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#worthBig"}
   ],
   train:[
@@ -2698,6 +2717,7 @@ const APPS = {
    {"t": "For the email from your daughter, tap Help me answer. Say what you mean in your own words, and it writes a kind reply. Nothing is sent until you tap Send, and then say yes.", "js": "try{porchTour.scene('reply')}catch(e){}", "point": "#f-draft"},
    {"t": "There is a to-do list with big check boxes, a place to talk with your helper, and a board where the family can leave notes. Every question can be read out loud, and the words come in three sizes.", "js": "try{porchTour.scene('todo')}catch(e){}", "point": ".todo"},
    {"t": "Sorting your real Gmail, talking with your helper and the family board all work when you open On Guard inside Claude, with your own Claude account. The try-it page below shows example emails, so you can see how it works first.", "js": "try{porchTour.scene('home')}catch(e){}", "point": ".card .btn-big"},
+   "On Guard is free. A gift to Loving InDeed is welcome, and never required.",
    "If you know someone who dreads their inbox, show them this one. Try it below."],
   name:'On Guard', em:'🏮', sub:"sort your email and spot scams", cat:'later', price:'$29 one-time', testing:true, fresh:true, video:true,
   tag:"It sorts your email into what needs an answer, what can wait, and what looks like a scam. It can read mail to you and help you write back. This page shows example mail; to sort your own Gmail you open it inside Claude.",
@@ -2732,7 +2752,8 @@ const APPS = {
     {"t": "Bills: rent, wages and internet each month. Paying a bill also records it as money out.", "js": "try{closeSheet();}catch(e){} try{go('money','bills');window.scrollTo(0,0);}catch(e){}", "point": "#billList"},
     {"t": "The report writes itself: sales, profit, money out, the cash count, deni, low stock and offers. Copy it to WhatsApp.", "js": "try{closeSheet();}catch(e){} try{go('money','report');window.scrollTo(0,0);}catch(e){}", "point": "#repText"},
     "Duka is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so less time goes on the books and more on your work.",
-    {"t": "That is Duka: sell, keep stock, count the cash, remember who owes, and bring customers back. Asante for watching.", "js": "try{closeSheet();}catch(e){} try{go('today');window.scrollTo(0,0);}catch(e){}"}
+    "Duka is free. A donation is optional.",
+   {"t": "That is Duka: sell, keep stock, count the cash, remember who owes, and bring customers back. Asante for watching.", "js": "try{closeSheet();}catch(e){} try{go('today');window.scrollTo(0,0);}catch(e){}"}
   ]} },
   name:'Duka', em:'📱', sub:"run a phone shop from your phone", fresh:true, cat:'work', also:['kenya'], price:'', testing:true,
   tag:"For a phone and electronics shop in Kenya. Record each sale, keep count of stock, count the cash each evening, and track repairs and debts. It works with no signal.",
@@ -2751,7 +2772,8 @@ const APPS = {
     {"t": "Every evening, count the cash. Duka tells you if the drawer is short.", "js": "try{closeSheet();}catch(e){} try{go('money','cash');window.scrollTo(0,0);}catch(e){}", "point": "#countCard"},
     {"t": "Money out, bills and the M-Pesa paste keep every shilling recorded.", "js": "try{closeSheet();}catch(e){} try{go('money','out');window.scrollTo(0,0);}catch(e){}", "point": "#oMsg"},
     "Duka is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so less time goes on the books and more on your work.",
-    {"t": "And the weekly report writes itself. Copy it to WhatsApp. That's Duka.", "js": "try{closeSheet();}catch(e){} try{go('money','report');window.scrollTo(0,0);}catch(e){}", "point": "#repText"}
+    "Duka is free. If it helps your shop, a gift to Loving InDeed is welcome, and never required.",
+   {"t": "And the weekly report writes itself. Copy it to WhatsApp. That's Duka.", "js": "try{closeSheet();}catch(e){} try{go('money','report');window.scrollTo(0,0);}catch(e){}", "point": "#repText"}
   ],
   train:[
     {"t": "Step by step: setting up Duka and using it every day.", "js": "try{closeSheet();}catch(e){} try{go('today');window.scrollTo(0,0);}catch(e){}"},
