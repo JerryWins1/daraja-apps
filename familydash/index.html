@@ -402,6 +402,10 @@ details.gkd{margin:10px 0 0;border:1px solid var(--line,#cbd5e1);border-radius:1
 .rl{ flex:1; min-width:0; } .rrow{ display:flex; justify-content:space-between; align-items:center; width:100%; font:inherit; font-size:15px; color:inherit; background:none; border:0; padding:7px 0; text-align:left; min-height:40px; } .rrow u{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; }
 .bt{ display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:15px; padding:7px 0; border-top:1px solid rgba(255,255,255,.08); } .bt small{ color:var(--soft); } .bt.bad b{ color:#FF6B5A; } .bt.warn b{ color:#F2B25B; } .bt.ok b{ color:#3DDC97; }
 .plink{ font:inherit; font-weight:800; font-size:15px; color:#7FB6DE; background:none; border:0; padding:6px 0 6px 10px; min-height:40px; }
+
+.alertbar{ display:flex; align-items:center; gap:10px; width:100%; font:inherit; font-size:16px; color:inherit; background:var(--card, #10283A); border:1.5px solid rgba(242,178,91,.7); border-radius:14px; padding:12px 14px; margin:10px 0; cursor:pointer; text-align:left; }
+.alertbar.bad{ border-color:rgba(255,107,90,.85); } .alertbar b{ flex:1; } .alertbar i{ font-style:normal; font-size:22px; }
+.alertbar .adot{ width:12px; height:12px; border-radius:50%; background:#F2B25B; box-shadow:0 0 8px #F2B25B; flex:none; } .alertbar.bad .adot{ background:#FF6B5A; box-shadow:0 0 8px #FF6B5A; }
 </style>
 </head>
 <body>
@@ -415,7 +419,7 @@ details.gkd{margin:10px 0 0;border:1px solid var(--line,#cbd5e1);border-radius:1
   <div id="main"></div>
   <div class="mmhexit"><a class="mmhpill" href="../shop/#apps">‹ Back to all the apps</a><button class="mmhpill ghost" onclick="mmhTour(true)">🎬 Show me how this works</button></div>
   <div class="give">If this helps your family, a gift to Loving InDeed helps an orphan or a student in Kenya stay in school. <a href="https://jerrywins1.github.io/daraja-apps/shop/" style="color:var(--cyan);font-weight:800">Daraja store</a></div>
-  <p class="foot">My Money Helper v26.0 · 2026-12-10 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
+  <p class="foot">My Money Helper v26.1 · 2026-12-10 · Daraja Studio · Free. No account. No bank login. Your statements and balances stay on this device. When you ask the AI for help, the words it will read are shown first and go out only when you tap Send. The AI only ever drafts; it never moves money. This app never asks you for money, a password or a code.</p>
 </div>
 <div class="bar tabbar" id="bar" style="display:none"><div class="in" id="tabIn">
   <button class="tb add" id="addBtn" onclick="openImport()"><span>＋</span>Statements</button>
@@ -2901,7 +2905,7 @@ function pictureData(){ var m = pulseMonth(), P = pulseData(m), f = flow1(m), ne
   return { m:m, P:P, f:f, net:net, cats:top, tot:tot }; }
 function billRows(){ var m = thisMonth(), td = today(), day = +td.slice(8,10), out = [], anyLast = ''; db.tx.forEach(function(t){ if(counts(acct(t.a)) && t.d > anyLast) anyLast = t.d; });
   var fresh = anyLast.slice(0,7) === m;   /* only call a bill "not seen" when this month's statements have started to arrive; otherwise the lines just aren't in yet */
-  try{ regulars().filter(function(g){ return steady(g) && g.avg >= 15; }).forEach(function(g){ var dd = +g.last.d.slice(8,10), seen = db.tx.filter(function(t){ return t.d.slice(0,7) === m && (mkey(t.desc) || t.desc) === g.k && t.amt > 0; })[0], st, tone;
+  try{ regulars().filter(function(g){ return steady(g) && g.avg >= 15 && !/NPO\*|donat|tithe|offering|charit|church|ministr|first ?love/i.test(g.desc); }).forEach(function(g){ var dd = +g.last.d.slice(8,10), seen = db.tx.filter(function(t){ return t.d.slice(0,7) === m && (mkey(t.desc) || t.desc) === g.k && t.amt > 0; })[0], st, tone;
       if(seen){ st = '✓ Paid ' + shortDate(seen.d); tone = 'ok'; }
       else if(fresh && day > dd + 5 && +anyLast.slice(8,10) > dd + 3){ st = 'Not seen yet'; tone = 'bad'; }
       else if(day >= dd - 5 && day <= dd + 5){ st = 'Due around the ' + nth(dd); tone = 'warn'; }
@@ -2919,19 +2923,13 @@ function needsYou(P, B){ var I = [];
   if(P.backup) I.push({ lv:1, t:'Save a backup copy', go:'backupOpen()' });
   return I; }
 function openBills(){ var B = billRows(); openSheet('<h3>Bills this month</h3><p class="sub">I can’t see your bank, so “not seen yet” means: it usually comes out by now and I haven’t read it in your statements. A statement still to come can be the reason.</p>' + (B.length ? '<div class="list">' + B.map(function(b){ return '<div class="bt ' + b.tone + '"><span>' + bt(b.n) + ' <small>' + money(b.amt) + '</small></span><b>' + b.st + '</b></div>'; }).join('') + '</div>' : '<p class="sub">I’ll list your regular bills once a few months of statements are in.</p>') + '<div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="closeSheet()">Done</button></div>'); }
-function pictureHTML(){ if(!db.tx.length) return ''; var D = pictureData(), P = D.P, B = billRows(), I = needsYou(P, B), mn = monthName(D.m), mx = Math.max(D.f.inn, D.f.out, 1);
+function pictureHTML(){ if(!db.tx.length) return ''; var D = pictureData(), P = D.P, B = billRows(), mn = monthName(D.m), mx = Math.max(D.f.inn, D.f.out, 1);
   var COL = ['#3DDC97', '#2E7FBF', '#F2B25B', '#FF6B5A', '#7a8fa3'], acc = 0, stops = D.cats.map(function(c, i){ var a = acc / (D.tot || 1) * 100; acc += c.v; return COL[i] + ' ' + a.toFixed(1) + '% ' + (acc / (D.tot || 1) * 100).toFixed(1) + '%'; }).join(',');
   var h = '<div class="pic">';
-  if(I.length){ var worst = Math.max.apply(null, I.map(function(x){ return x.lv; }));
-    h += '<div class="pcard needs ' + (worst > 1 ? 'bad' : 'warn') + '"><div class="ph"><b>Needs you</b><span class="pbadge ' + (worst > 1 ? 'bad' : 'warn') + '">' + I.length + '</span></div>'
-      + I.slice(0, 4).map(function(x){ return '<button class="pnd" onclick="' + x.go + '"><span>' + (x.lv > 1 ? '🔴' : '🟠') + ' ' + x.t + '</span><i>›</i></button>'; }).join('') + (I.length > 4 ? '<div class="sub" style="margin:4px 0 0">+ ' + (I.length - 4) + ' more below</div>' : '') + '</div>'; }
-  else h += '<div class="pcard"><div class="ph"><b>Needs you</b><span class="pbadge ok">0</span></div><div class="sub" style="margin:0">✅ Nothing needs you right now.</div></div>';
-  h += '<div class="pcard"><div class="ph"><b>' + bt(mn) + '</b><span class="sub" style="margin:0">money in − money out</span></div><div class="pbig" style="color:' + (D.net >= 0 ? 'var(--ok)' : 'var(--red)') + '">' + (D.net >= 0 ? '+' : '−') + money(Math.abs(D.net), 1) + '</div>'
-    + '<div class="pbar"><u style="width:' + Math.round(D.f.inn / mx * 100) + '%;background:var(--ok)"></u></div><div class="pbar"><u style="width:' + Math.round(D.f.out / mx * 100) + '%;background:var(--red)"></u></div><div class="sub" style="margin:4px 0 0">In ' + money(D.f.inn, 1) + ' · Out ' + money(D.f.out, 1) + (P.miss.length ? ' · <b>partial: ' + P.miss.length + ' statement' + (P.miss.length === 1 ? '' : 's') + ' missing</b>' : '') + '</div></div>';
-  if(D.tot > 0) h += '<div class="pcard"><div class="ph"><b>Where it went</b></div><div class="pring"><div class="rg" style="background:conic-gradient(' + stops + ')"><i>' + money(D.tot, 1) + '<small>spent</small></i></div><div class="rl">'
+  if(D.tot > 0) h += '<div class="pcard"><div class="ph"><b>Where it went · ' + bt(mn) + '</b></div><div class="sub" style="margin:0 0 8px">Money in <b style="color:var(--ok)">' + money(D.f.inn, 1) + '</b> · money out <b style="color:var(--red)">' + money(D.f.out, 1) + '</b>' + (P.miss.length ? ' · <b>partial: ' + P.miss.length + ' statement' + (P.miss.length === 1 ? '' : 's') + ' missing</b>' : '') + '</div><div class="pring"><div class="rg" style="background:conic-gradient(' + stops + ')"><i>' + money(D.tot, 1) + '<small>spent</small></i></div><div class="rl">'
     + D.cats.map(function(c, i){ return '<' + (c.id ? 'button onclick="openCatTx(\'' + c.id + '\')"' : 'div') + ' class="rrow"><span><u style="background:' + COL[i] + '"></u>' + bt(c.n) + '</span><b>' + Math.round(c.v / D.tot * 100) + '%</b></' + (c.id ? 'button' : 'div') + '>'; }).join('') + '</div></div></div>';
   if(B.length) h += '<div class="pcard"><div class="ph"><b>Bills this month</b><button class="plink" onclick="openBills()">See all ›</button></div>' + B.slice(0, 4).map(function(b){ return '<div class="bt ' + b.tone + '"><span>' + bt(b.n) + '</span><b>' + b.st + '</b></div>'; }).join('') + '</div>';
-  var nw = netWorth(); if(db.accts.length) h += '<button class="pcard plain" onclick="openNetWorth()"><div class="ph"><b>What we have and owe</b><i>›</i></div><div class="bt"><span>We own</span><b>' + money(nw.own, 1) + '</b></div><div class="bt"><span>We owe</span><b style="color:var(--red)">' + money(nw.owe, 1) + '</b></div><div class="bt"><span><b>Left after what we owe</b></span><b>' + money(nw.net, 1) + '</b></div></button>';
+  var nw = netWorth(); if(db.accts.length && lvl() < 3) h += '<button class="pcard plain" onclick="openNetWorth()"><div class="ph"><b>Net worth: what we own minus what we owe</b><i>›</i></div><div class="bt"><span>We own</span><b>' + money(nw.own, 1) + '</b></div><div class="bt"><span>We owe</span><b style="color:var(--red)">' + money(nw.owe, 1) + '</b></div><div class="bt"><span><b>Left after what we owe</b></span><b>' + money(nw.net, 1) + '</b></div></button>';
   return h + '</div>'; }
 function glanceHTML(){ var P = pulseData(pulseMonth()), m = P.m, x = three(m), mn = monthName(m).split(' ')[0];
   var act = P.q ? ['askRound()', P.q === 1 ? 'Answer the question' : 'Answer the ' + P.q + ' questions'] : P.sp.length ? ['spouseRound()', 'Answer ' + esc(db.spouse || 'your spouse') + '’s questions'] : P.noInc ? ['setupQ(0, true)', 'Add our income'] : P.closed ? ['openNote(\'' + m + '\')', 'Read the note'] : P.miss.length ? ['newMonth()', 'Read the new statements'] : P.diff < 0 && lvl() >= 2 ? ['openGap(\'' + m + '\')', 'See the gap'] : ['closeMonth(\'' + m + '\')', 'Same as usual — close ' + mn];
@@ -2950,7 +2948,7 @@ function glanceHTML(){ var P = pulseData(pulseMonth()), m = P.m, x = three(m), m
   h += '<div class="glmid"><div class="gldials">'
     + '<button class="gldial" onclick="openWhy(\'inc\')">' + d1 + '<b>Income in</b><small>' + (inc > 0 ? Math.round(got / inc * 100) + '% of usual' : 'add it in Settings') + '</small></button>'
     + '<button class="gldial" onclick="openWhy(\'p1\')">' + d2 + '<b>Spent</b><small>' + (plan > 0 ? Math.round(spent / plan * 100) + '% of budget' : L1 ? 'this month' : 'no budget yet') + '</small></button>'
-    + (L1 ? (function(){ var lo = r2(got - spent); return '<button class="gldial" onclick="openWhy(\'p1\')">' + glRing(got > 0 ? Math.min(1, Math.abs(lo) / got) : 1, lo < 0 ? '#B23B2B' : '#2F6E52', (lo < 0 ? '−' : '') + kMoney(Math.abs(lo)), lo < 0 ? 'short' : 'left') + '<b>Left over</b><small>in minus out</small></button>'; })() : '<button class="gldial" onclick="' + (db.threePart ? 'openPart2()' : 'budStart()') + '">' + d3 + '<b>Yearly bills</b><small>' + (n2 ? kMoney(have) + ' of ' + kMoney(need) : 'set in the budget') + '</small></button>') + '</div>';
+    + (L1 ? (function(){ var lo = r2(got - spent); return '<button class="gldial" onclick="openWhy(\'p1\')">' + glRing(got > 0 ? Math.min(1, Math.abs(lo) / got) : 1, lo < 0 ? '#B23B2B' : '#2F6E52', (lo < 0 ? '−' : '') + kMoney(Math.abs(lo)), lo < 0 ? 'short' : 'left') + '<b>Left over</b><small>in minus out</small></button>'; })() : '<button class="gldial" onclick="' + (db.threePart ? 'openPart2()' : 'budStart()') + '">' + d3 + '<b>Once-a-year bills</b><small>' + (n2 ? kMoney(have) + ' of ' + kMoney(need) + ' saved' : 'insurance, taxes — not set') + '</small></button>') + '</div>';
   /* tiles */
   var nw = netWorth(), ch = nwChange(thisMonth()), st = budOn() ? safeToSpend() : null;
   var IA = lvl() >= 3 ? invAccts() : [], iv = IA.length ? invTotal() : 0, im = IA.length ? invChange(thisMonth() + '-01') : null;
@@ -2981,11 +2979,17 @@ function glanceHTML(){ var P = pulseData(pulseMonth()), m = P.m, x = three(m), m
   try{ var _si = syncInfo(); if(_si && _si.c !== 'ok') N.push(['openSync()', '🔄 ' + esc(_si.t), '!']); }catch(e){}
   gvLeft().forEach(function(x){ if(!x.shown) N.push([x.go, x.t, x.n]); });   /* v18.8 · set aside in a chat: chased until done */
   h += askHTML().replace('<div class="card" id="askCard">', '<div class="glbox" id="askCard" style="margin-top:10px">');   /* v15.2 · Jerry, 26 Nov: Ask right under the dials, above Needs you */
-  if(N.length) h += '<div class="glbox" id="needsYou" style="background:#FFF6E5;color:#1D2530"><h3 style="color:#1D2530">Needs you<small style="color:#5A6470 !important">' + N.length + '</small></h3>' + N.map(function(r){ return '<button class="glrow tap" onclick="' + r[0] + '"><span class="t">' + r[1] + '</span><span class="pill">' + r[2] + '</span></button>'; }).join('') + '</div>';
+  /* v26.1 · Jerry, 10 Dec: one slim alert instead of a big card; it opens a to-do list. Questions have their own card above, so they are not repeated here. */
+  N = N.filter(function(r){ return r[0].indexOf('askRound') !== 0; });
+  try{ needsYou(P, billRows()).forEach(function(x){ if(x.go === 'openBills()') N.unshift([x.go, '🔴 ' + x.t, '!']); else if(x.go === 'setupQ(0,true)') N.unshift([x.go, '💵 Add our monthly income', '!']); }); }catch(e){}
+  TODO = N; if(N.length){ var bad = N.some(function(r){ return r[1].indexOf('🔴') === 0; }); h += '<button class="alertbar ' + (bad ? 'bad' : 'warn') + '" id="alertBar" onclick="openTodo()"><span class="adot"></span><b>' + N.length + (N.length === 1 ? ' thing' : ' things') + ' to look at</b><i>›</i></button>'; }
   h += comeH;
   /* v15.0 · the Ask, Budget and Lists buttons moved to the tool tiles at the bottom */
   return h; }
 /* "Same as usual": only when every payee this month is known and nothing is missing. It closes the month and writes the note. */
+var TODO = [];
+function openTodo(){ openSheet('<h3>To look at</h3><p class="sub">Tap one to go straight to it.</p><div class="list">' + TODO.map(function(r, i){ return '<button class="pnd" onclick="todoGo(' + i + ')"><span>' + r[1] + (r[2] && r[2] !== '!' ? ' <small>(' + r[2] + ')</small>' : '') + '</span><i>›</i></button>'; }).join('') + '</div><div class="stickfoot"><button class="b primary full" style="margin-top:0" onclick="closeSheet()">Done</button></div>'); }
+function todoGo(i){ var r = TODO[i]; if(!r) return; closeSheet(); setTimeout(function(){ try{ (new Function(r[0]))(); }catch(e){ toast('That didn’t open.'); } }, 60); }
 function closeMonth(m){ var P = pulseData(m); if(P.q || P.miss.length){ alert('There ' + (P.q ? 'are questions' : 'are statements missing') + ' for this month first.'); return; }
   db.closedM = db.closedM || {}; db.closedM[m] = today(); save(); render(); openNote(m); }
 /* the gap: only when Part 1 + Part 2 is over income. The three largest lines to trim, or cover it from investments (logged, not advice). */
@@ -3271,7 +3275,8 @@ function gaps(m){ return p1Cats().map(function(c){ var a = avgFor(c.id, addMonth
    A job is a short list of steps; each step says what it is, offers answers, and knows when it is done. Nothing pops up over it,
    except the screens a person chooses to open, which come back here when closed. */
 var GVQ = 0;
-function gvSwitch(){ if(db && db.gv && db.gv.held) return '<button class="b primary full" style="margin:2px 0 10px;font-size:18px" onclick="gvMode(1)">▶ Continue where we left off</button>'; if(!db || !(db.setup || db.peek)) return ''; var g = db.mode === 'guided'; return '<div class="gvSw" role="tablist" aria-label="How to use the app"><button class="' + (g ? '' : 'on') + '" onclick="gvMode(0)">Do it myself</button><button class="' + (g ? 'on' : '') + '" onclick="gvMode(1)">✨ Guided</button></div>'; }
+function gvSwitch(){ if(db && db.gv && db.gv.held) return '<button class="b primary full" style="margin:2px 0 10px;font-size:18px" onclick="gvMode(1)">▶ Continue: ' + gvJobName() + '</button>'; if(!db || !(db.setup || db.peek)) return ''; var g = db.mode === 'guided'; return '<div class="gvSw" role="tablist" aria-label="How to use the app"><button class="' + (g ? '' : 'on') + '" onclick="gvMode(0)">Do it myself</button><button class="' + (g ? 'on' : '') + '" onclick="gvMode(1)">✨ Guided</button></div>'; }
+function gvJobName(){ try{ var G = db.gv, J = GVJOBS[G.job]; return J ? esc(J.t.replace(/^\S+\s/, function(m){ return /[A-Za-z]/.test(m) ? m : ''; })) + ' — step ' + ((G.step || 0) + 1) + ' of ' + J.steps.length : 'where we left off'; }catch(e){ return 'where we left off'; } }
 function gvMode(on){ db.mode = on ? 'guided' : ''; if(on && db.gv){ db.gv.paused = 0; db.gv.last = ''; } save(); gdEnd(); render(); window.scrollTo(0, 0); }
 function gv(){ db.gv = db.gv || { job:'', step:0, log:[] }; return db.gv; }
 function gvSay(t, redo){ var G = gv(); G.log.push({ w:'me', t:t }); if(G.log.length > 30) G.log = G.log.slice(-30); G.chat = G.chat || []; if(G.cur) G.chat.push({ w:'ai', h:String(G.cur).replace(/<small[^>]*>[\s\S]*?<\/small>/, '').replace(/ <button[^>]*data-t=[^>]*>🔊<\/button>/, '') }); G.chat.push({ w:'me', t:t, r:redo || '' }); G.cur = ''; if(G.chat.length > 120) G.chat = G.chat.slice(-120); }
@@ -3799,8 +3804,8 @@ function render(){ if(db && !render._cp){ render._cp = 1; try{ mkeyMove(); balLi
   var ms = months(); if(!view) view = ms.length ? (ms.indexOf(thisMonth()) >= 0 ? thisMonth() : ms[ms.length-1]) : thisMonth();
   var h = '', q = queue().length;
   h += gvSwitch(); if(db.mode === 'guided' && false){ bar.style.display = 'none'; main.innerHTML = h + gvHTML(); if(gv().job) setTimeout(function(){ var x = document.querySelectorAll('#main .gvSay'); if(x.length) try{ x[x.length - 1].scrollIntoView({ block:'start', behavior:'smooth' }); }catch(e){} }, 60); return; }
-  if(!db.ex) h += pictureHTML() + headsUpHTML() + glanceHTML() + shortHTML() + tidyHTML();   /* v7.1 · the month in one sentence comes first */
-  if(db.ex) h += '<div class="card exnote"><span>👀 This is an example family, the Hendersons. Tap anything — it is pretend money.</span><button class="b primary" onclick="leaveExample()">Set up our own</button></div>' + pictureHTML() + headsUpHTML() + glanceHTML();
+  if(!db.ex) h += glanceHTML() + headsUpHTML() + pictureHTML() + shortHTML() + tidyHTML();   /* v7.1 · the month in one sentence comes first */
+  if(db.ex) h += '<div class="card exnote"><span>👀 This is an example family, the Hendersons. Tap anything — it is pretend money.</span><button class="b primary" onclick="leaveExample()">Set up our own</button></div>' + glanceHTML() + headsUpHTML() + pictureHTML();
   if(!db.tx.length) h += '<div class="card callout"><div class="stepno">Next</div><h2 style="margin-top:4px">Bring in your statements</h2><p style="margin:0 0 4px">From ' + (db.historyFrom ? shortDate(db.historyFrom) : 'a few months back') + ' to now. The app sorts what it can, then asks you about the rest, one at a time.</p><button class="b primary" onclick="openImport()">＋ Add statements</button></div>';
   else if(db.ex && q && (!budOn() || q >= 5)) h += '<div class="card callout"><div class="stepno">Getting to know you</div><h2 style="margin-top:4px">' + q + ' payment' + (q===1?'':'s') + ' I’m not sure about</h2><p style="margin:0 0 4px">One question at a time. Each answer is remembered.</p><button class="b primary" id="gkBtn" onclick="openGTKY()">Start</button></div>';
   else if(!budOn() && lvl() >= 2) h += '<div class="card callout"><div class="stepno">Next</div><h2 style="margin-top:4px">Set the monthly amounts</h2><p style="margin:0 0 4px">See each line’s normal month and move it up or down.</p><button class="b primary" onclick="gvStart(\'budget\')">' + AIPILL.replace('aipill', 'aipill gold') + 'Make our budget</button></div>';
@@ -4032,7 +4037,7 @@ function headsUpHTML(){ var H = headsUps().filter(function(x){ return !x.dups; }
   return '<div class="card" id="headsUp" style="border:2px solid #E3B04B;background:#FFF8E8;padding:14px 16px"><div class="stepno" style="color:#9a5b00">Heads up' + (h.dueM ? ' · coming in ' + esc(monthOnly(h.dueM)) : '') + '</div>'
     + '<p style="margin:4px 0 2px;font-weight:800;font-size:17px">' + h.em + ' ' + h.t + '</p><p class="sub" style="margin:0">' + h.sub + '</p>'
     + '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">' + btns + '<button class="b small ghost" onclick="huSeen()">Got it</button></div>'
-    + (H.length > 1 ? '<p class="sub" style="margin:8px 0 0;font-size:13px">One more after this.</p>' : '') + '</div>'; }
+    + (H.length > 1 ? '<p class="sub" style="margin:8px 0 0;font-size:13px">' + (H.length - 1) + ' more heads-up' + (H.length > 2 ? 's' : '') + ' waiting. Tap “Got it” to see ' + (H.length > 2 ? 'the next one' : 'it') + '.</p>' : '') + '</div>'; }
 function huLook(){ var t = HU.look; if(db.notSure.indexOf(t.id) < 0) db.notSure.push(t.id); delete db.asked[t.id]; huSeen('look'); toast('Added to your 🔍 To look into list.'); }
 /* v9.8 · Jerry, 20 Nov: "add the charge choice thing to a list … it's hard to do that from the middle of an import". Every
    possible double charge sits on one list, answered whenever he likes; the top card only points to it. */
@@ -4081,8 +4086,8 @@ function noticeMore(){ var H = [], m = thisMonth(), td = today(), day = +td.slic
     if(!prev.every(function(v){ return Math.abs(v - med) <= Math.max(3, med * .15); })) return;
     if(daysBetween(last.d, td) <= 45 && last.amt > med * 1.5 && last.amt - med > 40) H.push({ k:'big:' + last.id, pri:2, em:'📈', t:esc(g.desc) + ' was ' + money(last.amt) + ' on ' + esc(shortDate(last.d)) + '.', sub:'It’s usually about ' + money(med) + '. Worth a look — a price rise, a one-off, or a mistake?', look:last }); });
   /* a payment that normally comes out every month and hasn't this month, though later lines are in */
-  R.forEach(function(g){ var dd = +g.last.d.slice(8,10), seen = db.tx.some(function(t){ return t.d.slice(0,7) === m && (mkey(t.desc) || t.desc) === g.k; }); var ls = lastSeen(g.last.a);
-    if(!seen && g.last.d.slice(0,7) === addMonths(m, -1) && day > dd + 5 && ls.slice(0,7) === m && +ls.slice(8,10) > dd + 3) H.push({ k:'miss:' + g.k + ':' + m, pri:2, em:'❓', t:'Usually paid by now: ' + esc(g.desc) + ' (' + money(g.avg) + ', around the ' + nth(dd) + ').', sub:'It hasn’t come out this month. Missed, moved to another account, or finished?' }); });
+  R.forEach(function(g){ if(!steady(g) || g.avg < 15 || /NPO\*|donat|tithe|offering|charit|church|ministr|first ?love/i.test(g.desc)) return; var dd = +g.last.d.slice(8,10), seen = db.tx.some(function(t){ return t.d.slice(0,7) === m && (mkey(t.desc) || t.desc) === g.k; }); var ls = lastSeen(g.last.a);
+    if(!seen && g.last.d.slice(0,7) === addMonths(m, -1) && day > dd + 5 && ls.slice(0,7) === m && +ls.slice(8,10) > dd + 3) H.push({ k:'miss:' + g.k + ':' + m, pri:2, em:'❓', t:'A regular bill hasn’t come out yet: ' + esc(g.desc) + ' (' + money(g.avg) + ', usually around the ' + nth(dd) + ').', sub:'It has come out at about the same amount in earlier months, and not yet this month. Missed, moved to another account, or finished?' }); });
   /* income that normally arrives every month and hasn't */
   var IN = {}; db.tx.forEach(function(t){ if(t.amt >= 0 || t.cat === 'xfer' || !counts(acct(t.a)) || !inWin(t)) return; var k = mkey(t.desc) || t.desc; (IN[k] = IN[k] || { k:k, desc:t.desc, ms:{}, last:t, amt:t.amt }).ms[t.d.slice(0,7)] = 1; if(t.d >= IN[k].last.d){ IN[k].last = t; IN[k].amt = t.amt; } });
   Object.keys(IN).forEach(function(k){ var g = IN[k], dd = +g.last.d.slice(8,10), ls = lastSeen(g.last.a); if(Object.keys(g.ms).length < 3 || g.ms[m] || g.last.d.slice(0,7) !== addMonths(m, -1)) return;
@@ -5852,14 +5857,14 @@ if('serviceWorker' in navigator && location.protocol === 'https:') navigator.ser
 /* v22.0 · the co-pilot strip at the top of the dashboard */
 /* the co-pilot strip: four status lights and one plain sentence, from the same figures as the rest of the page */
 function fmPilot(){ try{ var main = document.getElementById('main'); if(!main || !db || !db.tx || !db.tx.length || document.querySelector('.gdc')) return; var old = document.getElementById('fmPilot'); if(old) old.remove();
-  var P = pulseData(pulseMonth()), mn = monthName(P.m).split(' ')[0], q = queue().length, miss = P.miss.length, dup = (typeof dupList === 'function') ? dupList().filter(function(x){ return !x.f.done; }).length : 0;
+  var P = pulseData(pulseMonth()), mn = monthName(P.m).split(' ')[0], q = P.q, miss = P.miss.length, dup = (typeof dupList === 'function') ? dupList().filter(function(x){ return !x.f.done; }).length : 0;
   var L = [['Income', P.noInc ? 'a' : 'g', P.noInc ? 'setupQ(sqAt(\'Monthly income\'),1)' : 'openWhy(\'inc\')'], ['Spending', P.noInc ? 'a' : (P.diff >= 0 ? 'g' : 'r'), 'openTools(\'reports\')'], ['Books', (q || dup) ? 'a' : 'g', 'openTools(\'check\')'], ['Statements', miss ? 'a' : 'g', 'newMonth()']];
-  var say = (P.noInc ? 'Income isn’t set yet.' : mn + ' is ' + money(Math.abs(P.diff), 1) + (P.diff >= 0 ? ' under' : ' over') + ' income.') + (q ? ' ' + q + ' payment' + (q === 1 ? '' : 's') + ' to sort.' : '') + (miss ? ' ' + miss + ' statement' + (miss === 1 ? '' : 's') + ' missing.' : '') + (!q && !miss && P.diff >= 0 ? ' All systems normal.' : '');
+  var many = q >= 15;   /* v26.1 · Jerry: with this many unsorted, the dials and lights are only guesses */
+  var say = many ? q + ' payments still need sorting. Until they are sorted, the dials would only be guesses.' : (P.noInc ? 'Income isn’t set yet.' : mn + ' is ' + money(Math.abs(P.diff), 1) + (P.diff >= 0 ? ' under' : ' over') + ' income.') + (q ? ' ' + q + ' payment' + (q === 1 ? '' : 's') + ' to sort.' : '') + (miss ? ' ' + miss + ' statement' + (miss === 1 ? '' : 's') + ' missing.' : '') + (!q && !miss && P.diff >= 0 ? ' All systems normal.' : '');
   var d = document.createElement('div'); d.id = 'fmPilot'; d.className = 'fmPilot';
-  d.innerHTML = '<div class="say"><span class="ai">✨</span><span>' + esc(say) + '</span></div><div class="lights">' + L.map(function(l){ return '<button class="lt" onclick="' + l[2] + '"><i class="led ' + l[1] + '"></i>' + l[0] + '</button>'; }).join('') + '</div>';
+  d.innerHTML = '<div class="say"><span class="ai">✨</span><span>' + esc(say) + '</span></div>' + (many ? '' : '<div class="lights">' + L.map(function(l){ return '<button class="lt" onclick="' + l[2] + '"><i class="led ' + l[1] + '"></i>' + l[0] + '</button>'; }).join('') + '</div>');
   main.insertBefore(d, main.firstChild);
-  var pic = main.querySelector('.pic'); if(pic) main.insertBefore(pic, main.firstChild);   /* v26.0 · the picture of the month opens the screen */
-  var dl = main.querySelector('.card.glance .glmid'); if(dl){ dl.classList.add('fmDials'); d.insertAdjacentElement('afterend', dl); } }catch(e){} }   /* v22.4 · Jerry: the dials on top */
+  var dl = main.querySelector('.glmid'); if(dl && many){ dl.remove(); dl = null; } if(dl){ dl.classList.add('fmDials'); d.insertAdjacentElement('afterend', dl); } }catch(e){} }   /* v22.4 · Jerry: the dials on top */
 (function(){ var r = window.render; window.render = function(){ var x = r.apply(this, arguments); fmPilot(); return x; }; })();
 
 /* v22.1 · Jerry, 29 Nov: "what if the user wants to put something else on … can they report sit here with the name on it? … I don't wanna
@@ -5955,7 +5960,7 @@ var INTRO = [
 ];
 var MAIN = [
   { em:'🏠', h:'This is your main screen', p:'It is your whole month on one page. The top says how the month is going. Everything below can be tapped to open it.', p2:'The numbers on the next screens are examples, so you can see how it works.' },
-  { em:'🧱', h:'Each tile is one kind of spending', demo:'tiles', p:'The bar fills as you spend. Green is fine, orange is getting close, red is over budget. Tap a tile to see the payments inside it.' },
+  { em:'🧱', h:'Each tile is one category — one kind of spending, like Groceries', demo:'tiles', p:'The bar fills as you spend. Green is fine, orange is getting close, red is over budget. Tap a tile to see the payments inside it.' },
   { em:'✅', h:'When something needs you', demo:'tick', p:'Things worth a look are listed on the main screen. Tap a line to see it. When you have dealt with it, tick ✓ and it leaves the list. Try the ✓ above.' },
   { em:'🧰', h:'The bar at the bottom', demo:'bar', p:'It is always there, whichever screen you are on.' },
   { em:'🎉', h:'That is all you need', p:'Tap <b>“Show me how this works”</b> at the bottom of the main screen to see this again any time.', big:'Got it, let me in', bigGo:'close' }
@@ -6030,7 +6035,7 @@ function after(){
   var main = $('#main'); if(!main) return;
   if(main.querySelector('.mnav') && !$('#mmhline')){
     var p = document.createElement('p'); p.id = 'mmhline'; p.className = 'mmhline'; p.innerHTML = '👋 <b>Your month on one page.</b> Tap any tile or line to open it. The bar at the bottom holds your tools. Use ‹ › to look at another month.'; main.insertBefore(p, main.firstChild);
-    var g = $('.gtiles', main); if(g && !$('#mmhtl')){ var q = document.createElement('p'); q.id = 'mmhtl'; q.className = 'mmhline'; q.style.cssText = 'margin:0 0 8px;font-size:15px'; q.textContent = 'Each tile is one kind of spending. The bar fills as you spend: green is fine, orange is close, red is over budget.'; g.parentNode.insertBefore(q, g); } }
+    var g = $('.gtiles', main); if(g && !$('#mmhtl')){ var q = document.createElement('p'); q.id = 'mmhtl'; q.className = 'mmhline'; q.style.cssText = 'margin:0 0 8px;font-size:15px'; q.textContent = 'Each tile is one category — one kind of spending, like Groceries. The bar fills as you spend: green is fine, orange is close, red is over budget.'; g.parentNode.insertBefore(q, g); } }
   var ex = $('#exBtn'); if(ex){ ex.classList.add('mmhHop'); var cb = $('#chatBtn'); if(cb) cb.classList.add('mmhNoRing'); }
 }
 var _r = window.render; var timer;
