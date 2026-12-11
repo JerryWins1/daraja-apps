@@ -1,5 +1,5 @@
 /* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='v2.0.0-a7 · 2026-12-10';
+var DV_VERSION='v2.0.0-a8 · 2026-12-10';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
@@ -69,12 +69,26 @@ function splitForSpeech(text,max){
 }
 function speechOK(){ return 'speechSynthesis' in window; }
 function stopSpeech(){ speaking=false; queue=[]; speechId++; try{ speechSynthesis.cancel(); }catch(e){} }
-function speak(text,onEnd){
-  if(!speechOK()) return false; stopSpeech(); speaking=true; queue=splitForSpeech(text); var my=speechId;
-  (function next(){ if(my!==speechId) return; if(!speaking||!queue.length){ speaking=false; if(onEnd) onEnd(); return; }
-    var u=new SpeechSynthesisUtterance(queue.shift()); u.rate=0.95; u.onend=next; u.onerror=next; try{ speechSynthesis.speak(u); }catch(e){ speaking=false; } })();
+/* Read aloud with follow-along. `full` is the exact text; hooks.onWord(absCharOffset) fires when the voice reports a word,
+   hooks.onChunk(startOffset,length,gotWordsSoFar) fires as each small piece starts, hooks.onNoWords() fires once if a
+   piece has played for a moment with no word reports (so the page can fall back to following by verse). */
+function speakFollow(full,onEnd,hooks){
+  hooks=hooks||{};
+  if(!speechOK()) return false; stopSpeech(); speaking=true; var my=speechId;
+  var parts=splitForSpeech(full), cursor=0, got=false, warned=false, items=[];
+  parts.forEach(function(p){ var k=full.indexOf(p.slice(0,20),cursor); if(k<0) k=cursor; items.push({t:p,o:k}); cursor=k+p.length; });
+  var n=0;
+  (function next(){ if(my!==speechId) return;
+    if(!speaking||n>=items.length){ speaking=false; if(onEnd) onEnd(); return; }
+    var it=items[n++], u=new SpeechSynthesisUtterance(it.t), timer=null; u.rate=0.95;
+    u.onboundary=function(e){ if(my!==speechId) return; if(e&&(e.name==='word'||e.name===undefined)&&typeof e.charIndex==='number'){ got=true; if(hooks.onWord) hooks.onWord(it.o+e.charIndex); } };
+    u.onstart=function(){ if(my!==speechId) return; if(hooks.onChunk) hooks.onChunk(it.o,it.t.length,got);
+      timer=setTimeout(function(){ if(my===speechId&&!got&&!warned){ warned=true; if(hooks.onNoWords) hooks.onNoWords(); } },1500); };
+    u.onend=function(){ clearTimeout(timer); next(); }; u.onerror=function(){ clearTimeout(timer); next(); };
+    try{ speechSynthesis.speak(u); }catch(e){ speaking=false; } })();
   return true;
 }
+function speak(text,onEnd){ return speakFollow(text,onEnd,null); }
 
 /* opening other apps */
 function providerBySlug(s){ for(var i=0;i<PROVIDERS.length;i++) if(PROVIDERS[i].slug===s) return PROVIDERS[i]; return null; }

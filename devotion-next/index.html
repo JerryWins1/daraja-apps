@@ -21,7 +21,7 @@ label{display:block;font-weight:700;font-size:15px;margin:10px 0 4px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;min-width:0;max-width:150px;border:0;background:none;font-size:13px;padding:10px 2px}nav button.on{color:var(--brand);background:var(--bg)}
 .verse{font-family:Georgia,serif;font-size:19px;line-height:1.65}.verse sup{font:700 11px sans-serif;color:var(--soft);margin-right:3px}
-.note{font-size:14px;color:var(--soft)}.hide{display:none}
+.note{font-size:14px;color:var(--soft)}.w.on{background:#FFD966;color:#1F2622;border-radius:4px;box-shadow:0 0 0 2px #FFD966}.vs.on{background:rgba(255,217,102,.45);border-radius:6px}.hide{display:none}
 </style></head><body>
 <div class="wrap" id="app"></div>
 <nav id="nav" class="hide"></nav>
@@ -67,14 +67,21 @@ function today(){
   S.tiles.forEach(function(t){tiles.push({u:t.url,label:t.label});});
   var appsHtml='<div class="card" id="cl"><h2>Listen</h2>'+(tiles.length?'<div class="row">'+tiles.map(function(t,i){return '<button data-i="'+i+'">'+esc(t.label)+'</button>';}).join('')+'</div><p class="note" style="margin-top:8px">These open in a new tab. Come back here when you are done.</p>':'<p class="soft">Add your devotion apps or a favourite web address in Settings.</p>')+'</div>';
   var readHtml='<div class="card" id="cr"><h2>Today\'s reading</h2><p>'+esc(refsLabel(refs))+'</p><div id="ps" class="soft">Loading…</div><div class="row" style="margin-top:12px"><button class="primary" id="dn">'+(S.checkins[ymd()]?'Done today ✓':'Mark as read')+'</button></div></div>';
-  app.innerHTML='<h1>'+greeting()+(S.name?', '+esc(S.name):'')+'</h1><p class="soft">'+longDate()+'</p><div class="row" style="margin:0 0 12px"><button class="primary" id="rd">Read aloud: '+esc(refsLabel(refs))+'</button>'+(window.djAI?'<button id="aq">Ask about this reading</button>':'')+'</div>'+ord.map(function(k){return k==='apps'?appsHtml:readHtml;}).join('');
+  app.innerHTML='<h1>'+greeting()+(S.name?', '+esc(S.name):'')+'</h1><p class="soft">'+longDate()+'</p><div class="row" style="margin:0 0 12px"><button class="primary" id="rd">Read aloud: '+esc(refsLabel(refs))+'</button>'+(window.djAI?'<button id="aq">Ask about this reading</button>':'')+'</div><div id="fnote" class="note" aria-live="polite" style="margin:-6px 0 10px"></div>'+ord.map(function(k){return k==='apps'?appsHtml:readHtml;}).join('');
   var vs=null,RDL='Read aloud: '+refsLabel(refs);
-  document.getElementById('rd').onclick=function(){var t=document.getElementById('rd');if(speaking){stopSpeech();t.textContent=RDL;return;}
+  document.getElementById('rd').onclick=function(){var t=document.getElementById('rd');if(speaking){stopSpeech();t.textContent=RDL;followClear();return;}
     if(!vs){t.textContent='Loading the reading…';setTimeout(function(){t.textContent=RDL;},1500);return;}
-    if(!speak(vs.map(function(x){return x.t;}).join(' '),function(){t.textContent=RDL;})){t.textContent='This browser cannot read aloud';setTimeout(function(){t.textContent=RDL;},2500);}else t.textContent='Stop';};
+    if(!speakFollow(FOLLOW.full,function(){t.textContent=RDL;followClear();},followHooks())){t.textContent='This browser cannot read aloud';setTimeout(function(){t.textContent=RDL;},2500);followNote('This browser cannot read aloud. The words are here to read.');followClear();}else{t.textContent='Stop';followNote('');}};
   passageFor(refs).then(function(v){var b=document.getElementById('ps');if(!b)return;
     if(!v.length){b.textContent='Could not load the text. Check your connection and try again.';return;}
-    vs=v;b.className='verse';b.innerHTML=v.map(function(x){return (x.first?'<br><b>Chapter '+x.c+'</b><br>':'')+'<sup>'+x.v+'</sup>'+esc(x.t)+' ';}).join('')+'<div class="note">King James Version · about '+minutesFor(v.length)+' min · if there is no sound, check that your phone is not on silent</div>';
+    vs=v;b.className='verse';var full='',pos=0,words=[],verses=[];
+    var html=v.map(function(x,vi){var st=pos,vh='';x.t.replace(/\S+|\s+/g,function(m,off){if(/\S/.test(m)){vh+='<span class="w" data-o="'+(st+off)+'">'+esc(m)+'</span>';}else vh+=m;return m;});
+      full+=(vi?' ':'')+x.t; var vstart=(vi?pos+1:0); pos=full.length; return (x.first?'<br><b>Chapter '+x.c+'</b><br>':'')+'<sup>'+x.v+'</sup><span class="vs" data-vs="'+vstart+'" data-ve="'+pos+'">'+vh+'</span> ';}).join('');
+    /* offsets: rebuild word offsets against `full` exactly */
+    var off=0,html2='';v.forEach(function(x,vi){ if(vi) off+=1; var vh='';x.t.replace(/\S+|\s+/g,function(m,o){ if(/\S/.test(m)) vh+='<span class="w" data-o="'+(off+o)+'">'+esc(m)+'</span>'; else vh+=m; return m; });
+      var vs0=off; off+=x.t.length; html2+=(x.first?'<br><b>Chapter '+x.c+'</b><br>':'')+'<sup>'+x.v+'</sup><span class="vs" data-vs="'+vs0+'" data-ve="'+off+'">'+vh+'</span> '; });
+    b.innerHTML=html2+'<div class="note">King James Version · about '+minutesFor(v.length)+' min · if there is no sound, check that your phone is not on silent</div>';
+    FOLLOW={full:full,words:[].slice.call(b.querySelectorAll('.w')),verses:[].slice.call(b.querySelectorAll('.vs'))};
   });
   document.getElementById('dn').onclick=function(){S.checkins[ymd()]=!S.checkins[ymd()];saveState();today();};
   var aq=document.getElementById('aq');if(aq)aq.onclick=function(){try{djAI.ask({title:'About today\u2019s reading',prompt:'Help me understand today\u2019s Bible reading, '+refsLabel(refs)+' (King James Version). In plain words: what is it about, what stands out, and one question to think about today.',onResult:function(v,text){var a=String(text||v||'').replace(/\*\*/g,'').replace(/^\s*[-*]\s+/gm,'\u2022 ').trim();if(!a){alert('No answer came back. Please try again in a moment.');return;}try{djAI.showAnswer('Today\u2019s reading',a);}catch(e){alert(a);}}});}catch(e){alert('The question helper could not start. Please try again, or ask your own AI about '+refsLabel(refs)+'.');}};
@@ -90,6 +97,18 @@ function journal(){
   document.getElementById('js').onclick=function(){var t=document.getElementById('jt').value.trim();if(!t&&!pic)return;S.journal.push({d:longDate(),t:t,img:pic||undefined});saveState();journal();};
 }
 
+/* ---------- follow-along while reading aloud ---------- */
+var FOLLOW=null, fmode='word', lastOn=null;
+function followClear(){[].forEach.call(document.querySelectorAll('.w.on,.vs.on'),function(e){e.classList.remove('on');});lastOn=null;}
+function followNote(t){var n=document.getElementById('fnote');if(n)n.textContent=t;}
+function keepInView(e){try{var r=e.getBoundingClientRect(),h=innerHeight;if(r.top<130||r.bottom>h-110)window.scrollBy({top:r.top-h*0.35,behavior:'smooth'});}catch(x){}}
+function wordAt(o){var w=FOLLOW.words,lo=0,hi=w.length-1,r=-1;while(lo<=hi){var m=(lo+hi)>>1;if(+w[m].dataset.o<=o){r=m;lo=m+1;}else hi=m-1;}return r<0?null:w[r];}
+function verseAt(o){var v=FOLLOW.verses,r=null;for(var i=0;i<v.length;i++){if(+v[i].dataset.vs<=o)r=v[i];else break;}return r;}
+function followHooks(){fmode='word';return {
+  onWord:function(o){if(!FOLLOW)return;fmode='word';var e=wordAt(o);if(e&&e!==lastOn){followClear();e.classList.add('on');lastOn=e;keepInView(e);followNote('');}},
+  onChunk:function(o){if(!FOLLOW)return;if(fmode==='verse'){var e=verseAt(o);if(e&&e!==lastOn){followClear();e.classList.add('on');lastOn=e;keepInView(e);}}},
+  onNoWords:function(){if(!FOLLOW)return;fmode='verse';followNote('Following along by verse on this phone.');var cur=document.querySelector('.vs.on');}
+};}
 /* ---------- order of the morning ---------- */
 function orderHtml(){var o=morningOrder();return o.map(function(k,i){return '<div class="card row" style="align-items:center;margin-bottom:8px"><span style="flex:1">'+(i+1)+'. '+esc(PART_LABEL[k])+'</span><button data-k="'+k+'" data-b="-1" aria-label="Move up"'+(i===0?' disabled':'')+'>&#9650;</button><button data-k="'+k+'" data-b="1" aria-label="Move down"'+(i===o.length-1?' disabled':'')+'>&#9660;</button></div>';}).join('');}
 function bindOrder(redo){[].forEach.call(document.querySelectorAll('#ord button'),function(b){b.onclick=function(){moveOrder(b.dataset.k,+b.dataset.b);redo();};});}
@@ -125,7 +144,7 @@ function group(){
 function settings(){
   app.innerHTML='<h1>Settings</h1><div class="card"><label>Name</label><input id="sn" value="'+esc(S.name)+'"><label>Bible</label><div class="row" id="bib">'+chips(PROVIDERS.filter(function(p){return p.kind==='bible';}),[S.bible])+'</div><label>Devotion apps</label><div class="row" id="dev">'+chips(PROVIDERS.filter(function(p){return p.kind==='devotion';}),S.apps)+'</div><label>Reading pace</label><select id="sp">'+PACES.map(function(p){return '<option value="'+p.id+'"'+(S.pace===p.id?' selected':'')+'>'+esc(p.label)+'</option>';}).join('')+'</select></div>'+
    '<div class="card"><h2>Order of your morning</h2><div id="ord">'+orderHtml()+'</div></div>'+
-   '<div class="card"><h2>My own shortcuts</h2><p class="soft">A web address you like, such as a church page or a podcast. We check it with you before saving.</p>'+S.tiles.map(function(t,i){return '<div class="row" style="align-items:center;margin-bottom:6px"><span style="flex:1">'+esc(t.label)+'<br><span class="note">'+esc(t.url)+'</span></span><button data-rt="'+i+'">Remove</button></div>';}).join('')+'<label>Name</label><input id="tl1"><label>Web address</label><input id="tu" inputmode="url" placeholder="youtube.com/@yourchurch"><div class="row" style="margin-top:8px"><button id="tt">Try it now</button></div><div id="tr" class="note" style="margin-top:8px"></div></div>'+
+   '<div class="card"><h2>My own shortcuts</h2><p class="soft">A web address you like, such as a church page or a podcast. It saves as soon as you press Save. Then you can test it or remove it.</p>'+S.tiles.map(function(t,i){return '<div class="row" style="align-items:center;margin-bottom:6px"><span style="flex:1">'+esc(t.label)+'<br><span class="note">'+esc(t.url)+'</span></span><button data-tt2="'+i+'">Test it</button><button data-rt="'+i+'">Remove</button></div>';}).join('')+'<label>Name</label><input id="tl1"><label>Web address</label><input id="tu" inputmode="url" placeholder="youtube.com/@yourchurch"><div class="row" style="margin-top:8px"><button id="tt" class="primary">Save shortcut</button></div><div id="tr" class="note" style="margin-top:8px"></div></div>'+
    '<div class="card"><h2>Your data</h2><p class="soft">Everything stays on this device. Save a copy to move it to another, or bring back a copy from the earlier Devotion.</p><div class="row"><button id="ex">Save a copy</button><button id="im">Bring a copy back</button></div><input type="file" id="fi" accept=".json" class="hide"><div id="ir" class="note" style="margin-top:8px"></div></div><p class="note">Devotion '+DV_VERSION+'</p>';
   document.getElementById('sn').oninput=function(e){S.name=e.target.value;saveState();};
   document.getElementById('sp').onchange=function(e){S.pace=e.target.value;saveState();};
@@ -133,12 +152,10 @@ function settings(){
   [].forEach.call(app.querySelectorAll('#dev button'),function(b){b.onclick=function(){var i=S.apps.indexOf(b.dataset.s);i<0?S.apps.push(b.dataset.s):S.apps.splice(i,1);saveState();settings();};});
   bindOrder(settings);
   [].forEach.call(app.querySelectorAll('[data-rt]'),function(b){b.onclick=function(){S.tiles.splice(+b.dataset.rt,1);saveState();settings();};});
+  [].forEach.call(app.querySelectorAll('[data-tt2]'),function(b){b.onclick=function(){var t=S.tiles[+b.dataset.tt2];if(t&&cleanAddress(t.url))window.open(t.url,'_blank');};});
   document.getElementById('tt').onclick=function(){var u=cleanAddress(document.getElementById('tu').value),l=document.getElementById('tl1').value.trim()||'My shortcut',r=document.getElementById('tr');
     if(!u){r.textContent='That does not look like a web address. Try something like youtube.com/@yourchurch.';return;}
-    window.open(u,'_blank');
-    r.innerHTML='A new tab should have opened. Did it open the right page? <div class="row" style="margin-top:6px"><button id="y1">Yes, save it</button><button id="n1">No</button></div>';
-    document.getElementById('y1').onclick=function(){S.tiles.push({label:l,url:u});saveState();settings();};
-    document.getElementById('n1').onclick=function(){r.textContent='Not saved. If nothing opened, your browser may have blocked the new tab. Allow pop-ups for this site and try again, or check the address.';};};
+    S.tiles.push({label:l,url:u});saveState();settings();setTimeout(function(){var n=document.getElementById('tr');if(n)n.textContent='Saved. Press Test it to check it opens the right page, or Remove to take it away.';var sb=document.getElementById('tt');if(sb){sb.textContent='Saved \u2713';sb.style.background='#2E7D4F';sb.style.color='#fff';sb.style.borderColor='#2E7D4F';setTimeout(function(){sb.textContent='Save shortcut';sb.style.background='';sb.style.color='';sb.style.borderColor='';},3500);}},50);};
   document.getElementById('ex').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='devotion-'+ymd()+'.json';a.click();};
   document.getElementById('im').onclick=function(){document.getElementById('fi').click();};
   document.getElementById('fi').onchange=function(e){var f=e.target.files[0];if(!f)return;f.text().then(function(t){var r=document.getElementById('ir');if(!confirm('Bring this copy back? It will be added to what is here. Your current things are saved first, just in case.')){return;}try{var n=importBackup(JSON.parse(t));
