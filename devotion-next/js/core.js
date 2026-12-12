@@ -1,5 +1,5 @@
 /* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='v2.0.0-a15 · 2026-12-10';
+var DV_VERSION='v2.0.0-a16 · 2026-12-10';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
@@ -93,7 +93,19 @@ function speak(text,onEnd){ return speakFollow(text,onEnd,null); }
 /* opening other apps */
 function providerBySlug(s){ for(var i=0;i<PROVIDERS.length;i++) if(PROVIDERS[i].slug===s) return PROVIDERS[i]; return null; }
 function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); }
-function fill(t,refs){ if(!refs||!refs.length) return t.replace(/\{ref(Text)?\}/g,'').replace(/[?&]$/,'');
+function dated(t){ var n=new Date(); return t.replace(/\{yyyy\}/g,n.getFullYear()).replace(/\{mm\}/g,String(n.getMonth()+1).padStart(2,'0')).replace(/\{dd\}/g,String(n.getDate()).padStart(2,'0')); }
+/* a saved odb.org front page goes to the ministry home page, not today's reading */
+function shortcutUrl(u){ return /^https?:\/\/(www\.)?odb\.org\/?$/i.test(u||'')?dated('https://odb.org/{yyyy}/{mm}/{dd}'):u; }
+/* "add your own": is it one we already know, by name or address? */
+function knownApp(name,addr){ var n=(name||'').toLowerCase().replace(/[^a-z0-9]/g,''), h=''; try{ h=new URL(cleanAddress(addr)).hostname.replace(/^www\./,''); }catch(e){}
+  var ad=(addr||'').trim();
+  var alias={odb:'our-daily-bread',dailybread:'our-daily-bread',utmost:'utmost',myutmost:'utmost',lectio:'lectio-365'};
+  for(var i=0;i<PROVIDERS.length;i++){ var p=PROVIDERS[i]; if(p.kind!=='devotion') continue; var pn=p.name.toLowerCase().replace(/[^a-z0-9]/g,''), ph=''; try{ ph=new URL(dated(p.web)).hostname.replace(/^www\./,''); }catch(e){}
+    var front=h&&h===ph&&/^(https?:\/\/)?[^\/]+\/?$/i.test(ad);
+    var byName=n&&(n===pn||alias[n]===p.slug);
+    if(front||(byName&&(!ad||h===ph))) return p; }
+  return null; }
+function fill(t,refs){ t=dated(t); if(!refs||!refs.length) return t.replace(/\{ref(Text)?\}/g,'').replace(/[?&]$/,'');
   var r=refs[0], b=bookBy(r.o), text=refLabel(r); return t.replace(/\{ref\}/g,r.o+'.'+r.c).replace(/\{refText\}/g,encodeURIComponent(text)); }
 function launchCandidates(p,refs){
   var out=[]; var rf=p.ref?refs:null;
@@ -111,7 +123,7 @@ function openProvider(p,refs){
 /* morning order */
 function morningOrder(){ var d=['read','apps'], o=Array.isArray(S.order)?S.order.filter(function(x){return d.indexOf(x)>=0;}):[]; d.forEach(function(x){ if(o.indexOf(x)<0) o.push(x); }); return o; }
 function moveOrder(k,by){ var o=morningOrder(), i=o.indexOf(k), j=i+by; if(j<0||j>=o.length) return; var t=o[i]; o[i]=o[j]; o[j]=t; S.order=o; saveState(); }
-var PART_LABEL={apps:'Listen: my apps and shortcuts',read:'Read: today\u2019s passage'};
+var PART_LABEL={apps:'My devotion apps',read:'Read: today\u2019s passage'};
 /* shortcuts: check an address before saving it */
 function cleanAddress(a){ a=(a||'').trim(); if(!a) return null; if(!/^https?:\/\//i.test(a)) a='https://'+a; try{ var u=new URL(a); if(!/^https?:$/.test(u.protocol)||u.hostname.indexOf('.')<0) return null; return u.href; }catch(e){ return null; } }
 /* life group rotation */
