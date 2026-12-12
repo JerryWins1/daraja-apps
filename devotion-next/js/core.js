@@ -1,5 +1,5 @@
 /* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='v2.0.0-a24 · 2026-12-12';
+var DV_VERSION='v2.0.0-a25 · 2026-12-12';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
@@ -102,6 +102,9 @@ function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigato
 function dated(t){ var n=new Date(); return t.replace(/\{yyyy\}/g,n.getFullYear()).replace(/\{mm\}/g,String(n.getMonth()+1).padStart(2,'0')).replace(/\{dd\}/g,String(n.getDate()).padStart(2,'0')); }
 /* a saved odb.org front page goes to the ministry home page, not today's reading */
 function shortcutUrl(u){ return /^https?:\/\/(www\.)?odb\.org\/?$/i.test(u||'')?dated('https://odb.org/{yyyy}/{mm}/{dd}'):u; }
+function isIPhone(){ return /iPhone|iPod/.test(navigator.userAgent); }
+/* an added link with no name of its own: a human name instead of "youtube.com" */
+function tileName(t){ var n=(t&&t.label)||''; if(!/^((www|m)\.)?(youtube\.com|youtu\.be)$/i.test(n)) return n; var m=/youtube\.com\/(?:@|c\/|user\/)([^\/?#]+)/i.exec(t.url||''); if(!m) return 'Your video'; var x=m[1]; try{x=decodeURIComponent(x);}catch(e){} return x.replace(/[_.\-]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').trim()||'Your video'; }
 /* "add your own": is it one we already know, by name or address? */
 function knownApp(name,addr){ var n=(name||'').toLowerCase().replace(/[^a-z0-9]/g,''), h=''; try{ h=new URL(cleanAddress(addr)).hostname.replace(/^www\./,''); }catch(e){}
   var ad=(addr||'').trim();

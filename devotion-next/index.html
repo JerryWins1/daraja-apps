@@ -33,7 +33,7 @@ var S=loadState(), tab='today', step=0, app=document.getElementById('app'), nav=
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function el(h){var d=document.createElement('div');d.innerHTML=h;return d;}
 function toTop(){var f=function(){try{window.scrollTo({top:0,left:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}document.documentElement.scrollTop=0;document.body.scrollTop=0;};f();requestAnimationFrame(f);setTimeout(f,80);setTimeout(f,350);}
-function go(t){tab=t;EDIT=false;OPEN=null;ASK=HELP=null;EDITOWN=-1;render();toTop();}
+function go(t){tab=t;EDIT=false;OPEN=null;SC=null;ASK=HELP=null;EDITOWN=-1;render();toTop();}
 function noWayOut(on){ document.documentElement.classList.toggle('dv-noway',on||phoneWhere()==='installed'); }
 function render(){
   if(WANTINSTALL||needInstall()) return installView();
@@ -44,10 +44,10 @@ function render(){
   ({today:today,journal:journal,prayers:prayers,group:group,settings:settings})[tab]();
 }
 /* ---------- my morning: the steps, in the person's own order ---------- */
-var EDIT=false, ASK=null, HELP=null, EDITOWN=-1, OPEN=null, OWN_MSG='';
+var SC=null, EDIT=false, ASK=null, HELP=null, EDITOWN=-1, OPEN=null, OWN_MSG='';
 function info(k){
   var p, out;
-  if(k.indexOf('t:')===0){ var t=S.tiles.filter(function(x){return 't:'+x.url===k;})[0]; return t?{k:k,name:t.label,web:shortcutUrl(t.url),store:''}:null; }
+  if(k.indexOf('t:')===0){ var t=S.tiles.filter(function(x){return 't:'+x.url===k;})[0]; return t?{k:k,name:tileName(t),web:shortcutUrl(t.url),store:''}:null; }
   p=providerBySlug(k.slice(2)); if(!p) return null;
   if(k.indexOf('b:')===0) out={k:k,name:p.name,web:launchCandidates(p,todayRefs())[0],store:p.ios||''};
   else out={k:k,name:p.name,web:launchCandidates(p,null)[0],store:p.ios||''};
@@ -64,28 +64,41 @@ function seq(){
   return out;
 }
 function howFor(k){ var h=(S.how||{})[k]; if(h==='store') return 'self'; if(h) return h; return k==='p:jesus-calling'?'self':'web'; }
-function hrefFor(a){ var h=howFor(a.k); if(h==='self') return ''; if(h==='short'&&isIOS()) return 'shortcuts://run-shortcut?name='+encodeURIComponent(a.name); return cleanAddress(a.web)||''; }
+function hrefFor(a){ var h=howFor(a.k); if(h==='self') return ''; if(h==='short') return isIPhone()?'shortcuts://run-shortcut?name='+encodeURIComponent(a.name):''; return cleanAddress(a.web)||''; }
 function link(a,cls,label,extra){ var u=hrefFor(a); if(!u) return ''; var web=/^https?:/.test(u); return '<a class="btn'+(cls?' '+cls:'')+'" '+(extra||'')+' href="'+esc(u)+'"'+(web?' target="_blank" rel="noopener"':'')+'>'+esc(label)+'</a>'; }
 function inHomeScreen(){ try{ return !!(navigator.standalone||matchMedia('(display-mode: standalone)').matches); }catch(e){ return false; } }
 function backHow(){ return inHomeScreen()?'To come back, tap <b>✕</b> or <b>Done</b> at the top left. If a different app opened, tap the small <b>◀</b> at the very top left.':'To come back, tap the back arrow <b>‹</b> at the very bottom of the screen. If there is no arrow, tap the small <b>◀</b> at the top left.'; }
 function ownWay(name){ return 'You read this one in its own app. Leave Devotion, open <b>'+esc(name)+'</b> on your phone, and read. Then come back to Devotion and tap <b>I have done this</b>.'; }
+/* apps with no web way in: an iPhone shortcut the person makes once, with the app's own name */
+function shortOn(k){ return howFor(k)==='short'&&isIPhone(); }
+function noWeb(k){ return howFor(k)==='self'||(howFor(k)==='short'&&!isIPhone()); }
+var SHORT_BACK='To come back, tap the <b>Devotion picture</b> (the compass) on your home screen.';
+function shortSteps(a){ var n=esc(a.name); return '<div class="ask" id="scs"><b>Set up an Open button (just once)</b><ol style="padding-left:22px;margin:8px 0"><li>Open the <b>Shortcuts</b> app on your iPhone.</li><li>Tap <b>+</b> at the top right.</li><li>Tap <b>Open App</b>.</li><li>Tap the blue word <b>App</b>, then tap <b>'+n+'</b>.</li><li>Tap the name at the top, tap <b>Rename</b>, type <b>'+n+'</b>, then tap the blue <b>✓</b>.</li><li>Come back here and tap <b>I made it</b>.</li></ol><p class="note">'+SHORT_BACK+' Already made one with that exact name? Just tap <b>I made it</b>.</p><div class="row" style="margin-top:8px"><button class="primary" data-made="'+esc(a.k)+'">I made it</button><button data-scx="1">Not now</button></div></div>'; }
+function shortHelp(a){ var n=esc(a.name); return '<div class="ask" id="scs"><b>If it did not open</b><p style="margin:8px 0">In the Shortcuts app, check two things: the name is exactly <b>'+n+'</b>, and inside it says <b>Open '+n+'</b>.</p><div class="row"><button data-sc="'+esc(a.k)+'">Show me the steps</button><button data-unmake="'+esc(a.k)+'">Take the button away</button><button data-scx="1">Close</button></div></div>'; }
 function setHow(k,v){ S.how=S.how||{}; S.how[k]=v; saveState(); }
 function setOk(k,v){ S.ok=S.ok||{}; if(v) S.ok[k]=1; else delete S.ok[k]; saveState(); }
 
 /* ---------- "did your app open?" ---------- */
 function testRow(a){
   var k=a.k, body='';
-  var st=(S.ok||{})[k]&&howFor(k)!=='self'?'<span class="note" style="color:var(--ok);font-weight:700">Works ✓</span>':'';
-  if(howFor(k)==='self') return '<div class="trow"><div><b>'+esc(a.name)+'</b></div><p class="note" style="margin:4px 0 0">You read this in its own app. Devotion lists it in your morning and you tick it off.'+(k==='p:jesus-calling'?' A web page cannot open this one.':' <button class="lnk" data-use="web" data-key="'+esc(k)+'">Try opening it from here again</button>')+'</p></div>';
+  var st=(S.ok||{})[k]&&!noWeb(k)?'<span class="note" style="color:var(--ok);font-weight:700">Works ✓</span>':'';
+  if(noWeb(k)) return '<div class="trow"><div><b>'+esc(a.name)+'</b></div><p class="note" style="margin:4px 0 0">You read this in its own app. Devotion lists it in your morning and you tick it off.'+(isIPhone()?' You can set up an Open button for it on your morning list.':'')+(k==='p:jesus-calling'?(isIPhone()?'':' A web page cannot open this one.'):' <button class="lnk" data-use="web" data-key="'+esc(k)+'">Try opening it from here again</button>')+'</p></div>';
   if(ASK===k) body='<div class="ask" aria-live="polite"><b>Did your app open?</b><div class="row" style="margin-top:8px"><button data-yes="'+esc(k)+'">Yes</button><button data-no="'+esc(k)+'">No</button></div></div>';
+  else if(HELP===k&&shortOn(k)) body=shortHelp(a);
   else if(HELP===k) body='<div class="ask">Some apps do not let a web page open them. You can still keep it in your morning: read it in its own app, then tick it here.<div class="row" style="margin-top:8px"><button class="primary" data-use="self" data-key="'+esc(k)+'">I will read it in my own app</button><button data-use="web" data-key="'+esc(k)+'">The web page is fine</button></div></div>';
-  return '<div class="trow"><div class="row" style="align-items:center"><span style="flex:1;min-width:0;word-break:break-word"><b>'+esc(a.name)+'</b> '+st+'</span>'+link(a,'','Test it','data-test="'+esc(k)+'"')+'</div>'+(!body?'<p class="note" style="margin:4px 0 0">'+backHow()+'</p>':'')+body+'</div>';
+  if(SC&&SC.k===k&&shortOn(k)) body=shortSteps(a);
+  return '<div class="trow"><div class="row" style="align-items:center"><span style="flex:1;min-width:0;word-break:break-word"><b>'+esc(a.name)+'</b> '+st+'</span>'+link(a,'','Test it','data-test="'+esc(k)+'"')+'</div>'+(!body?'<p class="note" style="margin:4px 0 0">'+(shortOn(k)?SHORT_BACK:backHow())+'</p>':'')+body+'</div>';
 }
 function bindTests(redo){
   [].forEach.call(app.querySelectorAll('[data-test]'),function(x){x.addEventListener('click',function(){var k=x.getAttribute('data-test');setTimeout(function(){ASK=k;HELP=null;redo();},400);});});
   [].forEach.call(app.querySelectorAll('[data-yes]'),function(b){b.onclick=function(){setOk(b.dataset.yes,true);ASK=null;redo();};});
   [].forEach.call(app.querySelectorAll('[data-no]'),function(b){b.onclick=function(){setOk(b.dataset.no,false);HELP=b.dataset.no;ASK=null;redo();};});
   [].forEach.call(app.querySelectorAll('[data-use]'),function(b){b.onclick=function(){setHow(b.dataset.key,b.dataset.use);HELP=null;redo();};});
+  /* the same help box, shown in setup and Settings */
+  [].forEach.call(app.querySelectorAll('.trow [data-unmake]'),function(b){b.onclick=function(){setHow(b.dataset.unmake,'self');setOk(b.dataset.unmake,false);HELP=null;redo();};});
+  [].forEach.call(app.querySelectorAll('.trow [data-scx]'),function(b){b.onclick=function(){HELP=null;redo();};});
+  [].forEach.call(app.querySelectorAll('.trow [data-sc]'),function(b){b.onclick=function(){SC={k:b.dataset.sc,m:'steps'};HELP=null;redo();};});
+  [].forEach.call(app.querySelectorAll('.trow [data-made]'),function(b){b.onclick=function(){setHow(b.dataset.made,'short');SC=null;redo();};});
 }
 
 /* ---------- my devotion apps (setup and Settings) ---------- */
@@ -94,7 +107,7 @@ function bibleBlock(){ var a=S.bible&&info('b:'+S.bible); return '<div class="ro
 function appsBlock(){
   var picked=S.apps.map(function(s){return info('p:'+s);}).filter(Boolean);
   var own=S.tiles.map(function(t,i){
-    if(EDITOWN===i) return '<div class="trow"><label>Name</label><input id="en" value="'+esc(t.label)+'"><label>Web address</label><input id="eu" inputmode="url" autocapitalize="off" autocorrect="off" value="'+esc(t.url)+'"><div class="row" style="margin-top:8px"><button class="primary" id="es">Save</button><button id="ec">Cancel</button><button data-rt="'+i+'">Remove</button></div><div id="er" class="note"></div></div>';
+    if(EDITOWN===i) return '<div class="trow"><label>Name</label><input id="en" value="'+esc(tileName(t))+'"><label>Web address</label><input id="eu" inputmode="url" autocapitalize="off" autocorrect="off" value="'+esc(t.url)+'"><div class="row" style="margin-top:8px"><button class="primary" id="es">Save</button><button id="ec">Cancel</button><button data-rt="'+i+'">Remove</button></div><div id="er" class="note"></div></div>';
     var a=info('t:'+t.url);
     return testRow(a).replace('<b>'+esc(a.name)+'</b>','<b>'+esc(a.name)+'</b> <button class="nm" data-ed="'+i+'" aria-label="Change the name or address of '+esc(a.name)+'">✎ Change</button>');
   }).join('');
@@ -121,9 +134,9 @@ function bindApps(redo){
     if(!addr){r.textContent=name?'Now add its web address. Open it on the web, copy the address, and paste it here.':'Type a name, or a web address.';return;}
     var u=cleanAddress(addr);
     if(!u){r.textContent='That does not look like a web address. Try something like youtube.com/@yourchurch.';return;}
-    if(!name){try{name=new URL(u).hostname.replace(/^www\./,'');}catch(e){name='My app';}}
+    if(!name){try{name=new URL(u).hostname.replace(/^www\./,'');}catch(e){name='My app';} name=tileName({label:name,url:u});}
     if(!S.tiles.some(function(t){return t.url===u;}))S.tiles.push({label:name,url:u});
-    saveState();OWN_MSG='Saved ✓ '+name+' is in your list. Press Test it to check it opens.';redo();};
+    saveState();OWN_MSG='Saved ✓ '+name+' is in your list. Tap ✎ Change to rename it, or Test it to check it opens.';redo();};
   bindTests(redo);
 }
 
@@ -312,7 +325,9 @@ function today(){
     if(k==='read') return (asked(k)?ask(k,'your reading'):'')+'<div class="row" style="margin:10px 0 4px"><button class="primary" id="rd">Read aloud: '+esc(refsLabel(refs))+'</button>'+(bible&&hrefFor(bible)?link(bible,'','Open '+bible.name,'data-go="read"'):'')+'</div>'+(bible?'<p class="note">'+(hrefFor(bible)?'Before you open '+esc(bible.name)+': '+backHow().replace(/^To/,'to'):'Or read it in your own Bible app, then tap <b>Mark as read</b>.')+'</p>':'')+'<div id="fnote" class="note" aria-live="polite" style="margin:4px 0 10px"></div><div id="ps" class="soft">Loading…</div>'+(window.djAI?'<div class="row" style="margin-top:12px"><button id="aq">Ask about this reading</button></div><div id="amsg" class="note" aria-live="polite" style="white-space:pre-wrap;margin:10px 0 0"></div>':'')+'<div class="row" style="margin-top:10px"><button class="primary" id="dn">'+(S.checkins[vk]?'Done ✓':'Mark as read')+'</button></div>';
     var a=info(k), done=isDone(k), mine='<button data-md="'+esc(k)+'">'+(done?'Not done':'I have done this')+'</button>';
     if(!a||VIEW) return '<div class="row" style="margin:10px 0 6px">'+mine+'</div><p class="note">If you read it that day, tick it here.</p>';
-    if(howFor(k)==='self'||!hrefFor(a)) return '<p style="margin:10px 0 8px">'+ownWay(a.name)+'</p><div class="row" style="margin-bottom:6px">'+mine+'</div>';
+    var open=SC&&SC.k===k;
+    if(shortOn(k)) return (asked(k)?ask(k,a.name):'')+(done||asked(k)?'':'<p class="backhow" style="margin:10px 0 0">'+SHORT_BACK+'</p>')+'<div class="row" style="margin:10px 0 6px">'+link(a,done?'':'primary','Open '+a.name,'id="go" data-go="'+esc(k)+'"')+mine+'</div>'+(open?(SC.m==='help'?shortHelp(a):shortSteps(a)):'<p style="margin:4px 0"><button class="lnk" data-schelp="'+esc(k)+'">It didn’t open</button></p>');
+    if(noWeb(k)||!hrefFor(a)) return (asked(k)?ask(k,a.name):'')+'<p style="margin:10px 0 8px">'+ownWay(a.name)+'</p><div class="row" style="margin-bottom:6px">'+mine+'</div>'+(isIPhone()&&!done?(open?shortSteps(a):'<div class="row" style="margin:4px 0 6px"><button data-sc="'+esc(k)+'">Set up an Open button</button></div>'):'');
     return (asked(k)?ask(k,a.name):'')+(done||asked(k)?'':'<p class="backhow" style="margin:10px 0 0">Before you open it: '+backHow().replace(/^To/,'to')+'</p>')+'<div class="row" style="margin:10px 0 6px">'+link(a,done?'':'primary','Open '+a.name,'id="go" data-go="'+esc(k)+'"')+mine+'</div>';
   }
   var cards=list.map(function(k,i){var done=isDone(k), name=k==='read'?'Scripture: '+refsLabel(refs):nameOf(k);
@@ -324,6 +339,12 @@ function today(){
   var at=function(k){return 'st'+list.indexOf(k);};
   function refresh(){OPEN=null;stopSpeech();today();var n=list.filter(function(k){return !isDone(k);})[0];if(n)showEl(at(n));else{toTop();if(!VIEW)cheer();}}
   [].forEach.call(app.querySelectorAll('[data-open]'),function(b){b.onclick=function(){var k=b.dataset.open;stopSpeech();OPEN=(open===k)?'-':k;today();if(OPEN===k)showEl(at(k));};});
+  function sc(v){SC=v;today();var x=document.getElementById('scs');if(x)x.scrollIntoView({block:'nearest'});}
+  [].forEach.call(app.querySelectorAll('[data-sc]'),function(b){b.onclick=function(){sc({k:b.dataset.sc,m:'steps'});};});
+  [].forEach.call(app.querySelectorAll('[data-schelp]'),function(b){b.onclick=function(){sc({k:b.dataset.schelp,m:'help'});};});
+  [].forEach.call(app.querySelectorAll('[data-scx]'),function(b){b.onclick=function(){sc(null);};});
+  [].forEach.call(app.querySelectorAll('[data-made]'),function(b){b.onclick=function(){setHow(b.dataset.made,'short');sc(null);showEl(at(b.dataset.made));};});
+  [].forEach.call(app.querySelectorAll('[data-unmake]'),function(b){b.onclick=function(){delete S.ask;setHow(b.dataset.unmake,'self');sc(null);};});
   [].forEach.call(app.querySelectorAll('[data-md]'),function(b){b.onclick=function(){var k=b.dataset.md;delete S.ask;setDone(vk,k,!isDone(k));refresh();};});
   [].forEach.call(app.querySelectorAll('[data-fin]'),function(b){b.onclick=function(){delete S.ask;setDone(vk,b.dataset.fin,true);refresh();};});
   [].forEach.call(app.querySelectorAll('[data-notyet]'),function(b){b.onclick=function(){delete S.ask;saveState();OPEN=b.dataset.notyet;today();showEl(at(b.dataset.notyet));};});
