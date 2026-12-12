@@ -22,6 +22,7 @@ nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:
 nav button{flex:1;min-width:0;max-width:150px;border:0;background:none;font-size:13px;padding:10px 2px}nav button.on{color:var(--brand);background:var(--bg)}
 .verse{font-family:Georgia,serif;font-size:19px;line-height:1.65}.verse sup{font:700 11px sans-serif;color:var(--soft);margin-right:3px}
 .note{font-size:14px;color:var(--soft)}.days{display:flex;gap:6px;margin:0 0 10px}.day{flex:1;min-width:0;padding:6px 2px;font-size:13px;line-height:1.25;border-radius:12px}.day.sel{background:#23504F;color:#fff;border-color:#23504F}.day.done:not(.sel){background:#E6F2EA}.day.pre:not(.sel){opacity:.6}.w.on{background:#FFD966;color:#1F2622;border-radius:4px;box-shadow:0 0 0 2px #FFD966}.vs.on{background:rgba(255,217,102,.45);border-radius:6px}.hide{display:none}.step{padding:8px 16px}.step.cur{border:2px solid var(--brand)}.shead{display:flex;width:100%;align-items:center;gap:10px;text-align:left;border:0;background:none;padding:6px 0;font-size:18px}.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:15px}.step.done .num{background:var(--ok);color:#fff}.now{font-size:13px;color:var(--brand)}.trow{border-top:1px solid var(--line);padding:8px 0}.ask{background:var(--bg);border-radius:12px;padding:12px;margin-top:8px}button.lnk,button.nm{background:none;border:0;text-decoration:underline;font-size:15px;color:var(--soft);padding:8px 4px}button.nm{color:var(--ink);font-size:17px;padding:8px 0}summary{cursor:pointer;min-height:44px;padding:10px 0}
+.ask{border:2px solid var(--brand)}.backhow{font-weight:600}.talk{min-height:40px}#end{background:#2F6E52;border-color:#2F6E52;color:#fff;text-align:center}#end h2{font-size:26px}#end p{color:#fff}#end .row{justify-content:center}#dvCheer{position:fixed;inset:0;z-index:9997;background:#2F6E52;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}#dvCheer .big{font-size:110px;line-height:1}#dvCheer h2{font-size:32px;margin:8px 0}#dvCheer button{min-width:200px;margin-top:12px}
 </style></head><body>
 <div class="wrap" id="app"></div>
 <nav id="nav" class="hide"></nav>
@@ -58,29 +59,23 @@ function seq(){
     if(last>=0) out.splice(last+1,0,k); else if(first) out.unshift(k); else out.push(k); });
   return out;
 }
-function howFor(k){ var h=(S.how||{})[k]; if(h) return h; return (isIOS()&&k==='p:jesus-calling')?'store':'web'; }
-function hrefFor(a){ if(isIOS()){ var h=howFor(a.k); if(h==='store'&&a.store) return a.store; if(h==='short') return 'shortcuts://run-shortcut?name='+encodeURIComponent(a.name); } return cleanAddress(a.web)||''; }
+function howFor(k){ var h=(S.how||{})[k]; if(h==='store') return 'self'; if(h) return h; return k==='p:jesus-calling'?'self':'web'; }
+function hrefFor(a){ var h=howFor(a.k); if(h==='self') return ''; if(h==='short'&&isIOS()) return 'shortcuts://run-shortcut?name='+encodeURIComponent(a.name); return cleanAddress(a.web)||''; }
 function link(a,cls,label,extra){ var u=hrefFor(a); if(!u) return ''; var web=/^https?:/.test(u); return '<a class="btn'+(cls?' '+cls:'')+'" '+(extra||'')+' href="'+esc(u)+'"'+(web?' target="_blank" rel="noopener"':'')+'>'+esc(label)+'</a>'; }
-function howNote(k){ if(!isIOS()) return ''; var h=howFor(k); return h==='store'?'It opens the App Store page. Tap <b>Open</b> there.':h==='short'?'It runs your Shortcut, which opens the app.':''; }
+function inHomeScreen(){ try{ return !!(navigator.standalone||matchMedia('(display-mode: standalone)').matches); }catch(e){ return false; } }
+function backHow(){ return inHomeScreen()?'To come back, tap <b>Done</b> or the small <b>◀</b> at the top left.':'To come back, tap the back arrow <b>‹</b> at the very bottom of the screen. If there is no arrow, tap the small <b>◀</b> at the top left.'; }
+function ownWay(name){ return 'You read this one in its own app. Leave Devotion, open <b>'+esc(name)+'</b> on your phone, and read. Then come back to Devotion and tap <b>I have done this</b>.'; }
 function setHow(k,v){ S.how=S.how||{}; S.how[k]=v; saveState(); }
 function setOk(k,v){ S.ok=S.ok||{}; if(v) S.ok[k]=1; else delete S.ok[k]; saveState(); }
-function openedToday(){return (S.opened&&S.opened.d===ymd()&&Array.isArray(S.opened.u))?S.opened.u:[];}
-function markOpened(k,off){var u=openedToday().filter(function(x){return x!==k;});if(!off)u.push(k);S.opened={d:ymd(),u:u};saveState();}
 
 /* ---------- "did your app open?" ---------- */
 function testRow(a){
   var k=a.k, body='';
-  var st=(S.ok||{})[k]?'<span class="note" style="color:var(--ok);font-weight:700">Works ✓</span>':'';
+  var st=(S.ok||{})[k]&&howFor(k)!=='self'?'<span class="note" style="color:var(--ok);font-weight:700">Works ✓</span>':'';
+  if(howFor(k)==='self') return '<div class="trow"><div><b>'+esc(a.name)+'</b></div><p class="note" style="margin:4px 0 0">You read this in its own app. Devotion lists it in your morning and you tick it off.'+(k==='p:jesus-calling'?' A web page cannot open this one.':' <button class="lnk" data-use="web" data-key="'+esc(k)+'">Try opening it from here again</button>')+'</p></div>';
   if(ASK===k) body='<div class="ask" aria-live="polite"><b>Did your app open?</b><div class="row" style="margin-top:8px"><button data-yes="'+esc(k)+'">Yes</button><button data-no="'+esc(k)+'">No</button></div></div>';
-  else if(HELP===k){
-    if(!isIOS()) body='<div class="ask">This device opens the web page. Test it on your iPhone to open the app itself.<div class="row" style="margin-top:8px"><button data-use="web" data-key="'+esc(k)+'">OK</button></div></div>';
-    else body='<div class="ask">Some apps do not let a web page open them. Pick a way, then press Test it again.'+
-      (a.store?'<p style="margin:10px 0 4px"><button data-use="store" data-key="'+esc(k)+'">Use the App Store page</button></p><p class="note">Two taps: it opens the App Store, you tap Open.</p>':'')+
-      '<details style="margin:8px 0"><summary><b>Or make a one-time Shortcut</b></summary><ol style="padding-left:20px"><li>Open the <b>Shortcuts</b> app on your iPhone and tap <b>+</b>.</li><li>Search the actions for <b>Open App</b> and pick it.</li><li>Tap the word <b>App</b> and choose <b>'+esc(a.name)+'</b>.</li><li>Tap the name at the top, choose <b>Rename</b>, and type exactly: <b>'+esc(a.name)+'</b></li><li>Tap <b>Done</b>, then come back here.</li></ol><button data-use="short" data-key="'+esc(k)+'">I made it</button></details>'+
-      '<button data-use="web" data-key="'+esc(k)+'">The web page is fine</button></div>';
-  }
-  var note=howNote(k);
-  return '<div class="trow"><div class="row" style="align-items:center"><span style="flex:1;min-width:0;word-break:break-word"><b>'+esc(a.name)+'</b> '+st+'</span>'+link(a,'','Test it','data-test="'+esc(k)+'"')+'</div>'+(note&&!body?'<p class="note" style="margin:4px 0 0">'+note+'</p>':'')+body+'</div>';
+  else if(HELP===k) body='<div class="ask">Some apps do not let a web page open them. You can still keep it in your morning: read it in its own app, then tick it here.<div class="row" style="margin-top:8px"><button class="primary" data-use="self" data-key="'+esc(k)+'">I will read it in my own app</button><button data-use="web" data-key="'+esc(k)+'">The web page is fine</button></div></div>';
+  return '<div class="trow"><div class="row" style="align-items:center"><span style="flex:1;min-width:0;word-break:break-word"><b>'+esc(a.name)+'</b> '+st+'</span>'+link(a,'','Test it','data-test="'+esc(k)+'"')+'</div>'+(!body?'<p class="note" style="margin:4px 0 0">'+backHow()+'</p>':'')+body+'</div>';
 }
 function bindTests(redo){
   [].forEach.call(app.querySelectorAll('[data-test]'),function(x){x.addEventListener('click',function(){var k=x.getAttribute('data-test');setTimeout(function(){ASK=k;HELP=null;redo();},400);});});
@@ -96,11 +91,11 @@ function appsBlock(){
   var picked=S.apps.map(function(s){return info('p:'+s);}).filter(Boolean);
   var own=S.tiles.map(function(t,i){
     if(EDITOWN===i) return '<div class="trow"><label>Name</label><input id="en" value="'+esc(t.label)+'"><label>Web address</label><input id="eu" inputmode="url" autocapitalize="off" autocorrect="off" value="'+esc(t.url)+'"><div class="row" style="margin-top:8px"><button class="primary" id="es">Save</button><button id="ec">Cancel</button><button data-rt="'+i+'">Remove</button></div><div id="er" class="note"></div></div>';
-    var a=info('t:'+t.url), row=testRow(a);
-    return row.replace('<b>'+esc(a.name)+'</b>','<button class="nm" data-ed="'+i+'" aria-label="Change '+esc(a.name)+'">'+esc(a.name)+'</button>');
+    var a=info('t:'+t.url);
+    return testRow(a).replace('<b>'+esc(a.name)+'</b>','<b>'+esc(a.name)+'</b> <button class="nm" data-ed="'+i+'" aria-label="Change the name or address of '+esc(a.name)+'">✎ Change</button>');
   }).join('');
   return '<div class="row" id="dev">'+chips(PROVIDERS.filter(function(p){return p.kind==='devotion';}),S.apps)+'</div>'+
-    (picked.length||own?'<h2 style="margin-top:16px">Check each one opens</h2>'+(S.tiles.length?'<p class="note">Tap the name of one you added to change it.</p>':'')+picked.map(testRow).join('')+own:'')+
+    (picked.length||own?'<h2 style="margin-top:16px">Check each one opens</h2>'+(S.tiles.length?'<p class="note">Typed one wrong? Tap <b>✎ Change</b> beside it.</p>':'')+picked.map(testRow).join('')+own:'')+
     '<h2 style="margin-top:16px">Add your own</h2><p class="soft">Not in the list? Give it a name and its web address.</p><label>Name</label><input id="tl1" autocomplete="off"><label>Web address</label><input id="tu" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="youtube.com/@yourchurch"><div class="row" style="margin-top:8px"><button id="tt">Add it</button></div><div id="tr" class="note" style="margin-top:8px" aria-live="polite">'+esc(OWN_MSG)+'</div>';
 }
 function bindApps(redo){
@@ -155,38 +150,64 @@ function setup(){
 }
 
 /* ---------- Today: one numbered list ---------- */
-var VIEW=0, UNDO=null;
+var VIEW=0, UNDO=null, SHOWN='', CHEER=false;
 function dayName(k){var p=k.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});}
+/* one record per day: the steps that day had, and the ones done. Scripture stays in S.checkins. */
+function dayRec(k){ if(!S.days||typeof S.days!=='object') S.days={}; if(!S.days[k]) S.days[k]={list:null,done:[]}; if(!Array.isArray(S.days[k].done)) S.days[k].done=[];
+  if(S.opened&&S.opened.d===k&&Array.isArray(S.opened.u)){ S.opened.u.forEach(function(x){ if(S.days[k].done.indexOf(x)<0) S.days[k].done.push(x); }); delete S.opened; }
+  return S.days[k]; }
+function doneOn(dk,k){ if(k==='read') return !!S.checkins[dk]; var r=(S.days||{})[dk]; if(r&&(r.done||[]).indexOf(k)>=0) return true; return !!(S.opened&&S.opened.d===dk&&(S.opened.u||[]).indexOf(k)>=0); }
+function setDone(dk,k,on){ if(k==='read'){ S.checkins[dk]=!!on; } else { var r=dayRec(dk); r.done=r.done.filter(function(x){return x!==k;}); if(on) r.done.push(k); } saveState(); }
+function nameOf(k){ var a=k!=='read'&&info(k); if(a) return a.name; var t=S.names&&S.names[k]; return k==='read'?'Scripture':(t||''); }
+function listFor(dk){ var now=seq().filter(function(k){return k==='read'||info(k);}); if(dk===ymd()) return now; var r=(S.days||{})[dk];
+  return (r&&Array.isArray(r.list)&&r.list.length)?r.list.filter(function(k){return k==='read'||nameOf(k);}):now; }
+function remember(dk,list){ if(dk!==ymd()&&!((S.days||{})[dk])) return; var r=dayRec(dk); if(dk!==ymd()&&r.list) return; S.names=S.names||{}; list.forEach(function(k){ if(k!=='read') S.names[k]=nameOf(k); }); var j=JSON.stringify(list); if(JSON.stringify(r.list)!==j){ r.list=list.slice(); saveState(); } }
+function cheer(){
+  if(S.cheered===ymd()||window.DV_DEMO) return; S.cheered=ymd(); saveState();
+  var d=document.createElement('div'); d.id='dvCheer'; d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true'); d.setAttribute('aria-label','You are done for today');
+  d.innerHTML='<div class="big" aria-hidden="true">✓</div><h2>You are done for today</h2><p>Well done. Your list starts fresh tomorrow.</p><button id="ok">Close</button>';
+  document.body.appendChild(d); d.querySelector('button').onclick=function(){ d.remove(); toTop(); }; try{ d.querySelector('button').focus(); }catch(e){}
+}
 function showEl(id){var e=document.getElementById(id);if(!e)return;var f=function(){var t=e.getBoundingClientRect().top+window.pageYOffset-70;window.scrollTo(0,Math.max(0,t));};f();setTimeout(f,120);}
 function today(){
   todayRefs();var vd=new Date();vd.setDate(vd.getDate()-VIEW);var vk=ymd(vd);
   if(VIEW>6){VIEW=0;vd=new Date();vk=ymd(vd);}
-  var idx=Math.max(0,daysBetween(S.start||vk,vk)), refs=planDayRefs(S.pace,idx), list=VIEW?['read']:seq().filter(function(k){return k==='read'||info(k);});
-  function isDone(k){return k==='read'?!!S.checkins[vk]:openedToday().indexOf(k)>=0;}
-  var cur=list.filter(function(k){return !isDone(k);})[0]||null, open=OPEN==='-'?null:((OPEN&&list.indexOf(OPEN)>=0)?OPEN:cur);
-  var strip='',missed=0;for(var di=6;di>=0;di--){var dd=new Date();dd.setDate(dd.getDate()-di);var dk=ymd(dd);var pre=!!(S.start&&daysBetween(S.start,dk)<0);var dn=!!S.checkins[dk];if(!dn&&di>0&&!pre)missed++;strip+='<button class="day'+(di===VIEW?' sel':'')+(dn?' done':'')+(pre?' pre':'')+'" data-vw="'+di+'" aria-label="'+esc(dd.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+(dn?', done':'')+'">'+(di===0?'Today':dd.toLocaleDateString(undefined,{weekday:'short'}))+'<br>'+(dn?'✓':'·')+'</button>';}
-  strip='<div class="days" role="group" aria-label="Pick a day">'+strip+'</div>'+(VIEW>0?'<p class="note" style="margin:0 0 10px">You are on '+esc(dayName(vk))+'. Tap <b>Today</b> to go back.</p>':(missed?'<p class="note" style="margin:0 0 10px">Missed a day? Tap it above to read it and mark it done.</p>':''));
+  SHOWN=ymd();
+  var idx=Math.max(0,daysBetween(S.start||vk,vk)), refs=planDayRefs(S.pace,idx), list=listFor(vk);
   var preDay=!!(S.start&&daysBetween(S.start,vk)<0);
+  if(!window.DV_DEMO&&!preDay) remember(vk,list);
+  function isDone(k){return doneOn(vk,k);}
+  var cur=list.filter(function(k){return !isDone(k);})[0]||null, open=OPEN==='-'?null:((OPEN&&list.indexOf(OPEN)>=0)?OPEN:cur);
+  var strip='',missed=0;for(var di=6;di>=0;di--){var dd=new Date();dd.setDate(dd.getDate()-di);var dk=ymd(dd);var pre=!!(S.start&&daysBetween(S.start,dk)<0);
+    var dl=listFor(dk), n=dl.filter(function(k){return doneOn(dk,k);}).length, full=!pre&&dl.length>0&&n===dl.length;if(S.checkins[dk]&&!((S.days||{})[dk])) full=true;
+    var mark=full?'✓':((n&&!pre)?n+' of '+dl.length:'·');if(!full&&!n&&di>0&&!pre)missed++;
+    strip+='<button class="day'+(di===VIEW?' sel':'')+(full?' done':'')+(pre?' pre':'')+'" data-vw="'+di+'" aria-label="'+esc(dd.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+(full?', all done':(n?', '+n+' of '+dl.length+' done':''))+'">'+(di===0?'Today':dd.toLocaleDateString(undefined,{weekday:'short'}))+'<br>'+mark+'</button>';}
+  strip='<div class="days" role="group" aria-label="Pick a day">'+strip+'</div>'+(VIEW>0?'<p class="note" style="margin:0 0 10px">You are on '+esc(dayName(vk))+'. Tap <b>Today</b> to go back.</p>':(missed?'<p class="note" style="margin:0 0 10px">Missed a day? Tap it above to catch up.</p>':''));
   if(UNDO) strip+='<p class="note" style="margin:0 0 10px">Your reading plan now starts on '+esc(dayName(UNDO.day))+'. <button id="un" class="lnk">Undo</button></p>';
   else if(preDay) strip+='<p class="note" style="margin:0 0 10px">Your plan had not started on this day, so this shows the first reading. <button id="sp2" class="lnk">Start my plan on this day</button></p>';
   var bible=S.bible&&info('b:'+S.bible);
-  var back='When you finish, come back here with the back arrow, or the small ◀ at the top left.';
+  function ask(k,label){ return '<div class="ask" id="askd" role="alert"><b>Did you finish '+esc(label)+'?</b><div class="row" style="margin-top:8px"><button class="primary" data-fin="'+esc(k)+'">Yes</button><button data-notyet="'+esc(k)+'">Not yet</button></div></div>'; }
+  function asked(k){ return !VIEW&&S.ask&&S.ask.d===ymd()&&S.ask.k===k&&!isDone(k); }
   function body(k){
-    if(k==='read') return '<div class="row" style="margin:10px 0 4px"><button class="primary" id="rd">Read aloud: '+esc(refsLabel(refs))+'</button>'+(bible?link(bible,'','Open '+bible.name,'data-go="read"'):'')+'</div>'+(bible&&howNote(bible.k)?'<p class="note">'+howNote(bible.k)+'</p>':'')+'<div id="fnote" class="note" aria-live="polite" style="margin:4px 0 10px"></div><div id="ps" class="soft">Loading…</div><div class="row" style="margin-top:12px"><button class="primary" id="dn">'+(S.checkins[vk]?'Done ✓':'Mark as read')+'</button>'+(window.djAI?'<button id="aq">Ask about this reading</button>':'')+'</div><div id="amsg" class="note" aria-live="polite" style="white-space:pre-wrap;margin:10px 0 0"></div>';
-    var a=info(k), done=isDone(k);
-    return '<div class="row" style="margin:10px 0 6px">'+link(a,done?'':'primary','Open '+a.name,'id="go" data-go="'+esc(k)+'"')+'<button data-md="'+esc(k)+'">'+(done?'Not done':'I have done this')+'</button></div><p class="note">'+(howNote(k)?howNote(k)+' ':'')+back+'</p>';
+    if(k==='read') return (asked(k)?ask(k,'your reading'):'')+'<div class="row" style="margin:10px 0 4px"><button class="primary" id="rd">Read aloud: '+esc(refsLabel(refs))+'</button>'+(bible&&hrefFor(bible)?link(bible,'','Open '+bible.name,'data-go="read"'):'')+'</div>'+(bible?'<p class="note">'+(hrefFor(bible)?'Before you open '+esc(bible.name)+': '+backHow().replace(/^To/,'to'):'Or read it in your own Bible app, then tap <b>Mark as read</b>.')+'</p>':'')+'<div id="fnote" class="note" aria-live="polite" style="margin:4px 0 10px"></div><div id="ps" class="soft">Loading…</div>'+(window.djAI?'<div class="row" style="margin-top:12px"><button id="aq">Ask about this reading</button></div><div id="amsg" class="note" aria-live="polite" style="white-space:pre-wrap;margin:10px 0 0"></div>':'')+'<div class="row" style="margin-top:10px"><button class="primary" id="dn">'+(S.checkins[vk]?'Done ✓':'Mark as read')+'</button></div>';
+    var a=info(k), done=isDone(k), mine='<button data-md="'+esc(k)+'">'+(done?'Not done':'I have done this')+'</button>';
+    if(!a||VIEW) return '<div class="row" style="margin:10px 0 6px">'+mine+'</div><p class="note">If you read it that day, tick it here.</p>';
+    if(howFor(k)==='self'||!hrefFor(a)) return '<p style="margin:10px 0 8px">'+ownWay(a.name)+'</p><div class="row" style="margin-bottom:6px">'+mine+'</div>';
+    return (asked(k)?ask(k,a.name):'')+(done||asked(k)?'':'<p class="backhow" style="margin:10px 0 0">Before you open it: '+backHow().replace(/^To/,'to')+'</p>')+'<div class="row" style="margin:10px 0 6px">'+link(a,done?'':'primary','Open '+a.name,'id="go" data-go="'+esc(k)+'"')+mine+'</div>';
   }
-  var cards=list.map(function(k,i){var done=isDone(k), name=k==='read'?'Scripture: '+refsLabel(refs):info(k).name;
+  var cards=list.map(function(k,i){var done=isDone(k), name=k==='read'?'Scripture: '+refsLabel(refs):nameOf(k);
     return '<div class="card step'+(done?' done':'')+(k===cur?' cur':'')+'" id="st'+i+'"'+(k==='read'?' data-read="1"':'')+'><button class="shead" data-open="'+esc(k)+'" aria-expanded="'+(k===open)+'"><span class="num">'+(done?'✓':(i+1))+'</span><span style="flex:1">'+esc(name)+'</span>'+(k===cur?'<span class="now">Next</span>':'')+'</button>'+(k===open?'<div'+(k==='read'?' id="cr"':'')+'>'+body(k)+'</div>':'')+'</div>';}).join('');
   var end='';
-  if(!VIEW&&!cur){var t2=refsLabel(planDayRefs(S.pace,Math.max(0,daysBetween(S.start||vk,vk))+1));
-    end='<div class="card" id="end"><h2>You are done for today ✓</h2><p>Tomorrow: '+esc(t2)+(list.length>1?', and your list starts fresh at number 1.':'.')+'</p><p class="note">If you like, before you go:</p><div class="row"><button id="ej">Write in your journal</button><button id="ep">Add a prayer</button></div></div>';}
-  app.innerHTML='<h1>'+(VIEW?'Catching up':greeting())+(S.name?', '+esc(S.name):'')+'</h1><p class="soft">'+vd.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+'</p>'+strip+end+'<div id="cl">'+(VIEW?'':'<h2>Your morning</h2>')+cards+'</div><p style="margin:4px 0"><button id="chg" class="lnk">Change my setup</button></p>';
+  if(!cur&&list.length){var t2=refsLabel(planDayRefs(S.pace,Math.max(0,daysBetween(S.start||vk,vk))+1));
+    end=VIEW?'<div class="card" id="end"><h2>All done for that day ✓</h2></div>':'<div class="card" id="end"><h2>✓ You are done for today</h2><p>Tomorrow: '+esc(t2)+(list.length>1?', and your list starts fresh at number 1.':'.')+'</p><p>If you like, before you go:</p><div class="row"><button id="ej">Write in your journal</button><button id="ep">Add a prayer</button></div></div>';}
+  app.innerHTML='<h1>'+(VIEW?'Catching up':greeting())+(S.name?', '+esc(S.name):'')+'</h1><p class="soft">'+vd.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+'</p>'+strip+end+'<div id="cl">'+(VIEW?'<h2>That day</h2>':'<h2>Your morning</h2>')+cards+'</div><p style="margin:4px 0"><button id="chg" class="lnk">Change my setup</button></p>';
   var at=function(k){return 'st'+list.indexOf(k);};
-  function refresh(){OPEN=null;stopSpeech();today();var n=list.filter(function(k){return !isDone(k);})[0];if(n)showEl(at(n));else toTop();}
+  function refresh(){OPEN=null;stopSpeech();today();var n=list.filter(function(k){return !isDone(k);})[0];if(n)showEl(at(n));else{toTop();if(!VIEW)cheer();}}
   [].forEach.call(app.querySelectorAll('[data-open]'),function(b){b.onclick=function(){var k=b.dataset.open;stopSpeech();OPEN=(open===k)?'-':k;today();if(OPEN===k)showEl(at(k));};});
-  [].forEach.call(app.querySelectorAll('[data-md]'),function(b){b.onclick=function(){var k=b.dataset.md;markOpened(k,isDone(k));refresh();};});
-  app.onclick=function(e){var a=e.target.closest&&e.target.closest('a[data-go]');if(!a||tab!=='today'||VIEW)return;S.pend={d:ymd(),k:a.getAttribute('data-go')};saveState();};
+  [].forEach.call(app.querySelectorAll('[data-md]'),function(b){b.onclick=function(){var k=b.dataset.md;delete S.ask;setDone(vk,k,!isDone(k));refresh();};});
+  [].forEach.call(app.querySelectorAll('[data-fin]'),function(b){b.onclick=function(){delete S.ask;setDone(vk,b.dataset.fin,true);refresh();};});
+  [].forEach.call(app.querySelectorAll('[data-notyet]'),function(b){b.onclick=function(){delete S.ask;saveState();OPEN=b.dataset.notyet;today();showEl(at(b.dataset.notyet));};});
+  app.onclick=function(e){var a=e.target.closest&&e.target.closest('a[data-go]');if(!a||tab!=='today'||VIEW)return;delete S.ask;S.pend={d:ymd(),k:a.getAttribute('data-go')};saveState();};
   [].forEach.call(app.querySelectorAll('[data-vw]'),function(b){b.onclick=function(){stopSpeech();VIEW=+b.dataset.vw;OPEN=null;today();};});
   var sp2=document.getElementById('sp2');if(sp2)sp2.onclick=function(){stopSpeech();UNDO={prev:S.start,day:vk};S.start=vk;saveState();today();};
   var un=document.getElementById('un');if(un)un.onclick=function(){stopSpeech();S.start=UNDO.prev;UNDO=null;saveState();today();};
@@ -210,17 +231,18 @@ function today(){
     b.innerHTML=html+'<div class="note">King James Version · about '+minutesFor(v.length)+' min · if there is no sound, check that your phone is not on silent</div>';
     FOLLOW={full:full,words:[].slice.call(b.querySelectorAll('.w')),verses:[].slice.call(b.querySelectorAll('.vs'))};
   });
-  document.getElementById('dn').onclick=function(){S.checkins[vk]=!S.checkins[vk];saveState();if(S.checkins[vk])refresh();else{stopSpeech();OPEN='read';today();showEl(at('read'));}};
+  document.getElementById('dn').onclick=function(){delete S.ask;S.checkins[vk]=!S.checkins[vk];saveState();if(S.checkins[vk])refresh();else{stopSpeech();OPEN='read';today();showEl(at('read'));}};
   function amsg(t){var n=document.getElementById('amsg');if(n)n.textContent=t;}
   var aq=document.getElementById('aq');if(aq)aq.onclick=function(){try{djAI.ask({title:'About today’s reading',prompt:'Help me understand today’s Bible reading, '+refsLabel(refs)+' (King James Version). In plain words: what is it about, what stands out, and one question to think about today.',onResult:function(v,text){var a=String(text||v||'').replace(/\*\*/g,'').replace(/^\s*[-*]\s+/gm,'• ').trim();if(!a){amsg('No answer came back. Please try again in a moment.');return;}try{djAI.showAnswer('Today’s reading',a);}catch(e){amsg(a);}}});}catch(e){amsg('The question helper could not start. Please try again, or ask your own AI about '+refsLabel(refs)+'.');}};
 }
-/* coming back from another app ticks that step */
+/* coming back from another app: ask, never tick by itself. A new day starts a fresh list. */
 function leftApp(){ if(S.pend&&!S.pend.left){S.pend.left=1;saveState();} }
 function cameBack(){
-  var p=S.pend; if(!p||!p.left) return; delete S.pend;
-  if(p.d===ymd()){ if(p.k==='read') S.checkins[ymd()]=true; else markOpened(p.k); }
-  saveState();
-  if(S.setupDone&&!EDIT&&tab==='today'){ OPEN=null; stopSpeech(); today(); var o=app.querySelector('.step.cur'); if(o) showEl(o.id); else toTop(); }
+  var p=S.pend, newDay=!!(SHOWN&&SHOWN!==ymd());
+  if(newDay){ VIEW=0; OPEN=null; UNDO=null; delete S.ask; var c=document.getElementById('dvCheer'); if(c) c.remove(); }
+  var back=!!(p&&p.left);
+  if(back){ delete S.pend; if(p.d===ymd()&&!doneOn(ymd(),p.k)){ S.ask={d:p.d,k:p.k}; } saveState(); }
+  if((back||newDay)&&S.setupDone&&!EDIT&&tab==='today'){ OPEN=back&&S.ask?S.ask.k:null; stopSpeech(); today(); var o=document.getElementById('askd'); o=o?o.closest('.step'):app.querySelector('.step.cur'); if(o&&!newDay) showEl(o.id); else toTop(); }
 }
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') leftApp(); else cameBack(); });
 window.addEventListener('blur',leftApp); window.addEventListener('focus',cameBack); window.addEventListener('pageshow',cameBack);
@@ -250,9 +272,9 @@ function followHooks(base){base=base||0;fmode='word';return {
 };}
 /* ---------- Journal ---------- */
 function journal(){
-  app.innerHTML='<h1>Journal</h1><div class="card"><label>What is on your heart today?</label><textarea id="jt" rows="4"></textarea><div class="row" style="margin-top:8px"><button class="primary" id="js">Save entry</button><button id="jp">Add a photo</button></div><input type="file" id="jf" accept="image/*" class="hide"><img id="jv" alt="" style="display:none;max-width:100%;border-radius:12px;margin-top:8px"></div><div id="jl"></div>';
+  app.innerHTML='<h1>Journal</h1><div class="card"><label>What is on your heart today?</label><textarea id="jt" rows="4"></textarea>'+talkBtn('jt')+'<div class="row" style="margin-top:8px"><button class="primary" id="js">Save entry</button><button id="jp">Add a photo</button></div><input type="file" id="jf" accept="image/*" class="hide"><img id="jv" alt="" style="display:none;max-width:100%;border-radius:12px;margin-top:8px"></div><div id="jl"></div>';
   function list(){document.getElementById('jl').innerHTML=S.journal.slice().reverse().map(function(e){return '<div class="card"><p class="note">'+esc(e.d)+'</p><p>'+esc(e.t).replace(/\n/g,'<br>')+'</p>'+(e.img&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(e.img)?'<img alt="Photo with this entry" style="max-width:100%;border-radius:12px" src="'+e.img+'">':'')+'</div>';}).join('')||'<p class="soft">No entries yet.</p>';}
-  list();var pic=null;
+  list();var pic=null;bindTalk();
   document.getElementById('jp').onclick=function(){document.getElementById('jf').click();};
   document.getElementById('jf').onchange=function(e){var f=e.target.files[0];if(!f)return;var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var m=900,r=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);pic=cv.toDataURL('image/jpeg',0.7);var v=document.getElementById('jv');v.src=pic;v.style.display='block';URL.revokeObjectURL(u);};im.src=u;};
   document.getElementById('js').onclick=function(){var t=document.getElementById('jt').value.trim();if(!t&&!pic)return;S.journal.push({d:longDate(),t:t,img:pic||undefined});saveState();journal();};
@@ -261,31 +283,44 @@ function journal(){
 /* ---------- follow-along while reading aloud ---------- */
 /* ---------- prayers ---------- */
 function prayers(){
-  var open=S.prayers.filter(function(p){return !p.ans&&!p.arch;}),done=S.prayers.filter(function(p){return p.ans&&!p.arch;});
-  app.innerHTML='<h1>Prayers</h1><div class="card"><label>Add a prayer</label><textarea id="pt" rows="2"></textarea><div class="row" style="margin-top:8px"><button class="primary" id="pa">Add</button></div></div>'+
-   (open.length?open.map(function(p){return '<div class="card"><p>'+esc(p.t)+'</p><div class="row"><button data-a="ans" data-id="'+esc(p.id)+'">Answered</button><button data-a="arch" data-id="'+esc(p.id)+'">Set aside</button></div></div>';}).join(''):'<p class="soft">No open prayers.</p>')+
-   (done.length?'<h2 style="margin-top:18px">Answered</h2>'+done.map(function(p){return '<div class="card"><p>'+esc(p.t)+'</p>'+(p.note?'<p class="note">'+esc(p.note)+'</p>':'')+'</div>';}).join(''):'');
+  var open=S.prayers.filter(function(p){return !p.ans&&!p.arch;}),done=S.prayers.filter(function(p){return p.ans&&!p.arch;}),aside=S.prayers.filter(function(p){return p.arch;});
+  function card(p,btns){return '<div class="card"><p>'+esc(p.t)+'</p>'+(p.note?'<p class="note">'+esc(p.note)+'</p>':'')+'<div class="row">'+btns.map(function(b){return '<button data-a="'+b[0]+'" data-id="'+esc(p.id)+'">'+b[1]+'</button>';}).join('')+'</div></div>';}
+  app.innerHTML='<h1>Prayers</h1><p class="soft">Your own prayer list: a person, a need, a thank-you. Add it, and keep praying until you move it.</p><div class="card"><label>What do you want to pray about?</label><textarea id="pt" rows="2"></textarea>'+talkBtn('pt')+'<div class="row" style="margin-top:8px"><button class="primary" id="pa">Add to my list</button></div></div>'+
+   '<h2>Praying now</h2>'+(open.length?'<p class="note"><b>Answered</b> keeps it under Answered. <b>Set aside</b> rests it for now; you can bring it back.</p>'+open.map(function(p){return card(p,[['ans','Answered'],['arch','Set aside']]);}).join(''):'<p class="soft">Nothing on your list yet.</p>')+
+   (done.length?'<h2 style="margin-top:18px">Answered</h2>'+done.map(function(p){return card(p,[['back','Pray for it again']]);}).join(''):'')+
+   (aside.length?'<h2 style="margin-top:18px">Set aside</h2>'+aside.map(function(p){return card(p,[['back','Bring it back']]);}).join(''):'');
+  bindTalk();
   document.getElementById('pa').onclick=function(){var t=document.getElementById('pt').value.trim();if(!t)return;S.prayers.push({id:Date.now(),t:t,at:ymd(),ans:false,note:'',arch:false});saveState();prayers();};
-  [].forEach.call(app.querySelectorAll('[data-a]'),function(b){b.onclick=function(){var p=S.prayers.filter(function(x){return String(x.id)===b.dataset.id;})[0];if(!p)return;if(b.dataset.a==='ans'){p.ans=true;p.at2=ymd();}else p.arch=true;saveState();prayers();};});
+  [].forEach.call(app.querySelectorAll('[data-a]'),function(b){b.onclick=function(){var p=S.prayers.filter(function(x){return String(x.id)===b.dataset.id;})[0];if(!p)return;var a=b.dataset.a;if(a==='ans'){p.ans=true;p.at2=ymd();}else if(a==='arch')p.arch=true;else{p.arch=false;p.ans=false;}saveState();prayers();};});
 }
+/* a phone already has a microphone on its keyboard; this opens the keyboard and says so. A computer gets the house 🎤. */
+function talkBtn(id){ var pc=false; try{pc=matchMedia('(hover: hover) and (pointer: fine)').matches;}catch(e){} return pc?'':'<p style="margin:8px 0 0"><button class="talk" data-talk="'+id+'">&#127908; Talk instead of typing</button> <span class="note" id="th-'+id+'" aria-live="polite"></span></p>'; }
+function bindTalk(){ [].forEach.call(app.querySelectorAll('[data-talk]'),function(b){b.onclick=function(){var id=b.dataset.talk,x=document.getElementById(id);x.focus();document.getElementById('th-'+id).innerHTML='Now tap the &#127908; on your keyboard and talk.';};}); }
 /* ---------- life group ---------- */
+function wcPeople(){ try{ var d=JSON.parse(localStorage.getItem('dj_whoscoming_v1')||'{}'), seen={}, out=[]; (d.groups||[]).forEach(function(g){ if(/\(example\)/i.test(g.name||''))return; (g.people||[]).forEach(function(p){ var n=String(p.name||'').trim(); if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;out.push({n:n,p:String(p.phone||'')});} }); }); return out; }catch(e){ return []; } }
+var GSIMPLE=false;
 function group(){
   var g=S.group;
-  if(!g){app.innerHTML='<h1>Life Group</h1><div class="card"><p class="soft">Set up your group to plan dates, rotate who hosts, and text everyone at once.</p><label>What do you call it?</label><input id="gn" placeholder="Tuesday group"><label>How often do you meet?</label><select id="gk"><option value="weekly">Weekly</option><option value="biweekly">Every other week</option><option value="monthly">Monthly</option></select><div class="row" style="margin-top:12px"><button class="primary" id="gs">Create group</button></div></div>';
-    document.getElementById('gs').onclick=function(){var n=document.getElementById('gn').value.trim();if(!n){document.getElementById('gn').focus();return;}S.group={name:n,kind:document.getElementById('gk').value,members:[],meetings:[]};saveState();group();};return;}
+  if(!g&&!GSIMPLE){ app.innerHTML='<h1>Group</h1><div class="card"><h2>Keep a simple list here</h2><p class="soft">Your people, your meeting dates, who hosts, and one text to everyone.</p><div class="row"><button class="primary" id="gn">Use a simple group here</button></div></div><div class="card"><h2>Or use Who’s Coming</h2><p class="soft">Our fuller app: ask who is coming, who is bringing what, and see the answers come in.</p><div class="row"><a class="btn" id="wc" href="../whoscoming/" target="_blank" rel="noopener">Open Who’s Coming</a></div><p class="note" style="margin-top:8px">'+backHow()+'</p></div>';
+    document.getElementById('gn').onclick=function(){GSIMPLE=true;group();toTop();};return;}
+  if(!g){app.innerHTML='<h1>Your group</h1><div class="card"><label>What do you call it?</label><input id="gn2" placeholder="Tuesday group"><div class="row" style="margin-top:12px"><button class="primary" id="gs">Create group</button><button id="gb">Back</button></div></div>';
+    document.getElementById('gs').onclick=function(){var n=document.getElementById('gn2').value.trim();if(!n){document.getElementById('gn2').focus();return;}S.group={name:n,kind:'weekly',members:[],meetings:[]};saveState();group();};
+    document.getElementById('gb').onclick=function(){GSIMPLE=false;group();};return;}
   var up=g.meetings.filter(function(m){return m.d>=ymd();}).sort(function(a,b){return a.d<b.d?-1:1;});
   var phones=g.members.filter(function(m){return m.p;}).map(function(m){return m.p.replace(/[^\d+]/g,'');});
-  app.innerHTML='<h1>'+esc(g.name)+'</h1><h2>Coming up</h2>'+(up.length?up.map(function(m){return '<div class="card"><b>'+esc(m.d)+'</b><br><span class="soft">'+(m.host?esc(m.host)+'’s place':'Host not set')+'</span></div>';}).join(''):'<p class="soft">No meetings scheduled.</p>')+
-   '<div class="row"><button id="gm">'+(up.length?'Add more dates':'Schedule the next few')+'</button></div><h2 style="margin-top:18px">Who’s in it ('+g.members.length+')</h2>'+
+  var have={};g.members.forEach(function(m){have[m.n.toLowerCase()]=1;});var wc=wcPeople().filter(function(p){return !have[p.n.toLowerCase()];});
+  app.innerHTML='<h1>'+esc(g.name)+'</h1><h2>Who’s in it ('+g.members.length+')</h2>'+
    g.members.map(function(m,i){return '<div class="card row" style="align-items:center"><span style="flex:1">'+esc(m.n)+(m.p?'<br><span class="note">'+esc(m.p)+'</span>':'')+'</span><button data-rm="'+i+'" aria-label="Remove '+esc(m.n)+'">Remove</button></div>';}).join('')+
-   '<div class="card"><label>Name</label><input id="mn"><label>Phone (optional)</label><input id="mp" inputmode="tel"><div class="row" style="margin-top:8px"><button id="ma">Add</button></div></div>'+
-   (phones.length?'<a class="primary" style="display:block;text-align:center;padding:12px;border-radius:12px;background:var(--brand);color:#fff;text-decoration:none;font-weight:700" href="sms:'+phones.join(',')+'">Text the whole group</a>':'')+
-   '<p class="note" style="margin-top:10px">Texting opens your own messaging app with everyone filled in. Nothing is sent until you press send.</p>';
+   '<div class="card"><label>Name</label><input id="mn"><label>Phone (optional)</label><input id="mp" inputmode="tel"><div class="row" style="margin-top:8px"><button id="ma">Add this person</button></div>'+(wc.length?'<p class="note" style="margin:12px 0 6px">Already in Who’s Coming on this phone. Tap to add:</p><div class="row">'+wc.slice(0,24).map(function(p,i){return '<button class="chip" data-wc="'+i+'">+ '+esc(p.n)+'</button>';}).join('')+'</div>':'')+'</div>'+
+   '<h2 style="margin-top:18px">Meeting dates</h2>'+(up.length?up.map(function(m){return '<div class="card row" style="align-items:center"><span style="flex:1"><b>'+esc(dayName(m.d))+'</b><br><span class="soft">'+(m.host?'At '+esc(m.host)+'’s':'No host picked')+'</span></span><button data-rd="'+g.meetings.indexOf(m)+'" aria-label="Remove '+esc(dayName(m.d))+'">Remove</button></div>';}).join(''):'<p class="soft">No dates yet. Add the ones you really have.</p>')+
+   '<div class="card"><label>Date</label><input id="md" type="date" min="'+ymd()+'"><label>Who hosts?</label><select id="mh"><option value="">Not decided</option>'+g.members.map(function(m){return '<option>'+esc(m.n)+'</option>';}).join('')+'</select><div class="row" style="margin-top:8px"><button id="gm">Add this date</button></div><div id="ge" class="note" aria-live="polite"></div></div>'+
+   (phones.length?'<a class="primary" style="display:block;text-align:center;padding:12px;border-radius:12px;background:var(--brand);color:#fff;text-decoration:none;font-weight:700" href="sms:'+phones.join(',')+'">Text the whole group</a><p class="note" style="margin-top:10px">Texting opens your own messaging app with everyone filled in. Nothing is sent until you press send.</p>':'');
   document.getElementById('ma').onclick=function(){var n=document.getElementById('mn').value.trim();if(!n)return;g.members.push({n:n,p:document.getElementById('mp').value.trim()});saveState();group();};
+  [].forEach.call(app.querySelectorAll('[data-wc]'),function(b){b.onclick=function(){var p=wc[+b.dataset.wc];if(p)g.members.push({n:p.n,p:p.p});saveState();group();};});
   [].forEach.call(app.querySelectorAll('[data-rm]'),function(b){b.onclick=function(){g.members.splice(+b.dataset.rm,1);saveState();group();};});
-  document.getElementById('gm').onclick=function(){var last=g.meetings.map(function(m){return m.d;}).sort().pop(),start=ymd();
-    var all=nextDates(g.kind,60,last&&last>start?last:start),ds=all.filter(function(d){return !last||d>last;}).slice(0,6);var base=g.meetings.length;
-    ds.forEach(function(d,i){var host=g.members.length?g.members[(base+i)%g.members.length].n:'';g.meetings.push({d:d,host:host});});saveState();group();};
+  [].forEach.call(app.querySelectorAll('[data-rd]'),function(b){b.onclick=function(){g.meetings.splice(+b.dataset.rd,1);saveState();group();};});
+  document.getElementById('gm').onclick=function(){var d=document.getElementById('md').value;if(!d){document.getElementById('ge').textContent='Pick a date first.';return;}if(d<ymd()){document.getElementById('ge').textContent='That date has passed.';return;}
+    g.meetings.push({d:d,host:document.getElementById('mh').value});saveState();group();};
 }
 /* ---------- Settings ---------- */
 function settings(){
@@ -333,5 +368,5 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(
       d.innerHTML='A new version of Devotion is ready. <button style="margin-left:8px;min-height:36px">Update now</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}});});
 }).catch(function(){});}
 window.addEventListener('pagehide',saveState);
-</script><script id="dj-tour-v1">window.DJ_TOUR = {"slug": "devotion", "name": "Devotion", "isNew": "(function(){try{return !JSON.parse(localStorage.getItem('dv_state_v1')||'{}').setupDone;}catch(e){return true;}})()", "intro": [{"em": "🌅", "h": "Welcome to Devotion", "p": "A quiet morning, in one place: the day’s Bible reading, the devotion apps you already love, your prayers and your journal. Let me show you before you set anything up."}, {"em": "🤔", "h": "The problem it solves", "p": "A good morning habit gets scattered across apps and bookmarks. You open three things, forget where you were, and the quiet slips away."}, {"em": "📖", "h": "Benefit 1: the day’s reading, ready", "p": "A reading plan at your pace, with the King James text right here. Read it, or tap to hear it read aloud."}, {"em": "🎧", "h": "Benefit 2: your own apps, one tap away", "p": "Pick the devotion apps and web pages you use. Today lists them with your Scripture, numbered, in your order."}, {"em": "🙏", "h": "Benefit 3: prayers, journal and group", "p": "Keep a prayer list and mark answers. Write what is on your heart. Run a Life Group with dates, hosts and a text to everyone you press send on yourself."}, {"em": "🔒", "h": "Free. No account. Stays on your phone.", "p": "Nothing is sold and nothing to sign up for. Your journal and prayers stay on this device. Every app helps a student in Kenya stay in school."}], "demo": [{"say": "This is Today: one numbered list, in your order. Here are some examples.", "go": "dvShow('today')", "target": "#cl"}, {"say": "Tap the step that says Next. This button opens your app. Come back with the back arrow and it gets a tick.", "go": "dvShow('today','app')", "target": "#go"}, {"say": "The Scripture step. Read aloud reads it to you and follows along.", "go": "dvShow('today','read')", "target": "#rd"}, {"say": "When you have read it, tap Mark as read. After the last step, Devotion says you are done for today.", "go": "dvShow('today','read')", "target": "#dn"}, {"say": "Prayers: type one here and press Add.", "go": "dvShow('prayers')", "target": "#pa"}, {"say": "A Life Group: it sets the dates and who hosts.", "go": "dvShow('group')", "target": "#gm, #gs"}], "screens": [{"say": "The days across the top. Tap one you missed to read it.", "go": "dvShow('today')", "target": ".days"}, {"say": "Your morning, step by step. A tick means done.", "go": "dvShow('today')", "target": "#cl"}, {"say": "Change my setup takes you back through the questions, with your answers kept.", "go": "dvShow('today')", "target": "#chg"}, {"say": "Journal: write what is on your heart.", "go": "dvShow('journal')", "target": "#jt"}, {"say": "Press Save entry. Add a photo puts a picture with it.", "go": "dvShow('journal')", "target": "#js"}, {"say": "Prayers: the box to type one, then Add.", "go": "dvShow('prayers')", "target": "#pt"}, {"say": "Group: add each member here.", "go": "dvShow('group')", "target": "#mn, #gn"}, {"say": "Then make the meeting dates, with a host for each.", "go": "dvShow('group')", "target": "#gm, #gs"}, {"say": "Settings: your name, your Bible and your reading pace.", "go": "dvShow('settings')", "target": "#sn"}, {"say": "Your devotion apps. Test it checks that each one opens.", "go": "dvShow('settings')", "target": "#dev"}, {"say": "The order of your morning. Use the arrows.", "go": "dvShow('settings')", "target": "#ordc"}, {"say": "Your data: save a copy, or bring one back.", "go": "dvShow('settings')", "target": "#ex"}], "keepNote": "The example apps, prayers and group stay so you can play. Change or remove any of them later.", "freshNote": "The examples go. Then a few quick questions set up your own morning.", "fresh": "try{dvFresh();}catch(e){}", "keep": "try{dvKeep();}catch(e){}"};</script>
+</script><script id="dj-tour-v1">window.DJ_TOUR = {"slug": "devotion", "name": "Devotion", "isNew": "(function(){try{return !JSON.parse(localStorage.getItem('dv_state_v1')||'{}').setupDone;}catch(e){return true;}})()", "intro": [{"em": "🌅", "h": "Welcome to Devotion", "p": "A quiet morning, in one place: the day’s Bible reading, the devotion apps you already love, your prayers and your journal. Let me show you before you set anything up."}, {"em": "🤔", "h": "The problem it solves", "p": "A good morning habit gets scattered across apps and bookmarks. You open three things, forget where you were, and the quiet slips away."}, {"em": "📖", "h": "Benefit 1: the day’s reading, ready", "p": "A reading plan at your pace, with the King James text right here. Read it, or tap to hear it read aloud."}, {"em": "🎧", "h": "Benefit 2: your own apps, one tap away", "p": "Pick the devotion apps and web pages you use. Today lists them with your Scripture, numbered, in your order."}, {"em": "🙏", "h": "Benefit 3: prayers, journal and group", "p": "Keep a prayer list and mark answers. Write what is on your heart. Run a Life Group with dates, hosts and a text to everyone you press send on yourself."}, {"em": "🔒", "h": "Free. No account. Stays on your phone.", "p": "Nothing is sold and nothing to sign up for. Your journal and prayers stay on this device. Every app helps a student in Kenya stay in school."}], "demo": [{"say": "This is Today: one numbered list, in your order. Here are some examples.", "go": "dvShow('today')", "target": "#cl"}, {"say": "Tap the step that says Next. This button opens your app. Come back with the back arrow, and Devotion asks if you finished.", "go": "dvShow('today','app')", "target": "#go"}, {"say": "The Scripture step. Read aloud reads it to you and follows along.", "go": "dvShow('today','read')", "target": "#rd"}, {"say": "When you have read it, tap Mark as read. After the last step, Devotion says you are done for today.", "go": "dvShow('today','read')", "target": "#dn"}, {"say": "Prayers: type one here and press Add.", "go": "dvShow('prayers')", "target": "#pa"}, {"say": "A group: add the dates you really have, and pick who hosts.", "go": "dvShow('group')", "target": "#gm, #gn"}], "screens": [{"say": "The days across the top. Tap one you missed to read it.", "go": "dvShow('today')", "target": ".days"}, {"say": "Your morning, step by step. A tick means done.", "go": "dvShow('today')", "target": "#cl"}, {"say": "Change my setup takes you back through the questions, with your answers kept.", "go": "dvShow('today')", "target": "#chg"}, {"say": "Journal: write what is on your heart.", "go": "dvShow('journal')", "target": "#jt"}, {"say": "Press Save entry. Add a photo puts a picture with it.", "go": "dvShow('journal')", "target": "#js"}, {"say": "Prayers: the box to type one, then Add.", "go": "dvShow('prayers')", "target": "#pt"}, {"say": "Group: add each person here.", "go": "dvShow('group')", "target": "#mn, #gn"}, {"say": "Then add a meeting date and pick who hosts.", "go": "dvShow('group')", "target": "#gm, #gn"}, {"say": "Settings: your name, your Bible and your reading pace.", "go": "dvShow('settings')", "target": "#sn"}, {"say": "Your devotion apps. Test it checks that each one opens.", "go": "dvShow('settings')", "target": "#dev"}, {"say": "The order of your morning. Use the arrows.", "go": "dvShow('settings')", "target": "#ordc"}, {"say": "Your data: save a copy, or bring one back.", "go": "dvShow('settings')", "target": "#ex"}], "keepNote": "The example apps, prayers and group stay so you can play. Change or remove any of them later.", "freshNote": "The examples go. Then a few quick questions set up your own morning.", "fresh": "try{dvFresh();}catch(e){}", "keep": "try{dvKeep();}catch(e){}"};</script>
 </body></html>

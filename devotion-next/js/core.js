@@ -1,5 +1,5 @@
 /* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='v2.0.0-a18 · 2026-12-12';
+var DV_VERSION='v2.0.0-a19 · 2026-12-12';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
@@ -165,6 +165,7 @@ function importBackup(d){
     if(d.group&&typeof d.group==='object'&&Array.isArray(d.group.members)&&Array.isArray(d.group.meetings)) S.group=d.group;
     if(Array.isArray(d.order)) S.order=d.order;
     if(Array.isArray(d.seq)) S.seq=d.seq; if(d.how&&typeof d.how==='object') S.how=d.how;
+    ['days','names'].forEach(function(k){ if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])) S[k]=d[k]; });
     S.setupDone=true; S.tourDone=true; saveState(); return {journal:0,prayers:0,days:0,same:true}; }
   return null;
 }
