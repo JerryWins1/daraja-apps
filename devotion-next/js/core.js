@@ -1,5 +1,5 @@
 /* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='v2.0.0-a12 · 2026-12-10';
+var DV_VERSION='v2.0.0-a13 · 2026-12-10';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
@@ -109,7 +109,7 @@ function openProvider(p,refs){
 }
 
 /* morning order */
-function morningOrder(){ var d=['apps','read'], o=Array.isArray(S.order)?S.order.filter(function(x){return d.indexOf(x)>=0;}):[]; d.forEach(function(x){ if(o.indexOf(x)<0) o.push(x); }); return o; }
+function morningOrder(){ var d=['read','apps'], o=Array.isArray(S.order)?S.order.filter(function(x){return d.indexOf(x)>=0;}):[]; d.forEach(function(x){ if(o.indexOf(x)<0) o.push(x); }); return o; }
 function moveOrder(k,by){ var o=morningOrder(), i=o.indexOf(k), j=i+by; if(j<0||j>=o.length) return; var t=o[i]; o[i]=o[j]; o[j]=t; S.order=o; saveState(); }
 var PART_LABEL={apps:'Listen: my apps and shortcuts',read:'Read: today\u2019s passage'};
 /* shortcuts: check an address before saving it */
