@@ -1,5 +1,5 @@
 /* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='v2.0.0-a26 · 2026-12-12';
+var DV_VERSION='v2.0.0 · 2026-12-12';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
@@ -9,6 +9,9 @@ function loadState(){
   if(!mem||typeof mem!=='object') mem={};
   var d={name:'',bible:'',apps:[],pace:'year',start:'',order:null,setupDone:false,tourDone:false,
     checkins:{},tiles:[],journal:[],prayers:[],group:null,size:'normal',reminder:'06:30'};
+  /* before the simpler screens: keep one untouched copy of what was here */
+  try{ if(mem.setupDone&&!mem.v2s) localStorage.setItem('dv_state_before_simple',localStorage.getItem(DV_KEY)); }catch(e){}
+  mem.v2s=1;
   for(var k in d) if(!(k in mem)) mem[k]=d[k];
   return mem;
 }
@@ -162,14 +165,21 @@ function importBackup(d){
     ['apps','tiles','journal','prayers'].forEach(function(k){ if(k in d&&!Array.isArray(d[k])) ok=false; });
     if(!ok||(d.checkins&&typeof d.checkins!=='object')) return null;
     var snap=JSON.stringify(S); try{ localStorage.setItem('dv_before_restore',snap); }catch(x){}
-    ['name','bible','pace','start','reminder','size'].forEach(function(k){ if(typeof d[k]==='string') S[k]=d[k]; });
-    ['apps','tiles','journal','prayers'].forEach(function(k){ if(Array.isArray(d[k])) S[k]=d[k]; });
-    if(d.checkins&&typeof d.checkins==='object'&&!Array.isArray(d.checkins)) S.checkins=d.checkins;
-    if(d.group&&typeof d.group==='object'&&Array.isArray(d.group.members)&&Array.isArray(d.group.meetings)) S.group=d.group;
+    ['name','bible','pace','start','reminder','size'].forEach(function(k){ if(typeof d[k]==='string'&&(d[k]||!S[k])) S[k]=d[k]; });
+    /* what is on this phone stays; what is only in the copy is added */
+    function obj(x){ return x&&typeof x==='object'&&!Array.isArray(x); }
+    function add(k,key){ if(!Array.isArray(d[k])) return; if(!Array.isArray(S[k])) S[k]=[]; var have={}; S[k].forEach(function(x){ have[key(x)]=1; }); d[k].forEach(function(x){ if(x===null||x===undefined) return; var id=key(x); if(!have[id]){ have[id]=1; S[k].push(x); } }); }
+    add('journal',function(e){ return String(e&&e.d)+'|'+String(e&&e.t)+'|'+((e&&e.img)||'').length; });
+    add('prayers',function(p){ return String(p&&p.t); });
+    add('apps',String); add('tiles',function(t){ return JSON.stringify(t); });
+    if(obj(d.checkins)){ if(!obj(S.checkins)) S.checkins={}; for(var c in d.checkins) if(d.checkins[c]) S.checkins[c]=d.checkins[c]; }
+    if(d.group&&typeof d.group==='object'&&Array.isArray(d.group.members)&&Array.isArray(d.group.meetings)&&!(S.group&&((S.group.members||[]).length||(S.group.meetings||[]).length))) S.group=d.group;
     if(Array.isArray(d.order)) S.order=d.order;
-    if(Array.isArray(d.seq)) S.seq=d.seq; if(d.how&&typeof d.how==='object') S.how=d.how;
-    if(typeof d.showGroup==='boolean') S.showGroup=d.showGroup; if(d.off&&typeof d.off==='object') S.off=d.off;
-    ['days','names'].forEach(function(k){ if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k])) S[k]=d[k]; });
+    if(Array.isArray(d.seq)) S.seq=d.seq; if(obj(d.how)) S.how=d.how;
+    ['showGroup','noPray','noWrite'].forEach(function(k){ if(typeof d[k]==='boolean') S[k]=d[k]; }); if(obj(d.off)) S.off=d.off;
+    if(obj(d.draft)&&!S.draft) S.draft=d.draft;
+    if(obj(d.days)){ if(!obj(S.days)) S.days={}; for(var y in d.days){ var a=d.days[y], h=S.days[y]; if(!obj(a)) continue; if(!h){ S.days[y]=a; continue; } h.done=(h.done||[]).concat((a.done||[]).filter(function(x){ return (h.done||[]).indexOf(x)<0; })); if(!h.list&&a.list) h.list=a.list; } }
+    if(obj(d.names)){ if(!obj(S.names)) S.names={}; for(var m in d.names) if(!S.names[m]) S.names[m]=d.names[m]; }
     S.setupDone=true; S.tourDone=true; saveState(); return {journal:0,prayers:0,days:0,same:true}; }
   return null;
 }
