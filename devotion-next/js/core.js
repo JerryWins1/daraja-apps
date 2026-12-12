@@ -1,5 +1,5 @@
 /* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='v2.0.0-a17 · 2026-12-12';
+var DV_VERSION='v2.0.0-a18 · 2026-12-12';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
@@ -68,24 +68,30 @@ function splitForSpeech(text,max){
   if(cur.trim()) out.push(cur.trim()); return out;
 }
 function speechOK(){ return 'speechSynthesis' in window; }
-function stopSpeech(){ speaking=false; queue=[]; speechId++; try{ speechSynthesis.cancel(); }catch(e){} }
+/* sound with the ring switch on silent: ask iOS for "playback" and hold a silent clip while the voice reads.
+   Not proven on a real phone yet. */
+var QUIET=null;
+function silentWav(){ var n=8000, b='RIFF', w=function(v,l){ for(var i=0;i<l;i++) b+=String.fromCharCode((v>>(8*i))&255); }; w(36+n,4); b+='WAVEfmt '; w(16,4); w(1,2); w(1,2); w(8000,4); w(8000,4); w(1,2); w(8,2); b+='data'; w(n,4); for(var i=0;i<n;i++) b+='\x80'; return 'data:audio/wav;base64,'+btoa(b); }
+function soundOn(){ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} try{ if(!isIOS()) return; if(!QUIET){ QUIET=new Audio(silentWav()); QUIET.loop=true; QUIET.setAttribute('playsinline',''); } var p=QUIET.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
+function soundOff(){ try{ if(QUIET) QUIET.pause(); }catch(e){} try{ if(navigator.audioSession) navigator.audioSession.type='auto'; }catch(e){} }
+function stopSpeech(){ soundOff(); speaking=false; queue=[]; speechId++; try{ speechSynthesis.cancel(); }catch(e){} }
 /* Read aloud with follow-along. `full` is the exact text; hooks.onWord(absCharOffset) fires when the voice reports a word,
    hooks.onChunk(startOffset,length,gotWordsSoFar) fires as each small piece starts, hooks.onNoWords() fires once if a
    piece has played for a moment with no word reports (so the page can fall back to following by verse). */
 function speakFollow(full,onEnd,hooks){
   hooks=hooks||{};
-  if(!speechOK()) return false; stopSpeech(); speaking=true; var my=speechId;
+  if(!speechOK()) return false; stopSpeech(); soundOn(); speaking=true; var my=speechId;
   var parts=splitForSpeech(full), cursor=0, got=false, warned=false, items=[];
   parts.forEach(function(p){ var k=full.indexOf(p.slice(0,20),cursor); if(k<0) k=cursor; items.push({t:p,o:k}); cursor=k+p.length; });
   var n=0;
   (function next(){ if(my!==speechId) return;
-    if(!speaking||n>=items.length){ speaking=false; if(onEnd) onEnd(); return; }
+    if(!speaking||n>=items.length){ speaking=false; soundOff(); if(onEnd) onEnd(); return; }
     var it=items[n++], u=new SpeechSynthesisUtterance(it.t), timer=null; u.rate=0.95;
     u.onboundary=function(e){ if(my!==speechId) return; if(e&&(e.name==='word'||e.name===undefined)&&typeof e.charIndex==='number'){ got=true; if(hooks.onWord) hooks.onWord(it.o+e.charIndex); } };
     u.onstart=function(){ if(my!==speechId) return; if(hooks.onChunk) hooks.onChunk(it.o,it.t.length,got);
       timer=setTimeout(function(){ if(my===speechId&&!got&&!warned){ warned=true; if(hooks.onNoWords) hooks.onNoWords(); } },1500); };
     u.onend=function(){ clearTimeout(timer); next(); }; u.onerror=function(){ clearTimeout(timer); next(); };
-    try{ speechSynthesis.speak(u); }catch(e){ speaking=false; } })();
+    try{ if(window.djSayNow) window.djSayNow(); speechSynthesis.speak(u); }catch(e){ speaking=false; } })();
   return true;
 }
 function speak(text,onEnd){ return speakFollow(text,onEnd,null); }
@@ -158,6 +164,7 @@ function importBackup(d){
     if(d.checkins&&typeof d.checkins==='object'&&!Array.isArray(d.checkins)) S.checkins=d.checkins;
     if(d.group&&typeof d.group==='object'&&Array.isArray(d.group.members)&&Array.isArray(d.group.meetings)) S.group=d.group;
     if(Array.isArray(d.order)) S.order=d.order;
+    if(Array.isArray(d.seq)) S.seq=d.seq; if(d.how&&typeof d.how==='object') S.how=d.how;
     S.setupDone=true; S.tourDone=true; saveState(); return {journal:0,prayers:0,days:0,same:true}; }
   return null;
 }

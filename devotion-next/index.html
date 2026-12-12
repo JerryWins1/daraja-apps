@@ -21,7 +21,7 @@ label{display:block;font-weight:700;font-size:15px;margin:10px 0 4px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;min-width:0;max-width:150px;border:0;background:none;font-size:13px;padding:10px 2px}nav button.on{color:var(--brand);background:var(--bg)}
 .verse{font-family:Georgia,serif;font-size:19px;line-height:1.65}.verse sup{font:700 11px sans-serif;color:var(--soft);margin-right:3px}
-.note{font-size:14px;color:var(--soft)}.days{display:flex;gap:6px;margin:0 0 10px}.day{flex:1;min-width:0;padding:6px 2px;font-size:13px;line-height:1.25;border-radius:12px}.day.sel{background:#23504F;color:#fff;border-color:#23504F}.day.done:not(.sel){background:#E6F2EA}.day.pre:not(.sel){opacity:.6}.w.on{background:#FFD966;color:#1F2622;border-radius:4px;box-shadow:0 0 0 2px #FFD966}.vs.on{background:rgba(255,217,102,.45);border-radius:6px}.hide{display:none}
+.note{font-size:14px;color:var(--soft)}.days{display:flex;gap:6px;margin:0 0 10px}.day{flex:1;min-width:0;padding:6px 2px;font-size:13px;line-height:1.25;border-radius:12px}.day.sel{background:#23504F;color:#fff;border-color:#23504F}.day.done:not(.sel){background:#E6F2EA}.day.pre:not(.sel){opacity:.6}.w.on{background:#FFD966;color:#1F2622;border-radius:4px;box-shadow:0 0 0 2px #FFD966}.vs.on{background:rgba(255,217,102,.45);border-radius:6px}.hide{display:none}.step{padding:8px 16px}.step.cur{border:2px solid var(--brand)}.shead{display:flex;width:100%;align-items:center;gap:10px;text-align:left;border:0;background:none;padding:6px 0;font-size:18px}.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:15px}.step.done .num{background:var(--ok);color:#fff}.now{font-size:13px;color:var(--brand)}.trow{border-top:1px solid var(--line);padding:8px 0}.ask{background:var(--bg);border-radius:12px;padding:12px;margin-top:8px}button.lnk,button.nm{background:none;border:0;text-decoration:underline;font-size:15px;color:var(--soft);padding:8px 4px}button.nm{color:var(--ink);font-size:17px;padding:8px 0}summary{cursor:pointer;min-height:44px;padding:10px 0}
 </style></head><body>
 <div class="wrap" id="app"></div>
 <nav id="nav" class="hide"></nav>
@@ -31,51 +31,92 @@ var S=loadState(), tab='today', step=0, app=document.getElementById('app'), nav=
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function el(h){var d=document.createElement('div');d.innerHTML=h;return d;}
 function toTop(){var f=function(){try{window.scrollTo({top:0,left:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}document.documentElement.scrollTop=0;document.body.scrollTop=0;};f();requestAnimationFrame(f);setTimeout(f,80);setTimeout(f,350);}
-function go(t){tab=t;render();toTop();}
+function go(t){tab=t;EDIT=false;OPEN=null;ASK=HELP=null;EDITOWN=-1;render();toTop();}
 function render(){
-  if(!S.setupDone) return setup();
+  if(!S.setupDone||EDIT) return setup();
   nav.className='';nav.innerHTML=[['today','Today'],['journal','Journal'],['prayers','Prayers'],['group','Group'],['settings','Settings']].map(function(x){return '<button class="'+(tab===x[0]?'on':'')+'" data-t="'+x[0]+'">'+x[1]+'</button>';}).join('');
   [].forEach.call(nav.querySelectorAll('button'),function(b){b.onclick=function(){go(b.dataset.t);};});
   ({today:today,journal:journal,prayers:prayers,group:group,settings:settings})[tab]();
 }
-/* ---------- setup: ask only what cannot be guessed ---------- */
-function setup(){
-  nav.className='hide';
-  var steps=[],all=[]; all=[
-   function(){return '<h1>Welcome to Devotion</h1><p class="soft">A quiet morning, in one place. Three quick questions, then your first reading.</p><label>What should I call you? (optional)</label><input id="nm" value="'+esc(S.name)+'" autocomplete="given-name"><p style="margin-top:14px"><button id="tr1">Show me what Devotion does first</button></p>';},
-   function(){return '<h2>Which Bible do you read in?</h2><p class="soft">Devotion has the King James Version built in. If you prefer another, tap it and we will open it for you each day.</p><div class="row" id="bib">'+chips(PROVIDERS.filter(function(p){return p.kind==='bible';}),[S.bible])+'</div>';},
-   function(){return '<h2>Any devotion you already read?</h2><p class="soft">Pick any. After your reading, Devotion offers it next. Skip if none.</p><div class="row" id="dev">'+devChips()+'</div>'+ownHtml();},
-   function(){return '<h2>What comes first in your morning?</h2><p class="soft">Use the arrows. You can change it any time in Settings.</p><div id="ord">'+orderHtml()+'</div>';},
-   function(){return '<h2>How fast do you want to read?</h2><p class="soft">You can change this later. It never scolds you.</p><div id="pace">'+PACES.map(function(p){return '<button class="chip'+(S.pace===p.id?' on':'')+'" style="display:block;width:100%;text-align:left;margin-bottom:8px" data-id="'+p.id+'">'+esc(p.label)+'<br><span style="font-weight:400" class="note">'+esc(p.desc)+'</span></button>';}).join('')+'</div>';}
-  ];
-  steps=all.filter(function(f,i){return i!==3||(S.apps.length>0||S.tiles.length>0);});
-  if(step>=steps.length) step=steps.length-1;
-  app.innerHTML='<div class="card">'+steps[step]()+'<div class="row" style="margin-top:14px">'+(step?'<button id="bk">Back</button>':'')+'<button class="primary" id="nx">'+(step===steps.length-1?'Start my morning':'Next')+'</button></div><p class="note" style="margin-top:10px">Step '+(step+1)+' of '+steps.length+'</p><p style="margin:8px 0 0"><button id="sk" style="background:none;border:0;text-decoration:underline;font-size:15px;color:var(--soft);padding:10px 4px">Skip setup and take me to Today</button></p></div>';
-  if(step===0){document.getElementById('nm').oninput=function(e){S.name=e.target.value;saveState();};document.getElementById('tr1').onclick=function(){try{djTour.start();}catch(x){}};}
-  [].forEach.call(app.querySelectorAll('#bib button'),function(b){b.onclick=function(){S.bible=S.bible===b.dataset.s?'':b.dataset.s;setup();};});
-  [].forEach.call(app.querySelectorAll('#dev button'),function(b){b.onclick=function(){var i=S.apps.indexOf(b.dataset.s);i<0?S.apps.push(b.dataset.s):S.apps.splice(i,1);setup();};});
-  [].forEach.call(app.querySelectorAll('#pace button'),function(b){b.onclick=function(){S.pace=b.dataset.id;setup();};});
-  bindOrder(setup);bindOwn(setup);
-  document.getElementById('sk').onclick=function(){S.setupDone=true;S.start=S.start||ymd();keepMyData();saveState();tab='today';render();};
-  var bk=document.getElementById('bk');if(bk)bk.onclick=function(){step--;setup();};
-  document.getElementById('nx').onclick=function(){if(step<steps.length-1){step++;setup();}else{S.setupDone=true;S.start=ymd();keepMyData();saveState();tab='today';render();}};
+/* ---------- my morning: the steps, in the person's own order ---------- */
+var EDIT=false, ASK=null, HELP=null, EDITOWN=-1, OPEN=null, OWN_MSG='';
+function info(k){
+  var p, out;
+  if(k.indexOf('t:')===0){ var t=S.tiles.filter(function(x){return 't:'+x.url===k;})[0]; return t?{k:k,name:t.label,web:shortcutUrl(t.url),store:''}:null; }
+  p=providerBySlug(k.slice(2)); if(!p) return null;
+  if(k.indexOf('b:')===0) out={k:k,name:p.name,web:launchCandidates(p,todayRefs())[0],store:p.ios||''};
+  else out={k:k,name:p.name,web:launchCandidates(p,null)[0],store:p.ios||''};
+  return out;
 }
-function chips(list,on){return list.map(function(p){return '<button class="chip'+(on.indexOf(p.slug)>=0?' on':'')+'" data-s="'+p.slug+'">'+esc(p.name)+'</button>';}).join('');}
-/* ---------- my devotion apps: one list = the ones picked by name (S.apps) + my own (S.tiles) ---------- */
-function devChips(){return chips(PROVIDERS.filter(function(p){return p.kind==='devotion';}),S.apps);}
-function myApps(){var out=[];S.apps.forEach(function(s){var p=providerBySlug(s);if(p&&p.kind==='devotion')out.push({k:'p:'+s,name:p.name,u:launchCandidates(p,null)[0]});});S.tiles.forEach(function(t){out.push({k:'t:'+t.url,name:t.label,u:shortcutUrl(t.url)});});return out;}
+function appKeys(){ var a=[]; S.apps.forEach(function(s){var p=providerBySlug(s);if(p&&p.kind==='devotion')a.push('p:'+s);}); S.tiles.forEach(function(t){a.push('t:'+t.url);}); return a; }
+function seq(){
+  var apps=appKeys(), first=morningOrder()[0]==='apps';
+  if(!Array.isArray(S.seq)||!S.seq.length) return first?apps.concat(['read']):['read'].concat(apps);
+  var out=S.seq.filter(function(k){return k==='read'||apps.indexOf(k)>=0;});
+  if(out.indexOf('read')<0) out.unshift('read');
+  apps.forEach(function(k){ if(out.indexOf(k)>=0) return; var last=-1; out.forEach(function(x,i){if(x!=='read')last=i;});
+    if(last>=0) out.splice(last+1,0,k); else if(first) out.unshift(k); else out.push(k); });
+  return out;
+}
+function howFor(k){ var h=(S.how||{})[k]; if(h) return h; return (isIOS()&&k==='p:jesus-calling')?'store':'web'; }
+function hrefFor(a){ if(isIOS()){ var h=howFor(a.k); if(h==='store'&&a.store) return a.store; if(h==='short') return 'shortcuts://run-shortcut?name='+encodeURIComponent(a.name); } return cleanAddress(a.web)||''; }
+function link(a,cls,label,extra){ var u=hrefFor(a); if(!u) return ''; var web=/^https?:/.test(u); return '<a class="btn'+(cls?' '+cls:'')+'" '+(extra||'')+' href="'+esc(u)+'"'+(web?' target="_blank" rel="noopener"':'')+'>'+esc(label)+'</a>'; }
+function howNote(k){ if(!isIOS()) return ''; var h=howFor(k); return h==='store'?'It opens the App Store page. Tap <b>Open</b> there.':h==='short'?'It runs your Shortcut, which opens the app.':''; }
+function setHow(k,v){ S.how=S.how||{}; S.how[k]=v; saveState(); }
+function setOk(k,v){ S.ok=S.ok||{}; if(v) S.ok[k]=1; else delete S.ok[k]; saveState(); }
 function openedToday(){return (S.opened&&S.opened.d===ymd()&&Array.isArray(S.opened.u))?S.opened.u:[];}
-function markOpened(k){var u=openedToday().slice();if(u.indexOf(k)<0)u.push(k);S.opened={d:ymd(),u:u};saveState();}
-function appLink(a,cls,label,id){var u=a.u&&cleanAddress(a.u);if(!u)return '';return '<a class="btn'+(cls?' '+cls:'')+'"'+(id?' id="'+id+'"':'')+' data-ak="'+esc(a.k)+'" href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(label)+'</a>';}
-var OWN_MSG='';
-function ownHtml(){return (S.tiles.length?'<div style="margin-top:12px">'+S.tiles.map(function(t,i){return '<div class="row" style="align-items:center;margin-bottom:6px"><span style="flex:1;min-width:0;word-break:break-word">'+esc(t.label)+'<br><span class="note">'+esc(t.url)+'</span></span><button data-tt2="'+i+'">Test it</button><button data-rt="'+i+'">Remove</button></div>';}).join('')+'</div>':'')+
-  '<h2 style="margin-top:16px">Add your own</h2><p class="soft">Not in the list? Give it a name and its web address. A church page or a podcast works too.</p><label>Name</label><input id="tl1" autocomplete="off"><label>Web address</label><input id="tu" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="youtube.com/@yourchurch"><div class="row" style="margin-top:8px"><button id="tt" class="primary">Add it</button></div><div id="tr" class="note" style="margin-top:8px" aria-live="polite">'+esc(OWN_MSG)+'</div>';}
-function bindOwn(redo){
+function markOpened(k,off){var u=openedToday().filter(function(x){return x!==k;});if(!off)u.push(k);S.opened={d:ymd(),u:u};saveState();}
+
+/* ---------- "did your app open?" ---------- */
+function testRow(a){
+  var k=a.k, body='';
+  var st=(S.ok||{})[k]?'<span class="note" style="color:var(--ok);font-weight:700">Works ✓</span>':'';
+  if(ASK===k) body='<div class="ask" aria-live="polite"><b>Did your app open?</b><div class="row" style="margin-top:8px"><button data-yes="'+esc(k)+'">Yes</button><button data-no="'+esc(k)+'">No</button></div></div>';
+  else if(HELP===k){
+    if(!isIOS()) body='<div class="ask">This device opens the web page. Test it on your iPhone to open the app itself.<div class="row" style="margin-top:8px"><button data-use="web" data-key="'+esc(k)+'">OK</button></div></div>';
+    else body='<div class="ask">Some apps do not let a web page open them. Pick a way, then press Test it again.'+
+      (a.store?'<p style="margin:10px 0 4px"><button data-use="store" data-key="'+esc(k)+'">Use the App Store page</button></p><p class="note">Two taps: it opens the App Store, you tap Open.</p>':'')+
+      '<details style="margin:8px 0"><summary><b>Or make a one-time Shortcut</b></summary><ol style="padding-left:20px"><li>Open the <b>Shortcuts</b> app on your iPhone and tap <b>+</b>.</li><li>Search the actions for <b>Open App</b> and pick it.</li><li>Tap the word <b>App</b> and choose <b>'+esc(a.name)+'</b>.</li><li>Tap the name at the top, choose <b>Rename</b>, and type exactly: <b>'+esc(a.name)+'</b></li><li>Tap <b>Done</b>, then come back here.</li></ol><button data-use="short" data-key="'+esc(k)+'">I made it</button></details>'+
+      '<button data-use="web" data-key="'+esc(k)+'">The web page is fine</button></div>';
+  }
+  var note=howNote(k);
+  return '<div class="trow"><div class="row" style="align-items:center"><span style="flex:1;min-width:0;word-break:break-word"><b>'+esc(a.name)+'</b> '+st+'</span>'+link(a,'','Test it','data-test="'+esc(k)+'"')+'</div>'+(note&&!body?'<p class="note" style="margin:4px 0 0">'+note+'</p>':'')+body+'</div>';
+}
+function bindTests(redo){
+  [].forEach.call(app.querySelectorAll('[data-test]'),function(x){x.addEventListener('click',function(){var k=x.getAttribute('data-test');setTimeout(function(){ASK=k;HELP=null;redo();},400);});});
+  [].forEach.call(app.querySelectorAll('[data-yes]'),function(b){b.onclick=function(){setOk(b.dataset.yes,true);ASK=null;redo();};});
+  [].forEach.call(app.querySelectorAll('[data-no]'),function(b){b.onclick=function(){setOk(b.dataset.no,false);HELP=b.dataset.no;ASK=null;redo();};});
+  [].forEach.call(app.querySelectorAll('[data-use]'),function(b){b.onclick=function(){setHow(b.dataset.key,b.dataset.use);HELP=null;redo();};});
+}
+
+/* ---------- my devotion apps (setup and Settings) ---------- */
+function chips(list,on){return list.map(function(p){return '<button class="chip'+(on.indexOf(p.slug)>=0?' on':'')+'" data-s="'+p.slug+'" aria-pressed="'+(on.indexOf(p.slug)>=0)+'">'+esc(p.name)+'</button>';}).join('');}
+function bibleBlock(){ var a=S.bible&&info('b:'+S.bible); return '<div class="row" id="bib">'+chips(PROVIDERS.filter(function(p){return p.kind==='bible';}),[S.bible])+'</div>'+(a?'<div style="margin-top:12px">'+testRow(a)+'</div>':''); }
+function appsBlock(){
+  var picked=S.apps.map(function(s){return info('p:'+s);}).filter(Boolean);
+  var own=S.tiles.map(function(t,i){
+    if(EDITOWN===i) return '<div class="trow"><label>Name</label><input id="en" value="'+esc(t.label)+'"><label>Web address</label><input id="eu" inputmode="url" autocapitalize="off" autocorrect="off" value="'+esc(t.url)+'"><div class="row" style="margin-top:8px"><button class="primary" id="es">Save</button><button id="ec">Cancel</button><button data-rt="'+i+'">Remove</button></div><div id="er" class="note"></div></div>';
+    var a=info('t:'+t.url), row=testRow(a);
+    return row.replace('<b>'+esc(a.name)+'</b>','<button class="nm" data-ed="'+i+'" aria-label="Change '+esc(a.name)+'">'+esc(a.name)+'</button>');
+  }).join('');
+  return '<div class="row" id="dev">'+chips(PROVIDERS.filter(function(p){return p.kind==='devotion';}),S.apps)+'</div>'+
+    (picked.length||own?'<h2 style="margin-top:16px">Check each one opens</h2>'+(S.tiles.length?'<p class="note">Tap the name of one you added to change it.</p>':'')+picked.map(testRow).join('')+own:'')+
+    '<h2 style="margin-top:16px">Add your own</h2><p class="soft">Not in the list? Give it a name and its web address.</p><label>Name</label><input id="tl1" autocomplete="off"><label>Web address</label><input id="tu" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="youtube.com/@yourchurch"><div class="row" style="margin-top:8px"><button id="tt">Add it</button></div><div id="tr" class="note" style="margin-top:8px" aria-live="polite">'+esc(OWN_MSG)+'</div>';
+}
+function bindApps(redo){
   OWN_MSG='';
-  [].forEach.call(app.querySelectorAll('[data-rt]'),function(b){b.onclick=function(){S.tiles.splice(+b.dataset.rt,1);saveState();redo();};});
-  [].forEach.call(app.querySelectorAll('[data-tt2]'),function(b){b.onclick=function(){var t=S.tiles[+b.dataset.tt2];if(t&&cleanAddress(t.url))window.open(shortcutUrl(t.url),'_blank');};});
-  var tt=document.getElementById('tt');if(!tt)return;
-  tt.onclick=function(){var name=document.getElementById('tl1').value.trim(),addr=document.getElementById('tu').value.trim(),r=document.getElementById('tr');
+  [].forEach.call(app.querySelectorAll('#bib button'),function(b){b.onclick=function(){S.bible=S.bible===b.dataset.s?'':b.dataset.s;ASK=HELP=null;saveState();redo();};});
+  [].forEach.call(app.querySelectorAll('#dev button'),function(b){b.onclick=function(){var i=S.apps.indexOf(b.dataset.s);i<0?S.apps.push(b.dataset.s):S.apps.splice(i,1);ASK=HELP=null;saveState();redo();};});
+  [].forEach.call(app.querySelectorAll('[data-ed]'),function(b){b.onclick=function(){EDITOWN=+b.dataset.ed;redo();};});
+  [].forEach.call(app.querySelectorAll('[data-rt]'),function(b){b.onclick=function(){S.tiles.splice(+b.dataset.rt,1);EDITOWN=-1;saveState();redo();};});
+  var es=document.getElementById('es');if(es){es.onclick=function(){var t=S.tiles[EDITOWN],u=cleanAddress(document.getElementById('eu').value),n=document.getElementById('en').value.trim();
+      if(!u){document.getElementById('er').textContent='That does not look like a web address.';return;}
+      var old='t:'+t.url,now='t:'+u;t.url=u;t.label=n||t.label;
+      if(Array.isArray(S.seq))S.seq=S.seq.map(function(k){return k===old?now:k;});
+      if(old!==now){if(S.ok)delete S.ok[old];if(S.how&&S.how[old]){S.how[now]=S.how[old];delete S.how[old];}}
+      EDITOWN=-1;saveState();redo();};
+    document.getElementById('ec').onclick=function(){EDITOWN=-1;redo();};}
+  var tt=document.getElementById('tt');if(tt)tt.onclick=function(){var name=document.getElementById('tl1').value.trim(),addr=document.getElementById('tu').value.trim(),r=document.getElementById('tr');
     var known=knownApp(name,addr);
     if(known){if(S.apps.indexOf(known.slug)<0)S.apps.push(known.slug);saveState();OWN_MSG='I already know '+known.name+', so I added it. No address needed.';redo();return;}
     if(!addr){r.textContent=name?'Now add its web address. Open it on the web, copy the address, and paste it here.':'Type a name, or a web address.';return;}
@@ -83,31 +124,78 @@ function bindOwn(redo){
     if(!u){r.textContent='That does not look like a web address. Try something like youtube.com/@yourchurch.';return;}
     if(!name){try{name=new URL(u).hostname.replace(/^www\./,'');}catch(e){name='My app';}}
     if(!S.tiles.some(function(t){return t.url===u;}))S.tiles.push({label:name,url:u});
-    saveState();OWN_MSG='Saved ✓ '+name+' is on your Today page. Press Test it to check it opens the right page.';redo();};
+    saveState();OWN_MSG='Saved ✓ '+name+' is in your list. Press Test it to check it opens.';redo();};
+  bindTests(redo);
 }
-/* ---------- Today ---------- */
+
+function orderHtml(){var o=seq();return o.map(function(k,i){var n=k==='read'?'Scripture':(info(k)||{}).name;return '<div class="card row" style="align-items:center;margin-bottom:8px"><span style="flex:1;min-width:0">'+(i+1)+'. '+esc(n)+'</span><button data-k="'+esc(k)+'" data-b="-1" aria-label="Move '+esc(n)+' up"'+(i===0?' disabled':'')+'>&#9650;</button><button data-k="'+esc(k)+'" data-b="1" aria-label="Move '+esc(n)+' down"'+(i===o.length-1?' disabled':'')+'>&#9660;</button></div>';}).join('');}
+function bindOrder(redo){[].forEach.call(document.querySelectorAll('#ord button'),function(b){b.onclick=function(){var o=seq(),i=o.indexOf(b.dataset.k),j=i+ +b.dataset.b;if(i<0||j<0||j>=o.length)return;var t=o[i];o[i]=o[j];o[j]=t;S.seq=o;saveState();redo();};});}
+
+/* ---------- setup: always the same five steps ---------- */
+function finishSetup(){S.setupDone=true;S.start=S.start||ymd();S.setupStep=0;EDIT=false;ASK=HELP=null;EDITOWN=-1;keepMyData();saveState();tab='today';OPEN=null;render();toTop();}
+function setup(){
+  nav.className='hide';
+  var steps=[
+   function(){return '<h1>'+(EDIT?'Change my setup':'Welcome to Devotion')+'</h1><p class="soft">'+(EDIT?'Everything you chose is still here. Change what you like.':'A quiet morning, in one place. A few quick questions, then your first reading.')+'</p><label>What should I call you? (optional)</label><input id="nm" value="'+esc(S.name)+'" autocomplete="given-name"><p style="margin-top:14px"><button id="tr1">Show me what Devotion does first</button></p>';},
+   function(){return '<h2>Which Bible do you read in?</h2><p class="soft">Devotion has the King James Version built in. If you also use a Bible app, pick it and test it now.</p>'+bibleBlock();},
+   function(){return '<h2>Any devotion you already read?</h2><p class="soft">Pick any, then test each one. Skip if none.</p>'+appsBlock();},
+   function(){return '<h2>What comes first in your morning?</h2><p class="soft">Today shows these as a numbered list, in this order. Use the arrows.</p><div id="ord">'+orderHtml()+'</div>';},
+   function(){return '<h2>How fast do you want to read?</h2><p class="soft">You can change this later. It never scolds you.</p><div id="pace">'+PACES.map(function(p){return '<button class="chip'+(S.pace===p.id?' on':'')+'" style="display:block;width:100%;text-align:left;margin-bottom:8px" data-id="'+p.id+'">'+esc(p.label)+'<br><span style="font-weight:400" class="note">'+esc(p.desc)+'</span></button>';}).join('')+'</div><p class="note">Using a private tab? It forgets everything when you close it. Use a normal tab, or add Devotion to your Home Screen.</p>';}
+  ];
+  if(step>=steps.length) step=steps.length-1;
+  app.innerHTML='<div class="card">'+steps[step]()+'<div class="row" style="margin-top:14px">'+((step||EDIT)?'<button id="bk">'+(step?'Back':'Back to Today')+'</button>':'')+'<button class="primary" id="nx">'+(step===steps.length-1?(EDIT?'Save and go to Today':'Start my morning'):'Next')+'</button></div><p class="note" style="margin-top:10px">Step '+(step+1)+' of '+steps.length+'</p><p style="margin:8px 0 0"><button id="sk" class="lnk">'+(EDIT?'Done, take me to Today':'Skip setup and take me to Today')+'</button></p></div>';
+  if(step===0){document.getElementById('nm').oninput=function(e){S.name=e.target.value;saveState();};document.getElementById('tr1').onclick=function(){try{djTour.start();}catch(x){}};}
+  bindApps(setup);
+  [].forEach.call(app.querySelectorAll('#pace button'),function(b){b.onclick=function(){S.pace=b.dataset.id;saveState();setup();};});
+  bindOrder(setup);
+  function move(n){step=n;S.setupStep=n;ASK=HELP=null;EDITOWN=-1;saveState();setup();toTop();}
+  document.getElementById('sk').onclick=finishSetup;
+  var bk=document.getElementById('bk');if(bk)bk.onclick=function(){if(step)move(step-1);else finishSetup();};
+  document.getElementById('nx').onclick=function(){if(step<steps.length-1)move(step+1);else finishSetup();};
+}
+
+/* ---------- Today: one numbered list ---------- */
 var VIEW=0, UNDO=null;
 function dayName(k){var p=k.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});}
+function showEl(id){var e=document.getElementById(id);if(!e)return;var f=function(){var t=e.getBoundingClientRect().top+window.pageYOffset-70;window.scrollTo(0,Math.max(0,t));};f();setTimeout(f,120);}
 function today(){
   todayRefs();var vd=new Date();vd.setDate(vd.getDate()-VIEW);var vk=ymd(vd);
   if(VIEW>6){VIEW=0;vd=new Date();vk=ymd(vd);}
-  var refs=planDayRefs(S.pace,Math.max(0,daysBetween(S.start||vk,vk))), ord=morningOrder(), tiles=[];
-  var strip='',missed=0;for(var di=6;di>=0;di--){var dd=new Date();dd.setDate(dd.getDate()-di);var dk=ymd(dd);var pre=!!(S.start&&daysBetween(S.start,dk)<0);var dn=!!S.checkins[dk];if(!dn&&di>0&&!pre)missed++;strip+='<button class="day'+(di===VIEW?' sel':'')+(dn?' done':'')+(pre?' pre':'')+'" data-vw="'+di+'" aria-label="'+esc(dd.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+(dn?', done':'')+'">'+(di===0?'Today':dd.toLocaleDateString(undefined,{weekday:'short'}))+'<br>'+(dn?'\u2713':'\u00b7')+'</button>';}
-  strip='<div class="days" role="group" aria-label="Pick a day">'+strip+'</div>'+(VIEW>0?'<p class="note" style="margin:0 0 10px">You are on '+esc(vd.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+'. Tap <b>Today</b> to go back.</p>':(missed?'<p class="note" style="margin:0 0 10px">Missed a day? Tap it above to read it and mark it done.</p>':''));
-  if(S.bible){var bp=providerBySlug(S.bible);if(bp)tiles.push({u:launchCandidates(bp,refs)[0],label:'Read in '+bp.name});}
-  myApps().forEach(function(a){tiles.push({k:a.k,u:a.u,label:'Open '+a.name});});
-  var appsHtml='<div class="card" id="cl"><h2>My devotion</h2>'+(tiles.length?'<div class="row">'+tiles.map(function(t){return appLink({k:t.k||'bible',u:t.u},'',t.label);}).join('')+'</div><p class="note" style="margin-top:8px">These open outside Devotion. Come back here when you are done.</p>':'<p class="soft">Read a devotion too? Add it in Settings and it shows here.</p><button id="addm">Add my devotion app</button>')+'</div>';
-  var readHtml='<div class="card" id="cr"><h2>'+(VIEW?'Reading for '+esc(vd.toLocaleDateString(undefined,{weekday:'long'})):'Today\'s reading')+'</h2><p>'+esc(refsLabel(refs))+'</p><div id="ps" class="soft">Loading…</div><div class="row" style="margin-top:12px"><button class="primary" id="dn">'+(S.checkins[vk]?(VIEW?'Done ✓':'Done today ✓'):'Mark as read')+'</button></div><div id="nextbox" aria-live="polite"></div></div>';
-  var ex2='';var preDay=!!(S.start&&daysBetween(S.start,vk)<0);
-  var LB='background:none;border:0;text-decoration:underline;font-size:14px;color:var(--soft);padding:8px 2px';
-  if(UNDO) ex2='<p class="note" style="margin:0 0 10px">Your reading plan now starts on '+esc(dayName(UNDO.day))+'. <button id="un" style="'+LB+'">Undo</button></p>';
-  else if(preDay) ex2='<p class="note" style="margin:0 0 10px">Your plan had not started on this day, so this shows the first reading. <button id="sp2" style="'+LB+'">Start my plan on this day</button></p>';
-  strip+=ex2;
-  app.innerHTML='<h1>'+(VIEW?'Catching up':greeting())+(S.name?', '+esc(S.name):'')+'</h1><p class="soft">'+vd.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+'</p>'+strip+(ord[0]==='apps'?appsHtml:'')+'<div class="row" style="margin:0 0 12px"><button class="primary" id="rd">Read aloud: '+esc(refsLabel(refs))+'</button>'+'</div><div id="fnote" class="note" aria-live="polite" style="margin:-6px 0 10px"></div>'+readHtml+(window.djAI?'<div class="row" style="margin:0 0 10px"><button id="aq">Ask about this reading</button></div>':'')+'<div id="amsg" class="note" aria-live="polite" style="white-space:pre-wrap;margin:0 0 10px"></div>'+(ord[0]==='apps'?'':appsHtml);
-  var vs=null,RDL='Read aloud: '+refsLabel(refs);
-  var RKEY=vk+'|'+refsLabel(refs);
+  var idx=Math.max(0,daysBetween(S.start||vk,vk)), refs=planDayRefs(S.pace,idx), list=VIEW?['read']:seq().filter(function(k){return k==='read'||info(k);});
+  function isDone(k){return k==='read'?!!S.checkins[vk]:openedToday().indexOf(k)>=0;}
+  var cur=list.filter(function(k){return !isDone(k);})[0]||null, open=OPEN==='-'?null:((OPEN&&list.indexOf(OPEN)>=0)?OPEN:cur);
+  var strip='',missed=0;for(var di=6;di>=0;di--){var dd=new Date();dd.setDate(dd.getDate()-di);var dk=ymd(dd);var pre=!!(S.start&&daysBetween(S.start,dk)<0);var dn=!!S.checkins[dk];if(!dn&&di>0&&!pre)missed++;strip+='<button class="day'+(di===VIEW?' sel':'')+(dn?' done':'')+(pre?' pre':'')+'" data-vw="'+di+'" aria-label="'+esc(dd.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+(dn?', done':'')+'">'+(di===0?'Today':dd.toLocaleDateString(undefined,{weekday:'short'}))+'<br>'+(dn?'✓':'·')+'</button>';}
+  strip='<div class="days" role="group" aria-label="Pick a day">'+strip+'</div>'+(VIEW>0?'<p class="note" style="margin:0 0 10px">You are on '+esc(dayName(vk))+'. Tap <b>Today</b> to go back.</p>':(missed?'<p class="note" style="margin:0 0 10px">Missed a day? Tap it above to read it and mark it done.</p>':''));
+  var preDay=!!(S.start&&daysBetween(S.start,vk)<0);
+  if(UNDO) strip+='<p class="note" style="margin:0 0 10px">Your reading plan now starts on '+esc(dayName(UNDO.day))+'. <button id="un" class="lnk">Undo</button></p>';
+  else if(preDay) strip+='<p class="note" style="margin:0 0 10px">Your plan had not started on this day, so this shows the first reading. <button id="sp2" class="lnk">Start my plan on this day</button></p>';
+  var bible=S.bible&&info('b:'+S.bible);
+  var back='When you finish, come back here with the back arrow, or the small ◀ at the top left.';
+  function body(k){
+    if(k==='read') return '<div class="row" style="margin:10px 0 4px"><button class="primary" id="rd">Read aloud: '+esc(refsLabel(refs))+'</button>'+(bible?link(bible,'','Open '+bible.name,'data-go="read"'):'')+'</div>'+(bible&&howNote(bible.k)?'<p class="note">'+howNote(bible.k)+'</p>':'')+'<div id="fnote" class="note" aria-live="polite" style="margin:4px 0 10px"></div><div id="ps" class="soft">Loading…</div><div class="row" style="margin-top:12px"><button class="primary" id="dn">'+(S.checkins[vk]?'Done ✓':'Mark as read')+'</button>'+(window.djAI?'<button id="aq">Ask about this reading</button>':'')+'</div><div id="amsg" class="note" aria-live="polite" style="white-space:pre-wrap;margin:10px 0 0"></div>';
+    var a=info(k), done=isDone(k);
+    return '<div class="row" style="margin:10px 0 6px">'+link(a,done?'':'primary','Open '+a.name,'id="go" data-go="'+esc(k)+'"')+'<button data-md="'+esc(k)+'">'+(done?'Not done':'I have done this')+'</button></div><p class="note">'+(howNote(k)?howNote(k)+' ':'')+back+'</p>';
+  }
+  var cards=list.map(function(k,i){var done=isDone(k), name=k==='read'?'Scripture: '+refsLabel(refs):info(k).name;
+    return '<div class="card step'+(done?' done':'')+(k===cur?' cur':'')+'" id="st'+i+'"'+(k==='read'?' data-read="1"':'')+'><button class="shead" data-open="'+esc(k)+'" aria-expanded="'+(k===open)+'"><span class="num">'+(done?'✓':(i+1))+'</span><span style="flex:1">'+esc(name)+'</span>'+(k===cur?'<span class="now">Next</span>':'')+'</button>'+(k===open?'<div'+(k==='read'?' id="cr"':'')+'>'+body(k)+'</div>':'')+'</div>';}).join('');
+  var end='';
+  if(!VIEW&&!cur){var t2=refsLabel(planDayRefs(S.pace,Math.max(0,daysBetween(S.start||vk,vk))+1));
+    end='<div class="card" id="end"><h2>You are done for today ✓</h2><p>Tomorrow: '+esc(t2)+(list.length>1?', and your list starts fresh at number 1.':'.')+'</p><p class="note">If you like, before you go:</p><div class="row"><button id="ej">Write in your journal</button><button id="ep">Add a prayer</button></div></div>';}
+  app.innerHTML='<h1>'+(VIEW?'Catching up':greeting())+(S.name?', '+esc(S.name):'')+'</h1><p class="soft">'+vd.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+'</p>'+strip+end+'<div id="cl">'+(VIEW?'':'<h2>Your morning</h2>')+cards+'</div><p style="margin:4px 0"><button id="chg" class="lnk">Change my setup</button></p>';
+  var at=function(k){return 'st'+list.indexOf(k);};
+  function refresh(){OPEN=null;stopSpeech();today();var n=list.filter(function(k){return !isDone(k);})[0];if(n)showEl(at(n));else toTop();}
+  [].forEach.call(app.querySelectorAll('[data-open]'),function(b){b.onclick=function(){var k=b.dataset.open;stopSpeech();OPEN=(open===k)?'-':k;today();if(OPEN===k)showEl(at(k));};});
+  [].forEach.call(app.querySelectorAll('[data-md]'),function(b){b.onclick=function(){var k=b.dataset.md;markOpened(k,isDone(k));refresh();};});
+  app.onclick=function(e){var a=e.target.closest&&e.target.closest('a[data-go]');if(!a||tab!=='today'||VIEW)return;S.pend={d:ymd(),k:a.getAttribute('data-go')};saveState();};
+  [].forEach.call(app.querySelectorAll('[data-vw]'),function(b){b.onclick=function(){stopSpeech();VIEW=+b.dataset.vw;OPEN=null;today();};});
+  var sp2=document.getElementById('sp2');if(sp2)sp2.onclick=function(){stopSpeech();UNDO={prev:S.start,day:vk};S.start=vk;saveState();today();};
+  var un=document.getElementById('un');if(un)un.onclick=function(){stopSpeech();S.start=UNDO.prev;UNDO=null;saveState();today();};
+  document.getElementById('chg').onclick=function(){stopSpeech();EDIT=true;step=0;ASK=HELP=null;render();toTop();};
+  var ej=document.getElementById('ej');if(ej){ej.onclick=function(){go('journal');};document.getElementById('ep').onclick=function(){go('prayers');};}
+  if(!document.getElementById('rd'))return;
+  var vs=null,RDL='Read aloud: '+refsLabel(refs), RKEY=vk+'|'+refsLabel(refs);
   function rdLab(){return (RESUME.k===RKEY&&RESUME.off>0)?'Continue reading: '+refsLabel(refs):RDL;}
-  function rdIdle(){var t=document.getElementById('rd');if(!t)return;t.textContent=rdLab();var n=document.getElementById('fnote');if(n)n.innerHTML=(RESUME.k===RKEY&&RESUME.off>0)?'<button id="ro" style="background:none;border:0;text-decoration:underline;font-size:14px;color:var(--soft);padding:6px 2px">Start from the beginning</button>':'';var ro=document.getElementById('ro');if(ro)ro.onclick=function(){RESUME={k:'',off:0};rdIdle();};}
+  function rdIdle(){var t=document.getElementById('rd');if(!t)return;t.textContent=rdLab();var n=document.getElementById('fnote');if(n)n.innerHTML=(RESUME.k===RKEY&&RESUME.off>0)?'<button id="ro" class="lnk">Start from the beginning</button>':'';var ro=document.getElementById('ro');if(ro)ro.onclick=function(){RESUME={k:'',off:0};rdIdle();};}
   document.getElementById('rd').onclick=function(){var t=document.getElementById('rd');
     if(speaking){RESUME={k:RKEY,off:POS};stopSpeech();followClear();rdIdle();return;}
     if(!vs){t.textContent='Loading the reading…';setTimeout(rdIdle,1500);return;}
@@ -116,46 +204,39 @@ function today(){
   rdIdle();
   passageFor(refs).then(function(v){var b=document.getElementById('ps');if(!b)return;
     if(!v.length){b.textContent='Could not load the text. Check your connection and try again.';return;}
-    vs=v;b.className='verse';var full='',pos=0,words=[],verses=[];
-    var html=v.map(function(x,vi){var st=pos,vh='';x.t.replace(/\S+|\s+/g,function(m,off){if(/\S/.test(m)){vh+='<span class="w" data-o="'+(st+off)+'">'+esc(m)+'</span>';}else vh+=m;return m;});
-      full+=(vi?' ':'')+x.t; var vstart=(vi?pos+1:0); pos=full.length; return (x.first?'<br><b>Chapter '+x.c+'</b><br>':'')+'<sup>'+x.v+'</sup><span class="vs" data-vs="'+vstart+'" data-ve="'+pos+'">'+vh+'</span> ';}).join('');
-    /* offsets: rebuild word offsets against `full` exactly */
-    var off=0,html2='';v.forEach(function(x,vi){ if(vi) off+=1; var vh='';x.t.replace(/\S+|\s+/g,function(m,o){ if(/\S/.test(m)) vh+='<span class="w" data-o="'+(off+o)+'">'+esc(m)+'</span>'; else vh+=m; return m; });
-      var vs0=off; off+=x.t.length; html2+=(x.first?'<br><b>Chapter '+x.c+'</b><br>':'')+'<sup>'+x.v+'</sup><span class="vs" data-vs="'+vs0+'" data-ve="'+off+'">'+vh+'</span> '; });
-    b.innerHTML=html2+'<div class="note">King James Version · about '+minutesFor(v.length)+' min · if there is no sound, check that your phone is not on silent</div>';
+    vs=v;b.className='verse';var full='',off=0,html='';
+    v.forEach(function(x,vi){ if(vi){off+=1;full+=' ';} var vh='';x.t.replace(/\S+|\s+/g,function(m,o){ if(/\S/.test(m)) vh+='<span class="w" data-o="'+(off+o)+'">'+esc(m)+'</span>'; else vh+=m; return m; });
+      var s0=off; off+=x.t.length; full+=x.t; html+=(x.first?'<br><b>Chapter '+x.c+'</b><br>':'')+'<sup>'+x.v+'</sup><span class="vs" data-vs="'+s0+'" data-ve="'+off+'">'+vh+'</span> '; });
+    b.innerHTML=html+'<div class="note">King James Version · about '+minutesFor(v.length)+' min · if there is no sound, check that your phone is not on silent</div>';
     FOLLOW={full:full,words:[].slice.call(b.querySelectorAll('.w')),verses:[].slice.call(b.querySelectorAll('.vs'))};
   });
-  function nextBox(){var n=document.getElementById('nextbox');if(!n)return;
-    if(VIEW||!S.checkins[vk]){n.innerHTML='';return;}
-    var list=myApps(),done=openedToday(),nx=list.filter(function(a){return done.indexOf(a.k)<0;})[0];
-    if(nx) n.innerHTML='<div class="row" style="margin-top:10px">'+appLink(nx,'primary','Next: '+nx.name,'nxa')+'</div>';
-    else if(list.length) n.innerHTML='<p class="note" style="margin:10px 0 0">That is your morning. Well done.</p>';
-    else{n.innerHTML='<p class="note" style="margin:10px 0 6px">Read a devotion after this? Add it once and it will be offered here.</p><button id="addn">Add my devotion app</button>';var a=document.getElementById('addn');if(a)a.onclick=function(){stopSpeech();go('settings');};}
-  }
-  nextBox();
-  app.onclick=function(e){var a=e.target.closest&&e.target.closest('a[data-ak]');if(!a||tab!=='today')return;var k=a.getAttribute('data-ak');if(k==='bible')return;setTimeout(function(){markOpened(k);nextBox();},400);};
-  document.getElementById('dn').onclick=function(){S.checkins[vk]=!S.checkins[vk];saveState();var on=!!S.checkins[vk];
-    document.getElementById('dn').textContent=on?(VIEW?'Done ✓':'Done today ✓'):'Mark as read';
-    var d=app.querySelector('[data-vw="'+VIEW+'"]');if(d){d.classList.toggle('done',on);var l=d.innerHTML.split('<br>')[0];d.innerHTML=l+'<br>'+(on?'✓':'·');d.setAttribute('aria-label',d.getAttribute('aria-label').replace(/, done$/,'')+(on?', done':''));}
-    nextBox();};
-  var am=document.getElementById('addm');if(am)am.onclick=function(){stopSpeech();go('settings');};
-  var sp2=document.getElementById('sp2');if(sp2)sp2.onclick=function(){stopSpeech();UNDO={prev:S.start,day:vk};S.start=vk;saveState();today();};
-  var un=document.getElementById('un');if(un)un.onclick=function(){stopSpeech();S.start=UNDO.prev;UNDO=null;saveState();today();};
+  document.getElementById('dn').onclick=function(){S.checkins[vk]=!S.checkins[vk];saveState();if(S.checkins[vk])refresh();else{stopSpeech();OPEN='read';today();showEl(at('read'));}};
   function amsg(t){var n=document.getElementById('amsg');if(n)n.textContent=t;}
-  [].forEach.call(app.querySelectorAll('[data-vw]'),function(b){b.onclick=function(){stopSpeech();VIEW=+b.dataset.vw;today();};});
-  var aq=document.getElementById('aq');if(aq)aq.onclick=function(){try{djAI.ask({title:'About today\u2019s reading',prompt:'Help me understand today\u2019s Bible reading, '+refsLabel(refs)+' (King James Version). In plain words: what is it about, what stands out, and one question to think about today.',onResult:function(v,text){var a=String(text||v||'').replace(/\*\*/g,'').replace(/^\s*[-*]\s+/gm,'\u2022 ').trim();if(!a){amsg('No answer came back. Please try again in a moment.');return;}try{djAI.showAnswer('Today\u2019s reading',a);}catch(e){amsg(a);}}});}catch(e){amsg('The question helper could not start. Please try again, or ask your own AI about '+refsLabel(refs)+'.');}};
+  var aq=document.getElementById('aq');if(aq)aq.onclick=function(){try{djAI.ask({title:'About today’s reading',prompt:'Help me understand today’s Bible reading, '+refsLabel(refs)+' (King James Version). In plain words: what is it about, what stands out, and one question to think about today.',onResult:function(v,text){var a=String(text||v||'').replace(/\*\*/g,'').replace(/^\s*[-*]\s+/gm,'• ').trim();if(!a){amsg('No answer came back. Please try again in a moment.');return;}try{djAI.showAnswer('Today’s reading',a);}catch(e){amsg(a);}}});}catch(e){amsg('The question helper could not start. Please try again, or ask your own AI about '+refsLabel(refs)+'.');}};
 }
-/* ---------- Journal ---------- */
-function journal(){
-  app.innerHTML='<h1>Journal</h1><div class="card"><label>What is on your heart today?</label><textarea id="jt" rows="4"></textarea><div class="row" style="margin-top:8px"><button class="primary" id="js">Save entry</button><button id="jp">Add a photo</button></div><input type="file" id="jf" accept="image/*" class="hide"><img id="jv" alt="" style="display:none;max-width:100%;border-radius:12px;margin-top:8px"></div><div id="jl"></div>';
-  function list(){document.getElementById('jl').innerHTML=S.journal.slice().reverse().map(function(e){return '<div class="card"><p class="note">'+esc(e.d)+'</p><p>'+esc(e.t).replace(/\n/g,'<br>')+'</p>'+(e.img&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(e.img)?'<img alt="Photo with this entry" style="max-width:100%;border-radius:12px" src="'+e.img+'">':'')+'</div>';}).join('')||'<p class="soft">No entries yet.</p>';}
-  list();var pic=null;
-  document.getElementById('jp').onclick=function(){document.getElementById('jf').click();};
-  document.getElementById('jf').onchange=function(e){var f=e.target.files[0];if(!f)return;var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var m=900,r=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);pic=cv.toDataURL('image/jpeg',0.7);var v=document.getElementById('jv');v.src=pic;v.style.display='block';URL.revokeObjectURL(u);};im.src=u;};
-  document.getElementById('js').onclick=function(){var t=document.getElementById('jt').value.trim();if(!t&&!pic)return;S.journal.push({d:longDate(),t:t,img:pic||undefined});saveState();journal();};
+/* coming back from another app ticks that step */
+function leftApp(){ if(S.pend&&!S.pend.left){S.pend.left=1;saveState();} }
+function cameBack(){
+  var p=S.pend; if(!p||!p.left) return; delete S.pend;
+  if(p.d===ymd()){ if(p.k==='read') S.checkins[ymd()]=true; else markOpened(p.k); }
+  saveState();
+  if(S.setupDone&&!EDIT&&tab==='today'){ OPEN=null; stopSpeech(); today(); var o=app.querySelector('.step.cur'); if(o) showEl(o.id); else toTop(); }
 }
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') leftApp(); else cameBack(); });
+window.addEventListener('blur',leftApp); window.addEventListener('focus',cameBack); window.addEventListener('pageshow',cameBack);
 
-/* ---------- follow-along while reading aloud ---------- */
+/* ---------- the walk-through speaks unless turned off (this app only) ---------- */
+function voiceBack(){ var p=S.voicePrev; if(!p) return; delete S.voicePrev; try{ ['dj_tour_quiet','dj_voice'].forEach(function(k,i){ var v=p[i]; if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }); }catch(e){} saveState(); }
+window.addEventListener('load',function(){
+  voiceBack(); if(!window.djTour) return; var orig=djTour.start;
+  djTour.start=function(){
+    try{ if(!S.voicePrev) S.voicePrev=[localStorage.getItem('dj_tour_quiet'),localStorage.getItem('dj_voice')];
+      localStorage.setItem('dj_tour_quiet',S.tourQuiet?'1':'0'); if(!S.tourQuiet){ localStorage.setItem('dj_voice','on'); soundOn(); } saveState(); }catch(e){}
+    orig.apply(djTour,arguments);
+    var w=setInterval(function(){ if(document.getElementById('djTour')) return; clearInterval(w); try{ S.tourQuiet=localStorage.getItem('dj_tour_quiet')!=='0'; }catch(e){} soundOff(); var q=S.tourQuiet; voiceBack(); try{ if(REAL!==null){ var o=JSON.parse(REAL); o.tourQuiet=q; delete o.voicePrev; REAL=JSON.stringify(o); } }catch(e){} },500);
+  };
+});
+
 var FOLLOW=null, fmode='word', lastOn=null, RESUME={k:'',off:0}, POS=0;
 function followClear(){[].forEach.call(document.querySelectorAll('.w.on,.vs.on'),function(e){e.classList.remove('on');});lastOn=null;}
 function followNote(t){var n=document.getElementById('fnote');if(n)n.textContent=t;}
@@ -167,9 +248,17 @@ function followHooks(base){base=base||0;fmode='word';return {
   onChunk:function(o){if(!FOLLOW)return;o+=base;if(fmode==='verse'){POS=o;var e=verseAt(o);if(e&&e!==lastOn){followClear();e.classList.add('on');lastOn=e;keepInView(e);}}},
   onNoWords:function(){if(!FOLLOW)return;fmode='verse';followNote('Following along by verse on this phone.');var cur=document.querySelector('.vs.on');}
 };}
-/* ---------- order of the morning ---------- */
-function orderHtml(){var o=morningOrder();return o.map(function(k,i){return '<div class="card row" style="align-items:center;margin-bottom:8px"><span style="flex:1">'+(i+1)+'. '+esc(PART_LABEL[k])+'</span><button data-k="'+k+'" data-b="-1" aria-label="Move up"'+(i===0?' disabled':'')+'>&#9650;</button><button data-k="'+k+'" data-b="1" aria-label="Move down"'+(i===o.length-1?' disabled':'')+'>&#9660;</button></div>';}).join('');}
-function bindOrder(redo){[].forEach.call(document.querySelectorAll('#ord button'),function(b){b.onclick=function(){moveOrder(b.dataset.k,+b.dataset.b);redo();};});}
+/* ---------- Journal ---------- */
+function journal(){
+  app.innerHTML='<h1>Journal</h1><div class="card"><label>What is on your heart today?</label><textarea id="jt" rows="4"></textarea><div class="row" style="margin-top:8px"><button class="primary" id="js">Save entry</button><button id="jp">Add a photo</button></div><input type="file" id="jf" accept="image/*" class="hide"><img id="jv" alt="" style="display:none;max-width:100%;border-radius:12px;margin-top:8px"></div><div id="jl"></div>';
+  function list(){document.getElementById('jl').innerHTML=S.journal.slice().reverse().map(function(e){return '<div class="card"><p class="note">'+esc(e.d)+'</p><p>'+esc(e.t).replace(/\n/g,'<br>')+'</p>'+(e.img&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(e.img)?'<img alt="Photo with this entry" style="max-width:100%;border-radius:12px" src="'+e.img+'">':'')+'</div>';}).join('')||'<p class="soft">No entries yet.</p>';}
+  list();var pic=null;
+  document.getElementById('jp').onclick=function(){document.getElementById('jf').click();};
+  document.getElementById('jf').onchange=function(e){var f=e.target.files[0];if(!f)return;var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var m=900,r=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);pic=cv.toDataURL('image/jpeg',0.7);var v=document.getElementById('jv');v.src=pic;v.style.display='block';URL.revokeObjectURL(u);};im.src=u;};
+  document.getElementById('js').onclick=function(){var t=document.getElementById('jt').value.trim();if(!t&&!pic)return;S.journal.push({d:longDate(),t:t,img:pic||undefined});saveState();journal();};
+}
+
+/* ---------- follow-along while reading aloud ---------- */
 /* ---------- prayers ---------- */
 function prayers(){
   var open=S.prayers.filter(function(p){return !p.ans&&!p.arch;}),done=S.prayers.filter(function(p){return p.ans&&!p.arch;});
@@ -200,16 +289,14 @@ function group(){
 }
 /* ---------- Settings ---------- */
 function settings(){
-  app.innerHTML='<h1>Settings</h1><div class="card"><label>Name</label><input id="sn" value="'+esc(S.name)+'"><label>Bible</label><div class="row" id="bib">'+chips(PROVIDERS.filter(function(p){return p.kind==='bible';}),[S.bible])+'</div><label>Reading pace</label><select id="sp">'+PACES.map(function(p){return '<option value="'+p.id+'"'+(S.pace===p.id?' selected':'')+'>'+esc(p.label)+'</option>';}).join('')+'</select></div>'+
-   '<div class="card" id="mda"><h2>My devotion apps</h2><p class="soft">Tap the ones you use. After your reading, Devotion offers them one at a time.</p><div class="row" id="dev">'+devChips()+'</div>'+ownHtml()+'</div>'+
-   '<div class="card"><h2>Order of your morning</h2><div id="ord">'+orderHtml()+'</div></div>'+
+  app.innerHTML='<h1>Settings</h1><div class="card"><label>Name</label><input id="sn" value="'+esc(S.name)+'"><label>Bible</label>'+bibleBlock()+'<label>Reading pace</label><select id="sp">'+PACES.map(function(p){return '<option value="'+p.id+'"'+(S.pace===p.id?' selected':'')+'>'+esc(p.label)+'</option>';}).join('')+'</select></div>'+
+   '<div class="card" id="mda"><h2>My devotion apps</h2><p class="soft">Tap the ones you use, then test each one.</p>'+appsBlock()+'</div>'+
+   '<div class="card" id="ordc"><h2>Order of your morning</h2><div id="ord">'+orderHtml()+'</div></div>'+
    '<div class="card"><h2>Your data</h2><p class="soft">Everything stays on this device. Save a copy to move it to another, or bring back a copy from the earlier Devotion.</p><div class="row"><button id="ex">Save a copy</button><button id="im">Bring a copy back</button></div><input type="file" id="fi" accept=".json" class="hide"><div id="ir" class="note" style="margin-top:8px"></div></div><p class="note">Devotion '+DV_VERSION+'</p>';
   document.getElementById('sn').oninput=function(e){S.name=e.target.value;saveState();};
   document.getElementById('sp').onchange=function(e){S.pace=e.target.value;saveState();};
-  [].forEach.call(app.querySelectorAll('#bib button'),function(b){b.onclick=function(){S.bible=S.bible===b.dataset.s?'':b.dataset.s;saveState();settings();};});
-  [].forEach.call(app.querySelectorAll('#dev button'),function(b){b.onclick=function(){var i=S.apps.indexOf(b.dataset.s);i<0?S.apps.push(b.dataset.s):S.apps.splice(i,1);saveState();settings();};});
+  bindApps(settings);
   bindOrder(settings);
-  bindOwn(settings);
   document.getElementById('ex').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='devotion-'+ymd()+'.json';a.click();};
   document.getElementById('im').onclick=function(){document.getElementById('fi').click();};
   document.getElementById('fi').onchange=function(e){var f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(function(t){var r=document.getElementById('ir');
@@ -222,9 +309,11 @@ function settings(){
 
 /* ---------- Welcome Tour hooks (house engine runs the tour; these set up its examples) ---------- */
 var REAL=null;
+if(!S.setupDone) step=S.setupStep||0;
 document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var s=document.getElementById('djAISheet');if(s){var c=[].filter.call(s.querySelectorAll('button'),function(b){return /^(cancel|done|close)/i.test(b.innerText.trim());})[0];if(c){c.click();return;}s.remove();}});
+window.dvShow=function(t,o){try{if(!S.setupDone){window.dvExample();}EDIT=false;tab=t;VIEW=0;OPEN=o==='app'?(seq().filter(function(k){return k!=='read';})[0]||'read'):(o||null);render();window.scrollTo(0,0);}catch(e){}};
 window.dvTab=function(t){try{if(!S.setupDone){window.dvExample();}tab=t;render();window.scrollTo(0,0);}catch(e){}};
-window.dvExample=function(){if(REAL===null){REAL=JSON.stringify(S);window.DV_DEMO=true;}S.name=S.name||'Friend';S.bible='youversion';S.apps=['dwell','our-daily-bread'];S.setupDone=true;S.tourDone=true;S.start=ymd();
+window.dvExample=function(){if(REAL===null){REAL=JSON.stringify(S);window.DV_DEMO=true;}S.name=S.name||'Friend';S.bible='youversion';S.apps=['our-daily-bread','jesus-calling'];S.seq=null;S.order=['apps','read'];S.setupDone=true;S.tourDone=true;S.start=ymd();
   if(!S.prayers.length)S.prayers=[{id:1,t:'Wisdom for a hard decision',at:ymd(),ans:false,note:'',arch:false},{id:2,t:'My neighbour’s recovery',at:ymd(),ans:true,note:'Home from hospital',arch:false}];
   if(!S.journal.length)S.journal=[{d:longDate(),t:'Grateful for a quiet start to the day.'}];
   if(!S.group)S.group={name:'Tuesday group',kind:'weekly',members:[{n:'Ann',p:''},{n:'Bob',p:''}],meetings:nextDates('weekly',3,ymd()).map(function(d,i){return {d:d,host:['Ann','Bob','Ann'][i]};})};};
@@ -244,5 +333,5 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(
       d.innerHTML='A new version of Devotion is ready. <button style="margin-left:8px;min-height:36px">Update now</button>';d.querySelector('button').onclick=function(){location.reload();};document.body.appendChild(d);}});});
 }).catch(function(){});}
 window.addEventListener('pagehide',saveState);
-</script><script id="dj-tour-v1">window.DJ_TOUR = {"slug": "devotion", "name": "Devotion", "isNew": "(function(){try{return !JSON.parse(localStorage.getItem('dv_state_v1')||'{}').setupDone;}catch(e){return true;}})()", "intro": [{"em": "🌅", "h": "Welcome to Devotion", "p": "A quiet morning, in one place: the day’s Bible reading, the devotion apps you already love, your prayers and your journal. Let me show you before you set anything up."}, {"em": "🤔", "h": "The problem it solves", "p": "A good morning habit gets scattered across apps and bookmarks. You open three things, forget where you were, and the quiet slips away."}, {"em": "📖", "h": "Benefit 1: the day’s reading, ready", "p": "A reading plan at your pace, with the King James text right here. Read it, or tap to hear it read aloud."}, {"em": "🎧", "h": "Benefit 2: your own apps, one tap away", "p": "Pick the devotion apps and web pages you use. They sit in the order you choose, and you come back to Devotion when you are done."}, {"em": "🙏", "h": "Benefit 3: prayers, journal and group", "p": "Keep a prayer list and mark answers. Write what is on your heart. Run a Life Group with dates, hosts and a text to everyone you press send on yourself."}, {"em": "🔒", "h": "Free. No account. Stays on your phone.", "p": "Nothing is sold and nothing to sign up for. Your journal and prayers stay on this device. Every app helps a student in Kenya stay in school."}], "demo": [{"say": "This is Today. Your apps are here, and the day’s reading below. Here are some examples.", "go": "dvTab('today')", "point": "#cl"}, {"say": "The reading, in the King James text. Tap Read aloud to listen, then Mark as read when you are done.", "go": "dvTab('today')", "point": "#cr"}, {"say": "Prayers: add one, and tap Answered when God answers it.", "go": "dvTab('prayers')", "point": "#pa"}, {"say": "A Life Group: members, upcoming dates with a host each time, and a text to everyone.", "go": "dvTab('group')", "point": "#gm"}], "screens": [{"say": "Today is home. Your own apps and the reading sit in the order you chose.", "go": "dvTab('today')", "point": "#cl"}, {"say": "Journal keeps what is on your heart, newest first.", "go": "dvTab('journal')", "point": "#js"}, {"say": "Prayers keeps your list, and the ones answered.", "go": "dvTab('prayers')", "point": "#pa"}, {"say": "Group helps a Life Group plan dates and hosts.", "go": "dvTab('group')", "point": "#gm"}, {"say": "Settings: change your apps, the order of your morning, add your own web shortcuts, and save a copy of everything.", "go": "dvTab('settings')", "point": "#ord"}], "keepNote": "The example apps, prayers and group stay so you can play. Change or remove any of them later.", "freshNote": "The examples go. Then a few quick questions set up your own morning.", "fresh": "try{dvFresh();}catch(e){}", "keep": "try{dvKeep();}catch(e){}"};</script>
+</script><script id="dj-tour-v1">window.DJ_TOUR = {"slug": "devotion", "name": "Devotion", "isNew": "(function(){try{return !JSON.parse(localStorage.getItem('dv_state_v1')||'{}').setupDone;}catch(e){return true;}})()", "intro": [{"em": "🌅", "h": "Welcome to Devotion", "p": "A quiet morning, in one place: the day’s Bible reading, the devotion apps you already love, your prayers and your journal. Let me show you before you set anything up."}, {"em": "🤔", "h": "The problem it solves", "p": "A good morning habit gets scattered across apps and bookmarks. You open three things, forget where you were, and the quiet slips away."}, {"em": "📖", "h": "Benefit 1: the day’s reading, ready", "p": "A reading plan at your pace, with the King James text right here. Read it, or tap to hear it read aloud."}, {"em": "🎧", "h": "Benefit 2: your own apps, one tap away", "p": "Pick the devotion apps and web pages you use. Today lists them with your Scripture, numbered, in your order."}, {"em": "🙏", "h": "Benefit 3: prayers, journal and group", "p": "Keep a prayer list and mark answers. Write what is on your heart. Run a Life Group with dates, hosts and a text to everyone you press send on yourself."}, {"em": "🔒", "h": "Free. No account. Stays on your phone.", "p": "Nothing is sold and nothing to sign up for. Your journal and prayers stay on this device. Every app helps a student in Kenya stay in school."}], "demo": [{"say": "This is Today: one numbered list, in your order. Here are some examples.", "go": "dvShow('today')", "target": "#cl"}, {"say": "Tap the step that says Next. This button opens your app. Come back with the back arrow and it gets a tick.", "go": "dvShow('today','app')", "target": "#go"}, {"say": "The Scripture step. Read aloud reads it to you and follows along.", "go": "dvShow('today','read')", "target": "#rd"}, {"say": "When you have read it, tap Mark as read. After the last step, Devotion says you are done for today.", "go": "dvShow('today','read')", "target": "#dn"}, {"say": "Prayers: type one here and press Add.", "go": "dvShow('prayers')", "target": "#pa"}, {"say": "A Life Group: it sets the dates and who hosts.", "go": "dvShow('group')", "target": "#gm, #gs"}], "screens": [{"say": "The days across the top. Tap one you missed to read it.", "go": "dvShow('today')", "target": ".days"}, {"say": "Your morning, step by step. A tick means done.", "go": "dvShow('today')", "target": "#cl"}, {"say": "Change my setup takes you back through the questions, with your answers kept.", "go": "dvShow('today')", "target": "#chg"}, {"say": "Journal: write what is on your heart.", "go": "dvShow('journal')", "target": "#jt"}, {"say": "Press Save entry. Add a photo puts a picture with it.", "go": "dvShow('journal')", "target": "#js"}, {"say": "Prayers: the box to type one, then Add.", "go": "dvShow('prayers')", "target": "#pt"}, {"say": "Group: add each member here.", "go": "dvShow('group')", "target": "#mn, #gn"}, {"say": "Then make the meeting dates, with a host for each.", "go": "dvShow('group')", "target": "#gm, #gs"}, {"say": "Settings: your name, your Bible and your reading pace.", "go": "dvShow('settings')", "target": "#sn"}, {"say": "Your devotion apps. Test it checks that each one opens.", "go": "dvShow('settings')", "target": "#dev"}, {"say": "The order of your morning. Use the arrows.", "go": "dvShow('settings')", "target": "#ordc"}, {"say": "Your data: save a copy, or bring one back.", "go": "dvShow('settings')", "target": "#ex"}], "keepNote": "The example apps, prayers and group stay so you can play. Change or remove any of them later.", "freshNote": "The examples go. Then a few quick questions set up your own morning.", "fresh": "try{dvFresh();}catch(e){}", "keep": "try{dvKeep();}catch(e){}"};</script>
 </body></html>
