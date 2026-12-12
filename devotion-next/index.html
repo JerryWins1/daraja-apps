@@ -34,6 +34,8 @@ function el(h){var d=document.createElement('div');d.innerHTML=h;return d;}
 function toTop(){var f=function(){try{window.scrollTo({top:0,left:0,behavior:'instant'});}catch(e){window.scrollTo(0,0);}document.documentElement.scrollTop=0;document.body.scrollTop=0;};f();requestAnimationFrame(f);setTimeout(f,80);setTimeout(f,350);}
 function go(t){tab=t;EDIT=false;OPEN=null;ASK=HELP=null;EDITOWN=-1;render();toTop();}
 function render(){
+  if(WANTINSTALL||needInstall()) return installView();
+  ONINSTALL=false;
   if(!S.setupDone||EDIT) return setup();
   nav.className='';nav.innerHTML=[['today','Today'],['journal','Journal'],['prayers','Prayers'],['group','Group'],['settings','Settings']].filter(function(x){return x[0]!=='group'||groupOn();}).map(function(x){return '<button class="'+(tab===x[0]?'on':'')+'" data-t="'+x[0]+'">'+x[1]+'</button>';}).join('');
   [].forEach.call(nav.querySelectorAll('button'),function(b){b.onclick=function(){go(b.dataset.t);};});
@@ -141,13 +143,13 @@ function icsText(time){
 function addReminder(){ var u=URL.createObjectURL(new Blob([icsText(remTime())],{type:'text/calendar;charset=utf-8'})), a=document.createElement('a'); a.href=u; a.download='devotion-reminder.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},60000); }
 function saveCopy(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})); a.download='devotion-'+ymd()+'.json'; a.click(); }
 function remBlock(){ return '<p class="soft">A web page cannot ring by itself. This puts a daily reminder in your phone’s own calendar. Your phone will ask before it adds it.</p><label>What time?</label><input type="time" id="rt" value="'+remTime()+'"><div class="row" style="margin-top:8px"><button class="primary" id="ra">Add to my calendar</button></div><p class="note" id="rn" aria-live="polite" style="margin-top:6px">To stop it later, delete the event in your Calendar.</p>'; }
-function homeBlock(){ return '<p class="soft">One Daraja picture on your phone holds your apps, Devotion included.</p><p class="note"><b>Save a copy first.</b> The picture may start empty; bring your copy back there, in Settings. A private tab keeps nothing.</p><div class="row"><button id="hs">Save a copy</button><a class="btn primary" id="hh" href="../home/?dj_install=1&amp;go='+encodeURIComponent(location.origin+location.pathname)+'">Show me how</a></div>'; }
+function homeBlock(){ return '<p class="soft">Its own picture on your phone, opening straight to your morning.</p><p class="note"><b>Save a copy first.</b> The app may start empty; bring your copy back there, in Settings.</p><div class="row"><button id="hs">Save a copy</button><button class="primary" id="hh">Show me how</button></div>'; }
 function offersHtml(){
   if(VIEW||window.DV_DEMO||(S.offered&&S.offered!==ymd())) return '';
   var off=S.off||{}, out='';
   function card(id,title,body){ return '<div class="card" id="of-'+id+'"><h2>'+title+'</h2>'+body+'<p style="margin:8px 0 0"><button class="lnk" data-no-offer="'+id+'">No thanks</button></p></div>'; }
   if(!off.rem) out+=card('rem','Want a morning reminder?',remBlock());
-  if(!off.home&&!inHomeScreen()) out+=card('home','Keep it on your phone?',homeBlock());
+  if(!off.home&&phoneWhere()!=='installed'&&phoneWhere()!=='desktop') out+=card('home','Keep it on your phone?',homeBlock());
   if(!off.grp&&!groupOn()) out+=card('grp','Lead a small group?','<p class="soft">Devotion can keep your people, meeting dates and hosts. It stays out of the way until you turn it on, here or in Settings.</p><div class="row"><button id="gon">Turn on Group</button></div>');
   if(out&&!S.offered){ S.offered=ymd(); saveState(); }
   return out;
@@ -156,16 +158,96 @@ function bindExtras(redo){
   var rt=document.getElementById('rt'); if(rt){ rt.onchange=function(){ S.reminder=rt.value||'06:30'; saveState(); };
     document.getElementById('ra').onclick=function(){ S.reminder=rt.value||'06:30'; saveState(); addReminder(); document.getElementById('rn').innerHTML='If your phone shows the event, tap <b>Add</b>. To stop it later, delete it in your Calendar.'; }; }
   var hs=document.getElementById('hs'); if(hs) hs.onclick=saveCopy;
+  var hh=document.getElementById('hh'); if(hh) hh.onclick=wantInstall;
   [].forEach.call(app.querySelectorAll('[data-no-offer]'),function(b){ b.onclick=function(){ S.off=S.off||{}; S.off[b.dataset.noOffer]=1; saveState(); var c=document.getElementById('of-'+b.dataset.noOffer); if(c) c.remove(); }; });
   var gon=document.getElementById('gon'); if(gon) gon.onclick=function(){ S.showGroup=true; saveState(); go('group'); };
 }
+
+/* ---------- on the phone first: in a phone browser, the home screen comes before setup ---------- */
+window.DJ_A2HS=false;   /* this app has its own picture, so the house's one-Daraja-picture offer stays out */
+var ONINSTALL=false, WANTINSTALL=false, ISTEP=0, IALL=false, IDONE=false;
+try{ if(/[?&]try=1(&|$)/.test(location.search)) S.browserOk=1; }catch(e){}
+function phoneWhere(){
+  if(inHomeScreen()) return 'installed';
+  try{ if(window.self!==window.top) return 'desktop'; }catch(e){ return 'desktop'; }
+  var ua=navigator.userAgent||'', ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1), android=/Android/.test(ua);
+  var social=/(FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|LinkedInApp|Line\/|Twitter|WhatsApp|Snapchat|Pinterest|MicroMessenger|GSA\/|GoogleApp\/)/i.test(ua);
+  if(ios) return (social||/CriOS\/|FxiOS\/|EdgiOS\/|OPT\/|DuckDuckGo\//.test(ua))?'ios-inapp':'ios';
+  if(android) return (social||/\bwv\b/.test(ua))?'android-inapp':'android';
+  return /Mobi|Tablet/i.test(ua)?'other':'desktop';
+}
+function needInstall(){ if(window.DV_DEMO) return false; var w=phoneWhere(); return w!=='installed'&&w!=='desktop'&&!S.browserOk; }
+function pic(kind){
+  var box='<svg viewBox="0 0 280 74" width="100%" style="max-width:300px;display:block;margin:8px auto" aria-hidden="true"><rect x="1" y="1" width="278" height="72" rx="14" fill="#EFEDE6" stroke="#C9C1AE"/>';
+  var ring=function(x,y,r){ return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="#D96C4F" stroke-width="4"/>'; };
+  var share=function(x,y){ return '<g transform="translate('+x+','+y+')" fill="none" stroke="#1F6BA8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V2M7 7l5-5 5 5M7 10H4v13h16V10h-3"/></g>'; };
+  var t=function(x,y,s,extra){ return '<text x="'+x+'" y="'+y+'" font-family="-apple-system,sans-serif" font-size="15" fill="#1F2622" '+(extra||'')+'>'+s+'</text>'; };
+  var inner={
+    bar:'<rect x="52" y="17" width="176" height="40" rx="20" fill="#fff"/><path d="M70 31h16M70 37h16M70 43h11" stroke="#1F2622" stroke-width="2.4" stroke-linecap="round"/>'+t(105,42,'web address')+t(22,45,'‹')+t(244,42,'•••')+ring(78,37,17),
+    share:'<rect x="20" y="17" width="240" height="40" rx="10" fill="#fff"/>'+t(38,42,'Share')+share(218,23)+ring(230,37,19),
+    more:'<circle cx="60" cy="37" r="17" fill="#fff"/><circle cx="110" cy="37" r="17" fill="#fff"/><circle cx="160" cy="37" r="17" fill="#fff"/><circle cx="220" cy="37" r="17" fill="#fff"/><path d="M212 34l8 8 8-8" fill="none" stroke="#1F2622" stroke-width="3"/>'+ring(220,37,22),
+    add2home:'<rect x="20" y="17" width="240" height="40" rx="10" fill="#fff"/>'+t(38,42,'Add to Home Screen')+'<rect x="220" y="27" width="21" height="21" rx="5" fill="none" stroke="#1F2622" stroke-width="2"/><path d="M230.500 32v11M225 37.500h11" stroke="#1F2622" stroke-width="2"/>'+ring(230,37,19),
+    add:t(22,42,'Cancel','opacity=".5"')+t(100,42,'Home Screen','font-weight="700"')+'<rect x="216" y="21" width="48" height="32" rx="16" fill="#1F6BA8"/>'+t(226,42,'Add','style="fill:#fff" font-weight="700"')+ring(240,37,28),
+    share2:share(128,24)+ring(140,37,23),
+    dots:t(236,30,'⋮','font-size="30" font-weight="700"')+t(30,42,'web address')+ring(240,30,19),
+    install:'<rect x="20" y="17" width="240" height="40" rx="10" fill="#fff"/>'+t(38,42,'Add to Home screen')+ring(230,37,19),
+    icon:''
+  };
+  if(kind==='icon') return '<img src="icon-192.png" alt="The Devotion picture: a compass" width="92" height="92" style="display:block;margin:8px auto;border-radius:20px">';
+  return box+inner[kind]+'</svg>';
+}
+function installSteps(w){
+  var ua=navigator.userAgent||'', m=ua.match(/Version\/(\d+)/)||ua.match(/OS (\d+)_/), v=m?+m[1]:26, pad=!/iPhone|iPod/.test(ua);
+  if(w==='android'||w==='other') return [['dots','Tap the <b>⋮</b> button at the top right.'],['install','Tap <b>Add to Home screen</b> or <b>Install app</b>.'],['icon','Tap <b>Install</b> or <b>Add</b>. The Devotion picture appears with your apps.']];
+  if(v>=26&&!pad) return [['bar','At the bottom, tap the small button at the <b>left end of the web address bar</b>. It looks like short lines.'],['share','Tap <b>Share</b>.'],['more','Tap <b>View More</b>. If you already see <b>Add to Home Screen</b>, skip this.'],['add2home','Tap <b>Add to Home Screen</b>.'],['add','Tap <b>Add</b>, top right. Leave “Open as Web App” on.']];
+  return [['share2','Tap the <b>Share</b> button at the '+(pad?'top':'bottom')+' of Safari.'],['add2home','Slide the list up and tap <b>Add to Home Screen</b>.'],['add','Tap <b>Add</b>, top right.']];
+}
+function installView(){
+  ONINSTALL=true; nav.className='hide';
+  var w=phoneWhere(); if(w==='installed'||w==='desktop') w='other';
+  var skip='<p style="margin:18px 0 0;text-align:center"><button class="lnk" id="ih">Try it here instead</button><br><span class="note">You may need to set up again later.</span></p>';
+  var body;
+  if(w==='ios-inapp'||w==='android-inapp'){
+    var br=w==='ios-inapp'?'Safari':'Chrome', here=location.origin+location.pathname;
+    body='<h1>First, open this in '+br+'</h1><p>You are inside another app’s own browser, which cannot put Devotion on your phone.</p>'+
+      '<p><a class="btn primary" id="io" href="'+(w==='ios-inapp'?'x-safari-'+here:'intent://'+here.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end')+'">Open in '+br+'</a></p>'+
+      '<p>If that does nothing, copy the link, open <b>'+br+'</b>, and paste it in.</p><p><button id="ic">Copy the link</button> <span class="note" id="icn" aria-live="polite"></span></p><input id="iu" readonly value="'+esc(here)+'" aria-label="The link to Devotion">';
+  } else if(IDONE){
+    body='<h1>Now open it from your home screen</h1>'+pic('icon')+'<p>Close '+(w==='ios'?'Safari':'the browser')+', find this picture on your home screen, tap it, and <b>set up there</b>.</p><p><button id="ib">Show me the steps again</button></p>';
+  } else {
+    var st=installSteps(w); if(ISTEP>=st.length) ISTEP=st.length-1;
+    var one=function(x,i){ return '<div class="card istep"><p style="margin:0"><b>Step '+(i+1)+' of '+st.length+'.</b> '+x[1]+'</p>'+pic(x[0])+'</div>'; };
+    body='<h1>Put Devotion on your phone first</h1><p><b>Do this before you set anything up.</b> What you set up in the browser may not come along to your home screen.</p>'+
+      (window.__djBIP?'<p><button class="primary" id="ip" style="width:100%">Put Devotion on my phone</button></p><p class="note">Or do it by hand:</p>':'')+
+      (IALL?st.map(one).join(''):one(st[ISTEP],ISTEP)+'<div class="row">'+(ISTEP?'<button id="ik">Back</button>':'')+(ISTEP<st.length-1?'<button class="primary" id="in2">Next step</button>':'')+'<button class="lnk" id="ia">See all the steps</button></div>')+
+      '<p style="margin-top:14px">Then close '+(w==='ios'?'Safari':'the browser')+', <b>tap the Devotion picture on your home screen</b>, and set up there.</p><p><button id="id" style="width:100%">I have added it</button></p>'+
+      '<p class="note">In a private tab? Open this in a normal tab first.</p>';
+  }
+  var had=S.setupDone?'<div class="card"><p style="margin:0 0 8px">You already set things up here. <b>Save a copy first.</b> In the app, open Settings and tap <b>Bring a copy back</b>.</p><button id="hs">Save a copy</button></div>':'';
+  app.innerHTML=body+had+skip;
+  var on=function(id,f){ var e=document.getElementById(id); if(e) e.onclick=f; };
+  on('ih',function(){ S.browserOk=1; saveState(); ONINSTALL=false; WANTINSTALL=false; render(); toTop(); });
+  on('in2',function(){ ISTEP++; installView(); }); on('ik',function(){ ISTEP--; installView(); }); on('ia',function(){ IALL=true; installView(); });
+  on('id',function(){ IDONE=true; installView(); toTop(); }); on('ib',function(){ IDONE=false; ISTEP=0; installView(); toTop(); });
+  on('hs',saveCopy);
+  on('ip',function(){ var p=window.__djBIP; if(!p) return; window.__djBIP=null; p.prompt(); if(p.userChoice) p.userChoice.then(function(c){ if(c&&c.outcome==='accepted') IDONE=true; installView(); }); });
+  on('ic',function(){ var u=document.getElementById('iu'), n=document.getElementById('icn'); u.select(); try{ navigator.clipboard.writeText(u.value).then(function(){n.textContent='Copied ✓';},function(){n.textContent='Press and hold the link to copy it.';}); }catch(e){ n.textContent='Press and hold the link to copy it.'; } });
+}
+window.addEventListener('beforeinstallprompt',function(){ setTimeout(function(){ if(ONINSTALL) installView(); },300); });
+function wantInstall(){ WANTINSTALL=true; ISTEP=0; IALL=false; IDONE=false; render(); toTop(); }
+/* the house "?" menu offers the one Daraja picture; in this app that row is Devotion's own */
+try{ new MutationObserver(function(){
+  var r=document.querySelector('#djDockSheet [data-row="a2hs"]'); if(!r||r.getAttribute('data-dv')) return; r.setAttribute('data-dv','1');
+  var t=r.querySelectorAll('span')[1]; if(t) t.textContent='Put Devotion on your phone';
+  r.onclick=function(){ var s=document.getElementById('djDockSheet'); if(s) s.remove(); wantInstall(); };
+}).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
 
 /* ---------- setup: always the same five steps ---------- */
 function finishSetup(){S.setupDone=true;S.start=S.start||ymd();S.setupStep=0;EDIT=false;ASK=HELP=null;EDITOWN=-1;keepMyData();saveState();tab='today';OPEN=null;render();toTop();}
 function setup(){
   nav.className='hide';
   var steps=[
-   function(){return '<h1>'+(EDIT?'Change my setup':'Welcome to Devotion')+'</h1><p class="soft">'+(EDIT?'Everything you chose is still here. Change what you like.':'A quiet morning, in one place. A few quick questions, then your first reading.')+'</p><label>What should I call you? (optional)</label><input id="nm" value="'+esc(S.name)+'" autocomplete="given-name"><p style="margin-top:14px"><button id="tr1">Show me what Devotion does first</button></p>';},
+   function(){return '<h1>'+(EDIT?'Change my setup':'Welcome to Devotion')+'</h1><p class="soft">'+(EDIT?'Everything you chose is still here. Change what you like.':'A quiet morning, in one place. A few quick questions, then your first reading.')+'</p><label>What should I call you? (optional)</label><input id="nm" value="'+esc(S.name)+'" autocomplete="given-name"><p style="margin-top:14px"><button id="tr1">Show me what Devotion does first</button></p>'+(inHomeScreen()&&!S.setupDone?'<p style="margin:0"><button class="lnk" id="bb">I saved a copy in the browser: bring it back</button></p><input type="file" id="bf" accept=".json" class="hide"><div id="bn" class="note" aria-live="polite"></div>':'');},
    function(){return '<h2>Which Bible do you read in?</h2><p class="soft">Devotion has the King James Version built in. If you also use a Bible app, pick it and test it now.</p>'+bibleBlock();},
    function(){return '<h2>Any devotion you already read?</h2><p class="soft">Pick any, then test each one. Skip if none.</p>'+appsBlock();},
    function(){return '<h2>What comes first in your morning?</h2><p class="soft">Today shows these as a numbered list, in this order. Use the arrows.</p><div id="ord">'+orderHtml()+'</div>';},
@@ -173,7 +255,8 @@ function setup(){
   ];
   if(step>=steps.length) step=steps.length-1;
   app.innerHTML='<div class="card">'+steps[step]()+'<div class="row" style="margin-top:14px">'+((step||EDIT)?'<button id="bk">'+(step?'Back':'Back to Today')+'</button>':'')+'<button class="primary" id="nx">'+(step===steps.length-1?(EDIT?'Save and go to Today':'Start my morning'):'Next')+'</button></div><p class="note" style="margin-top:10px">Step '+(step+1)+' of '+steps.length+'</p><p style="margin:8px 0 0"><button id="sk" class="lnk">'+(EDIT?'Done, take me to Today':'Skip setup and take me to Today')+'</button></p></div>';
-  if(step===0){document.getElementById('nm').oninput=function(e){S.name=e.target.value;saveState();};document.getElementById('tr1').onclick=function(){try{djTour.start();}catch(x){}};}
+  if(step===0){document.getElementById('nm').oninput=function(e){S.name=e.target.value;saveState();};document.getElementById('tr1').onclick=function(){try{djTour.start();}catch(x){}};
+    var bb=document.getElementById('bb');if(bb){bb.onclick=function(){document.getElementById('bf').click();};document.getElementById('bf').onchange=function(e){var f=e.target.files[0];if(!f)return;f.text().then(function(t){var ok=null;try{ok=importBackup(JSON.parse(t));}catch(x){}if(ok){tab='today';render();toTop();}else document.getElementById('bn').textContent='That file does not look like a Devotion copy.';});};}}
   bindApps(setup);
   [].forEach.call(app.querySelectorAll('#pace button'),function(b){b.onclick=function(){S.pace=b.dataset.id;saveState();setup();};});
   bindOrder(setup);
@@ -277,7 +360,7 @@ function cameBack(){
   if(newDay){ VIEW=0; OPEN=null; UNDO=null; delete S.ask; var c=document.getElementById('dvCheer'); if(c) c.remove(); }
   var back=!!(p&&p.left);
   if(back){ delete S.pend; if(p.d===ymd()&&!doneOn(ymd(),p.k)){ S.ask={d:p.d,k:p.k}; } saveState(); }
-  if((back||newDay)&&S.setupDone&&!EDIT&&tab==='today'){ OPEN=back&&S.ask?S.ask.k:null; stopSpeech(); today(); var o=document.getElementById('askd'); o=o?o.closest('.step'):app.querySelector('.step.cur'); if(o&&!newDay) showEl(o.id); else toTop(); }
+  if((back||newDay)&&S.setupDone&&!EDIT&&!ONINSTALL&&tab==='today'){ OPEN=back&&S.ask?S.ask.k:null; stopSpeech(); today(); var o=document.getElementById('askd'); o=o?o.closest('.step'):app.querySelector('.step.cur'); if(o&&!newDay) showEl(o.id); else toTop(); }
 }
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') leftApp(); else cameBack(); });
 window.addEventListener('blur',leftApp); window.addEventListener('focus',cameBack); window.addEventListener('pageshow',cameBack);
@@ -363,7 +446,7 @@ function settings(){
    '<div class="card" id="mda"><h2>My devotion apps</h2><p class="soft">Tap the ones you use, then test each one.</p>'+appsBlock()+'</div>'+
    '<div class="card" id="ordc"><h2>Order of your morning</h2><div id="ord">'+orderHtml()+'</div></div>'+
    '<div class="card" id="remc"><h2>Morning reminder</h2>'+remBlock()+'</div>'+
-   (inHomeScreen()?'':'<div class="card" id="homec"><h2>Put it on your Home Screen</h2>'+homeBlock()+'</div>')+
+   (phoneWhere()==='installed'||phoneWhere()==='desktop'?'':'<div class="card" id="homec"><h2>Put it on your Home Screen</h2>'+homeBlock()+'</div>')+
    '<div class="card" id="grpc"><h2>Group</h2><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="sg" style="width:26px;height:26px;min-height:26px"'+(groupOn()?' checked':'')+'> Show the Group tab</label><p class="note">For leading a small group: people, meeting dates and hosts.</p></div>'+
    '<div class="card"><h2>Your data</h2><p class="soft">Everything stays on this device. Save a copy to move it to another, or bring back a copy from the earlier Devotion.</p><div class="row"><button id="ex">Save a copy</button><button id="im">Bring a copy back</button></div><input type="file" id="fi" accept=".json" class="hide"><div id="ir" class="note" style="margin-top:8px"></div></div><p class="note">Devotion '+DV_VERSION+'</p>';
   document.getElementById('sn').oninput=function(e){S.name=e.target.value;saveState();};
