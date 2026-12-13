@@ -587,6 +587,7 @@
   .slides, #cards .grp{scroll-margin-top:110px}
   .tipLine{display:flex;justify-content:center;align-items:center;gap:10px;margin:0;padding:4px 10px;border:1px dashed var(--gold);border-radius:10px;background:var(--card);font-size:13.5px;line-height:1.3;cursor:pointer}
   .tipLine i{font-style:normal;font-weight:800;color:var(--dim)}
+  .mxMid .gzMid.mxMeter{display:block;width:62px;margin:0 auto 1px}
   .mxScore{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 2px 6px}
   .mxScore > div.mxMid{flex:none;text-align:center;font-size:12px;line-height:1.25;color:var(--dim)} .mxMid b{font-size:14px !important;color:var(--ink);white-space:nowrap}
   .mxScore > div{min-width:0;flex:1} .mxScore > div + div{text-align:right}
@@ -932,7 +933,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.67 · 2026-12-13</small></div>
+<div class="stamp"><small id="stamp">v4.68 · 2026-12-13</small></div>
 
 <script>
 /* =========================================================================
@@ -2509,6 +2510,14 @@ function cardHTML(cfg, r, err, statusMap, statusMapNext, board){
 const p1 = x => (Math.round((+x||0)*10)/10).toFixed(1);
 const MX_OPEN = new Set(); let MX_BENCH = false, MX_SEQ = 0;
 const lastName = n => { const w = String(n||"").trim().split(/\s+/); const s = w.length > 1 && !/D\/ST$/.test(n) ? w.slice(1).join(" ") : w[0]; return s; };
+function meterHTML(r){
+  const gap = r.me.pts - r.opp.pts, odds = r.final ? (gap>0 ? 1 : gap<0 ? 0 : 0.5) : r.winProb!=null ? Math.max(0, Math.min(1, +r.winProb)) : null;
+  if(odds==null) return "";
+  const [x, y] = needleXY(odds);
+  return `<span class="gzMid mxMeter" role="img" aria-label="${Math.round(odds*100)}% to win"><svg viewBox="0 0 120 66" aria-hidden="true">
+    <path class="gArc" d="M12 58 A48 48 0 0 1 36 16.4" stroke="var(--good)" stroke-linecap="round"/><path class="gArc" d="M40.5 14.2 A48 48 0 0 1 79.5 14.2" stroke="var(--gold)" opacity=".55"/><path class="gArc" d="M84 16.4 A48 48 0 0 1 108 58" stroke="var(--bad)" stroke-linecap="round"/>
+    <line class="gNeedle" x1="60" y1="58" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/><circle class="gHub" cx="60" cy="58" r="6"/><circle class="gPin" cx="60" cy="58" r="2.5"/></svg></span>`;
+}
 function matchHTML(cfg, r, statusMap){
   const A = r.me.starters||[], B = r.opp.starters||[];
   const wk = r.wk, kick = KICKOFFS[wk]||{}, gi = GAMEINFO[wk]||{};
@@ -2541,8 +2550,8 @@ function matchHTML(cfg, r, statusMap){
   const close = gap && p1(r.me.pts)===p1(r.opp.pts), sc = x => close ? n1(x) : p1(x);
   const sleeperNames = !A.length && !B.length;
   return `<div class="mx">
-    <div class="mxScore"><div><span>You</span><b>${sc(r.me.pts)}</b></div><div class="mxMid">${say}</div><div><span>${esc(r.opp.name)}</span><b>${sc(r.opp.pts)}</b></div></div>
-    ${sleeperNames ? `<div class="msg">No player detail for this league.</div>` : `<div class="mxHead"><span>You</span><span>Them</span></div>${rows}
+    <div class="mxScore"><div><span>You</span><b>${sc(r.me.pts)}</b></div><div class="mxMid">${meterHTML(r)}${say}</div><div><span>${esc(r.opp.name)}</span><b>${sc(r.opp.pts)}</b></div></div>
+    ${sleeperNames ? `<div class="msg">No player detail for this league.</div>` : `${rows}
     <details class="mxBench"${MX_BENCH?" open":""}><summary>Bench · yours ${(r.me.bench||[]).length}</summary><h4>Yours</h4>${bench(r.me.bench,"a")}<h4>Theirs</h4>${bench(r.opp.bench,"b")}</details>`}
   </div>`;
 }
@@ -3119,25 +3128,46 @@ function leftWords(k, final){
 }
 function needleXY(odds){ const a = Math.PI * Math.max(0, Math.min(1, odds)); return [60 + 40*Math.cos(a), 58 - 40*Math.sin(a)]; }
 function gaugeBody(gm){
-  // v4.66 (Jerry, 13 Dec: the predictions "get to be a little confusing"): two scores and who is
-  // left. No dial, no win percentage, no projection.
-  const diff = gm.L.pts - gm.R.pts, close = diff && p1(gm.L.pts)===p1(gm.R.pts), sc = x => close ? n1(x) : p1(x);
-  const say = gm.final ? (gm.mine ? (diff>0 ? "You won" : diff<0 ? "You lost" : "Tie") : "Final") : "";
+  const diff = gm.L.pts - gm.R.pts;
+  // the needle: hard left is certain for the left side, hard right for the right, straight up is even
+  const odds = gm.final ? (diff>0 ? 1 : diff<0 ? 0 : 0.5) : (gm.odds!=null ? Math.max(0, Math.min(1, gm.odds)) : 0.5);
+  const [nx, ny] = needleXY(odds);
+  let say, cls = "", off = false;
+  if(gm.mine){
+    if(gm.final){ say = diff>0 ? "You won" : diff<0 ? "You lost" : "Tie"; cls = diff>0 ? "up" : diff<0 ? "dn" : "ev"; }
+    else if(gm.odds!=null){ say = Math.round(gm.odds*100)+"% win"; cls = gm.odds>=0.6 ? "up" : gm.odds>=0.4 ? "ev" : "dn"; }
+    else { say = gm.started ? "live" : "not started"; off = true; }
+  } else {
+    if(gm.final) say = "Final";
+    else if(gm.odds!=null){ const p = Math.round(Math.max(gm.odds, 1-gm.odds)*100); say = gm.odds>=0.5 ? "◂ "+p+"%" : p+"% ▸"; cls = "ev"; }
+    else { say = gm.started ? "live" : "not started"; off = true; }
+  }
   const kick = (!gm.final && !gm.started && gm.kick) ? `<span class="gzKick" data-at="${gm.kick}">${esc(kickSay(gm.kick))}</span>` : "";
-  const cls = gm.mine && gm.final ? (diff>0 ? "up" : diff<0 ? "dn" : "ev") : "";
-  const mid = say ? `<span class="gzPct ${cls}">${esc(say)}</span>` : kick || `<span class="gzPct">${gm.started ? "live" : "not started"}</span>`;
+  const pct = (off && kick) ? "" : `<span class="gzPct ${cls}">${esc(say)}</span>`;   // "not started" gives way to the countdown
+  const close = diff && p1(gm.L.pts)===p1(gm.R.pts), sc = x => close ? n1(x) : p1(x);
   const delta = (S, mineSide) => (S.d ? `<em class="${(S.d>0) === mineSide ? "g" : "b"}">${S.d>0?"+":"−"}${tk1(Math.abs(S.d))}</em>` : "");
   const side = (S, lead, left) => `<span class="gzSide${S.me?" me":""}">${S.t && S.t.logo ? `<img class="gzLogo" src="${esc(S.t.logo)}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="gzLogo"></span>`}
       <span class="gzWho">${esc(gm.mine ? tileName(S, 14) : S.who)}${gm.mine ? delta(S, left) : ""}</span><b class="gzNum${lead?" lead":""}">${sc(S.pts)}</b>${leftWords(S.k, gm.final)}</span>`;
+  const ghost = (gm.mine && gm.was!=null && gm.odds!=null && Math.abs(gm.was - gm.odds) >= 0.02) ? (()=>{ const [gx, gy] = needleXY(gm.was); return `<line class="gGhost" x1="60" y1="58" x2="${gx.toFixed(1)}" y2="${gy.toFixed(1)}"/>`; })() : "";
   return `<span class="gzBody">${side(gm.L, diff>0, true)}
-      <span class="gzMid"><span class="gzVs">vs</span>${mid}</span>
+      <span class="gzMid${off?" off":""}"><svg viewBox="0 0 120 66" aria-hidden="true">
+        <path class="gArc" d="M12 58 A48 48 0 0 1 36 16.4" stroke="var(--good)" stroke-linecap="round"/>
+        <path class="gArc" d="M40.5 14.2 A48 48 0 0 1 79.5 14.2" stroke="var(--gold)" opacity=".55"/>
+        <path class="gArc" d="M84 16.4 A48 48 0 0 1 108 58" stroke="var(--bad)" stroke-linecap="round"/>${ghost}
+        <line class="gNeedle" x1="60" y1="58" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" data-odds="${odds}"${ghost ? ` data-was="${gm.was}"` : ""}/><circle class="gHub" cx="60" cy="58" r="6"/><circle class="gPin" cx="60" cy="58" r="2.5"/></svg>
+        ${pct}${kick}</span>
       ${side(gm.R, diff<0, false)}</span>`;
 }
 function slimBody(gm){
-  const diff = gm.L.pts - gm.R.pts, close = diff && p1(gm.L.pts)===p1(gm.R.pts), sc = x => close ? n1(x) : p1(x);
-  const line = (S, lead) => `<span class="sbLine${lead?" lead":""}"><i>${esc(gm.mine ? tileName(S, 9) : shortName(S.who, 9))}</i><b>${sc(S.pts)}</b></span>`;
-  const mark = gm.final ? (gm.mine ? (diff>0 ? "Won" : diff<0 ? "Lost" : "Tie") : "Final") : "";
-  return `<span class="sbBody"><span class="sbScores">${line(gm.L, diff>0)}${line(gm.R, diff<0)}</span>${mark ? `<span class="sbRing"><em>${mark}</em></span>` : ""}</span>`;
+  const R = 40, C = 2*Math.PI*R, diff = gm.L.pts - gm.R.pts;
+  let frac, num, col;
+  if(gm.final){ frac = 1; num = gm.mine ? (diff>0 ? "W" : diff<0 ? "L" : "T") : "F"; col = !gm.mine ? "var(--gold)" : diff>0 ? "var(--good)" : diff<0 ? "var(--bad)" : "var(--gold)"; }
+  else if(gm.odds!=null){ const o = gm.mine ? gm.odds : Math.max(gm.odds, 1-gm.odds); frac = Math.max(0.03, o); num = Math.round(o*100)+"%"; col = !gm.mine ? "var(--gold)" : o>=0.6 ? "var(--good)" : o>=0.4 ? "var(--gold)" : "var(--bad)"; }
+  else { frac = 0.12; num = "–"; col = "var(--gold)"; }
+  const line = (S, lead) => `<span class="sbLine${lead?" lead":""}"><i>${esc(gm.mine ? tileName(S, 9) : shortName(S.who, 9))}</i><b>${p1(S.pts)}</b></span>`;
+  return `<span class="sbBody"><span class="sbScores">${line(gm.L, diff>0)}${line(gm.R, diff<0)}</span>
+      <span class="sbRing"><span class="sbDial"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="dedge" cx="50" cy="50" r="48"/><circle class="dtrack" cx="50" cy="50" r="${R}"/>
+        <circle class="darc" cx="50" cy="50" r="${R}" stroke="${col}" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${esc(num)}</b></span></span></span>`;
 }
 // One league, one tile: its name and lineup light, its own line of the league's other scores,
 // and the slides. The first slide is his matchup; the rest are the league's, in the ticker's order.
