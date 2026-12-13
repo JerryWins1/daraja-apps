@@ -1,5 +1,5 @@
 /* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='v2.0.0-a15 · 2026-12-10';
+var DV_VERSION='v2.0.1 · 2026-12-12';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
@@ -9,6 +9,9 @@ function loadState(){
   if(!mem||typeof mem!=='object') mem={};
   var d={name:'',bible:'',apps:[],pace:'year',start:'',order:null,setupDone:false,tourDone:false,
     checkins:{},tiles:[],journal:[],prayers:[],group:null,size:'normal',reminder:'06:30'};
+  /* before the simpler screens: keep one untouched copy of what was here */
+  try{ if(mem.setupDone&&!mem.v2s) localStorage.setItem('dv_state_before_simple',localStorage.getItem(DV_KEY)); }catch(e){}
+  mem.v2s=1;
   for(var k in d) if(!(k in mem)) mem[k]=d[k];
   return mem;
 }
@@ -68,24 +71,30 @@ function splitForSpeech(text,max){
   if(cur.trim()) out.push(cur.trim()); return out;
 }
 function speechOK(){ return 'speechSynthesis' in window; }
-function stopSpeech(){ speaking=false; queue=[]; speechId++; try{ speechSynthesis.cancel(); }catch(e){} }
+/* sound with the ring switch on silent: ask iOS for "playback" and hold a silent clip while the voice reads.
+   Not proven on a real phone yet. */
+var QUIET=null;
+function silentWav(){ var n=8000, b='RIFF', w=function(v,l){ for(var i=0;i<l;i++) b+=String.fromCharCode((v>>(8*i))&255); }; w(36+n,4); b+='WAVEfmt '; w(16,4); w(1,2); w(1,2); w(8000,4); w(8000,4); w(1,2); w(8,2); b+='data'; w(n,4); for(var i=0;i<n;i++) b+='\x80'; return 'data:audio/wav;base64,'+btoa(b); }
+function soundOn(){ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} try{ if(!isIOS()) return; if(!QUIET){ QUIET=new Audio(silentWav()); QUIET.loop=true; QUIET.setAttribute('playsinline',''); } var p=QUIET.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
+function soundOff(){ try{ if(QUIET) QUIET.pause(); }catch(e){} try{ if(navigator.audioSession) navigator.audioSession.type='auto'; }catch(e){} }
+function stopSpeech(){ soundOff(); speaking=false; queue=[]; speechId++; try{ speechSynthesis.cancel(); }catch(e){} }
 /* Read aloud with follow-along. `full` is the exact text; hooks.onWord(absCharOffset) fires when the voice reports a word,
    hooks.onChunk(startOffset,length,gotWordsSoFar) fires as each small piece starts, hooks.onNoWords() fires once if a
    piece has played for a moment with no word reports (so the page can fall back to following by verse). */
 function speakFollow(full,onEnd,hooks){
   hooks=hooks||{};
-  if(!speechOK()) return false; stopSpeech(); speaking=true; var my=speechId;
+  if(!speechOK()) return false; stopSpeech(); soundOn(); speaking=true; var my=speechId;
   var parts=splitForSpeech(full), cursor=0, got=false, warned=false, items=[];
   parts.forEach(function(p){ var k=full.indexOf(p.slice(0,20),cursor); if(k<0) k=cursor; items.push({t:p,o:k}); cursor=k+p.length; });
   var n=0;
   (function next(){ if(my!==speechId) return;
-    if(!speaking||n>=items.length){ speaking=false; if(onEnd) onEnd(); return; }
+    if(!speaking||n>=items.length){ speaking=false; soundOff(); if(onEnd) onEnd(); return; }
     var it=items[n++], u=new SpeechSynthesisUtterance(it.t), timer=null; u.rate=0.95;
     u.onboundary=function(e){ if(my!==speechId) return; if(e&&(e.name==='word'||e.name===undefined)&&typeof e.charIndex==='number'){ got=true; if(hooks.onWord) hooks.onWord(it.o+e.charIndex); } };
     u.onstart=function(){ if(my!==speechId) return; if(hooks.onChunk) hooks.onChunk(it.o,it.t.length,got);
       timer=setTimeout(function(){ if(my===speechId&&!got&&!warned){ warned=true; if(hooks.onNoWords) hooks.onNoWords(); } },1500); };
     u.onend=function(){ clearTimeout(timer); next(); }; u.onerror=function(){ clearTimeout(timer); next(); };
-    try{ speechSynthesis.speak(u); }catch(e){ speaking=false; } })();
+    try{ if(window.djSayNow) window.djSayNow(); speechSynthesis.speak(u); }catch(e){ speaking=false; } })();
   return true;
 }
 function speak(text,onEnd){ return speakFollow(text,onEnd,null); }
@@ -93,7 +102,22 @@ function speak(text,onEnd){ return speakFollow(text,onEnd,null); }
 /* opening other apps */
 function providerBySlug(s){ for(var i=0;i<PROVIDERS.length;i++) if(PROVIDERS[i].slug===s) return PROVIDERS[i]; return null; }
 function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); }
-function fill(t,refs){ if(!refs||!refs.length) return t.replace(/\{ref(Text)?\}/g,'').replace(/[?&]$/,'');
+function dated(t){ var n=new Date(); return t.replace(/\{yyyy\}/g,n.getFullYear()).replace(/\{mm\}/g,String(n.getMonth()+1).padStart(2,'0')).replace(/\{dd\}/g,String(n.getDate()).padStart(2,'0')); }
+/* a saved odb.org front page goes to the ministry home page, not today's reading */
+function shortcutUrl(u){ return /^https?:\/\/(www\.)?odb\.org\/?$/i.test(u||'')?dated('https://odb.org/{yyyy}/{mm}/{dd}'):u; }
+function isIPhone(){ return /iPhone|iPod/.test(navigator.userAgent); }
+/* an added link with no name of its own: a human name instead of "youtube.com" */
+function tileName(t){ var n=(t&&t.label)||''; if(!/^((www|m)\.)?(youtube\.com|youtu\.be)$/i.test(n)) return n; var m=/youtube\.com\/(?:@|c\/|user\/)([^\/?#]+)/i.exec(t.url||''); if(!m) return 'Your video'; var x=m[1]; try{x=decodeURIComponent(x);}catch(e){} return x.replace(/[_.\-]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').trim()||'Your video'; }
+/* "add your own": is it one we already know, by name or address? */
+function knownApp(name,addr){ var n=(name||'').toLowerCase().replace(/[^a-z0-9]/g,''), h=''; try{ h=new URL(cleanAddress(addr)).hostname.replace(/^www\./,''); }catch(e){}
+  var ad=(addr||'').trim();
+  var alias={odb:'our-daily-bread',dailybread:'our-daily-bread',utmost:'utmost',myutmost:'utmost',lectio:'lectio-365'};
+  for(var i=0;i<PROVIDERS.length;i++){ var p=PROVIDERS[i]; if(p.kind!=='devotion') continue; var pn=p.name.toLowerCase().replace(/[^a-z0-9]/g,''), ph=''; try{ ph=new URL(dated(p.web)).hostname.replace(/^www\./,''); }catch(e){}
+    var front=h&&h===ph&&/^(https?:\/\/)?[^\/]+\/?$/i.test(ad);
+    var byName=n&&(n===pn||alias[n]===p.slug);
+    if(front||(byName&&(!ad||h===ph))) return p; }
+  return null; }
+function fill(t,refs){ t=dated(t); if(!refs||!refs.length) return t.replace(/\{ref(Text)?\}/g,'').replace(/[?&]$/,'');
   var r=refs[0], b=bookBy(r.o), text=refLabel(r); return t.replace(/\{ref\}/g,r.o+'.'+r.c).replace(/\{refText\}/g,encodeURIComponent(text)); }
 function launchCandidates(p,refs){
   var out=[]; var rf=p.ref?refs:null;
@@ -111,7 +135,7 @@ function openProvider(p,refs){
 /* morning order */
 function morningOrder(){ var d=['read','apps'], o=Array.isArray(S.order)?S.order.filter(function(x){return d.indexOf(x)>=0;}):[]; d.forEach(function(x){ if(o.indexOf(x)<0) o.push(x); }); return o; }
 function moveOrder(k,by){ var o=morningOrder(), i=o.indexOf(k), j=i+by; if(j<0||j>=o.length) return; var t=o[i]; o[i]=o[j]; o[j]=t; S.order=o; saveState(); }
-var PART_LABEL={apps:'Listen: my apps and shortcuts',read:'Read: today\u2019s passage'};
+var PART_LABEL={apps:'My devotion apps',read:'Read: today\u2019s passage'};
 /* shortcuts: check an address before saving it */
 function cleanAddress(a){ a=(a||'').trim(); if(!a) return null; if(!/^https?:\/\//i.test(a)) a='https://'+a; try{ var u=new URL(a); if(!/^https?:$/.test(u.protocol)||u.hostname.indexOf('.')<0) return null; return u.href; }catch(e){ return null; } }
 /* life group rotation */
@@ -141,11 +165,21 @@ function importBackup(d){
     ['apps','tiles','journal','prayers'].forEach(function(k){ if(k in d&&!Array.isArray(d[k])) ok=false; });
     if(!ok||(d.checkins&&typeof d.checkins!=='object')) return null;
     var snap=JSON.stringify(S); try{ localStorage.setItem('dv_before_restore',snap); }catch(x){}
-    ['name','bible','pace','start','reminder','size'].forEach(function(k){ if(typeof d[k]==='string') S[k]=d[k]; });
-    ['apps','tiles','journal','prayers'].forEach(function(k){ if(Array.isArray(d[k])) S[k]=d[k]; });
-    if(d.checkins&&typeof d.checkins==='object'&&!Array.isArray(d.checkins)) S.checkins=d.checkins;
-    if(d.group&&typeof d.group==='object'&&Array.isArray(d.group.members)&&Array.isArray(d.group.meetings)) S.group=d.group;
+    ['name','bible','pace','start','reminder','size'].forEach(function(k){ if(typeof d[k]==='string'&&(d[k]||!S[k])) S[k]=d[k]; });
+    /* what is on this phone stays; what is only in the copy is added */
+    function obj(x){ return x&&typeof x==='object'&&!Array.isArray(x); }
+    function add(k,key){ if(!Array.isArray(d[k])) return; if(!Array.isArray(S[k])) S[k]=[]; var have={}; S[k].forEach(function(x){ have[key(x)]=1; }); d[k].forEach(function(x){ if(x===null||x===undefined) return; var id=key(x); if(!have[id]){ have[id]=1; S[k].push(x); } }); }
+    add('journal',function(e){ return String(e&&e.d)+'|'+String(e&&e.t)+'|'+((e&&e.img)||'').length; });
+    add('prayers',function(p){ return String(p&&p.t); });
+    add('apps',String); add('tiles',function(t){ return JSON.stringify(t); });
+    if(obj(d.checkins)){ if(!obj(S.checkins)) S.checkins={}; for(var c in d.checkins) if(d.checkins[c]) S.checkins[c]=d.checkins[c]; }
+    if(d.group&&typeof d.group==='object'&&Array.isArray(d.group.members)&&Array.isArray(d.group.meetings)&&!(S.group&&((S.group.members||[]).length||(S.group.meetings||[]).length))) S.group=d.group;
     if(Array.isArray(d.order)) S.order=d.order;
+    if(Array.isArray(d.seq)) S.seq=d.seq; if(obj(d.how)) S.how=d.how;
+    ['showGroup','noPray','noWrite'].forEach(function(k){ if(typeof d[k]==='boolean') S[k]=d[k]; }); if(obj(d.off)) S.off=d.off;
+    if(obj(d.draft)&&!S.draft) S.draft=d.draft;
+    if(obj(d.days)){ if(!obj(S.days)) S.days={}; for(var y in d.days){ var a=d.days[y], h=S.days[y]; if(!obj(a)) continue; if(!h){ S.days[y]=a; continue; } h.done=(h.done||[]).concat((a.done||[]).filter(function(x){ return (h.done||[]).indexOf(x)<0; })); if(!h.list&&a.list) h.list=a.list; } }
+    if(obj(d.names)){ if(!obj(S.names)) S.names={}; for(var m in d.names) if(!S.names[m]) S.names[m]=d.names[m]; }
     S.setupDone=true; S.tourDone=true; saveState(); return {journal:0,prayers:0,days:0,same:true}; }
   return null;
 }
