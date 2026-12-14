@@ -1152,7 +1152,7 @@ let ZNEW=[];
 function renderNow(){
   const el=$('nowList'); if(!el||!D) return; const out=[];
   const stacked=new Set((D.requests||[]).map(r=>r.msg_id));
-  (D.messages||[]).filter(m=>m.direction==='in'&&m.status==='new').sort((a,b)=>String(b.at).localeCompare(String(a.at))).forEach(m=>out.push(msgItem(m,
+  (D.messages||[]).filter(m=>m.direction==='in'&&m.status==='new'&&!machineLine(m)).sort((a,b)=>String(b.at).localeCompare(String(a.at))).forEach(m=>out.push(msgItem(m,
     `<button class="chip small main" onclick="replyMsg('${m.id}')">↩︎ Reply</button>`+(stacked.has(m.id)?'':`<button class="chip small" onclick="stackIt('${m.id}')">📌 For Claude to fix</button>`)+`<button class="chip small" onclick="markRead(['${m.id}'])">✓ Done, no reply</button>`)));
   (D.requests||[]).filter(r=>r.status==='done').forEach(r=>out.push(`<div class="item"><div><span class="who">✅ Fixed for ${esc(r.name)}</span> <span class="meta">${r.app?esc(r.app)+' · ':''}${ago(r.at)}</span></div><div class="txt">“${esc(String(r.text).slice(0,160))}”</div>${r.fixed?`<div class="meta">${esc(r.fixed)}</div>`:''}<div class="chips"><button class="chip small wa" onclick="replyDone('${r.id}')">📨 Tell them</button><button class="chip small" onclick="moveReq('${r.id}','told')">No need to tell</button></div></div>`));
   ZNEW.forEach(z=>out.push(`<div class="item"><div><span class="who">📶 ${esc(z.who)} (Zuri)</span> <span class="meta">${ago(z.at)}</span></div><div class="txt">${esc(z.note)}</div><div class="chips">${z.pid&&!z.auto?`<button class="chip small main" onclick="zAnswer('${z.pid}','${esc(z.at)}',this)" data-q="${esc(z.note)}">↩︎ Answer</button>`:''}<button class="chip small" onclick="zHandled('${esc(z.at)}')">✓ Handled</button></div></div>`));
@@ -1438,7 +1438,9 @@ async function markRead(ids){ await act({action:'message.read',ids}); }
    off this list and keeps every word, which is what he actually wants and is also the only thing
    on offer. Done in hundreds, because one request carrying 1,872 ids will not come back. */
 const CLEAR_BATCH = 100;
-function unreadIn(){ return ((D&&D.messages)||[]).filter(m=>m.direction==='in'&&m.status==='new'); }
+/* 14 Dec: tester report lines (KENYA|…, FRIEND|…, DAILY|…) are data the testers' sections read; they are not messages to answer, so they stay out of Needs-you-now and its unread count. */
+function machineLine(m){ return /^(KENYA|FRIEND|DAILY)\|/.test(String((m&&m.text)||'').trim()); }
+function unreadIn(){ return ((D&&D.messages)||[]).filter(m=>m.direction==='in'&&m.status==='new'&&!machineLine(m)); }
 /* v1.51, 6 Nov: Jerry cleared the 1,870 unread and was left with 130 he did not recognise.
    They are the other half of this list — things Claude fixed that the tester was never told
    about. Each has its own ＋No need to tell, but 130 taps is not a tool. They clear the same
