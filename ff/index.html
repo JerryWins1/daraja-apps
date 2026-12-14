@@ -652,7 +652,10 @@
   #main.hasTiles #cards:not([data-ex]) .card.mine .vs .proj, #main.hasTiles #cards:not([data-ex]) .card.mine > .foot{display:none}
   /* four teams or more: the same row on one line, so all of them are on the screen at once */
   .sbRows.slim .sbRow{padding:6px 11px 7px}
-  .sbRows.slim .sbScores{display:flex;align-items:baseline;gap:14px}
+  .sbRows.slim .sbScores{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;width:100%}
+  .sbRows.slim .sbScores .sbLine{display:flex;flex-direction:column;align-items:flex-start;flex:1;min-width:0}
+  .sbRows.slim .sbScores .sbLine:last-child{align-items:flex-end}
+  .sbRows.slim .gzMid.mini{flex:none;width:66px} .sbRows.slim .gzMid.mini .gzPct{font-size:13px;line-height:1.1}
   .sbRows.slim .sbLine i{width:auto}
   .sbRows.slim .sbLine u{display:none}
   .sbRows.slim .sbLine b{font-size:20px;font-size:calc(min(24px,6.6cqw) * var(--fs,1))}
@@ -933,7 +936,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.69 · 2026-12-13</small></div>
+<div class="stamp"><small id="stamp">v4.70 · 2026-12-13</small></div>
 
 <script>
 /* =========================================================================
@@ -3162,15 +3165,21 @@ function gaugeBody(gm){
       ${side(gm.R, diff<0, false)}</span>`;
 }
 function slimBody(gm){
-  const R = 40, C = 2*Math.PI*R, diff = gm.L.pts - gm.R.pts;
-  let frac, num, col;
-  if(gm.final){ frac = 1; num = gm.mine ? (diff>0 ? "W" : diff<0 ? "L" : "T") : "F"; col = !gm.mine ? "var(--gold)" : diff>0 ? "var(--good)" : diff<0 ? "var(--bad)" : "var(--gold)"; }
-  else if(gm.odds!=null){ const o = gm.mine ? gm.odds : Math.max(gm.odds, 1-gm.odds); frac = Math.max(0.03, o); num = Math.round(o*100)+"%"; col = !gm.mine ? "var(--gold)" : o>=0.6 ? "var(--good)" : o>=0.4 ? "var(--gold)" : "var(--bad)"; }
-  else { frac = 0.12; num = "–"; col = "var(--gold)"; }
+  /* four teams or more. v4.70 (Jerry, 13 Dec): the ring had no aim, so you could not tell whose
+     number it was. A small needle between the two scores points at the side expected to win. */
+  const diff = gm.L.pts - gm.R.pts;
+  const byProj = (!gm.final && gm.odds==null && gm.L.proj>0 && gm.R.proj>0 && gm.L.proj!==gm.R.proj) ? (gm.L.proj>gm.R.proj ? 0.72 : 0.28) : null;
+  const odds = gm.final ? (diff>0 ? 1 : diff<0 ? 0 : 0.5) : gm.odds!=null ? Math.max(0, Math.min(1, gm.odds)) : byProj!=null ? byProj : null;
+  const [x, y] = needleXY(odds==null ? 0.5 : odds);
+  let say = "–", cls = "";
+  if(gm.final){ say = !gm.mine ? "Final" : diff>0 ? "Won" : diff<0 ? "Lost" : "Tie"; cls = !gm.mine ? "" : diff>0 ? "up" : diff<0 ? "dn" : "ev"; }
+  else if(gm.odds!=null){ say = Math.round((gm.mine ? gm.odds : Math.max(gm.odds, 1-gm.odds))*100)+"%"; cls = !gm.mine ? "ev" : gm.odds>=0.6 ? "up" : gm.odds>=0.4 ? "ev" : "dn"; }
   const line = (S, lead) => `<span class="sbLine${lead?" lead":""}"><i>${esc(gm.mine ? tileName(S, 9) : shortName(S.who, 9))}</i><b>${n1(S.pts)}</b></span>`;
-  return `<span class="sbBody"><span class="sbScores">${line(gm.L, diff>0)}${line(gm.R, diff<0)}</span>
-      <span class="sbRing"><span class="sbDial"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="dedge" cx="50" cy="50" r="48"/><circle class="dtrack" cx="50" cy="50" r="${R}"/>
-        <circle class="darc" cx="50" cy="50" r="${R}" stroke="${col}" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${esc(num)}</b></span></span></span>`;
+  return `<span class="sbBody"><span class="sbScores">${line(gm.L, diff>0)}
+      <span class="gzMid mini${odds==null?" off":""}"><svg viewBox="0 0 120 66" aria-hidden="true">
+        <path class="gArc" d="M12 58 A48 48 0 0 1 36 16.4" stroke="var(--good)" stroke-linecap="round"/><path class="gArc" d="M40.5 14.2 A48 48 0 0 1 79.5 14.2" stroke="var(--gold)" opacity=".55"/><path class="gArc" d="M84 16.4 A48 48 0 0 1 108 58" stroke="var(--bad)" stroke-linecap="round"/>
+        <line class="gNeedle" x1="60" y1="58" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/><circle class="gHub" cx="60" cy="58" r="6"/><circle class="gPin" cx="60" cy="58" r="2.5"/></svg><span class="gzPct ${cls}">${esc(say)}</span></span>
+      ${line(gm.R, diff<0)}</span></span>`;
 }
 // One league, one tile: its name and lineup light, its own line of the league's other scores,
 // and the slides. The first slide is his matchup; the rest are the league's, in the ticker's order.
