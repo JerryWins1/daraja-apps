@@ -933,7 +933,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.68 · 2026-12-13</small></div>
+<div class="stamp"><small id="stamp">v4.69 · 2026-12-13</small></div>
 
 <script>
 /* =========================================================================
@@ -3130,12 +3130,15 @@ function needleXY(odds){ const a = Math.PI * Math.max(0, Math.min(1, odds)); ret
 function gaugeBody(gm){
   const diff = gm.L.pts - gm.R.pts;
   // the needle: hard left is certain for the left side, hard right for the right, straight up is even
-  const odds = gm.final ? (diff>0 ? 1 : diff<0 ? 0 : 0.5) : (gm.odds!=null ? Math.max(0, Math.min(1, gm.odds)) : 0.5);
+  const byProj = (!gm.final && gm.odds==null && gm.L.proj>0 && gm.R.proj>0 && gm.L.proj!==gm.R.proj) ? (gm.L.proj>gm.R.proj ? 0.72 : 0.28) : null;
+  let odds = gm.final ? (diff>0 ? 1 : diff<0 ? 0 : 0.5) : (gm.odds!=null ? Math.max(0, Math.min(1, gm.odds)) : 0.5);
+  if(byProj!=null) odds = byProj;
   const [nx, ny] = needleXY(odds);
   let say, cls = "", off = false;
   if(gm.mine){
     if(gm.final){ say = diff>0 ? "You won" : diff<0 ? "You lost" : "Tie"; cls = diff>0 ? "up" : diff<0 ? "dn" : "ev"; }
     else if(gm.odds!=null){ say = Math.round(gm.odds*100)+"% win"; cls = gm.odds>=0.6 ? "up" : gm.odds>=0.4 ? "ev" : "dn"; }
+    else if(byProj!=null){ say = byProj>0.5 ? "proj. win" : "proj. loss"; cls = byProj>0.5 ? "up" : "dn"; }
     else { say = gm.started ? "live" : "not started"; off = true; }
   } else {
     if(gm.final) say = "Final";
@@ -3144,10 +3147,10 @@ function gaugeBody(gm){
   }
   const kick = (!gm.final && !gm.started && gm.kick) ? `<span class="gzKick" data-at="${gm.kick}">${esc(kickSay(gm.kick))}</span>` : "";
   const pct = (off && kick) ? "" : `<span class="gzPct ${cls}">${esc(say)}</span>`;   // "not started" gives way to the countdown
-  const close = diff && p1(gm.L.pts)===p1(gm.R.pts), sc = x => close ? n1(x) : p1(x);
+  const showProj = !gm.final && (gm.L.proj > 0 || gm.R.proj > 0);
   const delta = (S, mineSide) => (S.d ? `<em class="${(S.d>0) === mineSide ? "g" : "b"}">${S.d>0?"+":"−"}${tk1(Math.abs(S.d))}</em>` : "");
   const side = (S, lead, left) => `<span class="gzSide${S.me?" me":""}">${S.t && S.t.logo ? `<img class="gzLogo" src="${esc(S.t.logo)}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="gzLogo"></span>`}
-      <span class="gzWho">${esc(gm.mine ? tileName(S, 14) : S.who)}${gm.mine ? delta(S, left) : ""}</span><b class="gzNum${lead?" lead":""}">${sc(S.pts)}</b>${leftWords(S.k, gm.final)}</span>`;
+      <span class="gzWho">${esc(gm.mine ? tileName(S, 14) : S.who)}${gm.mine ? delta(S, left) : ""}</span><b class="gzNum${lead?" lead":""}">${n1(S.pts)}</b>${showProj ? `<span class="gzProj">proj ${S.proj>0 ? tk1(S.proj) : "–"}</span>` : ""}${leftWords(S.k, gm.final)}</span>`;
   const ghost = (gm.mine && gm.was!=null && gm.odds!=null && Math.abs(gm.was - gm.odds) >= 0.02) ? (()=>{ const [gx, gy] = needleXY(gm.was); return `<line class="gGhost" x1="60" y1="58" x2="${gx.toFixed(1)}" y2="${gy.toFixed(1)}"/>`; })() : "";
   return `<span class="gzBody">${side(gm.L, diff>0, true)}
       <span class="gzMid${off?" off":""}"><svg viewBox="0 0 120 66" aria-hidden="true">
@@ -3164,7 +3167,7 @@ function slimBody(gm){
   if(gm.final){ frac = 1; num = gm.mine ? (diff>0 ? "W" : diff<0 ? "L" : "T") : "F"; col = !gm.mine ? "var(--gold)" : diff>0 ? "var(--good)" : diff<0 ? "var(--bad)" : "var(--gold)"; }
   else if(gm.odds!=null){ const o = gm.mine ? gm.odds : Math.max(gm.odds, 1-gm.odds); frac = Math.max(0.03, o); num = Math.round(o*100)+"%"; col = !gm.mine ? "var(--gold)" : o>=0.6 ? "var(--good)" : o>=0.4 ? "var(--gold)" : "var(--bad)"; }
   else { frac = 0.12; num = "–"; col = "var(--gold)"; }
-  const line = (S, lead) => `<span class="sbLine${lead?" lead":""}"><i>${esc(gm.mine ? tileName(S, 9) : shortName(S.who, 9))}</i><b>${p1(S.pts)}</b></span>`;
+  const line = (S, lead) => `<span class="sbLine${lead?" lead":""}"><i>${esc(gm.mine ? tileName(S, 9) : shortName(S.who, 9))}</i><b>${n1(S.pts)}</b></span>`;
   return `<span class="sbBody"><span class="sbScores">${line(gm.L, diff>0)}${line(gm.R, diff<0)}</span>
       <span class="sbRing"><span class="sbDial"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="dedge" cx="50" cy="50" r="48"/><circle class="dtrack" cx="50" cy="50" r="${R}"/>
         <circle class="darc" cx="50" cy="50" r="${R}" stroke="${col}" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${esc(num)}</b></span></span></span>`;
