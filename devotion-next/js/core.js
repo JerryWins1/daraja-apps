@@ -1,5 +1,5 @@
 /* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='v2.1.0 · 2026-12-13';
+var DV_VERSION='v2.1.1 · 2026-12-14';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
@@ -75,8 +75,12 @@ function speechOK(){ return 'speechSynthesis' in window; }
    Not proven on a real phone yet. */
 var QUIET=null;
 function silentWav(){ var n=8000, b='RIFF', w=function(v,l){ for(var i=0;i<l;i++) b+=String.fromCharCode((v>>(8*i))&255); }; w(36+n,4); b+='WAVEfmt '; w(16,4); w(1,2); w(1,2); w(8000,4); w(8000,4); w(1,2); w(8,2); b+='data'; w(n,4); for(var i=0;i<n;i++) b+='\x80'; return 'data:audio/wav;base64,'+btoa(b); }
-function soundOn(){ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} try{ if(!isIOS()) return; if(!QUIET){ QUIET=new Audio(silentWav()); QUIET.loop=true; QUIET.setAttribute('playsinline',''); } var p=QUIET.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
-function soundOff(){ try{ if(QUIET) QUIET.pause(); }catch(e){} try{ if(navigator.audioSession) navigator.audioSession.type='auto'; }catch(e){} }
+/* keep the screen from locking while the voice reads (iPhone home-screen apps: iOS 18.4 and later) */
+var WAKE=null, WAKEWANT=false;
+function screenOn(){ WAKEWANT=true; try{ if(!navigator.wakeLock||WAKE) return; navigator.wakeLock.request('screen').then(function(l){ if(!WAKEWANT){ l.release(); return; } WAKE=l; l.addEventListener('release',function(){ if(WAKE===l) WAKE=null; }); }).catch(function(){}); }catch(e){} }
+function screenOff(){ WAKEWANT=false; try{ if(WAKE) WAKE.release(); }catch(e){} WAKE=null; }
+function soundOn(){ screenOn(); try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} try{ if(!isIOS()) return; if(!QUIET){ QUIET=new Audio(silentWav()); QUIET.loop=true; QUIET.setAttribute('playsinline',''); } var p=QUIET.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
+function soundOff(){ screenOff(); try{ if(QUIET) QUIET.pause(); }catch(e){} try{ if(navigator.audioSession) navigator.audioSession.type='auto'; }catch(e){} }
 function stopSpeech(){ soundOff(); speaking=false; queue=[]; speechId++; try{ speechSynthesis.cancel(); }catch(e){} }
 /* Read aloud with follow-along. `full` is the exact text; hooks.onWord(absCharOffset) fires when the voice reports a word,
    hooks.onChunk(startOffset,length,gotWordsSoFar) fires as each small piece starts, hooks.onNoWords() fires once if a
