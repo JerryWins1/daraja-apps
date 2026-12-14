@@ -102,27 +102,30 @@ function setHow(k,v){ S.how=S.how||{}; S.how[k]=v; saveState(); }
 function setOk(k,v){ S.ok=S.ok||{}; if(v) S.ok[k]=1; else delete S.ok[k]; saveState(); }
 
 /* ---------- "did your app open?" ---------- */
-function testRow(a){
+function testRow(a,label){
   var k=a.k, body='';
   var st=(S.ok||{})[k]&&!noWeb(k)?'<span class="note" style="color:var(--ok);font-weight:700">Works ✓</span>':'';
-  if(noWeb(k)) return '<div class="trow"><div><b>'+esc(a.name)+'</b></div><p class="note" style="margin:4px 0 0">You read this in its own app. Devotion lists it in your morning and you tick it off.'+(isIPhone()?' You can set up an Open button for it on your morning list.':'')+(k==='p:jesus-calling'?(isIPhone()?'':' A web page cannot open this one.'):' <button class="lnk" data-use="web" data-key="'+esc(k)+'">Try opening it from here again</button>')+'</p></div>';
+  if(noWeb(k)){
+    var more=isIPhone()?(SC&&SC.k===k?shortSteps(a):'<div class="row" style="margin-top:8px"><button class="primary" data-sc="'+esc(k)+'">Set up an Open button</button></div>'):'<p class="note" style="margin:4px 0 0"><b>On an iPhone</b> you can add an Open button that opens it from Devotion.</p>';
+    return '<div class="trow"><div><b>'+esc(a.name)+'</b></div><p class="note" style="margin:4px 0 0">'+(isIPhone()?'A web page cannot open this one by itself. Set up an Open button once (about a minute), and Devotion can open it for you.':'You read this in its own app. Devotion lists it in your morning and you tick it off.')+(k!=='p:jesus-calling'?' <button class="lnk" data-use="web" data-key="'+esc(k)+'">Try opening it from here again</button>':'')+'</p>'+more+'</div>';
+  }
   if(ASK===k) body='<div class="ask" aria-live="polite"><b>Did your app open?</b><div class="row" style="margin-top:8px"><button data-yes="'+esc(k)+'">Yes</button><button data-no="'+esc(k)+'">No</button></div></div>';
   else if(HELP===k&&shortOn(k)) body=shortHelp(a);
   else if(HELP===k) body='<div class="ask">Some apps do not let a web page open them. You can still keep it in your morning: read it in its own app, then tick it here.<div class="row" style="margin-top:8px"><button class="primary" data-use="self" data-key="'+esc(k)+'">I will read it in my own app</button><button data-use="web" data-key="'+esc(k)+'">The web page is fine</button></div></div>';
   if(SC&&SC.k===k&&shortOn(k)) body=shortSteps(a);
-  return '<div class="trow"><div class="row" style="align-items:center"><span style="flex:1;min-width:0;word-break:break-word"><b>'+esc(a.name)+'</b> '+st+'</span>'+link(a,'','See what happens','data-test="'+esc(k)+'"')+'</div>'+(!body?'<p class="note" style="margin:4px 0 0">'+(shortOn(k)?SHORT_BACK:backHow())+'</p>':'')+body+'</div>';
+  return '<div class="trow"><div class="row" style="align-items:center"><span style="flex:1;min-width:0;word-break:break-word"><b>'+esc(a.name)+'</b> '+st+'</span>'+link(a,label?'primary':'',label?label+' '+a.name:'See what happens','data-test="'+esc(k)+'"')+'</div>'+(!body?'<p class="note" style="margin:4px 0 0">'+(shortOn(k)?SHORT_BACK:backHow())+'</p>':'')+body+'</div>';
 }
 function bindTests(redo){
-  [].forEach.call(app.querySelectorAll('[data-test]'),function(x){x.addEventListener('click',function(){var k=x.getAttribute('data-test');setTimeout(function(){ASK=k;HELP=null;redo();},400);});});
-  [].forEach.call(app.querySelectorAll('[data-yes]'),function(b){b.onclick=function(){setOk(b.dataset.yes,true);ASK=null;redo();};});
-  [].forEach.call(app.querySelectorAll('[data-no]'),function(b){b.onclick=function(){setOk(b.dataset.no,false);HELP=b.dataset.no;ASK=null;redo();};});
+  [].forEach.call(app.querySelectorAll('[data-test]'),function(x){x.addEventListener('click',function(){var k=x.getAttribute('data-test');setTimeout(function(){ASK=k;HELP=null;S.sask={k:k,d:ymd()};saveState();redo();},400);});});
+  [].forEach.call(app.querySelectorAll('[data-yes]'),function(b){b.onclick=function(){setOk(b.dataset.yes,true);ASK=null;delete S.sask;redo();};});
+  [].forEach.call(app.querySelectorAll('[data-no]'),function(b){b.onclick=function(){setOk(b.dataset.no,false);HELP=b.dataset.no;ASK=null;delete S.sask;redo();};});
   [].forEach.call(app.querySelectorAll('[data-use]'),function(b){b.onclick=function(){setHow(b.dataset.key,b.dataset.use);HELP=null;redo();};});
   /* the same help box, shown in setup and Settings */
   [].forEach.call(app.querySelectorAll('.trow [data-unmake]'),function(b){b.onclick=function(){setHow(b.dataset.unmake,'self');setOk(b.dataset.unmake,false);HELP=null;redo();};});
-  [].forEach.call(app.querySelectorAll('.trow [data-scx]'),function(b){b.onclick=function(){HELP=null;redo();};});
-  [].forEach.call(app.querySelectorAll('.trow [data-sc]'),function(b){b.onclick=function(){SC={k:b.dataset.sc,m:'steps'};HELP=null;redo();};});
+  [].forEach.call(app.querySelectorAll('.trow [data-scx]'),function(b){b.onclick=function(){HELP=null;SC=null;delete S.scw;saveState();redo();};});
+  [].forEach.call(app.querySelectorAll('.trow [data-sc]'),function(b){b.onclick=function(){SC={k:b.dataset.sc,m:'steps'};HELP=null;S.scw={k:SC.k,d:ymd()};saveState();redo();};});
   [].forEach.call(app.querySelectorAll('.trow [data-scname]'),function(b){b.onclick=function(){swapName(b.dataset.scname);HELP=null;redo();};});
-  [].forEach.call(app.querySelectorAll('.trow [data-made]'),function(b){b.onclick=function(){setHow(b.dataset.made,'short');SC=null;redo();};});
+  [].forEach.call(app.querySelectorAll('.trow [data-made]'),function(b){b.onclick=function(){setHow(b.dataset.made,'short');SC=null;delete S.scw;saveState();redo();};});
 }
 
 /* ---------- my devotion apps (setup and Settings) ---------- */
@@ -146,7 +149,7 @@ function appLists(){
   return box('Preferred: opens from a tap','These are the easiest. In your morning you tap once and the reading opens. No hunting for another app.',dev.filter(function(p){return p.tap;}),true)+
     box('Open these yourself','Devotion keeps it in your morning. You open their app, read, come back and tick it.',dev.filter(function(p){return !p.tap;}));
 }
-function appsBlock(){
+function appsBlock(pickOnly){
   var picked=S.apps.map(function(s){return info('p:'+s);}).filter(Boolean);
   var own=S.tiles.map(function(t,i){
     if(EDITOWN===i) return '<div class="trow"><label>Name</label><input id="en" value="'+esc(tileName(t))+'"><label>Web address</label><input id="eu" inputmode="url" autocapitalize="off" autocorrect="off" value="'+esc(t.url)+'"><div class="row" style="margin-top:8px"><button class="primary" id="es">Save</button><button id="ec">Cancel</button><button data-rt="'+i+'">Remove</button></div><div id="er" class="note"></div></div>';
@@ -154,7 +157,7 @@ function appsBlock(){
     return testRow(a).replace('<b>'+esc(a.name)+'</b>','<b>'+esc(a.name)+'</b> <button class="nm" data-ed="'+i+'" aria-label="Change the name or address of '+esc(a.name)+'">✎ Change</button>');
   }).join('');
   return '<p class="note">Two kinds. Pick the ones you use. Wish one worked better? Tap <b>?</b>, then <b>Send us a message</b>.</p><div id="dev">'+appLists()+'</div>'+
-    (picked.length||own?'<h2 style="margin-top:16px">Check each one opens</h2>'+(S.tiles.length?'<p class="note">Typed one wrong? Tap <b>✎ Change</b> beside it.</p>':'')+picked.map(testRow).join('')+own:'')+
+    (!pickOnly&&(picked.length||own)?'<h2 style="margin-top:16px">Check each one opens</h2>'+(S.tiles.length?'<p class="note">Typed one wrong? Tap <b>✎ Change</b> beside it.</p>':'')+picked.map(testRow).join('')+own:'')+
     '<h2 style="margin-top:16px">Add your own</h2>'+ownForm();
 }
 function ownForm(){ return '<p class="soft">Not in the list, like your church’s YouTube page? Give it a name and its web address.</p><label>Name</label><input id="tl1" autocomplete="off"><label>Web address</label><input id="tu" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="youtube.com/@yourchurch"><div class="row" style="margin-top:8px"><button id="tt">Add it</button></div><div id="tr" class="note" style="margin-top:8px" aria-live="polite">'+esc(OWN_MSG)+'</div>'; }
@@ -304,12 +307,15 @@ try{ new MutationObserver(function(){
 }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
 
 /* ---------- setup: one question, then today's reading ---------- */
-function finishSetup(){S.setupDone=true;S.start=S.start||ymd();S.setupStep=0;S.sstep=0;EDIT=false;ASK=HELP=null;EDITOWN=-1;keepMyData();saveState();tab='today';OPEN=null;MORE=false;SHOWTEXT=false;render();toTop();}
-/* setup: 1 pace, 2 your devotion apps (with a test for each), 3 your Bible app and the order. The step is saved, so leaving to test an app does not start over. */
-function setStep(n){ S.sstep=n; ASK=HELP=null; EDITOWN=-1; saveState(); setup(); toTop(); }
+function finishSetup(){S.setupDone=true;S.start=S.start||ymd();S.setupStep=0;S.sstep=0;S.six=0;delete S.sask;delete S.scw;SC=null;EDIT=false;ASK=HELP=null;EDITOWN=-1;keepMyData();saveState();tab='today';OPEN=null;MORE=false;SHOWTEXT=false;render();toTop();}
+/* setup: 1 you and your pace, 2 pick your apps, 3 set up and test each one, 4 your order and start.
+   The step is saved, so leaving to test an app does not start over. */
+function setStep(n){ S.sstep=n; ASK=HELP=null; SC=null; EDITOWN=-1; delete S.sask; delete S.scw; if(n!==3) S.six=0; saveState(); setup(); toTop(); }
 function stay(f){ return function(){ var y=window.pageYOffset; f(); window.scrollTo(0,y); }; }
+function setupKeys(){ return (S.bible?['b:'+S.bible]:[]).concat(S.apps.map(function(x){return 'p:'+x;}),S.tiles.map(function(t){return 't:'+t.url;})).filter(function(k){return info(k);}); }
+function appState(k){ if((S.ok||{})[k]&&!noWeb(k)) return 'ok'; if(noWeb(k)) return 'self'; return 'untested'; }
 function setup2(){
-  app.innerHTML='<div class="card"><p style="margin:0"><button class="lnk" id="s2b">‹ Back</button></p><h1>What else is part of your morning?</h1><p class="soft">Step 2 of 3. Pick any you already read, or none. Then check each one opens.</p>'+appsBlock()+'<button class="primary big" id="s2go" style="margin-top:14px">Next</button></div>';
+  app.innerHTML='<div class="card"><p style="margin:0"><button class="lnk" id="s2b">‹ Back</button></p><h1>Pick what you use</h1><p class="soft">Step 2 of 4. Pick any, or none. Next you will set up and test each one.</p><h2 style="margin-top:14px">A Bible app, if you use one</h2><p class="note">The Bible is built in, so this is optional.</p><div class="row" id="bib">'+chips(PROVIDERS.filter(function(p){return p.kind==='bible';}),[S.bible])+'</div><h2 style="margin-top:18px">Your devotions</h2>'+appsBlock(true)+'<button class="primary big" id="s2go" style="margin-top:14px">Next</button></div>';
   bindApps(stay(setup2));
   document.getElementById('s2b').onclick=function(){setStep(1);};
   var warned=false;
@@ -317,22 +323,39 @@ function setup2(){
     /* typed but never tapped Add it: add it for them, or say once what is missing */
     var n=document.getElementById('tl1').value.trim(), u=document.getElementById('tu').value.trim();
     if(n||u){ var good=knownApp(n,u)||(u&&cleanAddress(u)); if(good||!warned){ warned=true; document.getElementById('tt').click(); if(!good) return; } }
-    setStep(3);};
+    setStep(setupKeys().length?3:4);};
 }
+/* one app on each screen: set up its button if it needs one, open it, say whether it worked */
 function setup3(){
-  app.innerHTML='<div class="card"><p style="margin:0"><button class="lnk" id="s3b">‹ Back</button></p><h1>Your Bible and your order</h1><p class="soft">Step 3 of 3. The Bible is built in. If you also use a Bible app, pick it and check it opens. Skip if not.</p>'+bibleBlock()+'<h2 style="margin-top:18px">What comes first?</h2><p class="soft">Use the arrows.</p><div id="ord">'+orderHtml()+'</div><button class="primary big" id="s3go" style="margin-top:14px">Start my morning</button></div>';
-  bindApps(stay(setup3));
-  bindOrder(stay(setup3));
-  document.getElementById('s3b').onclick=function(){setStep(2);};
-  document.getElementById('s3go').onclick=finishSetup;
+  var keys=setupKeys(); if(!keys.length){ S.sstep=4; return setup4(); }
+  var i=Math.min(S.six||0,keys.length-1), k=keys[i], a=info(k), st=appState(k), busy=ASK===k||HELP===k||(SC&&SC.k===k);
+  var needsButton=noWeb(k)&&isIPhone(), works=st==='ok', nothing=noWeb(k)&&!isIPhone();
+  var head=works?'✓ It works':needsButton?'First make its Open button, then test it.':nothing?'':'Test it now, so your first morning just works.';
+  var next=(i===keys.length-1)?'Next: your order':'Next app';
+  app.innerHTML='<div class="card"><p style="margin:0"><button class="lnk" id="s3b">‹ Back</button></p><h1>Set up and test</h1><p class="soft">Step 3 of 4 · App '+(i+1)+' of '+keys.length+'</p>'+(head?'<p'+(works?' style="color:var(--ok);font-weight:700"':'')+' aria-live="polite">'+head+'</p>':'')+testRow(a,'Test')+
+    '<button class="big'+(works||nothing?' primary':'')+'" id="s3go" style="margin-top:16px;width:100%">'+(works||nothing?next:needsButton&&!busy?'I will open it myself':'Skip this one for now')+'</button></div>';
+  bindTests(stay(setup3));
+  document.getElementById('s3b').onclick=function(){ if(i){ S.six=i-1; setStep(3); } else setStep(2); };
+  document.getElementById('s3go').onclick=function(){ if(i<keys.length-1){ S.six=i+1; setStep(3); } else setStep(4); };
+}
+function setup4(){
+  var keys=setupKeys();
+  var list=keys.length?'<h2 style="margin-top:14px">Ready for your first morning</h2>'+keys.map(function(k){ var a=info(k), st=appState(k);
+      return '<p style="margin:6px 0">'+(st==='ok'?'✓ <b>'+esc(a.name)+'</b> opens from Devotion':st==='self'?'• <b>'+esc(a.name)+'</b>: you open it yourself, then tick it':'• <b>'+esc(a.name)+'</b>: not tested yet. You can test it in Settings')+'</p>'; }).join(''):'';
+  app.innerHTML='<div class="card"><p style="margin:0"><button class="lnk" id="s4b">‹ Back</button></p><h1>Your morning</h1><p class="soft">Step 4 of 4. What comes first? Use the arrows.</p><div id="ord">'+orderHtml()+'</div>'+list+'<button class="primary big" id="s4go" style="margin-top:14px">Start my morning</button></div>';
+  bindOrder(stay(setup4));
+  document.getElementById('s4b').onclick=function(){ var n=setupKeys().length; if(n){ S.six=n-1; setStep(3); } else setStep(2); };
+  document.getElementById('s4go').onclick=finishSetup;
 }
 function setup(){
   nav.className='hide';
   if(S.sstep===2) return setup2();
   if(S.sstep===3) return setup3();
-  app.innerHTML='<div class="card"><h1>Welcome to Devotion</h1><p class="soft">Each morning: your Bible reading, a moment to pray, and a line in your journal. Your journal and prayers stay on your phone.</p><button class="big" id="tr1" style="width:100%;margin-top:4px;border:2px solid currentColor;font-weight:700">▶ Show me what Devotion does first</button>'+(S.setupDone?'':'<p style="margin:10px 0 0;text-align:center"><button class="lnk" id="bb">I have a saved copy: bring it back</button></p><input type="file" id="bf" accept=".json" class="hide"><div id="bn" class="note" aria-live="polite"></div>')+'<h2 style="margin-top:18px">How fast do you want to read?</h2><div id="pace">'+PACES.map(function(p){return '<button class="chip'+(S.pace===p.id?' on':'')+'" aria-pressed="'+(S.pace===p.id)+'" style="display:block;width:100%;text-align:left;margin-bottom:8px" data-id="'+p.id+'">'+esc(p.label)+'<br><span style="font-weight:400" class="note">'+esc(p.desc)+'</span></button>';}).join('')+'</div><button class="primary big" id="nx" style="margin-top:6px">Next</button><p class="note" style="margin-top:10px">Step 1 of 3. You can change anything later in Settings.</p>'+(inHomeScreen()?'':'<p class="note">In a private tab? It forgets everything when you close it. Use a normal tab.</p>')+'</div>';
+  if(S.sstep===4) return setup4();
+  app.innerHTML='<div class="card"><h1>Welcome to Devotion</h1><p class="soft">Each morning: your Bible reading, a moment to pray, and a line in your journal. Your journal and prayers stay on your phone.</p><button class="big" id="tr1" style="width:100%;margin-top:4px;border:2px solid currentColor;font-weight:700">▶ Show me what Devotion does first</button>'+(S.setupDone?'':'<p style="margin:10px 0 0;text-align:center"><button class="lnk" id="bb">I have a saved copy: bring it back</button></p><input type="file" id="bf" accept=".json" class="hide"><div id="bn" class="note" aria-live="polite"></div>')+'<label style="margin-top:16px">Your first name <span class="note">(optional)</span></label><input id="wn" autocomplete="given-name" maxlength="40" value="'+esc(S.name)+'"><h2 style="margin-top:18px">How fast do you want to read?</h2><div id="pace">'+PACES.map(function(p){return '<button class="chip'+(S.pace===p.id?' on':'')+'" aria-pressed="'+(S.pace===p.id)+'" style="display:block;width:100%;text-align:left;margin-bottom:8px" data-id="'+p.id+'">'+esc(p.label)+'<br><span style="font-weight:400" class="note">'+esc(p.desc)+'</span></button>';}).join('')+'</div><button class="primary big" id="nx" style="margin-top:6px">Next</button><p class="note" style="margin-top:10px">Step 1 of 4. You can change anything later in Settings.</p>'+(inHomeScreen()?'':'<p class="note">In a private tab? It forgets everything when you close it. Use a normal tab.</p>')+'</div>';
   [].forEach.call(app.querySelectorAll('#pace button'),function(b){b.onclick=function(){S.pace=b.dataset.id;saveState();setup();};});
   document.getElementById('nx').onclick=function(){setStep(2);};
+  document.getElementById('wn').oninput=function(e){S.name=e.target.value;saveState();};
   document.getElementById('tr1').onclick=function(){try{djTour.start();}catch(x){}};
   var bb=document.getElementById('bb');if(bb){bb.onclick=function(){document.getElementById('bf').click();};document.getElementById('bf').onchange=function(e){var f=e.target.files[0];if(!f)return;f.text().then(function(t){var ok=null;try{ok=importBackup(JSON.parse(t));}catch(x){}if(ok){tab='today';render();toTop();}else document.getElementById('bn').textContent='That file does not look like a Devotion copy.';});};}
 }
@@ -392,7 +415,7 @@ function today(){
     if(!a||VIEW) return '<div class="row" style="margin:10px 0 6px">'+mine+'</div><p class="note">If you read it that day, tick it here.</p>';
     var open=SC&&SC.k===k;
     if(shortOn(k)) return (asked(k)?ask(k,a.name):'')+(done||asked(k)?'':'<p class="backhow" style="margin:10px 0 0">'+SHORT_BACK+'</p>')+'<div class="row" style="margin:10px 0 6px">'+link(a,done?'':'primary','Open '+a.name,'id="go" data-go="'+esc(k)+'"')+mine+'</div>'+(open?(SC.m==='help'?shortHelp(a):shortSteps(a)):'<p style="margin:4px 0"><button class="lnk" data-schelp="'+esc(k)+'">It didn’t open</button></p>');
-    if(noWeb(k)||!hrefFor(a)) return (asked(k)?ask(k,a.name):'')+'<p style="margin:10px 0 8px">'+ownWay(a.name)+'</p><div class="row" style="margin-bottom:6px">'+mine+'</div>'+(isIPhone()&&!done?(open?shortSteps(a):'<div class="row" style="margin:4px 0 6px"><button data-sc="'+esc(k)+'">Set up an Open button</button></div>'):'');
+    if(noWeb(k)||!hrefFor(a)) return (asked(k)?ask(k,a.name):'')+'<p style="margin:10px 0 8px">'+ownWay(a.name)+'</p><div class="row" style="margin-bottom:6px">'+mine+'</div>'+(!isIPhone()&&!done?'<p class="note" style="margin:4px 0 0"><b>On an iPhone</b> you can add an Open button that opens it from here.</p>':'')+(isIPhone()&&!done?(open?shortSteps(a):'<div class="row" style="margin:4px 0 6px"><button data-sc="'+esc(k)+'">Set up an Open button</button></div>'):'');
     return (asked(k)?ask(k,a.name):'')+(done||asked(k)?'':'<p class="backhow" style="margin:10px 0 0">Before you open it: '+backHow().replace(/^To/,'to')+'</p>')+'<div class="row" style="margin:10px 0 6px">'+link(a,done?'':'primary','Open '+a.name,'id="go" data-go="'+esc(k)+'"')+mine+'</div>';
   }
   var cards=list.map(function(k,i){var done=isDone(k), name=k==='read'?'Scripture: '+refsLabel(refs):nameOf(k);
@@ -583,7 +606,7 @@ try{ if(readGroupLink()||(team()&&!S.setupDone)) tab='group'; }catch(e){}
 window.addEventListener('hashchange',function(){ if(readGroupLink()){ tab='group'; GR.screen=''; render(); grpRefresh(true); } });
 if(RESUME.off>0&&tab==='today'&&RESUME.k.indexOf(ymd()+'|')===0&&!doneOn(ymd(),'read')) OPEN='read';
 if(S.scw&&S.scw.d===ymd()&&tab==='today'){ SC={k:S.scw.k,m:'steps'}; OPEN=S.scw.k; }
-render();keepMyData();
+if(S.sask&&S.sask.d===ymd()&&!S.setupDone) ASK=S.sask.k; render();keepMyData();
 if(team()) grpRefresh(true);
 /* the worker asks the network first, so opening the app already gets the newest version: no "update" bar (it covered the tabs) */
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
