@@ -48,6 +48,7 @@
   .small{ font-size:13.5px; }
   .big{ font-size:30px; font-weight:850; letter-spacing:-.01em; line-height:1.1; }
   .brief p{ margin:0 0 6px; font-size:16.5px; line-height:1.45; } .brief .chip{ min-height:36px; padding:4px 12px; }
+  .snapbtn{ min-height:54px; font-size:17px; margin-bottom:10px; }
   .talkbtn{ min-height:60px; font-size:18px; margin-bottom:10px; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   .daytexts{ margin:0 0 10px; }
   .alerts{ background:#FFF6E5; border-color:#E8C987; } .alerts .alert1{ border-top:1px solid #EBD9B0; padding-top:8px; margin-top:8px; } .alerts .alert1 p{ margin:0 0 6px; font-size:16px; line-height:1.4; } .alerts .btns .btn{ min-height:42px; } .daytexts .btn{ flex:1 1 30%; padding:8px 6px; font-size:15px; }
@@ -291,7 +292,7 @@
   <button data-go="money"><span class="e">💵</span>Money</button>
   <button data-go="more"><span class="e">⚙️</span>More</button>
 </nav>
-<p class="foot noprint" id="bmVer">My Business Organizer v3.2 · 2026-12-04</p>
+<p class="foot noprint" id="bmVer">My Business Organizer v3.4 · 2026-12-14</p>
 <div id="bmPrint"></div>
 <script>
 /* My Business Organizer — one simple app for a one-truck trade business.
@@ -317,7 +318,7 @@ var S = null, preview = false;   /* preview: the tour is showing the example bus
 var KE = /\/business-manager-ke(\/|$)/.test(location.pathname) || /[?&]region=ke\b/.test(location.search);
 function L(us, ke){ return KE ? ke : us; }
 var TAXN = L('Sales tax', 'VAT'), CUR = L('$', 'KES'), TRIPMIN = L(300, 5000);
-var VER = 'v3.3 · 2026-12-09';
+var VER = 'v3.4 · 2026-12-14';
 /* Prices (membership model, Jerry 10 Oct 2026 — matches the business shelf page): quotes only $49 a year, the full
    office $149 a year; the $49 counts toward it, so the upgrade is $100 a year more. Founding members: first year free,
    then half price. Change them here only. No payment gates while testing — nobody pays. */
@@ -551,6 +552,7 @@ VIEWS.home = function(){
   h.push(textRow());
   h.push(alertsCard());
   h.push(talkButton());
+  if(F('expenses') || F('materials')) h.push(snapBtn('btn full snapbtn', '📸 Snap a receipt — sort it later') + ((S.snaps || []).length ? '' : '<p class="hint" style="margin:-2px 4px 12px;text-align:center">One tap, no questions. Sort them later, all at once.</p>'));
   if(!fresh) h.push(liveCards());
   h.push(pinTiles());
   if(F('schedule')){
@@ -582,6 +584,7 @@ function needs(){
     if(F('estimates') && j.status === 'new' && (daysBetween(j.created, t) >= 1 || j.said)) out.push({ em:'📝', t:(j.said && j.items && j.items.length ? 'Draft estimate ready for ' : 'Send ') + c.name + (j.said && j.items && j.items.length ? '' : ' a price'), s:j.title + (j.said ? ' · you said it' : ''), a:'Estimate', go:"BM.go('job/" + j.id + "')", k:3 });
     if(F('schedule') && j.status === 'approved' && !j.date) out.push({ em:'📅', t:'Put ' + c.name + ' on the schedule', s:j.title + ' was approved', a:'Schedule', go:"BM.go('job/" + j.id + "')", k:3 });
   });
+  if((S.snaps || []).length) out.push({ em:'🧾', t:S.snaps.length + ' receipt' + (S.snaps.length > 1 ? 's' : '') + ' to sort', s:'Snapped in a hurry — the phone reads them, you check and save', a:'Sort', go:"BM.go('snaps')", k:1 });
   if(F('todos')) soonTodos(7).forEach(function(td){ var late = effDue(td) < t; out.push({ em:TCAT[td.cat] || '📌', t:td.text, s:dueText(td) + (td.repeat && td.repeat !== 'none' ? ' · repeats' : ''), a:late ? 'Late' : 'Due', go:"BM.go('todo')", k:late ? 0 : 2 }); });
   return out.sort(function(a, b){ return a.k - b.k; });
 }
@@ -2426,7 +2429,7 @@ VIEWS.receipt = function(){
   return receiptReview();
 };
 function receiptStart(){
-  var h = '<div class="card"><b>📸 Take a picture of the receipt</b><p class="muted small" style="margin:4px 0 10px">Lay it flat in good light and fill the screen with it. The phone reads it for you, then you say which job each item is for.</p>'
+  var h = (F('expenses') || F('materials') ? snapBtn('btn full', '⚡ In a hurry? Snap it now, sort it later') + ((S.snaps || []).length ? '<button class="btn sm full" style="margin:6px 0 10px" onclick="BM.go(\'snaps\')">🧾 Receipts to sort (' + S.snaps.length + ')</button>' : '<div style="height:10px"></div>') : '') + '<div class="card"><b>📸 Take a picture of the receipt</b><p class="muted small" style="margin:4px 0 10px">Lay it flat in good light and fill the screen with it. The phone reads it for you, then you say which job each item is for.</p>'
     + '<label class="btn main full">📸 Take a picture<input type="file" accept="image/*" capture="environment" hidden onchange="BM.rcPhoto(this)"></label>'
     + '<label class="btn full" style="margin-top:8px">🖼️ Pick a photo I already took<input type="file" accept="image/*" hidden onchange="BM.rcPhoto(this)"></label>'
     + '<div id="ocrMsg" class="hint" hidden></div></div>';
@@ -2442,6 +2445,10 @@ async function rcPhoto(inp){
   var msg = $('ocrMsg'); msg.hidden = false; msg.textContent = 'Saving the photo…';
   var blob = await shrink(f).catch(function(){ return f; }), pid = 'rc_' + uid();
   try{ await putFile(pid, blob); }catch(e){ pid = ''; }
+  await rcRead(f, blob, pid, msg);
+}
+/* the reading part, shared by a fresh photo and a snap from the pile */
+async function rcRead(f, blob, pid, msg, snap){
   var text = '';
   try{
     msg.textContent = 'Getting the receipt reader ready (first time takes a moment)…';
@@ -2455,8 +2462,38 @@ async function rcPhoto(inp){
   var img = '';
   try{ img = await new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(String(fr.result).split(',')[1] || ''); }; fr.onerror = function(){ res(''); }; fr.readAsDataURL(blob); }); }catch(e){}
   if(blob && blob.type !== 'image/jpeg') img = '';   /* the AI door takes JPEG, PNG or WebP — never an iPhone's HEIC straight from the camera */
-  startReceipt(text, pid, 'photo'); if(RC){ RC.img = img; render(); }
+  startReceipt(text, pid, 'photo'); if(RC){ RC.img = img; if(snap) RC.snap = snap; render(); }
 }
+/* ── v3.4 · Snap now, sort later (Jerry, 14 Dec: the guy in the truck "that is in a hurry that loses things" — "quick take a picture
+   of the receipt and finish it later? I do."). One tap takes the picture and asks nothing; it goes into a pile. Later, the pile is
+   gone through one receipt at a time: the phone reads each photo and fills in what it can, the person checks it and saves, and the
+   next one comes up. The photos stay on this phone. ── */
+async function snapTake(inp){
+  var f = inp && inp.files && inp.files[0]; try{ inp.value = ''; }catch(e){} try{ closeSheet(); }catch(e){} if(!f) return;
+  var blob = await shrink(f).catch(function(){ return f; }), pid = 'rc_' + uid();
+  try{ await putFile(pid, blob); }catch(e){ alert('That photo couldn’t be saved on this phone. Try again, or take it with “📸 Receipt”.'); return; }
+  (S.snaps = S.snaps || []).push({ id:uid(), photo:pid, date:today(), at:Date.now() }); save(); render();
+  var n = S.snaps.length; toast('📸 Saved to your pile — ' + n + ' to sort later');
+}
+function snapBtn(cls, label){ return '<label class="' + cls + '">' + label + '<input type="file" accept="image/*" capture="environment" hidden onchange="BM.snapTake(this)"></label>'; }
+VIEWS.snaps = function(){
+  setHead('Receipts to sort', (S.snaps || []).length + ' in the pile');
+  var P = (S.snaps || []).slice().sort(function(a, b){ return a.at - b.at; });
+  if(!P.length) return '<div class="empty"><div class="em">✅</div>Nothing to sort. Every receipt is filed.</div>' + snapBtn('btn main full', '📸 Snap a receipt');
+  setTimeout(snapThumbs, 0);
+  return '<div class="card"><b>Snapped in a hurry? Sort them here.</b><ol style="margin:6px 0 0;padding-left:22px"><li>Tap <b>Sort the next one</b>.</li><li>The phone reads the receipt and fills in what it can.</li><li>Check it, pick the job, tap <b>Save</b>. The next one comes up.</li></ol></div>'
+    + '<button class="btn main full" style="margin-bottom:10px" onclick="BM.snapSort()">▶ Sort the next one (' + P.length + ' left)</button>'
+    + '<div class="phs">' + P.map(function(x){ return '<div class="ph"><img data-snap="' + x.photo + '" alt="Receipt photo, ' + esc(fd(x.date)) + '"><div class="small muted" style="margin-top:4px">' + esc(fd(x.date)) + '</div><button class="px" aria-label="Throw this photo away" onclick="BM.snapDel(\'' + x.id + '\')">🗑</button></div>'; }).join('') + '</div>'
+    + snapBtn('btn full', '📸 Snap another');
+};
+async function snapThumbs(){ var im = document.querySelectorAll('img[data-snap]'); for(var i = 0; i < im.length; i++){ try{ var b = await getFile(im[i].getAttribute('data-snap')); if(b) im[i].src = URL.createObjectURL(b); }catch(e){} } }
+async function snapSort(id){
+  var P = (S.snaps || []).slice().sort(function(a, b){ return a.at - b.at; }), x = id ? P.filter(function(y){ return y.id === id; })[0] : P[0]; if(!x) return go('snaps');
+  var blob = await getFile(x.photo); if(!blob){ S.snaps = S.snaps.filter(function(y){ return y.id !== x.id; }); save(); alert('That photo isn’t on this phone any more — it’s been taken off the pile.'); return render(); }
+  RC = null; go('receipt'); var m = $('ocrMsg'); if(m){ m.hidden = false; m.textContent = 'Reading the receipt from your pile…'; }
+  await rcRead(blob, blob, x.photo, m || document.createElement('div'), x.id);
+}
+function snapDel(id){ var x = (S.snaps || []).filter(function(y){ return y.id === id; })[0]; if(!x || !confirm('Throw this photo away? It isn’t filed anywhere yet.')) return; delFile(x.photo); S.snaps = S.snaps.filter(function(y){ return y.id !== id; }); save(); render(); }
 /* v2.0.4 (21 Nov, Jerry's Menards receipt read as one wrong line and a total of -$174.39). The reader was given the
    photo already shrunk for saving, so small receipt print was a few pixels high. It now reads the full photo, cleaned
    up: grey, contrast stretched so faint thermal print goes dark, and sized to about 2,000 px across. */
@@ -2589,7 +2626,8 @@ function destOptions(sel, withSplit){
 function destName(to){ if(!to) return 'Not picked'; if(to.indexOf('job:') === 0){ var j = job(to.slice(4)); return j ? j.title : 'a job'; } return { tools:'Shop tools', supplies:'Shop supplies', personal:'Personal', split:'Split' }[to] || to; }
 function rcSums(){ var items = r2(RC.lines.reduce(function(a, l){ return a + num(l.amount); }, 0)), tax = num(RC.tax); return { items:items, tax:tax, total:r2(items + tax) }; }
 function receiptReview(){
-  var s = rcSums(), h = '';
+  var s = rcSums(), h = '', left = RC.snap ? (S.snaps || []).length - 1 : -1;
+  if(left >= 0) h += '<div class="banner demo">🧾 From your pile. Check it, pick the job, Save.' + (left ? ' <b>' + left + ' more</b> after this one.' : ' This is the last one.') + '</div>';
   h += '<div class="card"><div class="two"><div><label class="f" for="rcV" style="margin-top:0">Store</label><input class="i" id="rcV" value="' + esc(RC.vendor) + '" onchange="BM.rcSet(\'vendor\',this.value)" placeholder="' + L('Home Depot', 'e.g. Nakuru Hardware') + '"></div><div><label class="f" for="rcD" style="margin-top:0">Date</label><input class="i" type="date" id="rcD" value="' + esc(RC.date) + '" onchange="BM.rcSet(\'date\',this.value)"></div></div>'
     + (RC.photo ? '<button class="btn sm" style="margin-top:8px" onclick="BM.showPhoto(\'' + RC.photo + '\')">📸 See the photo</button>' : '') + '</div>';
   h += '<div class="card"><label class="f" for="rcM" style="margin-top:0">Most of this is for</label><select class="i" id="rcM" onchange="BM.rcMost(this.value)">' + destOptions(RC.most, false) + '</select><p class="hint">Then change just the items that go somewhere else — a tool for the shop, a snack that’s personal, or a split between two jobs.</p></div>';
@@ -2659,9 +2697,11 @@ function rcSave(){
   });
   (S.receipts = S.receipts || []).push(rec);
   if(num(RC.markup) !== num(S.biz.markup)) S.biz.markup = num(RC.markup);
+  var fromSnap = RC.snap; if(fromSnap) S.snaps = (S.snaps || []).filter(function(y){ return y.id !== fromSnap; });
   RC = null; save();
   var where = Object.keys(groups).map(function(to){ return destName(to); }).join(', ');
-  toast('Saved ' + money(rec.total) + ' → ' + where); go('rcpt/' + rec.id);
+  toast('Saved ' + money(rec.total) + ' → ' + where + (fromSnap && (S.snaps || []).length ? ' · ' + S.snaps.length + ' left in the pile' : ''));
+  if(fromSnap) return go('snaps'); go('rcpt/' + rec.id);
 }
 function rcAI(){
   var photo = !!RC.img;
@@ -3824,9 +3864,9 @@ function plus(){
   sheet('<h3>Add something</h3>' + o("BM.go('newjob')", '🧰', 'New job', F('estimates') ? 'Then price it and send the estimate' : 'Who, what, when, how much')
     + o("BM.go('newcust')", '👤', 'New customer', '')
     + (F('todos') ? o('BM.editTodo()', '📝', 'To-do or reminder', L('Anything not tied to a job — taxes, the truck, an errand', 'Anything not tied to a job — KRA, the vehicle, an errand')) : '')
-    + (F('expenses') || F('materials') ? o('BM.newReceipt()', '📸', 'Receipt', 'Snap it or paste the email — then pick the job for each item') + o('BM.addExpense()', '⛽', 'Quick expense', L('Gas, a bill, anything without a receipt to scan', 'Fuel, a bill, anything without a receipt to scan')) : '')
+    + (F('expenses') || F('materials') ? '<label class="opt"><span class="e">⚡</span><span class="grow">Snap a receipt, sort later<small>One tap, no questions — it waits in your pile</small></span><input type="file" accept="image/*" capture="environment" hidden onchange="BM.snapTake(this)"></label>' + o('BM.newReceipt()', '📸', 'Receipt', 'Snap it or paste the email — then pick the job for each item') + o('BM.addExpense()', '⛽', 'Quick expense', L('Gas, a bill, anything without a receipt to scan', 'Fuel, a bill, anything without a receipt to scan')) : '')
     + (F('crew') ? (S.clock ? o('BM.clockOut()', '⏱', 'Clock out', '') : o('BM.clockPick()', '⏱', 'Clock in', '')) : '')
-    + (F('expenses') ? o("BM.go('import')", '📄', L('Import a bank or card statement', 'Import a bank or M-Pesa statement'), L('CSV from your bank’s website', 'CSV from your bank, or a copied M-Pesa statement')) : ''));
+    + (F('expenses') ? o("BM.go('import')", '📄', L('Import a bank or card statement', 'Import a bank or M-Pesa statement'), L('The PDF, Excel or CSV from your bank — several at once', 'CSV from your bank, or a copied M-Pesa statement')) : ''));
 }
 document.getElementById('tabs').addEventListener('click', function(e){ var b = e.target.closest('button'); if(!b) return; var g = b.getAttribute('data-go'); if(g === 'plus') plus(); else go(g); });
 document.getElementById('backBtn').addEventListener('click', back);
@@ -3940,7 +3980,7 @@ function itemThink(txt){
 window.BM = {
   _th:TH, twinHint:twinHint, useTwin:useTwin, pickCust:pickCust, jobThink:jobThink, pickTitle:pickTitle, expThink:expThink, pickVendor:pickVendor, hoursWho:hoursWho, todoThink:todoThink, itemThink:itemThink,
   go:go, back:back, closeSheet:closeSheet, relist:relist, guessCat:guessCat, _q:'', _cq:'',
-  talkSave:talkSave, talkAI:talkAI, talkJob:talkJob, talkKind:talkKind, suLeave:suLeave, toNeeds:toNeeds, pinAdd:pinAdd, pinSave:pinSave, pinDel:pinDel, pinOpen:pinOpen, impNoTwins:impNoTwins, talkAmbPick:talkAmbPick, talkSplit:talkSplit, talkField:talkField, talkMic:talkMic, talkStart:talkStart, talkPhoto:talkPhoto, talkPlan:talkPlan, talkOpen:talkOpen,
+  talkSave:talkSave, talkAI:talkAI, talkJob:talkJob, talkKind:talkKind, snapTake:snapTake, snapSort:snapSort, snapDel:snapDel, suLeave:suLeave, toNeeds:toNeeds, pinAdd:pinAdd, pinSave:pinSave, pinDel:pinDel, pinOpen:pinOpen, impNoTwins:impNoTwins, talkAmbPick:talkAmbPick, talkSplit:talkSplit, talkField:talkField, talkMic:talkMic, talkStart:talkStart, talkPhoto:talkPhoto, talkPlan:talkPlan, talkOpen:talkOpen,
   briefShow:briefShow, briefRead:briefRead, dayText:dayText, dtMin:dtMin, dtGo:dtGo,
   isSetUp:function(){ return !!(S && S.setup && S.setup.done); }, keepDemo:keepDemo, fresh:fresh, tourShow:tourShow, redoSetup:redoSetup,
   suPick:suPick, suMulti:suMulti, suForm:suForm, suSkip:suSkip, suBack:suBack, suAll:suAll, suDone:suDone,
