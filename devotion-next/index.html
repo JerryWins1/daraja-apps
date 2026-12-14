@@ -155,10 +155,22 @@ function appsBlock(){
   }).join('');
   return '<p class="note">Two kinds. Pick the ones you use. Wish one worked better? Tap <b>?</b>, then <b>Send us a message</b>.</p><div id="dev">'+appLists()+'</div>'+
     (picked.length||own?'<h2 style="margin-top:16px">Check each one opens</h2>'+(S.tiles.length?'<p class="note">Typed one wrong? Tap <b>✎ Change</b> beside it.</p>':'')+picked.map(testRow).join('')+own:'')+
-    '<h2 style="margin-top:16px">Add your own</h2><p class="soft">Not in the list? Give it a name and its web address.</p><label>Name</label><input id="tl1" autocomplete="off"><label>Web address</label><input id="tu" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="youtube.com/@yourchurch"><div class="row" style="margin-top:8px"><button id="tt">Add it</button></div><div id="tr" class="note" style="margin-top:8px" aria-live="polite">'+esc(OWN_MSG)+'</div>';
+    '<h2 style="margin-top:16px">Add your own</h2>'+ownForm();
+}
+function ownForm(){ return '<p class="soft">Not in the list, like your church’s YouTube page? Give it a name and its web address.</p><label>Name</label><input id="tl1" autocomplete="off"><label>Web address</label><input id="tu" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="youtube.com/@yourchurch"><div class="row" style="margin-top:8px"><button id="tt">Add it</button></div><div id="tr" class="note" style="margin-top:8px" aria-live="polite">'+esc(OWN_MSG)+'</div>'; }
+function bindOwn(redo){
+  OWN_MSG='';
+  var tt=document.getElementById('tt');if(tt)tt.onclick=function(){var name=document.getElementById('tl1').value.trim(),addr=document.getElementById('tu').value.trim(),r=document.getElementById('tr');
+    var known=knownApp(name,addr);
+    if(known){if(S.apps.indexOf(known.slug)<0)S.apps.push(known.slug);saveState();OWN_MSG='I already know '+known.name+', so I added it. No address needed.';redo();return;}
+    if(!addr){r.textContent=name?'Now add its web address. Open it on the web, copy the address, and paste it here.':'Type a name, or a web address.';return;}
+    var u=cleanAddress(addr);
+    if(!u){r.textContent='That does not look like a web address. Try something like youtube.com/@yourchurch.';return;}
+    if(!name){try{name=new URL(u).hostname.replace(/^www\./,'');}catch(e){name='My app';} name=tileName({label:name,url:u});}
+    if(!S.tiles.some(function(t){return t.url===u;}))S.tiles.push({label:name,url:u});
+    saveState();OWN_MSG='Saved ✓ '+name+' is in your list.'+(SETUP2?'':' Tap ✎ Change to rename it, or tap See what happens to check it opens.');redo();};
 }
 function bindApps(redo){
-  OWN_MSG='';
   [].forEach.call(app.querySelectorAll('#bib button'),function(b){b.onclick=function(){S.bible=S.bible===b.dataset.s?'':b.dataset.s;ASK=HELP=null;saveState();redo();};});
   bindWhy();
   [].forEach.call(app.querySelectorAll('#dev button[data-s]'),function(b){b.onclick=function(){var i=S.apps.indexOf(b.dataset.s);i<0?S.apps.push(b.dataset.s):S.apps.splice(i,1);ASK=HELP=null;saveState();redo();};});
@@ -171,15 +183,7 @@ function bindApps(redo){
       if(old!==now){if(S.ok)delete S.ok[old];if(S.how&&S.how[old]){S.how[now]=S.how[old];delete S.how[old];}}
       EDITOWN=-1;saveState();redo();};
     document.getElementById('ec').onclick=function(){EDITOWN=-1;redo();};}
-  var tt=document.getElementById('tt');if(tt)tt.onclick=function(){var name=document.getElementById('tl1').value.trim(),addr=document.getElementById('tu').value.trim(),r=document.getElementById('tr');
-    var known=knownApp(name,addr);
-    if(known){if(S.apps.indexOf(known.slug)<0)S.apps.push(known.slug);saveState();OWN_MSG='I already know '+known.name+', so I added it. No address needed.';redo();return;}
-    if(!addr){r.textContent=name?'Now add its web address. Open it on the web, copy the address, and paste it here.':'Type a name, or a web address.';return;}
-    var u=cleanAddress(addr);
-    if(!u){r.textContent='That does not look like a web address. Try something like youtube.com/@yourchurch.';return;}
-    if(!name){try{name=new URL(u).hostname.replace(/^www\./,'');}catch(e){name='My app';} name=tileName({label:name,url:u});}
-    if(!S.tiles.some(function(t){return t.url===u;}))S.tiles.push({label:name,url:u});
-    saveState();OWN_MSG='Saved ✓ '+name+' is in your list. Tap ✎ Change to rename it, or tap See what happens to check it opens.';redo();};
+  bindOwn(redo);
   bindTests(redo);
 }
 
@@ -303,11 +307,19 @@ try{ new MutationObserver(function(){
 function finishSetup(){S.setupDone=true;S.start=S.start||ymd();S.setupStep=0;EDIT=false;ASK=HELP=null;EDITOWN=-1;keepMyData();saveState();tab='today';OPEN=null;MORE=false;SHOWTEXT=false;render();toTop();}
 var SETUP2=false;
 function setup2(){
-  app.innerHTML='<div class="card"><p style="margin:0"><button class="lnk" id="s2b">‹ Back</button></p><h1>What else is part of your morning?</h1><p class="soft">Step 2 of 2. Pick any you already read, or none.</p><div id="dev">'+appLists()+'</div>'+'<button class="primary big" id="s2go" style="margin-top:14px">Start my morning</button></div>';
+  app.innerHTML='<div class="card"><p style="margin:0"><button class="lnk" id="s2b">‹ Back</button></p><h1>What else is part of your morning?</h1><p class="soft">Step 2 of 2. Pick any you already read, or none.</p><div id="dev">'+appLists()+'</div>'+'<div class="applist" id="own"><p style="margin:0 0 4px"><b>Add your own</b></p>'+S.tiles.map(function(t,i){return '<div class="row" style="align-items:center;margin-bottom:8px"><span style="flex:1;min-width:0;word-break:break-word">✓ <b>'+esc(tileName(t))+'</b></span><button data-rm="'+i+'">Remove</button></div>';}).join('')+ownForm()+'</div>'+'<button class="primary big" id="s2go" style="margin-top:14px">Start my morning</button></div>';
   bindWhy();
   [].forEach.call(app.querySelectorAll('#dev button[data-s]'),function(b){b.onclick=function(){var i=S.apps.indexOf(b.dataset.s);i<0?S.apps.push(b.dataset.s):S.apps.splice(i,1);saveState();var y=window.pageYOffset;setup2();window.scrollTo(0,y);};});
+  function again(){var y=window.pageYOffset;setup2();window.scrollTo(0,y);}
+  bindOwn(again);
+  [].forEach.call(app.querySelectorAll('#own [data-rm]'),function(b){b.onclick=function(){S.tiles.splice(+b.dataset.rm,1);saveState();again();};});
   document.getElementById('s2b').onclick=function(){SETUP2=false;setup();toTop();};
-  document.getElementById('s2go').onclick=function(){SETUP2=false;finishSetup();};
+  var warned=false;
+  document.getElementById('s2go').onclick=function(){
+    /* typed but never tapped Add it: add it for them, or say once what is missing */
+    var n=document.getElementById('tl1').value.trim(), u=document.getElementById('tu').value.trim();
+    if(n||u){ var good=knownApp(n,u)||(u&&cleanAddress(u)); if(good||!warned){ warned=true; document.getElementById('tt').click(); if(!good) return; } }
+    SETUP2=false;finishSetup();};
 }
 function setup(){
   nav.className='hide';
