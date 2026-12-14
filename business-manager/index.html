@@ -48,6 +48,14 @@
   .small{ font-size:13.5px; }
   .big{ font-size:30px; font-weight:850; letter-spacing:-.01em; line-height:1.1; }
   .brief p{ margin:0 0 6px; font-size:16.5px; line-height:1.45; } .brief .chip{ min-height:36px; padding:4px 12px; }
+  .trCard{ position:fixed; left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)); z-index:9500; background:#14202E; color:#fff; border:2px solid #E8B64A; border-radius:16px; padding:12px 14px; box-shadow:0 8px 30px rgba(0,0,0,.5); max-width:560px; margin:0 auto; }
+.trCard.up{ bottom:auto; top:calc(10px + env(safe-area-inset-top)); }
+.trTop{ display:flex; justify-content:space-between; gap:8px; font-size:13px; color:#E8B64A; font-weight:700; }
+.trSay{ font-size:18px; line-height:1.35; margin:8px 0 10px; }
+.trBtns{ display:flex; gap:8px; } .trBtns .btn{ flex:1; min-height:46px; font-size:16px; }
+.trNote{ font-size:12px; opacity:.75; margin:8px 0 0; text-align:center; }
+#trHole{ position:fixed; pointer-events:none; z-index:9000; border-radius:12px; border:3px solid #E8B64A; box-shadow:0 0 0 9999px rgba(0,0,0,.72); transition:all .15s; }
+.snapbtn{ min-height:54px; font-size:17px; margin-bottom:10px; }
   .talkbtn{ min-height:60px; font-size:18px; margin-bottom:10px; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   .daytexts{ margin:0 0 10px; }
   .alerts{ background:#FFF6E5; border-color:#E8C987; } .alerts .alert1{ border-top:1px solid #EBD9B0; padding-top:8px; margin-top:8px; } .alerts .alert1 p{ margin:0 0 6px; font-size:16px; line-height:1.4; } .alerts .btns .btn{ min-height:42px; } .daytexts .btn{ flex:1 1 30%; padding:8px 6px; font-size:15px; }
@@ -291,7 +299,7 @@
   <button data-go="money"><span class="e">💵</span>Money</button>
   <button data-go="more"><span class="e">⚙️</span>More</button>
 </nav>
-<p class="foot noprint" id="bmVer">My Business Organizer v3.2 · 2026-12-04</p>
+<p class="foot noprint" id="bmVer">My Business Organizer v3.5 · 2026-12-14</p>
 <div id="bmPrint"></div>
 <script>
 /* My Business Organizer — one simple app for a one-truck trade business.
@@ -317,7 +325,7 @@ var S = null, preview = false;   /* preview: the tour is showing the example bus
 var KE = /\/business-manager-ke(\/|$)/.test(location.pathname) || /[?&]region=ke\b/.test(location.search);
 function L(us, ke){ return KE ? ke : us; }
 var TAXN = L('Sales tax', 'VAT'), CUR = L('$', 'KES'), TRIPMIN = L(300, 5000);
-var VER = 'v3.3 · 2026-12-09';
+var VER = 'v3.5 · 2026-12-14';
 /* Prices (membership model, Jerry 10 Oct 2026 — matches the business shelf page): quotes only $49 a year, the full
    office $149 a year; the $49 counts toward it, so the upgrade is $100 a year more. Founding members: first year free,
    then half price. Change them here only. No payment gates while testing — nobody pays. */
@@ -512,6 +520,7 @@ function render(){
   $('backBtn').hidden = !!TABS[r] || setupMode;
   window.scrollTo(0, 0);
   if(after) try{ after(); }catch(e){ console.error(e); }
+  if(TR) setTimeout(trFind, 30);
 }
 window.addEventListener('hashchange', render);
 
@@ -551,6 +560,7 @@ VIEWS.home = function(){
   h.push(textRow());
   h.push(alertsCard());
   h.push(talkButton());
+  if(F('expenses') || F('materials')) h.push(snapBtn('btn full snapbtn', '📸 Snap a receipt — sort it later') + ((S.snaps || []).length ? '' : '<p class="hint" style="margin:-2px 4px 12px;text-align:center">One tap, no questions. Sort them later, all at once.</p>'));
   if(!fresh) h.push(liveCards());
   h.push(pinTiles());
   if(F('schedule')){
@@ -582,6 +592,7 @@ function needs(){
     if(F('estimates') && j.status === 'new' && (daysBetween(j.created, t) >= 1 || j.said)) out.push({ em:'📝', t:(j.said && j.items && j.items.length ? 'Draft estimate ready for ' : 'Send ') + c.name + (j.said && j.items && j.items.length ? '' : ' a price'), s:j.title + (j.said ? ' · you said it' : ''), a:'Estimate', go:"BM.go('job/" + j.id + "')", k:3 });
     if(F('schedule') && j.status === 'approved' && !j.date) out.push({ em:'📅', t:'Put ' + c.name + ' on the schedule', s:j.title + ' was approved', a:'Schedule', go:"BM.go('job/" + j.id + "')", k:3 });
   });
+  if((S.snaps || []).length) out.push({ em:'🧾', t:S.snaps.length + ' receipt' + (S.snaps.length > 1 ? 's' : '') + ' to sort', s:'Snapped in a hurry — the phone reads them, you check and save', a:'Sort', go:"BM.go('snaps')", k:1 });
   if(F('todos')) soonTodos(7).forEach(function(td){ var late = effDue(td) < t; out.push({ em:TCAT[td.cat] || '📌', t:td.text, s:dueText(td) + (td.repeat && td.repeat !== 'none' ? ' · repeats' : ''), a:late ? 'Late' : 'Due', go:"BM.go('todo')", k:late ? 0 : 2 }); });
   return out.sort(function(a, b){ return a.k - b.k; });
 }
@@ -2426,7 +2437,7 @@ VIEWS.receipt = function(){
   return receiptReview();
 };
 function receiptStart(){
-  var h = '<div class="card"><b>📸 Take a picture of the receipt</b><p class="muted small" style="margin:4px 0 10px">Lay it flat in good light and fill the screen with it. The phone reads it for you, then you say which job each item is for.</p>'
+  var h = (F('expenses') || F('materials') ? snapBtn('btn full', '⚡ In a hurry? Snap it now, sort it later') + ((S.snaps || []).length ? '<button class="btn sm full" style="margin:6px 0 10px" onclick="BM.go(\'snaps\')">🧾 Receipts to sort (' + S.snaps.length + ')</button>' : '<div style="height:10px"></div>') : '') + '<div class="card"><b>📸 Take a picture of the receipt</b><p class="muted small" style="margin:4px 0 10px">Lay it flat in good light and fill the screen with it. The phone reads it for you, then you say which job each item is for.</p>'
     + '<label class="btn main full">📸 Take a picture<input type="file" accept="image/*" capture="environment" hidden onchange="BM.rcPhoto(this)"></label>'
     + '<label class="btn full" style="margin-top:8px">🖼️ Pick a photo I already took<input type="file" accept="image/*" hidden onchange="BM.rcPhoto(this)"></label>'
     + '<div id="ocrMsg" class="hint" hidden></div></div>';
@@ -2442,6 +2453,10 @@ async function rcPhoto(inp){
   var msg = $('ocrMsg'); msg.hidden = false; msg.textContent = 'Saving the photo…';
   var blob = await shrink(f).catch(function(){ return f; }), pid = 'rc_' + uid();
   try{ await putFile(pid, blob); }catch(e){ pid = ''; }
+  await rcRead(f, blob, pid, msg);
+}
+/* the reading part, shared by a fresh photo and a snap from the pile */
+async function rcRead(f, blob, pid, msg, snap){
   var text = '';
   try{
     msg.textContent = 'Getting the receipt reader ready (first time takes a moment)…';
@@ -2455,8 +2470,39 @@ async function rcPhoto(inp){
   var img = '';
   try{ img = await new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(String(fr.result).split(',')[1] || ''); }; fr.onerror = function(){ res(''); }; fr.readAsDataURL(blob); }); }catch(e){}
   if(blob && blob.type !== 'image/jpeg') img = '';   /* the AI door takes JPEG, PNG or WebP — never an iPhone's HEIC straight from the camera */
-  startReceipt(text, pid, 'photo'); if(RC){ RC.img = img; render(); }
+  startReceipt(text, pid, 'photo'); if(RC){ RC.img = img; if(snap) RC.snap = snap; render(); }
 }
+/* ── v3.4 · Snap now, sort later (Jerry, 14 Dec: the guy in the truck "that is in a hurry that loses things" — "quick take a picture
+   of the receipt and finish it later? I do."). One tap takes the picture and asks nothing; it goes into a pile. Later, the pile is
+   gone through one receipt at a time: the phone reads each photo and fills in what it can, the person checks it and saves, and the
+   next one comes up. The photos stay on this phone. ── */
+async function snapTake(inp){
+  if(TR){ try{ inp.value = ''; }catch(e){} toast('Practice — on a real day this photo goes in your pile'); return; }
+  var f = inp && inp.files && inp.files[0]; try{ inp.value = ''; }catch(e){} try{ closeSheet(); }catch(e){} if(!f) return;
+  var blob = await shrink(f).catch(function(){ return f; }), pid = 'rc_' + uid();
+  try{ await putFile(pid, blob); }catch(e){ alert('That photo couldn’t be saved on this phone. Try again, or take it with “📸 Receipt”.'); return; }
+  (S.snaps = S.snaps || []).push({ id:uid(), photo:pid, date:today(), at:Date.now() }); save(); render();
+  var n = S.snaps.length; toast('📸 Saved to your pile — ' + n + ' to sort later');
+}
+function snapBtn(cls, label){ return '<label class="' + cls + '">' + label + '<input type="file" accept="image/*" capture="environment" hidden onchange="BM.snapTake(this)"></label>'; }
+VIEWS.snaps = function(){
+  setHead('Receipts to sort', (S.snaps || []).length + ' in the pile');
+  var P = (S.snaps || []).slice().sort(function(a, b){ return a.at - b.at; });
+  if(!P.length) return '<div class="empty"><div class="em">✅</div>Nothing to sort. Every receipt is filed.</div>' + snapBtn('btn main full', '📸 Snap a receipt');
+  setTimeout(snapThumbs, 0);
+  return '<div class="card"><b>Snapped in a hurry? Sort them here.</b><ol style="margin:6px 0 0;padding-left:22px"><li>Tap <b>Sort the next one</b>.</li><li>The phone reads the receipt and fills in what it can.</li><li>Check it, pick the job, tap <b>Save</b>. The next one comes up.</li></ol></div>'
+    + '<button class="btn main full" style="margin-bottom:10px" onclick="BM.snapSort()">▶ Sort the next one (' + P.length + ' left)</button>'
+    + '<div class="phs">' + P.map(function(x){ return '<div class="ph"><img data-snap="' + x.photo + '" alt="Receipt photo, ' + esc(fd(x.date)) + '"><div class="small muted" style="margin-top:4px">' + esc(fd(x.date)) + '</div><button class="px" aria-label="Throw this photo away" onclick="BM.snapDel(\'' + x.id + '\')">🗑</button></div>'; }).join('') + '</div>'
+    + snapBtn('btn full', '📸 Snap another');
+};
+async function snapThumbs(){ var im = document.querySelectorAll('img[data-snap]'); for(var i = 0; i < im.length; i++){ try{ var b = await getFile(im[i].getAttribute('data-snap')); if(b) im[i].src = URL.createObjectURL(b); }catch(e){} } }
+async function snapSort(id){
+  var P = (S.snaps || []).slice().sort(function(a, b){ return a.at - b.at; }), x = id ? P.filter(function(y){ return y.id === id; })[0] : P[0]; if(!x) return go('snaps');
+  var blob = await getFile(x.photo); if(!blob){ S.snaps = S.snaps.filter(function(y){ return y.id !== x.id; }); save(); alert('That photo isn’t on this phone any more — it’s been taken off the pile.'); return render(); }
+  RC = null; go('receipt'); var m = $('ocrMsg'); if(m){ m.hidden = false; m.textContent = 'Reading the receipt from your pile…'; }
+  await rcRead(blob, blob, x.photo, m || document.createElement('div'), x.id);
+}
+function snapDel(id){ var x = (S.snaps || []).filter(function(y){ return y.id === id; })[0]; if(!x || !confirm('Throw this photo away? It isn’t filed anywhere yet.')) return; delFile(x.photo); S.snaps = S.snaps.filter(function(y){ return y.id !== id; }); save(); render(); }
 /* v2.0.4 (21 Nov, Jerry's Menards receipt read as one wrong line and a total of -$174.39). The reader was given the
    photo already shrunk for saving, so small receipt print was a few pixels high. It now reads the full photo, cleaned
    up: grey, contrast stretched so faint thermal print goes dark, and sized to about 2,000 px across. */
@@ -2589,7 +2635,8 @@ function destOptions(sel, withSplit){
 function destName(to){ if(!to) return 'Not picked'; if(to.indexOf('job:') === 0){ var j = job(to.slice(4)); return j ? j.title : 'a job'; } return { tools:'Shop tools', supplies:'Shop supplies', personal:'Personal', split:'Split' }[to] || to; }
 function rcSums(){ var items = r2(RC.lines.reduce(function(a, l){ return a + num(l.amount); }, 0)), tax = num(RC.tax); return { items:items, tax:tax, total:r2(items + tax) }; }
 function receiptReview(){
-  var s = rcSums(), h = '';
+  var s = rcSums(), h = '', left = RC.snap ? (S.snaps || []).length - 1 : -1;
+  if(left >= 0) h += '<div class="banner demo">🧾 From your pile. Check it, pick the job, Save.' + (left ? ' <b>' + left + ' more</b> after this one.' : ' This is the last one.') + '</div>';
   h += '<div class="card"><div class="two"><div><label class="f" for="rcV" style="margin-top:0">Store</label><input class="i" id="rcV" value="' + esc(RC.vendor) + '" onchange="BM.rcSet(\'vendor\',this.value)" placeholder="' + L('Home Depot', 'e.g. Nakuru Hardware') + '"></div><div><label class="f" for="rcD" style="margin-top:0">Date</label><input class="i" type="date" id="rcD" value="' + esc(RC.date) + '" onchange="BM.rcSet(\'date\',this.value)"></div></div>'
     + (RC.photo ? '<button class="btn sm" style="margin-top:8px" onclick="BM.showPhoto(\'' + RC.photo + '\')">📸 See the photo</button>' : '') + '</div>';
   h += '<div class="card"><label class="f" for="rcM" style="margin-top:0">Most of this is for</label><select class="i" id="rcM" onchange="BM.rcMost(this.value)">' + destOptions(RC.most, false) + '</select><p class="hint">Then change just the items that go somewhere else — a tool for the shop, a snack that’s personal, or a split between two jobs.</p></div>';
@@ -2659,9 +2706,11 @@ function rcSave(){
   });
   (S.receipts = S.receipts || []).push(rec);
   if(num(RC.markup) !== num(S.biz.markup)) S.biz.markup = num(RC.markup);
+  var fromSnap = RC.snap; if(fromSnap) S.snaps = (S.snaps || []).filter(function(y){ return y.id !== fromSnap; });
   RC = null; save();
   var where = Object.keys(groups).map(function(to){ return destName(to); }).join(', ');
-  toast('Saved ' + money(rec.total) + ' → ' + where); go('rcpt/' + rec.id);
+  toast('Saved ' + money(rec.total) + ' → ' + where + (fromSnap && (S.snaps || []).length ? ' · ' + S.snaps.length + ' left in the pile' : ''));
+  if(fromSnap) return go('snaps'); go('rcpt/' + rec.id);
 }
 function rcAI(){
   var photo = !!RC.img;
@@ -3010,7 +3059,7 @@ VIEWS.more = function(){
     + (F('todos') ? o("BM.go('todo')", '📝', 'To-do & due dates', openTodos().length + ' open' + (soonTodos(7).length ? ' · ' + soonTodos(7).length + ' due this week' : '')) : '');
   if(QM()) h += '<h2>My Business Organizer</h2>' + o("BM.go('upgrade')", '🧰', 'Turn on the rest of My Business Organizer', L('Invoices with a Pay now link, expenses, profit, schedule — ' + PRICE.upgrade + ' more (nothing while we’re testing), your quotes come with you', 'Invoices with your M-Pesa details, expenses, profit, schedule — your quotes come with you'));
   if(qqHas()) h += '<h2>Quick Quote</h2>' + o("BM.qqImport()", '📥', 'Bring over my Quick Quote prices and quotes', qqImported() ? 'Brought over ' + fd(S.imports.qq.at) + ' — tap again to pick up anything new' : 'Your price list, saved estimates, signatures and photos — nothing to retype');
-  h += '<h2>Help</h2>' + (hasAI() ? o('djAI.choose()', '✨', 'Your AI helper', (djAI.which() ? 'Using ' + djAI.which() : 'Pick the AI you use') + ' — writes messages, drafts prices, reviews jobs') : '')
+  h += '<h2>Help</h2>' + o("BM.go('train')", '🎓', 'Train me', 'Short lessons: every screen and button, on a pretend business') + (hasAI() ? o('djAI.choose()', '✨', 'Your AI helper', (djAI.which() ? 'Using ' + djAI.which() : 'Pick the AI you use') + ' — writes messages, drafts prices, reviews jobs') : '')
     + o("BM.redoSetup()", '🗣️', 'Answer the setup questions again', QM() ? 'Changes how your quotes are priced' : 'Re-picks what the app shows you')
     + o('BM.tour()', '🎬', 'Show me how it works', 'The 30-second walkthrough, any time');
   h += '<h2>Your data</h2>' + o("BM.backup()", '💾', 'Back up', 'Download everything to a file — do this monthly') + '<label class="opt"><span class="e">📂</span><span class="grow">Restore from a backup<small>Replaces what’s on this phone</small></span><input type="file" accept=".json,application/json" hidden onchange="BM.restore(this)"></label>'
@@ -3098,9 +3147,9 @@ function delCrew(i){ if(!confirm('Remove ' + (S.crew[i].name || 'this person') +
 function addCrew(){ S.crew.push({ id:uid(), name:'', rate:'' }); save(); render(); }
 function setChan(c){ S.msg.channel = c; save(); render(); }
 function saveMsg(){ S.biz.reviewLink = $('rL').value.trim(); save(); toast('Saved'); go('more'); }
-function backup(){ download('business-manager-backup-' + today() + '.json', JSON.stringify(S, null, 1), 'application/json'); S.lastBackup = today(); save(); }
-function restore(inp){ var f = inp.files && inp.files[0]; if(!f) return; var r = new FileReader(); r.onload = function(){ try{ var d = JSON.parse(r.result); if(!d || !d.v || !d.biz) throw 0; if(!confirm('Replace everything on this phone with the backup from ' + (d.lastBackup || 'that file') + '?')) return; localStorage.setItem(KEY, JSON.stringify(d)); S = load(); preview = false; go('home'); toast('Restored'); }catch(e){ alert('That doesn’t look like a My Business Organizer backup.'); } }; r.readAsText(f); }
-function wipe(){ if(!confirm('Erase all your customers, jobs, invoices and expenses on this phone?')) return; if(!confirm('Last check — this can’t be undone. Erase everything?')) return; try{ localStorage.removeItem(KEY); indexedDB.deleteDatabase('bizmgr_files'); }catch(e){} S = null; preview = false; go('welcome'); }
+function backup(){ if(trBusy()) return; download('business-manager-backup-' + today() + '.json', JSON.stringify(S, null, 1), 'application/json'); S.lastBackup = today(); save(); }
+function restore(inp){ if(trBusy()) return; var f = inp.files && inp.files[0]; if(!f) return; var r = new FileReader(); r.onload = function(){ try{ var d = JSON.parse(r.result); if(!d || !d.v || !d.biz) throw 0; if(!confirm('Replace everything on this phone with the backup from ' + (d.lastBackup || 'that file') + '?')) return; localStorage.setItem(KEY, JSON.stringify(d)); S = load(); preview = false; go('home'); toast('Restored'); }catch(e){ alert('That doesn’t look like a My Business Organizer backup.'); } }; r.readAsText(f); }
+function wipe(){ if(trBusy()) return; if(!confirm('Erase all your customers, jobs, invoices and expenses on this phone?')) return; if(!confirm('Last check — this can’t be undone. Erase everything?')) return; try{ localStorage.removeItem(KEY); indexedDB.deleteDatabase('bizmgr_files'); }catch(e){} S = null; preview = false; go('welcome'); }
 
 /* ── the setup interview ── */
 var SU = null;
@@ -3233,7 +3282,7 @@ function finishSetup(){
   return h;
 }
 function suDone(){ S.setup.done = true; S.setup.demo = false; S.setup.at = today(); if(!S.mode) S.mode = URLMODE || 'full'; SU = null; preview = false; save(); go('home');   /* v2.10: the Start here card on Today says what to do first, so no tip floats over it */ }
-function redoSetup(){ SU = { i:0, said:[] }; preview = false; go('setup'); }
+function redoSetup(){ if(trBusy()) return; SU = { i:0, said:[] }; preview = false; go('setup'); }
 
 /* ── the example business (for the tour and for playing) ── */
 function makeDemo(){
@@ -3348,12 +3397,143 @@ function makeDemoKE(){
   d.seq = { job:1010, inv:2007 };
   return d;
 }
-function keepDemo(){ S = makeDemo(); if(URLMODE) S.mode = URLMODE; preview = false; save(); go('home'); }
-function fresh(){
+function keepDemo(){ if(trBusy()) return; S = makeDemo(); if(URLMODE) S.mode = URLMODE; preview = false; save(); go('home'); }
+function fresh(){ if(trBusy()) return;
   if(S && S.setup.done && !S.setup.demo && !confirm('Start a new business from scratch? What’s on this phone now will be erased.')) return;
   try{ localStorage.removeItem(KEY); }catch(e){} S = blank(); preview = false; SU = null; go('setup');
 }
 function tourShow(h){ if(!S || !S.setup.done){ S = makeDemo(); if(URLMODE) S.mode = URLMODE; preview = true; } closeSheet(); if(location.hash === '#' + h) render(); else location.hash = h; }
+
+/* ══ Train me (v3.5 · 14 Dec 2026) ═════════════════════════════════════════════════════════════════════
+   Jerry asked for a walk-through that shows every screen, feature and option, for a man in a truck who is
+   in a hurry. Each lesson runs on the example business: the real book is put aside (TR.real), the example
+   is loaded with preview on so nothing saves, and the real book comes back on Stop. Each step opens a
+   screen, rings one real button and says in plain words what it does. Lessons finished are ticked in
+   bizmgr_train_v1, which lives apart from the book. Anything that would erase, restore or overwrite the
+   book is refused while a lesson is running (trBusy). */
+var TR = null, TRK = 'bizmgr_train_v1';
+var LESSONS = [
+  { id:'today', em:'🏠', t:'Today — your day at a glance', qq:0, s:[
+    { go:'home', sel:'#tdPilot', say:'This line is your whole day in one sentence: jobs today, who owes you, and bills coming up.' },
+    { go:'home', sel:'#tdRead', say:'Your day card. Tap 🔊 Read it to me and it reads your day out loud while you drive.' },
+    { go:'home', sel:'#tdTexts', say:'One tap texts your customer: running late, on my way, or done. No typing while you drive.' },
+    { go:'home', sel:'#tdNeeds', say:'“Needs you” is the app’s list of what to do next: late money, jobs to bill, quotes to chase. Work it from the top.' },
+    { go:'home', sel:'nav.tabs', say:'The four tabs at the bottom take you everywhere. The ＋ in the middle adds anything, from any screen.' } ] },
+  { id:'hurry', em:'⚡', t:'In a hurry — talk or snap', qq:0, s:[
+    { go:'home', sel:'#tdTalk', say:'Tap and talk. Say “new job for Sarah, leaky faucet, Tuesday” and it fills in the job for you.' },
+    { go:'home', sel:'.snapbtn', say:'Receipt in your hand? Snap it. It goes in a pile and you sort it tonight, so it doesn’t get lost in the truck.' },
+    { go:'snaps', sel:'#main .empty, #main .card', say:'Your pile lives here. When you have five minutes, tap Sort the next one and the phone reads the receipt for you.' },
+    { go:'home', sel:'[onclick="BM.addExpense()"]', say:'Bought gas or a part with no receipt? ⛽ Expense adds it in a few seconds.' } ] },
+  { id:'newjob', em:'➕', t:'Write down a new job', qq:1, s:[
+    { go:'home', sel:'nav.tabs button.plus', say:'The ＋ button. Tap it from any screen to start a job, add a customer or log a cost.' },
+    { go:'newjob', sel:'#jc', say:'Pick the customer, or tap a name just below. Someone new? Choose New customer and type their name and phone.' },
+    { go:'newjob', sel:'#jtChips', say:'What’s the job? Tap one of your old jobs to copy it, or type a few words of your own.' },
+    { go:'newjob', sel:'[onclick="BM.saveNewJob()"]', say:'Save job. That’s all it takes. The price and the date can come later.' } ] },
+  { id:'price', em:'🏷️', t:'Price the job', qq:1, s:[
+    { go:'job/j3', sel:'#priceCard', say:'Every job has a price card. Each line is one thing you’ll do and what it costs.' },
+    { go:'job/j3', sel:'[onclick="BM.draftLocal(\'j3\')"]', say:'Tap ⚡ and it prices the job from your own price list. The same prices every time, no guessing.' },
+    { go:'job/j3', sel:'[onclick="BM.addItem(\'j3\')"]', say:'➕ Add item puts in a line by hand, for anything that isn’t on your list.' },
+    { go:'job/j3', sel:'#priceCard .tier', say:'Good, Better, Best: give the customer three choices. Tap one to change what’s in it.' },
+    { go:'prices', sel:'#plist', say:'Your price list. Fix a price here once and every quote after uses it.' } ] },
+  { id:'send', em:'📨', t:'Send the quote', qq:1, s:[
+    { go:'job/j3', sel:'#qn', say:'One friendly sentence for the customer, like “Thanks for calling — here’s what we talked about.”' },
+    { go:'job/j3', sel:'[onclick="BM.previewEst(\'j3\')"]', say:'👀 Preview shows exactly what the customer will see. Look before you send.' },
+    { go:'job/j3', sel:'[onclick="BM.sendEstimate(\'j3\')"]', say:'Send it. It goes by text or email with a link they open on their phone.' },
+    { go:'home', sel:'[onclick="BM.followUp(\'j3\')"]', say:'If they go quiet, it shows up in Needs you. One tap sends a friendly nudge.' } ] },
+  { id:'sign', em:'✍️', t:'Get it signed', qq:1, s:[
+    { go:'job/j3', sel:'[onclick="BM.signHere(\'j3\')"]', say:'Standing with them? Hand them your phone and they sign with a finger.' },
+    { go:'job/j3', sel:'#main .btn.full.main', say:'They said yes on the phone? Tap They said yes. The job moves on to the next step.' },
+    { go:'job/j3', sel:'#priceCard', say:'From the link, they can pick an option and sign it themselves. You’ll see it here when they do.' } ] },
+  { id:'sched', em:'📅', t:'Put it on the schedule', qq:0, s:[
+    { go:'job/j3', sel:'#sd', say:'Put a day on the job here, and a time next to it.' },
+    { go:'job/j4', sel:'[onclick="BM.ics(\'j4\')"]', say:'📅 Add to my calendar puts the job in your phone’s own calendar, address and all.' },
+    { go:'sched', sel:'#main .card.tap', say:'The schedule: every job by day, starting today. Tap one to open it.' },
+    { go:'job/j1', sel:'[onclick="BM.update(\'j1\',\'onway\')"]', say:'On the day, 🚚 On my way texts the customer for you.' } ] },
+  { id:'bill', em:'🧾', t:'Bill a finished job', qq:0, s:[
+    { go:'home', sel:'.need[onclick="BM.go(\'job/j4\')"]', say:'When a job is done, it shows up in Needs you so it can’t slip by.' },
+    { go:'job/j4', sel:'#main .btn.full.main', say:'The big button is always your next step. Here it’s Bill it, with the amount on it.' },
+    { go:'job/j4', sel:'[onclick="BM.newInvoice(\'j4\',\'deposit\')"]', say:'Big job? Ask for a deposit before you start, or bill part of it as you go.' } ] },
+  { id:'paid', em:'💵', t:'Get paid', qq:0, s:[
+    { go:'money', sel:'[onclick="BM.go(\'inv/v3\')"]', say:'The Money tab shows who owes you. Late ones are at the top.' },
+    { go:'inv/v3', sel:'[onclick="BM.remind(\'v3\')"]', say:'One tap sends a polite reminder. The app writes it for you.' },
+    { go:'inv/v3', sel:'[onclick="BM.payment(\'v3\')"]', say:'Got paid? Record a payment. When it’s paid in full, the job closes itself.' },
+    { go:'inv/v3', sel:'[onclick="BM.previewInv(\'v3\')"]', say:'See what they see: the bill, with how to pay you on it.' } ] },
+  { id:'receipts', em:'📸', t:'Receipts', qq:0, s:[
+    { go:'receipt', sel:'#main label.btn.main', say:'Take a picture of the receipt. It reads the store, the date and the total for you.' },
+    { go:'receipt', sel:'#main label.btn', say:'In a hurry? Snap it now and sort it later. It waits in your pile.' },
+    { go:'receipt', sel:'[onclick="BM.rcManual()"]', say:'Can’t read it? Type it in yourself. Then pick the job it was for, so you know what each job really made.' } ] },
+  { id:'costs', em:'🧮', t:'Expenses and profit', qq:0, s:[
+    { go:'expenses', sel:'#main .card.tap', say:'Everything you’ve spent, newest first. Tap one to fix it.' },
+    { go:'expenses', sel:'#main .chip', say:'Look at this month, last month, or the whole year.' },
+    { go:'money', sel:'#main .card.tap[onclick^="BM.go(\'job/"]', say:'Each job shows what you charged and what you kept. That’s your real profit, job by job.' } ] },
+  { id:'bank', em:'🏦', t:'Bank statements', qq:0, s:[
+    { go:'money', sel:'[onclick="BM.go(\'import\')"]', say:'Import statement brings in your bank’s file, so no cost is missed.' },
+    { go:'import', sel:'#main label.btn.main', say:'Choose the PDF, Excel or CSV from your bank. Do one month at a time, start to finish, then the next.' },
+    { go:'import', sel:'[onclick="BM.readPaste()"]', say:'Or paste the lines in. It sorts each one, and next month it remembers how you sorted them.' } ] },
+  { id:'acct', em:'📦', t:'The report for your accountant', qq:0, s:[
+    { go:'money', sel:'[onclick="BM.go(\'export\')"]', say:'At tax time, tap For my accountant.' },
+    { go:'export', sel:'[onclick^="BM.go(\'pl/"]', say:'Profit & Loss: one page with what came in, what went out and what you kept.' },
+    { go:'export', sel:'[onclick^="BM.exp(\'qbo\'"]', say:'Lists your accountant can load straight into QuickBooks or Xero.' },
+    { go:'more', sel:'[onclick="BM.backup()"]', say:'Everything lives only on this phone. Back it up once a month, so a lost phone doesn’t lose your business.' } ] }
+];
+function trList(){ return LESSONS.filter(function(l){ return !QM() || l.qq; }); }
+function trDone(){ try{ return JSON.parse(localStorage.getItem(TRK) || '{}') || {}; }catch(e){ return {}; } }
+function trBusy(){ if(!TR) return false; toast('You’re in a practice lesson — tap ✕ Stop first'); return true; }
+VIEWS.train = function(){
+  setHead('Train me', 'Short lessons on the example business');
+  var d = trDone(), L = trList(), n = L.filter(function(l){ return d[l.id]; }).length;
+  return '<div class="card"><b>Learn it one job at a time.</b><p style="margin:6px 0 0">Each lesson takes about a minute. It opens the screen, rings the button, and tells you what it does. It runs on a pretend business, so nothing you tap changes yours.</p></div>'
+    + '<p class="small muted" style="margin:0 4px 8px">' + n + ' of ' + L.length + ' done</p>'
+    + L.map(function(l){ var i = LESSONS.indexOf(l); return '<button class="opt" onclick="BM.trStart(' + i + ')"><span class="e">' + l.em + '</span><span class="grow">' + l.t + '<small>' + l.s.length + ' steps' + (d[l.id] ? ' · ✓ done' : '') + '</small></span>' + (d[l.id] ? '✓' : '›') + '</button>'; }).join('');
+};
+function trStart(i){
+  if(!LESSONS[i]) return;
+  if(!TR){ TR = { real:S, prev:preview, back:location.hash.replace(/^#/, '') || 'home' }; S = makeDemo(); if(URLMODE) S.mode = URLMODE; preview = true; }
+  TR.l = i; TR.s = 0; closeSheet(true); trShow();
+}
+function trShow(){
+  var L = LESSONS[TR.l], st = L.s[TR.s], c = $('trCard');
+  if(!c){ c = document.createElement('div'); c.id = 'trCard'; c.className = 'trCard'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-live', 'polite'); document.body.appendChild(c); }
+  c.innerHTML = '<div class="trTop"><span>' + L.em + ' ' + L.t + '</span><span>Step ' + (TR.s + 1) + ' of ' + L.s.length + '</span></div>'
+    + '<p class="trSay">' + st.say + '</p>'
+    + '<div class="trBtns"><button class="btn sm" onclick="BM.trStep(-1)"' + (TR.s ? '' : ' disabled') + '>‹ Back</button><button class="btn sm" onclick="BM.trStop()">✕ Stop</button><button class="btn sm main" onclick="BM.trStep(1)">' + (TR.s === L.s.length - 1 ? 'Finish ✓' : 'Next ›') + '</button></div>'
+    + '<p class="trNote">Practice — nothing you do here is saved.</p>';
+  trUnhi(); closeSheet(true);
+  if(location.hash !== '#' + st.go) go(st.go); else trFind();
+}
+function trFind(){
+  if(!TR) return; var st = LESSONS[TR.l].s[TR.s], c = $('trCard'), k = 0, want = TR.l + ':' + TR.s; if(!c) return;
+  (function find(){
+    if(!TR || TR.l + ':' + TR.s !== want) return;
+    var el = document.querySelector(st.sel);
+    if(!el && ++k < 15) return setTimeout(find, 80);
+    if(!el){ c.classList.remove('up'); return; }
+    trUnhi(); el.classList.add('trHi');
+    if(getComputedStyle(el).position !== 'fixed'){ var r = el.getBoundingClientRect(); window.scrollTo(0, Math.max(0, window.scrollY + r.top - Math.max(90, window.innerHeight * 0.2))); }
+    var r2 = el.getBoundingClientRect();
+    var up = r2.bottom > window.innerHeight - c.offsetHeight - 12; c.classList.toggle('up', up); c.style.top = up ? (trTopBar() + 8) + 'px' : '';
+    trHole();
+  })();
+}
+function trUnhi(){ document.querySelectorAll('.trHi').forEach(function(e){ e.classList.remove('trHi'); }); var h = $('trHole'); if(h) h.remove(); }
+function trTopBar(){   /* the bottom of whatever bars are pinned to the top of the screen, so the lesson card sits below them */
+  var b = 0; [2, 40, 80, 110].forEach(function(y){ (document.elementsFromPoint(window.innerWidth / 2, y) || []).forEach(function(e){ if(e.closest('#trCard') || e.id === 'trHole') return; var p = getComputedStyle(e).position; if(p === 'fixed' || p === 'sticky'){ var r = e.getBoundingClientRect(); if(r.top <= 2 && r.bottom < window.innerHeight / 3) b = Math.max(b, r.bottom); } }); }); return b;
+}
+function trHole(){   /* a dimmed screen with a gold-ringed window over the button, drawn on top so no card or scroll box can clip it */
+  var el = document.querySelector('.trHi'), h = $('trHole'); if(!el || !TR){ if(h) h.remove(); return; }
+  if(!h){ h = document.createElement('div'); h.id = 'trHole'; document.body.appendChild(h); }
+  var r = el.getBoundingClientRect(), p = 5; h.style.left = (r.left - p) + 'px'; h.style.top = (r.top - p) + 'px'; h.style.width = (r.width + 2 * p) + 'px'; h.style.height = (r.height + 2 * p) + 'px';
+}
+window.addEventListener('scroll', function(){ if(TR) trHole(); }, { passive:true }); window.addEventListener('resize', function(){ if(TR) trHole(); });
+function trStep(d){
+  if(!TR) return; var L = LESSONS[TR.l];
+  if(d > 0 && TR.s === L.s.length - 1){ var m = trDone(); m[L.id] = 1; try{ localStorage.setItem(TRK, JSON.stringify(m)); }catch(e){} var nx = trList()[trList().indexOf(L) + 1]; trStop(); toast(nx ? '✓ Done. Next up: ' + nx.t : '✓ That’s every lesson. Well done!'); return; }
+  TR.s = Math.max(0, Math.min(L.s.length - 1, TR.s + d)); trShow();
+}
+function trStop(){
+  if(!TR) return; trUnhi(); var c = $('trCard'); if(c) c.remove(); closeSheet(true);
+  S = TR.real; preview = TR.prev; TR = null; go('train');
+}
 
 /* ══ Quick Quote inside My Business Organizer (v1.1 · 9 Oct 2026) ═══════════════════════════════════════
    The quote engine from Quick Quote v1.2, on My Business Organizer's own jobs and price list:
@@ -3673,10 +3853,10 @@ function startHere(){
   if(QM()) return '<div class="card" id="tdStart" style="border-width:2px"><b style="font-size:19px">👋 Start here</b><p style="margin:6px 0 10px">Your first step: <b>write your first quote.</b> Say who it’s for and what the job is, and the app prices it from your price list.</p>'
     + '<button class="btn main full" onclick="BM.go(\'newjob\')">➕ Write my first quote</button>'
     + '<p class="small muted" style="margin:10px 0 4px">Then:</p><ol style="margin:0;padding-left:22px"><li>Look it over and change any price.</li><li>Send it to the customer. They can sign on your phone or from a link.</li></ol>'
-    + '<button class="btn sm full" style="margin-top:10px" onclick="BM.go(\'prices\')">🏷️ First, check my price list</button></div>';
+    + '<button class="btn sm full" style="margin-top:10px" onclick="BM.go(\'prices\')">🏷️ First, check my price list</button>' + '<button class="btn sm full" style="margin-top:8px" onclick="BM.go(\'train\')">🎓 Show me how — short lessons</button></div>';
   return '<div class="card" id="tdStart" style="border-width:2px"><b style="font-size:19px">👋 Start here</b><p style="margin:6px 0 10px">Your first step: <b>add a job.</b> Say who it’s for and what they want done.</p>'
     + '<button class="btn main full" onclick="BM.go(\'newjob\')">➕ Add my first job</button>'
-    + '<p class="small muted" style="margin:10px 0 4px">Then, on that job:</p><ol style="margin:0;padding-left:22px">' + (F('estimates') ? '<li>Price it from your price list and send the quote.</li>' : '') + '<li>When the work is done, send the bill.</li><li>When they pay, mark it paid. Today shows who still owes you.</li></ol></div>';
+    + '<p class="small muted" style="margin:10px 0 4px">Then, on that job:</p><ol style="margin:0;padding-left:22px">' + (F('estimates') ? '<li>Price it from your price list and send the quote.</li>' : '') + '<li>When the work is done, send the bill.</li><li>When they pay, mark it paid. Today shows who still owes you.</li></ol>' + '<button class="btn sm full" style="margin-top:10px" onclick="BM.go(\'train\')">🎓 Show me how — short lessons</button></div>';
 }
 function homeQuotes(){
   var t = today(), h = [], hr = new Date().getHours(), m0 = t.slice(0, 7);
@@ -3824,9 +4004,9 @@ function plus(){
   sheet('<h3>Add something</h3>' + o("BM.go('newjob')", '🧰', 'New job', F('estimates') ? 'Then price it and send the estimate' : 'Who, what, when, how much')
     + o("BM.go('newcust')", '👤', 'New customer', '')
     + (F('todos') ? o('BM.editTodo()', '📝', 'To-do or reminder', L('Anything not tied to a job — taxes, the truck, an errand', 'Anything not tied to a job — KRA, the vehicle, an errand')) : '')
-    + (F('expenses') || F('materials') ? o('BM.newReceipt()', '📸', 'Receipt', 'Snap it or paste the email — then pick the job for each item') + o('BM.addExpense()', '⛽', 'Quick expense', L('Gas, a bill, anything without a receipt to scan', 'Fuel, a bill, anything without a receipt to scan')) : '')
+    + (F('expenses') || F('materials') ? '<label class="opt"><span class="e">⚡</span><span class="grow">Snap a receipt, sort later<small>One tap, no questions — it waits in your pile</small></span><input type="file" accept="image/*" capture="environment" hidden onchange="BM.snapTake(this)"></label>' + o('BM.newReceipt()', '📸', 'Receipt', 'Snap it or paste the email — then pick the job for each item') + o('BM.addExpense()', '⛽', 'Quick expense', L('Gas, a bill, anything without a receipt to scan', 'Fuel, a bill, anything without a receipt to scan')) : '')
     + (F('crew') ? (S.clock ? o('BM.clockOut()', '⏱', 'Clock out', '') : o('BM.clockPick()', '⏱', 'Clock in', '')) : '')
-    + (F('expenses') ? o("BM.go('import')", '📄', L('Import a bank or card statement', 'Import a bank or M-Pesa statement'), L('CSV from your bank’s website', 'CSV from your bank, or a copied M-Pesa statement')) : ''));
+    + (F('expenses') ? o("BM.go('import')", '📄', L('Import a bank or card statement', 'Import a bank or M-Pesa statement'), L('The PDF, Excel or CSV from your bank — several at once', 'CSV from your bank, or a copied M-Pesa statement')) : ''));
 }
 document.getElementById('tabs').addEventListener('click', function(e){ var b = e.target.closest('button'); if(!b) return; var g = b.getAttribute('data-go'); if(g === 'plus') plus(); else go(g); });
 document.getElementById('backBtn').addEventListener('click', back);
@@ -3940,7 +4120,7 @@ function itemThink(txt){
 window.BM = {
   _th:TH, twinHint:twinHint, useTwin:useTwin, pickCust:pickCust, jobThink:jobThink, pickTitle:pickTitle, expThink:expThink, pickVendor:pickVendor, hoursWho:hoursWho, todoThink:todoThink, itemThink:itemThink,
   go:go, back:back, closeSheet:closeSheet, relist:relist, guessCat:guessCat, _q:'', _cq:'',
-  talkSave:talkSave, talkAI:talkAI, talkJob:talkJob, talkKind:talkKind, suLeave:suLeave, toNeeds:toNeeds, pinAdd:pinAdd, pinSave:pinSave, pinDel:pinDel, pinOpen:pinOpen, impNoTwins:impNoTwins, talkAmbPick:talkAmbPick, talkSplit:talkSplit, talkField:talkField, talkMic:talkMic, talkStart:talkStart, talkPhoto:talkPhoto, talkPlan:talkPlan, talkOpen:talkOpen,
+  trStart:trStart, trStep:trStep, trStop:trStop, talkSave:talkSave, talkAI:talkAI, talkJob:talkJob, talkKind:talkKind, snapTake:snapTake, snapSort:snapSort, snapDel:snapDel, suLeave:suLeave, toNeeds:toNeeds, pinAdd:pinAdd, pinSave:pinSave, pinDel:pinDel, pinOpen:pinOpen, impNoTwins:impNoTwins, talkAmbPick:talkAmbPick, talkSplit:talkSplit, talkField:talkField, talkMic:talkMic, talkStart:talkStart, talkPhoto:talkPhoto, talkPlan:talkPlan, talkOpen:talkOpen,
   briefShow:briefShow, briefRead:briefRead, dayText:dayText, dtMin:dtMin, dtGo:dtGo,
   isSetUp:function(){ return !!(S && S.setup && S.setup.done); }, keepDemo:keepDemo, fresh:fresh, tourShow:tourShow, redoSetup:redoSetup,
   suPick:suPick, suMulti:suMulti, suForm:suForm, suSkip:suSkip, suBack:suBack, suAll:suAll, suDone:suDone,
@@ -3980,7 +4160,7 @@ if(S && S.setup.done && !S.setup.demo && S.jobs.length > 2 && (!S.lastBackup || 
 <script>
 /* the house welcome tour and start menu (see the dj-house script above) */
 /* v1.1: opened from a Quick Quote link (?mode=quotes), or a quotes-only book — the tour and menu say Quick Quote */
-window.DJ_OWNS = { k:['bizmgr_v1'], idb:['bizmgr_files'] };   /* v1.2: what the house "Start fresh" may erase — never Quick Quote's own dj_quickquote_v1 */
+window.DJ_OWNS = { k:['bizmgr_v1','bizmgr_train_v1'], idb:['bizmgr_files'] };   /* v1.2: what the house "Start fresh" may erase — never Quick Quote's own dj_quickquote_v1 */
 /* v1.4: the Kenya region (business-manager-ke/) gets its own words for the tour */
 var BMKE = window.BM_REGION === 'ke';
 var BMQ = /[?&]mode=quotes\b/.test(location.search) || (function(){ try{ return (JSON.parse(localStorage.getItem('bizmgr_v1') || '{}') || {}).mode === 'quotes'; }catch(e){ return false; } })();

@@ -1,5 +1,5 @@
 /* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='v2.0.1 · 2026-12-12';
+var DV_VERSION='v2.1.0 · 2026-12-13';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
@@ -8,7 +8,7 @@ function loadState(){
   if(Array.isArray(mem)) mem=null;
   if(!mem||typeof mem!=='object') mem={};
   var d={name:'',bible:'',apps:[],pace:'year',start:'',order:null,setupDone:false,tourDone:false,
-    checkins:{},tiles:[],journal:[],prayers:[],group:null,size:'normal',reminder:'06:30'};
+    checkins:{},tiles:[],journal:[],prayers:[],group:null,team:null,church:null,size:'normal',reminder:'06:30'};
   /* before the simpler screens: keep one untouched copy of what was here */
   try{ if(mem.setupDone&&!mem.v2s) localStorage.setItem('dv_state_before_simple',localStorage.getItem(DV_KEY)); }catch(e){}
   mem.v2s=1;
@@ -174,6 +174,7 @@ function importBackup(d){
     add('apps',String); add('tiles',function(t){ return JSON.stringify(t); });
     if(obj(d.checkins)){ if(!obj(S.checkins)) S.checkins={}; for(var c in d.checkins) if(d.checkins[c]) S.checkins[c]=d.checkins[c]; }
     if(d.group&&typeof d.group==='object'&&Array.isArray(d.group.members)&&Array.isArray(d.group.meetings)&&!(S.group&&((S.group.members||[]).length||(S.group.meetings||[]).length))) S.group=d.group;
+    if(obj(d.team)&&d.team.code){ if(!S.team) S.team=d.team; else if(S.team.code===d.team.code){ if(!S.team.key&&d.team.key) S.team.key=d.team.key; if(!(S.team.people||[]).length&&d.team.people) S.team.people=d.team.people; } } if(obj(d.was)&&!S.was) S.was=d.was; if(obj(d.church)&&!S.church) S.church=d.church;
     if(Array.isArray(d.order)) S.order=d.order;
     if(Array.isArray(d.seq)) S.seq=d.seq; if(obj(d.how)) S.how=d.how;
     ['showGroup','noPray','noWrite'].forEach(function(k){ if(typeof d[k]==='boolean') S[k]=d[k]; }); if(obj(d.off)) S.off=d.off;
