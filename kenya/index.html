@@ -212,7 +212,7 @@ html.ed-friends .devn{font-size:16px}
 <script>
 (function(){
 'use strict';
-var VERSION = 'v1.30 · 2026-12-10';
+var VERSION = 'v1.31 · 2026-12-15';
 var BASE = 'https://jerrywins1.github.io/daraja-apps/';
 var MAILBOX_FALLBACK = 'https://script.google.com/macros/s/AKfycbw1hgXVj5E8x8Ampm1fYK9po07pmSh9zrHfyVn3RvEYOR15_xb2jNPdlgzUuariPPrp/exec';
 var PRACTICE = 'nownext';   /* 11 Oct (Jerry): everyone tests One Thing first and most */
@@ -746,7 +746,7 @@ function tryNewCard(nx){
     L.slice(0,4).map(function(k){ return '<div class="rowx"><span class="t"><b>'+APPS[k][1]+' '+esc(APPS[k][0])+'</b><small>'+esc(line(k))+'</small></span><button class="btn" data-a="start" data-k="'+k+'">Try it ›</button></div>'; }).join('')+
     (L.length>4?'<p class="small muted" style="margin:8px 0 0">…and '+(L.length-4)+' more after these.</p>':'')+'</div>';
 }
-function exploreCard(){
+function exploreCard(){ if (NEWS && NEWS.testingPaused) return '';
   var fin=order().filter(function(k){ return finished(k) && APPS[k]; });
   if (!fin.length) return '';
   var rows=fin.map(function(k){ var c=exCount(k), ce=covOf(k); return { k:k, c:c, full:c.m && c.n>=c.m, ex:ce?Number(ce.explored)||0:null }; });
@@ -976,13 +976,15 @@ function loadKickLines(){
 
 function home(){
   var t=totals(), nx=nextApp(), o=order(), q=pending();
+  var PAUSED = !!(NEWS && NEWS.testingPaused);   /* v1.31 (15 Dec, Jerry): testing is paused. Nothing new can be started; an app already begun can still be finished and sent. */
+  if (PAUSED && !(nx && started(nx))) nx = null;
   /* 11 Nov 2026: the button that starts a test was 3 to 5 screens down, under the news, the how-to cards, the videos and a daily list
      with a row for every finished app. A tester wrote that the home page had no button for testing. It comes first now. */
   var nextTop='';
   if (nx){ var m0=APPS[nx], a0=S.apps[nx], going0=a0 && a0.stage!=='watch' || (a0 && a0.watched);
     nextTop='<div class="card soft"><div class="lbl">'+(nx===PRACTICE?'Your first app':'Your next app')+'</div><h2>'+m0[1]+' '+esc(m0[0])+'</h2><p class="muted">About '+m0[2]+' minutes'+(going0?' · you already started — it continues where you stopped':'')+'</p>'+
       '<button class="btn" data-a="start" data-k="'+nx+'">'+(going0?'Continue ›':'Start ›')+'</button></div>'; }
-  var h=(nx?nextTop+retestCard():retestCard())+teamNewsHTML()+newsHTML();   /* v1.29: the next app is first; "run it again" waits below it */
+  var h=(PAUSED?'<div class="card warn"><div class="big">⏸</div><h2>Testing is paused</h2><p>'+esc(NEWS.testingPaused)+'</p></div>':'')+(nx?nextTop+retestCard():(PAUSED?'':retestCard()))+teamNewsHTML()+newsHTML();   /* v1.29: the next app is first; "run it again" waits below it */
   if (EDITION==='kenya') h+='<a class="card" href="how/" style="display:block;text-decoration:none;color:inherit;border-color:#1f5d44"><b>🧪 How to test — 3 minutes</b><span class="small muted" style="display:block">What we need from you: touch every box, try to break it, and the survey at the end. Your phone reads it aloud.</span></a>';
   if (EDITION==='kenya') h+='<a class="card" href="videos/" style="display:block;text-decoration:none;color:inherit;border-color:#F2B134"><b>🎬 New: short videos</b><span class="small" style="display:block;margin-top:4px">About 1 minute each. The real screens, and where to tap. Tell us 👍 or 👎 under each one ›</span></a>';   /* v1.9.1 */
   checkUpdates();
@@ -1002,7 +1004,7 @@ function home(){
     if (finished(PRACTICE) || SET) h+=tryNewCard(nx);
     var later=o.filter(function(k){ return !finished(k) && !paused(k) && k!==nx && (!CORE || CORE.indexOf(k)>=0); }).slice(0,3);
     if (later.length) h+='<div class="card"><div class="lbl">Coming after</div><ul class="queue">'+later.map(function(k){ return '<li><span>'+APPS[k][1]+' '+esc(APPS[k][0])+'</span><span class="muted small">~'+APPS[k][2]+' min</span></li>'; }).join('')+'</ul><p class="small muted" style="margin-top:8px">Do as many as you like today. Stop any time — your place is saved.</p></div>';
-  } else h+='<div class="card okc"><div class="big">🎉</div><h2>You finished every app!</h2><p>'+(E.pay?'Asante sana. Jerry will check your reports and confirm your shillings.':'Thank you so much! Jerry reads every report. You have helped make Daraja better for families, churches and small businesses.')+'</p></div>';
+  } else if (!PAUSED) h+='<div class="card okc"><div class="big">🎉</div><h2>You finished every app!</h2><p>'+(E.pay?'Asante sana. Jerry will check your reports and confirm your shillings.':'Thank you so much! Jerry reads every report. You have helped make Daraja better for families, churches and small businesses.')+'</p></div>';
   h+=moreCard(nx);
   h+=exploreCard();
   var doneList=o.filter(finished);
@@ -1020,7 +1022,7 @@ function home(){
 }
 
 /* v1.9.6 · “More apps from Daraja” (sets with more:true, e.g. ?set=business): every app after the set's own, never hidden */
-function moreCard(nx){
+function moreCard(nx){ if (NEWS && NEWS.testingPaused) return '';
   if (!MORE) return '';
   var L=MORE.filter(function(k){ return APPS[k] && k!==nx && !finished(k) && !paused(k); });
   if (!L.length) return '';
@@ -1152,7 +1154,7 @@ function appHTML(k,d){
         (waiting?'<button class="btn ghost" data-a="flush">Try sending now</button>':'')+'</div>';
       var ec=exCount(k), el=exList(k).length;
       if (el) h+='<div class="card soft" id="exPrompt"><h2>🔍 Now explore every screen</h2><p>'+(ec.n>=el?'You checked all '+el+' screens — thank you!':'You know '+esc(kd.name||m[0])+' now. Try every screen, every button and every box — '+el+' screens, about 10 minutes.'+(ec.n?' You have checked '+ec.n+'.':''))+'</p><button class="btn" data-a="explore" data-k="'+k+'">'+(ec.n>=el?'Look at my list ›':ec.n?'Continue exploring ›':'🔍 Explore every screen ›')+'</button></div>';
-      var nx=nextApp();
+      var nx=(NEWS && NEWS.testingPaused) ? null : nextApp();
       h+=nx?'<button class="btn" data-a="start" data-k="'+nx+'">Next app: '+APPS[nx][1]+' '+esc(APPS[nx][0])+' ›</button>':'';
       h+='<button class="btn ghost" data-a="home">‹ Back to my apps</button>';
     }
@@ -1433,7 +1435,7 @@ document.addEventListener('click', function(e){
     case 'fs': { var fk=b.getAttribute('data-k'); if (S.apps[fk]) { S.apps[fk].fs=1; save(); } break; }   /* the link still opens */
     case 'ease': { if (!a) break; var ev=b.getAttribute('data-v'); a.ease = a.ease===ev ? '' : ev; save();
       [].forEach.call(document.querySelectorAll('[data-a="ease"]'), function(x){ x.setAttribute('aria-pressed', String(x.getAttribute('data-v')===a.ease)); }); break; }
-    case 'rerun': { var rk=b.getAttribute('data-k'), ra=S.apps[rk]; if (!ra || ra.stage!=='done') break;
+    case 'rerun': { var rk=b.getAttribute('data-k'), ra=S.apps[rk]; if (!ra || ra.stage!=='done' || (NEWS && NEWS.testingPaused)) break;
       ra.runs=ra.runs||[]; ra.runs.push({ at:ra.doneAt||0, appv:ra.appv||'', pass:!!(ra.ch&&ra.ch.pass), fails:ra.fails||0 });
       ra.stage='steps'; ra.step=0; ra.ans={}; delete ra.ch; ra.pick=''; ra.draft=''; ra.ms=0; ra.last=0; ra.t0=0; ra.shown=null; ra.ease=''; ra.stk={}; ra.fs=0; ra.fails=0; delete ra.sent;
       save(); startApp(rk); window.scrollTo(0,0); break; }
@@ -1521,6 +1523,7 @@ function advance(a,d){ var steps=d.s.steps; var i=a.step; while (i<steps.length 
   if (i>=steps.length) { a.stage='challenge'; } else a.step=i; save(); render(); }
 function startApp(k, noSv){
   if (!APPS[k]) return;
+  if (NEWS && NEWS.testingPaused && !started(k) && !(S.apps[k] && S.apps[k].stage!=='watch')) { VIEW='home'; render(); window.scrollTo(0,0); return; }
   var prev=S.cur;
   if (!noSv && prev && prev!==k && needMidSurvey(prev)) { S.apps[prev].svMid={ then:k }; VIEW='app'; save(); render(); window.scrollTo(0,0); return; }
   if (prev===k && S.apps[k] && S.apps[k].svMid) delete S.apps[k].svMid;   /* they chose to carry on with it after all */
