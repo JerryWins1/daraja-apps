@@ -450,12 +450,24 @@ window.tourSet=function(k,v){
   try{ const m=JSON.parse(sessionStorage.getItem('__djTourKeep')||'{}'); if(!(k in m)) m[k]=localStorage.getItem(k); sessionStorage.setItem('__djTourKeep',JSON.stringify(m)); localStorage.setItem(k,v); }catch(e){} };
 window.tourPut=function(){ try{ const m=JSON.parse(sessionStorage.getItem('__djTourKeep')||'null'); if(!m) return; Object.keys(m).forEach(function(k){ if(m[k]==null) localStorage.removeItem(k); else localStorage.setItem(k,m[k]); }); sessionStorage.removeItem('__djTourKeep'); }catch(e){} };
 tourPut(); window.addEventListener('pagehide', tourPut);
-let pointDot=null, pointTmr=null;
+let pointDot=null, pointTmr=null, glideId=0, glideMs=600;
+function fadeIn(fr){ fr.style.transition='none'; fr.style.opacity='0'; void fr.offsetWidth; fr.style.transition='opacity .45s'; fr.style.opacity='1'; }
 function pointAt(sel){
   try{
     const fr=$('appFrame'); if(!fr||!fr.contentDocument) return;
     const el=fr.contentDocument.querySelector(sel); if(!el) return;
-    try{ el.scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
+    try{ const w=fr.contentWindow, r=el.getBoundingClientRect();
+      let boxed=false; for(let n=el; n && n!==w.document.body && n!==w.document.documentElement; n=n.parentElement){ const cs=w.getComputedStyle(n);
+        if(cs.position==='fixed' || (n!==el && /(auto|scroll)/.test(cs.overflowY) && n.scrollHeight>n.clientHeight+4)){ boxed=true; break; } }
+      if(boxed){ const x=scrollX, y=scrollY; el.scrollIntoView({block:'center', behavior:'instant'}); window.scrollTo({left:x, top:y, behavior:'instant'}); glideMs=300; throw 0; }   /* 14 Dec 2026: scrollIntoView also moved the outer page and pushed the video off the screen */
+      const from=w.scrollY, max=w.document.documentElement.scrollHeight-w.innerHeight,
+        to=Math.max(0, Math.min(max, from+r.top-Math.max(60,(w.innerHeight-r.height)*0.3))), ms=Math.min(1800, 600+Math.abs(to-from)*1.4);
+      glideMs=ms; let t0=null; cancelAnimationFrame(glideId);
+      const step=function(t){ if(t0===null) t0=t; const k=Math.min(1,(t-t0)/ms), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+        w.scrollTo({top:from+(to-from)*e, behavior:'instant'}); if(k<1) glideId=requestAnimationFrame(step); };
+      if(Math.abs(to-from)>550){ glideMs=500; fr.style.transition='opacity .25s'; fr.style.opacity='0';
+        setTimeout(function(){ w.scrollTo({top:to, behavior:'instant'}); fadeIn(fr); }, 260); }
+      else glideId=requestAnimationFrame(step); }catch(e){}
     setTimeout(function(){ try{
       const er=el.getBoundingClientRect(), frr=fr.getBoundingClientRect(), mv=$('movie').getBoundingClientRect();
       if(er.width===0) return;
@@ -470,14 +482,21 @@ function pointAt(sel){
       pointDot.animate([{transform:'scale(1)'},{transform:'scale(.7)'},{transform:'scale(1)'}],{duration:600,iterations:3});
       clearTimeout(pointTmr);
       pointTmr=setTimeout(function(){ if(pointDot) pointDot.style.display='none'; }, 4500);
-    }catch(e){} }, 650);
+    }catch(e){} }, glideMs+80);
   }catch(e){}
 }
 function direct(l){
   if(typeof l==='string') return;
   try{
     const fr=$('appFrame');
-    if(l.js && fr && fr.contentWindow) fr.contentWindow.eval(l.js);
+    if(l.js && fr && fr.contentWindow){ const w=fr.contentWindow, y=w.scrollY;
+      if(!w.__tvStill){ w.__tvStill=true;
+        const siv=w.Element.prototype.scrollIntoView;
+        w.Element.prototype.scrollIntoView=function(o){ const x=scrollX, y=scrollY; siv.call(this, typeof o==='object' ? Object.assign({},o,{behavior:'instant'}) : o); window.scrollTo({left:x, top:y, behavior:'instant'}); };
+        const f=w.HTMLElement.prototype.focus; w.HTMLElement.prototype.focus=function(){ f.call(this,{preventScroll:true}); }; }
+      w.eval(l.js);
+      if(l.point || l.js.indexOf('parent.pointAt')>=0) w.scrollTo({top:y, behavior:'instant'});
+      if(Math.abs(w.scrollY-y)>150) fadeIn(fr); }   /* the screen change must not throw the view to the top first */
   }catch(e){}
   if(l.point) setTimeout(function(){ pointAt(l.point); }, 350);
 }

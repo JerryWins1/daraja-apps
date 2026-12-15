@@ -262,7 +262,7 @@
 </head>
 <body>
 <header class="top">
-  <h1>Pit Wall <span class="ver">v2.10</span> <small id="hdrSub">F1 Group · fantasy league</small></h1>
+  <h1>Pit Wall <span class="ver">v2.11</span> <small id="hdrSub">F1 Group · fantasy league</small></h1>
   <button class="me offline" id="meBtn" onclick="openIdentity()"><span class="dot"></span><span id="meName">Who are you?</span></button>
 </header>
 
@@ -437,10 +437,35 @@ async function loadDrivers(year) {
   return out;
 }
 function dname(id) { return (drivers[id] && drivers[id].name) || (id ? id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '—'); }
+/* The last round the data service actually has results for.
+   14 Dec 2026: the nightly page check reported 20 errors a night from Pit Wall, every one a refused
+   request for rounds 17-23 of 2026 — results, qualifying, sprint and driverStandings. The guard
+   below used to be the race DATE alone, so once a date had passed the app asked for that round even
+   though nothing had been published for it, and each refusal is logged by the browser itself at the
+   network layer, where no try/catch can reach it. The only way to stop the noise is not to ask.
+   One request answers it for the whole season. If that request fails too, this returns null and
+   everything behaves exactly as it did before, so a blocked network costs one error, not twenty. */
+let lastRoundSeen = null;
+function lastScoredRound(year) {
+  /* the PROMISE is cached, not just the answer, so two callers at once still ask only once */
+  if (lastRoundSeen && lastRoundSeen.year === year) return lastRoundSeen.p;
+  const p = (async () => {
+    try {
+      const d = await api(year + '/last/results.json', 30 * 60e3);
+      const R = d.RaceTable && d.RaceTable.Races && d.RaceTable.Races[0];
+      return R && R.round ? +R.round : null;
+    } catch (e) { return null; }
+  })();
+  lastRoundSeen = { year, p };
+  return p;
+}
+
 // Results for a round: null until the race has results. Cached forever once complete.
 async function loadResults(year, round, race) {
   const raceDone = race && new Date(race.date + 'T' + (race.time || '23:59:00Z')) < new Date();
   if (!raceDone) return null;
+  const last = await lastScoredRound(year);
+  if (last != null && +round > last) return null;   // run, but nothing published for it yet
   const ttl = (Date.now() - new Date(race.date).getTime() > 4 * 86400e3) ? Infinity : 30 * 60e3;
   const [rr, qq] = await Promise.all([api(year + '/' + round + '/results.json', ttl), api(year + '/' + round + '/qualifying.json', ttl)]);
   const R = rr.RaceTable && rr.RaceTable.Races && rr.RaceTable.Races[0];
@@ -461,6 +486,8 @@ async function loadResults(year, round, race) {
 // F1 championship points before a round (for auto-draft ranking).
 async function loadRank(year, roundBefore) {
   if (roundBefore < 1) return {};
+  const last = await lastScoredRound(year);
+  if (last != null && roundBefore > last) return {};   // no standings published that far yet
   try {
     const d = await api(year + '/' + roundBefore + '/driverStandings.json', Infinity);
     const L = d.StandingsTable && d.StandingsTable.StandingsLists && d.StandingsTable.StandingsLists[0];
@@ -1923,7 +1950,7 @@ async function refresh() {
     border:var(--gl1); background:var(--surface-2,rgba(128,128,128,.12)); color:inherit; padding:4px 6px; }
   .u-d .uin:focus{ outline:3px solid var(--acc,#B48CFF); outline-offset:1px; }
 </style>
-<p class="small muted" style="text-align:center;margin:18px 0 90px">Pit Wall v2.10 · 2026-12-03 · Daraja Studio</p>
+<p class="small muted" style="text-align:center;margin:18px 0 90px">Pit Wall v2.11 · 2026-12-14 · Daraja Studio</p>
 <script id="dj-usage-v1">
 /* 11 Sep 2026, Jerry: "just do this like a table — the number in a box on the left, change it,
    tab down to the next one, done." The old way was one question box per driver, twenty taps. */

@@ -1,5 +1,5 @@
-/* Devotion core: saved state, dates, reading plan, KJV text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='v2.1.0 · 2026-12-13';
+/* Devotion core: saved state, dates, reading plan, Bible text, read-aloud, opening other apps. Plain JS, no build. */
+var DV_VERSION='v2.8.0 · 2026-12-14';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){
@@ -47,17 +47,26 @@ function refLabel(r){ var b=bookBy(r.o); return (b?b.n:r.o)+' '+(r.e>r.c?r.c+'-'
 function refsLabel(rs){ return rs.map(refLabel).join('; '); }
 function todayRefs(){ var s=loadState(); if(!s.start) s.start=ymd(); return planDayRefs(s.pace,Math.max(0,daysBetween(s.start,ymd()))); }
 
-/* KJV text, one small file per book */
+/* Bible text, one small file per book. All three are free for anyone (public domain). */
+var BIBLES=[{id:'BSB',name:'Berean Standard Bible',say:'Modern and easy to read.'},{id:'KJV',name:'King James Version',say:'The classic wording.'},{id:'WEB',name:'World English Bible',say:'Modern and plain.'}];
+/* people who set up before there was a choice keep King James */
+function bibleVer(){ return BIBLES.some(function(b){return b.id===S.ver;})?S.ver:'KJV'; }
+function bibleName(){ var v=bibleVer(); return BIBLES.filter(function(b){return b.id===v;})[0].name; }
+/* the version asked for in the person's own Bible app, where its link takes one */
+var APPVERS=['NIV','NASB','ESV','NLT','KJV','Other'];
+var YVID={NIV:111,NASB:2692,ESV:59,NLT:116,KJV:1};
+function takesVersion(slug){ return slug==='youversion'||slug==='bible-gateway'; }
 var bookCache={};
 function loadBook(o){
-  if(bookCache[o]) return Promise.resolve(bookCache[o]);
-  return fetch('bible/kjv/'+o+'.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function(d){ bookCache[o]=d; return d; }).catch(function(){ return null; });
+  var dir=bibleVer().toLowerCase(), key=dir+'/'+o;
+  if(bookCache[key]) return Promise.resolve(bookCache[key]);
+  return fetch('bible/'+key+'.json').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(d){ bookCache[key]=d; return d; }).catch(function(){ return null; });
 }
 function passageFor(refs){
   return Promise.all(refs.map(function(r){ return loadBook(r.o).then(function(doc){
     var out=[]; if(!doc) return out;
-    for(var c=r.c;c<=r.e;c++){ var ch=doc.chapters[String(c)]||[]; ch.forEach(function(t,i){ out.push({c:c,v:i+1,t:t,first:i===0}); }); }
+    for(var c=r.c;c<=r.e;c++){ var ch=doc.chapters[String(c)]||[]; var first=true; ch.forEach(function(t,i){ if(!t) return; out.push({c:c,v:i+1,t:t,first:first}); first=false; }); }
     return out; }); })).then(function(parts){ var all=[]; parts.forEach(function(p){ all=all.concat(p); }); return all; });
 }
 function minutesFor(n){ return Math.max(1,Math.round(n*25/150)); }
@@ -75,8 +84,12 @@ function speechOK(){ return 'speechSynthesis' in window; }
    Not proven on a real phone yet. */
 var QUIET=null;
 function silentWav(){ var n=8000, b='RIFF', w=function(v,l){ for(var i=0;i<l;i++) b+=String.fromCharCode((v>>(8*i))&255); }; w(36+n,4); b+='WAVEfmt '; w(16,4); w(1,2); w(1,2); w(8000,4); w(8000,4); w(1,2); w(8,2); b+='data'; w(n,4); for(var i=0;i<n;i++) b+='\x80'; return 'data:audio/wav;base64,'+btoa(b); }
-function soundOn(){ try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} try{ if(!isIOS()) return; if(!QUIET){ QUIET=new Audio(silentWav()); QUIET.loop=true; QUIET.setAttribute('playsinline',''); } var p=QUIET.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
-function soundOff(){ try{ if(QUIET) QUIET.pause(); }catch(e){} try{ if(navigator.audioSession) navigator.audioSession.type='auto'; }catch(e){} }
+/* keep the screen from locking while the voice reads (iPhone home-screen apps: iOS 18.4 and later) */
+var WAKE=null, WAKEWANT=false;
+function screenOn(){ WAKEWANT=true; try{ if(!navigator.wakeLock||WAKE) return; navigator.wakeLock.request('screen').then(function(l){ if(!WAKEWANT){ l.release(); return; } WAKE=l; l.addEventListener('release',function(){ if(WAKE===l) WAKE=null; }); }).catch(function(){}); }catch(e){} }
+function screenOff(){ WAKEWANT=false; try{ if(WAKE) WAKE.release(); }catch(e){} WAKE=null; }
+function soundOn(){ screenOn(); try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){} try{ if(!isIOS()) return; if(!QUIET){ QUIET=new Audio(silentWav()); QUIET.loop=true; QUIET.setAttribute('playsinline',''); } var p=QUIET.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
+function soundOff(){ screenOff(); try{ if(QUIET) QUIET.pause(); }catch(e){} try{ if(navigator.audioSession) navigator.audioSession.type='auto'; }catch(e){} }
 function stopSpeech(){ soundOff(); speaking=false; queue=[]; speechId++; try{ speechSynthesis.cancel(); }catch(e){} }
 /* Read aloud with follow-along. `full` is the exact text; hooks.onWord(absCharOffset) fires when the voice reports a word,
    hooks.onChunk(startOffset,length,gotWordsSoFar) fires as each small piece starts, hooks.onNoWords() fires once if a
@@ -122,7 +135,10 @@ function fill(t,refs){ t=dated(t); if(!refs||!refs.length) return t.replace(/\{r
 function launchCandidates(p,refs){
   var out=[]; var rf=p.ref?refs:null;
   if(p.scheme&&isIOS()&&!p.web) out.push(fill(p.scheme,rf));   // a web page cannot open an app by address on a computer; a web address opens the app too when the phone knows it
-  if(p.web) out.push(fill(p.web,rf));
+  if(p.web){ var u=fill(p.web,rf), v=S.appver;
+    if(v&&v!=='Other'&&p.slug==='youversion') u=u.replace('/bible/111/','/bible/'+YVID[v]+'/');
+    if(v&&v!=='Other'&&p.slug==='bible-gateway') u+='&version='+v;
+    out.push(u); }
   if(p.ios&&isIOS()) out.push(p.ios);
   return out;
 }

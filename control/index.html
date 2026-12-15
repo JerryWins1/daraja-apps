@@ -127,7 +127,7 @@
   <header>
     <h1>🎛 Daraja HQ <small id="stamp">Everything going on, and everyone in it.</small></h1>
     <div class="chips">
-      <button class="chip small" id="reload" onclick="load(true)">↻</button>
+      <button class="chip small" id="reload" onclick="freshReload()" title="Get the newest copy of this page and re-read everything">↻</button>
       <!-- v1.35 (19 Oct): Jerry: "it opens a new window and gets lost — make it one of the lines and go screen to screen." The list is a tab now.
            v1.52 (6 Nov): and so this pill was the same button twice on one screen — Jerry: "there are two Jerry's List buttons on this page. Do we need that?" No. The tab is the way in. -->
     </div>
@@ -372,7 +372,7 @@
       <div id="stackList"></div>
     </section>
   </div>
-  <p class="foot" id="foot">Daraja HQ v1.60 · 2026-12-01 · 💰 Sales under 🗂 More: gifts, app opens, sign-ups · four main buttons, each with its own row underneath · 📋 Jerry's List: tap a line for its steps, links and the words to send · 🎤 Talk tab: tap, speak, it goes to Claude · 📎 screenshots in ✉️ Send to Claude · Return sends · nothing here sends anything until you tap Send</p>
+  <p class="foot" id="foot">Daraja HQ v1.61 · 2026-12-14 · 💰 Sales under 🗂 More: gifts, app opens, sign-ups · four main buttons, each with its own row underneath · 📋 Jerry's List: tap a line for its steps, links and the words to send · 🎤 Talk tab: tap, speak, it goes to Claude · 📎 screenshots in ✉️ Send to Claude · Return sends · nothing here sends anything until you tap Send</p>
 </div>
 
 <div id="sheet" role="dialog" aria-modal="true"><div class="panel" id="sheetBody"></div></div>
@@ -461,10 +461,12 @@ async function start(){
   wireTabs(); staticBits(); try{ renderChats(); }catch(e){} await load();
   setInterval(()=>{ if(!document.hidden && !$('sheet').classList.contains('on')) load(); },120000);
 }
+/* 14 Dec: ↻ used to re-read the data only, so a changed page stayed hidden behind the browser's 10-minute memory of it (Jerry: "there's no recycle button"). Now it reloads the page itself under a new address, which always fetches the newest copy. */
+function freshReload(){ try{ $('reload').textContent='…'; }catch(e){} const u=new URL(location.href); u.searchParams.set('v',Date.now().toString(36)); location.replace(u.pathname+u.search+u.hash); }
 async function load(manual){
   if(TOUR) return;   /* a tour never calls the mailbox */
   if(busy || !KEY || !HQ) return; busy=true; if(manual) $('reload').textContent='…';
-  try{ const r=await hq({action:'read',days:45}); D=r; render(); if(manual) toast('Up to date'); setTimeout(sortKenya,50); }
+  try{ const r=await hq({action:'read',days:45}); D=r; /* 14 Dec: the house layer's anonymous "OPEN|app:…|day:…" counting lines land in the same inbox as real messages — 2,924 of them buried Jerry's Today tab. They are numbers for the sales page, not messages, so HQ no longer lists them. */ D.messages=(D.messages||[]).filter(m=>!/^OPEN\|app:/.test(String(m.text||'').trim())); render(); if(manual) toast('Up to date'); setTimeout(sortKenya,50); }
   catch(e){ toast(e.message==='Not allowed'?'That password or key is not accepted — try again':'HQ did not answer — try ↻ in a minute',true); if(e.message==='Not allowed'){ store('jhq_key',null); $('gate').hidden=false; $('app').hidden=true; $('reload').hidden=true; } } /* 7 Oct deep check: it stayed on an empty panel */
   finally{ busy=false; $('reload').textContent='↻'; }
 }
@@ -1043,7 +1045,7 @@ function render(){
   const nNew=((D&&D.messages)||[]).filter(m=>m.direction==='in'&&m.status==='new').length;
   const nStack=((D&&D.requests)||[]).filter(r=>r.status==='new').length;
   $('nToday').hidden=!nNew; $('nToday').textContent=nNew; $('nStack').hidden=!nStack; $('nStack').textContent=nStack;
-  $('stamp').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+' · updated '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+(D.whatsapp?' · WhatsApp connected':' · WhatsApp not connected yet');
+  $('stamp').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+' · updated '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' · v1.61'+(D.whatsapp?' · WhatsApp connected':' · WhatsApp not connected yet');
 }
 
 window.zHandled=async function(at){ const h=(settingJSON('zuri_handled',[])||[]).filter(x=>x!==at); h.push(at); D.settings.zuri_handled=JSON.stringify(h.slice(-400)); renderZuriLive(); await act({action:'settings.set',k:'zuri_handled',value:h.slice(-400)},'Handled'); };
@@ -1152,7 +1154,7 @@ let ZNEW=[];
 function renderNow(){
   const el=$('nowList'); if(!el||!D) return; const out=[];
   const stacked=new Set((D.requests||[]).map(r=>r.msg_id));
-  (D.messages||[]).filter(m=>m.direction==='in'&&m.status==='new').sort((a,b)=>String(b.at).localeCompare(String(a.at))).forEach(m=>out.push(msgItem(m,
+  (D.messages||[]).filter(m=>m.direction==='in'&&m.status==='new'&&!machineLine(m)).sort((a,b)=>String(b.at).localeCompare(String(a.at))).forEach(m=>out.push(msgItem(m,
     `<button class="chip small main" onclick="replyMsg('${m.id}')">↩︎ Reply</button>`+(stacked.has(m.id)?'':`<button class="chip small" onclick="stackIt('${m.id}')">📌 For Claude to fix</button>`)+`<button class="chip small" onclick="markRead(['${m.id}'])">✓ Done, no reply</button>`)));
   (D.requests||[]).filter(r=>r.status==='done').forEach(r=>out.push(`<div class="item"><div><span class="who">✅ Fixed for ${esc(r.name)}</span> <span class="meta">${r.app?esc(r.app)+' · ':''}${ago(r.at)}</span></div><div class="txt">“${esc(String(r.text).slice(0,160))}”</div>${r.fixed?`<div class="meta">${esc(r.fixed)}</div>`:''}<div class="chips"><button class="chip small wa" onclick="replyDone('${r.id}')">📨 Tell them</button><button class="chip small" onclick="moveReq('${r.id}','told')">No need to tell</button></div></div>`));
   ZNEW.forEach(z=>out.push(`<div class="item"><div><span class="who">📶 ${esc(z.who)} (Zuri)</span> <span class="meta">${ago(z.at)}</span></div><div class="txt">${esc(z.note)}</div><div class="chips">${z.pid&&!z.auto?`<button class="chip small main" onclick="zAnswer('${z.pid}','${esc(z.at)}',this)" data-q="${esc(z.note)}">↩︎ Answer</button>`:''}<button class="chip small" onclick="zHandled('${esc(z.at)}')">✓ Handled</button></div></div>`));
@@ -1438,7 +1440,9 @@ async function markRead(ids){ await act({action:'message.read',ids}); }
    off this list and keeps every word, which is what he actually wants and is also the only thing
    on offer. Done in hundreds, because one request carrying 1,872 ids will not come back. */
 const CLEAR_BATCH = 100;
-function unreadIn(){ return ((D&&D.messages)||[]).filter(m=>m.direction==='in'&&m.status==='new'); }
+/* 14 Dec: tester report lines (KENYA|…, FRIEND|…, DAILY|…) are data the testers' sections read; they are not messages to answer, so they stay out of Needs-you-now and its unread count. */
+function machineLine(m){ return /^(KENYA|FRIEND|DAILY)\|/.test(String((m&&m.text)||'').trim()); }
+function unreadIn(){ return ((D&&D.messages)||[]).filter(m=>m.direction==='in'&&m.status==='new'&&!machineLine(m)); }
 /* v1.51, 6 Nov: Jerry cleared the 1,870 unread and was left with 130 he did not recognise.
    They are the other half of this list — things Claude fixed that the tester was never told
    about. Each has its own ＋No need to tell, but 130 taps is not a tool. They clear the same

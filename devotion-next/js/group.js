@@ -32,6 +32,7 @@ function redrawSoon(force){
   var busy=(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||!!app.querySelector('details[open],#gdm button,[data-sure],#gtext:not(.hide),#csave,#tw1');
   if((busy&&!force)||GR.screen) return;
   var y=window.pageYOffset;
+  if(S.rerun) return;
   if(tab==='group') group(); else if(tab==='church') churchTab(); else if(tab==='today'&&S.setupDone) today(); else return;
   window.scrollTo(0,y);
 }
@@ -150,13 +151,35 @@ function parseVcf(text){ var out=[]; String(text).split(/BEGIN:VCARD/i).slice(1)
   var name=(fn||((n[2]||'')+' '+(n[1]||''))).replace(/\\,/g,',').trim(), tel=(card.match(/^(?:item\d+\.)?TEL[^:\r\n]*:(.+)$/im)||[])[1]||'';
   if(name) out.push({n:name,p:digits(tel)}); });
   return out.sort(function(a,b){return a.n.localeCompare(b.n);}); }
-function addedThenBack(n,asked){ GR.screen=''; GR.picks=null; GR.flash=n?n+(n===1?' person added ✓':' people added ✓'):(asked?'They are already on your list.':''); group(); var e=document.getElementById('gppl'); if(e&&n) e.scrollIntoView({block:'start'}); }
+function addedThenBack(n,asked){ if(S.gstep==='who') return gStep('week'); GR.screen=''; GR.picks=null; GR.flash=n?n+(n===1?' person added ✓':' people added ✓'):(asked?'They are already on your list.':''); group(); var e=document.getElementById('gppl'); if(e&&n) e.scrollIntoView({block:'start'}); }
+function typedList(text){ return String(text).split(/\n|;/).map(function(l){ l=l.trim(); if(!l) return null; var m=l.match(/(\+?\d[\d\s().-]{5,}\d)/), p=m?m[1]:''; return {n:l.replace(p,'').replace(/^[\s,:–-]+|[\s,:–-]+$/g,''),p:digits(p)}; }).filter(function(x){return x&&x.n;}); }
+
+/* ---------- starting a group: name it (step 1), who is in it, this week, then send. Each can be skipped. ---------- */
+function inSetup(){ return !S.setupDone||!!S.rerun; }
+function gStep(step){ S.gstep=step; GR.screen=''; GR.picks=null; GR.form=null; saveState(); group(); toTop(); }
+function gEnd(){ delete S.gstep; GR.screen=''; GR.form=null; saveState(); if(inSetup()) setup(); else group(); toTop(); }
+function groupSteps(){
+  if(GR.screen.indexOf('p-')===0) return peopleScreen();
+  var v=cached();
+  if(S.gstep==='week') return weekForm(v);
+  if(S.gstep==='who'){
+    app.innerHTML='<div class="card" style="border:2px solid var(--brand)"><p class="note" style="margin:0">Step 2 of 3</p><h2>Who is in your group?</h2><label for="gwl">Type names, one on a line</label><textarea id="gwl" rows="5" placeholder="Ann 555 0100&#10;Bob"></textarea><p class="note" style="margin-top:4px">Add a number after a name to text them. Names and numbers stay on this phone.</p><button class="primary big" id="gwadd">Add them</button><button class="big" id="gwpick" style="width:100%;margin-top:8px">Pick from my contacts</button><div id="gwm" class="note" aria-live="polite" style="margin-top:6px"></div><p style="margin:10px 0 0;text-align:center"><button class="lnk" id="gwskip">Skip for now</button></p></div>';
+    document.getElementById('gwadd').onclick=function(){ var list=typedList(document.getElementById('gwl').value); if(!list.length){ document.getElementById('gwm').textContent='Type at least one name, or tap Skip for now.'; return; } addedThenBack(addFolk(list),list.length); };
+    document.getElementById('gwpick').onclick=function(){ GR.screen='p-add'; group(); toTop(); };
+    document.getElementById('gwskip').onclick=function(){ gStep('week'); };
+    return; }
+  var w=v.week||{}, has=!!(w.date||w.place||w.passage||w.question||(w.links||[]).length), n=folk().length;
+  app.innerHTML='<div class="card" style="border:2px solid var(--brand)"><h2>Your group is ready ✓</h2><p><b>'+esc(v.name)+'</b></p>'+(w.date?'<p>'+esc(meetWords(w))+(w.place?'<br>'+esc(w.place):'')+'</p>':'')+'<p>'+(n?n+(n===1?' person':' people'):'No names added yet. You can add them on the Group tab.')+'</p><p class="note">Group code: <b style="white-space:nowrap">'+codeShow(team().code)+'</b></p><button class="primary big" id="gsnow">'+(has?'Send it to my group':'Send an invitation')+'</button><button class="big" id="gnot" style="width:100%;margin-top:8px">Not now</button><div id="gsn" class="note" aria-live="polite" style="margin-top:8px"></div><p class="note" style="margin-top:8px">Nothing is sent until you press send in your own messages app.</p></div>';
+  document.getElementById('gsnow').onclick=function(){ var body=has?weekText(v):inviteText(v); document.getElementById('gnot').textContent='Done'; if(folk().length) textPeople(folk(),body,'gsn'); else shareText(body,'gsn'); };
+  document.getElementById('gnot').onclick=gEnd;
+}
+
 function peopleScreen(){
   var back='<p><button id="gb">‹ Back</button></p>';
   if(GR.screen==='p-paste'){
     app.innerHTML=back+'<h1>Paste a list</h1><div class="card"><label for="pl">One person on each line: a name, then the number if you have it</label><textarea id="pl" rows="7" placeholder="Sue 847 555 0100&#10;Pastor Mike"></textarea><div class="row" style="margin-top:10px"><button class="primary" id="plgo">Add them</button></div><div id="plm" class="note" aria-live="polite" style="margin-top:6px"></div></div>';
     document.getElementById('gb').onclick=function(){ GR.screen='p-add'; group(); toTop(); };
-    document.getElementById('plgo').onclick=function(){ var list=document.getElementById('pl').value.split(/\n|;/).map(function(l){ l=l.trim(); if(!l) return null; var m=l.match(/(\+?\d[\d\s().-]{5,}\d)/), p=m?m[1]:''; return {n:l.replace(p,'').replace(/^[\s,:–-]+|[\s,:–-]+$/g,''),p:digits(p)}; }).filter(function(x){return x&&x.n;});
+    document.getElementById('plgo').onclick=function(){ var list=typedList(document.getElementById('pl').value);
       if(!list.length){ document.getElementById('plm').textContent='Type at least one name.'; return; } addedThenBack(addFolk(list),list.length); };
     return; }
   if(GR.screen==='p-pick'){
@@ -187,6 +210,7 @@ function group(){
   if(GRP_LINK){ app.innerHTML='<h1>Group</h1><div class="card"><h2>Switch groups?</h2><p>This link is for a different group than the one on this phone. Devotion shows one group at a time. To go back to this one later, type its code again: <b>'+codeShow(team().code)+'</b>.</p><div class="row"><button class="primary" id="gsw">Switch to the new group</button><button id="gkeep">Stay in this one</button></div></div>';
     document.getElementById('gsw').onclick=function(){ var l=GRP_LINK; GRP_LINK=null; joinGroup(l.code,l.lead); group(); grpRefresh(true); };
     document.getElementById('gkeep').onclick=function(){ GRP_LINK=null; group(); }; return; }
+  if(S.gstep){ if(team()&&team().key&&cached()) return groupSteps(); delete S.gstep; }
   if(GR.screen==='own') return ownList();
   if(!team()) return groupStart();
   var T=team(), v=cached();
@@ -212,7 +236,7 @@ function groupStart(){
         else m.textContent=r.s===404?'No group has that code. Check it with your leader.':'No connection just now. Try again in a moment.'; }); };
     return; }
   if(GR.screen==='create'){
-    app.innerHTML='<h1>Start your group page</h1><div class="card"><label for="gn2">What is your group called?</label><input id="gn2" maxlength="60" placeholder="Tuesday group" value="'+esc(S.group?S.group.name:'')+'"><label for="gl">Your first name</label><input id="gl" maxlength="40" autocomplete="given-name" value="'+esc(S.name)+'"><div class="ask"><b>What goes online</b><p class="note" style="margin:6px 0 0">The meeting, the study, your links, and each person’s answer: name, coming or not, what they bring, and any note. <b>Anyone who has your group code can see them.</b> Journals and prayer lists stay on each phone.</p></div><div class="row" style="margin-top:12px"><button class="primary" id="gc2">Start the page</button><button id="gb">Back</button></div><div id="gmsg" class="note" aria-live="polite" style="margin-top:8px"></div></div>';
+    app.innerHTML='<h1>Name your group</h1><div class="card"><p class="note" style="margin:0">Step 1 of 3</p><label for="gn2">What is your group called?</label><input id="gn2" maxlength="60" placeholder="Tuesday group" value="'+esc(S.group?S.group.name:'')+'"><label for="gl">Your first name</label><input id="gl" maxlength="40" autocomplete="given-name" value="'+esc(S.name)+'"><div class="ask"><b>What goes online</b><p class="note" style="margin:6px 0 0">The meeting, the study, your links, and each person’s answer: name, coming or not, what they bring, and any note. <b>Anyone who has your group code can see them.</b> Journals and prayer lists stay on each phone.</p></div><div class="row" style="margin-top:12px"><button class="primary" id="gc2">Make my group</button><button id="gb">Back</button></div><div id="gmsg" class="note" aria-live="polite" style="margin-top:8px"></div></div>';
     document.getElementById('gb').onclick=function(){ GR.screen=''; group(); };
     document.getElementById('gc2').onclick=function(){ var n=document.getElementById('gn2').value.trim(), l=document.getElementById('gl').value.trim(), m=document.getElementById('gmsg'), b=this;
       if(!n){ m.textContent='Give your group a name.'; document.getElementById('gn2').focus(); return; }
@@ -220,7 +244,7 @@ function groupStart(){
       b.disabled=true; m.textContent='Making your group page…';
       grpCall('create',{groupName:n,leaderName:l}).then(function(r){
         if(r.s!==200){ b.disabled=false; m.textContent=r.s===429?'Too many new groups from here today. Try again tomorrow.':'No connection just now. Nothing was made. Try again.'; return; }
-        S.team={code:r.j.code,key:r.j.key,mid:newId(),name:l,cache:{name:n,leader:l,weekId:1,week:{links:[]},church:{links:[]},replies:[],youLead:true}}; if(!S.name) S.name=l; GR.data=null; GR.err=''; GR.at=0; GR.screen='edit'; GR.form=null; saveState(); group(); toTop(); }); };
+        S.team={code:r.j.code,key:r.j.key,mid:newId(),name:l,cache:{name:n,leader:l,weekId:1,week:{links:[]},church:{links:[]},replies:[],youLead:true}}; if(!S.name) S.name=l; GR.data=null; GR.err=''; GR.at=0; gStep('who'); }); };
     return; }
   app.innerHTML='<h1>Our group this week</h1><p class="soft">One page for your group: when you meet, what you are studying, and who is coming. No accounts.</p>'+
     '<div class="card"><h2>Someone gave me a code</h2><div class="row"><button class="primary big" id="gjoin">Join my group</button></div></div>'+
@@ -300,7 +324,7 @@ function bindWeek(T,v,ref){
   on('grd',function(){ var t=document.getElementById('gtext'), b=this; if(!t.classList.contains('hide')){ t.classList.add('hide'); b.textContent='Read it here'; return; }
     t.classList.remove('hide'); b.textContent='Hide the words'; t.textContent='Loading…';
     passageFor([ref]).then(function(x){ if(ref.v1&&ref.c===ref.e) x=x.filter(function(q){return q.v>=ref.v1&&q.v<=ref.v2;});
-      t.innerHTML=x.length?x.map(function(q){return (q.first?'<br><b>Chapter '+q.c+'</b><br>':'')+'<sup>'+q.v+'</sup>'+esc(q.t)+' ';}).join('')+'<div class="note">King James Version</div>':'Could not load the words. Check your connection.'; }); });
+      t.innerHTML=x.length?x.map(function(q){return (q.first?'<br><b>Chapter '+q.c+'</b><br>':'')+'<sup>'+q.v+'</sup>'+esc(q.t)+' ';}).join('')+'<div class="note">'+bibleName()+'</div>':'Could not load the words. Check your connection.'; }); });
   [].forEach.call(app.querySelectorAll('[data-co]'),function(b){ b.onclick=function(){ keepForm(); if(!GR.form) GR.form={coming:'',name:(mine&&mine.name)||T.name||S.name||'',bringing:(mine&&mine.bringing)||'',note:(mine&&mine.note)||''}; GR.form.coming=b.dataset.co; redraw(); }; });
   on('rnot',function(){ keepForm(); if(!GR.form) GR.form={coming:(mine&&mine.coming)||'',name:'',bringing:'',note:''}; GR.form.other=1; GR.form.name=''; redraw(); });
   on('gchg',function(){ GR.form={coming:mine.coming,name:mine.name,bringing:mine.bringing,note:mine.note}; redraw(); });
@@ -328,13 +352,16 @@ function bindWeek(T,v,ref){
 function linkRows(a){ var o=''; for(var i=0;i<Math.max(2,Math.min(5,a.length+1));i++){ var l=a[i]||{label:'',url:''}; o+='<div class="ask" style="border-width:1px"><label for="ll'+i+'">Link '+(i+1)+': what is it?</label><input id="ll'+i+'" maxlength="60" placeholder="'+(i?'Sermon notes':'Study guide')+'" value="'+esc(l.label)+'"><label for="lu'+i+'">Its web address</label><input id="lu'+i+'" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="paste it here" value="'+esc(l.url)+'"></div>'; } return o; }
 function weekForm(v){
   var f=GR.form||{date:v.week.date||'',time:v.week.time||'',place:v.week.place||'',passage:v.week.passage||'',question:v.week.question||'',bring:v.week.bring||'',links:v.week.links||[]};
-  app.innerHTML='<p><button id="gb">‹ Back</button></p><h1>'+(f.next?'The next meeting':'This week')+'</h1>'+(f.next?'<p class="soft">Time and place are filled in from last time. Answers start fresh.</p>':'<p class="soft">Fill what you know. Anything can wait.</p>')+
-   '<div class="card"><label for="wd">Meeting date</label><input type="date" id="wd" value="'+esc(f.date)+'"><label for="wt">Time</label><input type="time" id="wt" value="'+esc(f.time)+'"><label for="wp">Where</label><input id="wp" maxlength="120" placeholder="Ann’s house, or Room 4" value="'+esc(f.place)+'"><label for="wb">Ask people to bring <span class="note">(optional)</span></label><input id="wb" maxlength="160" placeholder="a snack, a drink" value="'+esc(f.bring)+'"></div>'+
-   '<div class="card"><h2>Study</h2><label for="wr">Bible passage <span class="note">(optional)</span></label><input id="wr" maxlength="80" placeholder="John 4:1-26" value="'+esc(f.passage)+'"><p class="note" id="wrn" aria-live="polite" style="margin-top:4px"></p><label for="wq2">A question to think about</label><textarea id="wq2" rows="3" maxlength="500">'+esc(f.question)+'</textarea><p class="note" style="margin-top:10px">For a document, paste its share link below (Google Drive, your church website, a PDF).</p>'+linkRows(f.links)+'</div>'+
-   '<button class="primary big" id="wsave">Post it for the group</button><div id="wmsg" class="note" aria-live="polite" style="margin-top:8px"></div>';
+  var step=S.gstep==='week', study=!!(f.passage||f.question||(f.links||[]).length);
+  app.innerHTML='<p><button id="gb">‹ Back</button></p>'+(step?'<p class="note" style="margin:0">Step 3 of 3</p>':'')+'<h1>'+(f.next?'The next meeting':step?'When do you meet next?':'This week')+'</h1>'+(f.next?'<p class="soft">Time and place are filled in from last time. Answers start fresh.</p>':'<p class="soft">Fill what you know. Anything can wait.</p>')+
+   '<div class="card"><label for="wd">Meeting date</label><input type="date" id="wd" value="'+esc(f.date)+'"><label for="wt">Time</label><input type="time" id="wt" value="'+esc(f.time)+'"><label for="wp">Where</label><input id="wp" maxlength="120" placeholder="Ann’s house, or Room 4" value="'+esc(f.place)+'"><div id="wbx"'+(f.bring?'':' class="hide"')+'><label for="wb">Ask people to bring <span class="note">(optional)</span></label><input id="wb" maxlength="160" placeholder="a snack, a drink" value="'+esc(f.bring)+'"></div>'+(study?'':'<p style="margin:10px 0 0"><button class="lnk" id="wsmore">+ Add something to study</button></p>')+(f.bring?'':'<p style="margin:8px 0 0"><button class="lnk" id="wbmore">+ Ask people to bring something</button></p>')+'</div>'+
+   '<div class="card'+(study?'':' hide')+'" id="wsx"><h2>Study</h2><label for="wr">Bible passage <span class="note">(optional)</span></label><input id="wr" maxlength="80" placeholder="John 4:1-26" value="'+esc(f.passage)+'"><p class="note" id="wrn" aria-live="polite" style="margin-top:4px"></p><label for="wq2">A question to think about</label><textarea id="wq2" rows="3" maxlength="500">'+esc(f.question)+'</textarea><p class="note" style="margin-top:10px">For a document, paste its share link below (Google Drive, your church website, a PDF).</p>'+linkRows(f.links)+'</div>'+
+   '<button class="primary big" id="wsave">Post it for the group</button><div id="wmsg" class="note" aria-live="polite" style="margin-top:8px"></div>'+(step?'<p style="text-align:center"><button class="lnk" id="wskip">Skip for now</button></p>':'');
+  [['wsmore','wsx','wr'],['wbmore','wbx','wb']].forEach(function(x){ var b=document.getElementById(x[0]); if(b) b.onclick=function(){ document.getElementById(x[1]).classList.remove('hide'); b.parentNode.remove(); document.getElementById(x[2]).focus(); }; });
+  var sk=document.getElementById('wskip'); if(sk) sk.onclick=function(){ gStep('ready'); };
   function note(){ var p=document.getElementById('wr').value.trim(); document.getElementById('wrn').textContent=p?(passageRefs(p)?'Members can read this inside Devotion.':'Members will see the words you typed. To let them read it here, write it like John 4 or John 4:1-26.'):''; }
   note(); document.getElementById('wr').oninput=note;
-  document.getElementById('gb').onclick=function(){ GR.screen=''; GR.form=null; group(); toTop(); };
+  document.getElementById('gb').onclick=function(){ if(S.gstep) return gStep('who'); GR.screen=''; GR.form=null; group(); toTop(); };
   document.getElementById('wsave').onclick=function(){
     var val=function(id){ var e=document.getElementById(id); return e?e.value.trim():''; }, m=document.getElementById('wmsg'), b=this, links=[], bad=0;
     for(var i=0;i<5;i++){ var u=val('lu'+i), l=val('ll'+i); if(!u){ continue; } var c=cleanAddress(u); if(!c||c.length>2000){ bad=i+1; break; } links.push({label:l,url:c}); }
@@ -344,7 +371,8 @@ function weekForm(v){
     if(f.next&&!w.date){ m.textContent='Pick the date of the next meeting.'; return; }
     b.disabled=true; m.textContent='Posting…';
     grpCall('save',who({week:w,newWeek:!!f.next})).then(function(r){
-      if(r.s===200){ GR.screen=''; GR.form=null; GR.flash=folk().length?'Posted ✓ Now send it to your group, below.':'Posted ✓ Next, pick who is in your group, below.'; keepCache(r.j); group(); toTop(); }
+      if(r.s===200&&S.gstep){ keepCache(r.j); gStep('ready'); }
+      else if(r.s===200){ GR.screen=''; GR.form=null; GR.flash=folk().length?'Posted ✓ Now send it to your group, below.':'Posted ✓ Next, pick who is in your group, below.'; keepCache(r.j); group(); toTop(); }
       else { b.disabled=false; m.textContent='Not posted: no connection. Your words are still here. Try again.'; } }); };
 }
 function demoGroup(){ return '<h1>Tuesday group</h1><div class="card" id="gex"><h2>Tuesday at 7:00 PM</h2><p><b>Read:</b> John 4</p><p><b>Think about:</b><br>Where do you need living water this week?</p></div><div class="card" id="gans"><h2>Will you be there?</h2><div class="row"><button class="chip on">Yes</button><button class="chip">Maybe</button><button class="chip">Can’t</button></div></div><div class="card"><h2>2 coming</h2><p><b>Ann</b> · coming · cookies</p><p><b>Bob</b> · coming</p></div>'; }
