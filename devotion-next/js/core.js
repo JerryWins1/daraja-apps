@@ -1,5 +1,5 @@
 /* Devotion core: saved state, dates, reading plan, Bible text, read-aloud, opening other apps. Plain JS, no build. */
-var DV_VERSION='v2.5.0 · 2026-12-14';
+var DV_VERSION='v2.6.0 · 2026-12-14';
 var DV_KEY='dv_state_v1';
 var mem=null;
 function loadState(){

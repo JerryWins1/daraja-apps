@@ -32,6 +32,7 @@ function redrawSoon(force){
   var busy=(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||!!app.querySelector('details[open],#gdm button,[data-sure],#gtext:not(.hide),#csave,#tw1');
   if((busy&&!force)||GR.screen) return;
   var y=window.pageYOffset;
+  if(S.rerun) return;
   if(tab==='group') group(); else if(tab==='church') churchTab(); else if(tab==='today'&&S.setupDone) today(); else return;
   window.scrollTo(0,y);
 }
