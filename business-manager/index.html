@@ -299,7 +299,7 @@
   <button data-go="money"><span class="e">💵</span>Money</button>
   <button data-go="more"><span class="e">⚙️</span>More</button>
 </nav>
-<p class="foot noprint" id="bmVer">My Business Organizer v3.5.2 · 2026-12-14</p>
+<p class="foot noprint" id="bmVer">My Business Organizer v3.5.3 · 2026-12-15</p>
 <div id="bmPrint"></div>
 <script>
 /* My Business Organizer — one simple app for a one-truck trade business.
@@ -325,7 +325,7 @@ var S = null, preview = false;   /* preview: the tour is showing the example bus
 var KE = /\/business-manager-ke(\/|$)/.test(location.pathname) || /[?&]region=ke\b/.test(location.search);
 function L(us, ke){ return KE ? ke : us; }
 var TAXN = L('Sales tax', 'VAT'), CUR = L('$', 'KES'), TRIPMIN = L(300, 5000);
-var VER = 'v3.5.2 · 2026-12-14';
+var VER = 'v3.5.3 · 2026-12-15';
 /* Prices (membership model, Jerry 10 Oct 2026 — matches the business shelf page): quotes only $49 a year, the full
    office $149 a year; the $49 counts toward it, so the upgrade is $100 a year more. Founding members: first year free,
    then half price. Change them here only. No payment gates while testing — nobody pays. */
@@ -3445,7 +3445,7 @@ var LESSONS = [
     { go:'job/j3', sel:'#main .btn.full.main', say:'They said yes on the phone? Tap They said yes. The job moves on to the next step.' },
     { go:'job/j3', sel:'#priceCard .tiers', say:'From the link, they can pick an option and sign it themselves. You’ll see it here when they do.' } ] },
   { id:'sched', em:'📅', t:'Put it on the schedule', qq:0, s:[
-    { go:'job/j3', sel:'#sd', say:'Put a day on the job here, and a time next to it.' },
+    { go:'job/j3', sel:'#sd', wrap:'.two', say:'Put a day on the job here, and the time it starts.' },
     { go:'job/j4', sel:'[onclick="BM.ics(\'j4\')"]', say:'📅 Add to my calendar puts the job in your phone’s own calendar, address and all.' },
     { go:'sched', sel:'#main .card.tap', say:'The schedule: every job by day, starting today. Tap one to open it.' },
     { go:'job/j1', sel:'[onclick="BM.update(\'j1\',\'onway\')"]', say:'On the day, 🚚 On my way texts the customer for you.' } ] },
@@ -3491,7 +3491,7 @@ VIEWS.train = function(){
 function trStart(i){
   if(!LESSONS[i]) return;
   if(!TR){ TR = { real:S, prev:preview, back:location.hash.replace(/^#/, '') || 'home' }; S = makeDemo(); if(URLMODE) S.mode = URLMODE; preview = true; }
-  TR.l = i; TR.s = 0; closeSheet(true); trShow();
+  TR.l = i; TR.s = 0; TR.touched = 0; closeSheet(true); trShow();
 }
 function trShow(){
   var L = LESSONS[TR.l], st = L.s[TR.s], c = $('trCard');
@@ -3507,18 +3507,30 @@ function trFind(){
   if(!TR) return; var st = LESSONS[TR.l].s[TR.s], c = $('trCard'), k = 0, want = TR.l + ':' + TR.s; if(!c) return;
   (function find(){
     if(!TR || TR.l + ':' + TR.s !== want) return;
-    var el = document.querySelector(st.sel);
+    var el = document.querySelector(st.sel); if(el && st.wrap) el = el.closest(st.wrap) || el;
     if(!el && ++k < 15) return setTimeout(find, 80);
     if(!el){ c.classList.remove('up'); return; }
     trUnhi(); el.classList.add('trHi');
     /* v3.5.2: scroll at once (no glide, so the ring is never drawn mid-scroll), with the button just under the top bars */
-    if(!trFixed(el)){ var r = el.getBoundingClientRect(); try{ window.scrollTo({ top:Math.max(0, window.scrollY + r.top - trTopBar() - 14), behavior:'instant' }); }catch(e){ window.scrollTo(0, Math.max(0, window.scrollY + r.top - trTopBar() - 14)); } }
-    trHole(); setTimeout(trHole, 400); setTimeout(trHole, 1200);   /* again once late pieces (pictures, the day card) have settled */
+    var fx = trFixed(el), t0 = Date.now();
+    var aim = function(){ if(fx) return; var r = el.getBoundingClientRect(), d = r.top - trTopBar() - 14; if(Math.abs(d) < 3) return; var y = Math.max(0, window.scrollY + d); try{ window.scrollTo({ top:y, behavior:'instant' }); }catch(e){ window.scrollTo(0, y); } };
+    /* v3.5.3: for the first 1.5 s, every frame: keep the button where it was put and the ring on it, while late pieces
+       of the screen (the day card, pictures) settle and push it around — the ring follows instead of showing high */
+    (function settle(){ if(!TR || TR.l + ':' + TR.s !== want || !document.body.contains(el)) return; if(Date.now() - t0 < 1500){ if(!TR.touched) aim(); trHole(); requestAnimationFrame(settle); } else trHole(); })();
   })();
 }
 function trUnhi(){ document.querySelectorAll('.trHi').forEach(function(e){ e.classList.remove('trHi'); }); var h = $('trHole'); if(h) h.remove(); }
-function trTopBar(){   /* the bottom of whatever bars are pinned to the top of the screen, so the lesson card sits below them */
-  var b = 0; [2, 40, 80, 110].forEach(function(y){ (document.elementsFromPoint(window.innerWidth / 2, y) || []).forEach(function(e){ if(e.closest('#trCard') || e.id === 'trHole') return; var p = getComputedStyle(e).position; if(p === 'fixed' || p === 'sticky'){ var r = e.getBoundingClientRect(); if(r.top <= 2 && r.bottom < window.innerHeight / 3) b = Math.max(b, r.bottom); } }); }); return b;
+function trTopBar(){   /* v3.5.3: where the bars pinned to the top END once they are pinned — a sticky header counts at its stuck size
+     even when the page is at the top and it has not stuck yet (Jerry · Home, 14 Dec: the button landed under the header
+     on the first step after a screen change). Washes and anything that lets taps through are not bars. */
+  var b = 0, vh = trVH();
+  ['#top', 'header', 'nav', '#djDock', '#djTint', '#djWayBack'].forEach(function(q){ document.querySelectorAll(q).forEach(function(e){
+    if(e.closest('#trCard')) return; var cs = getComputedStyle(e); if(cs.display === 'none' || cs.visibility === 'hidden' || cs.pointerEvents === 'none') return;
+    var r = e.getBoundingClientRect(); if(!r.height || r.height > vh / 3) return;
+    if(cs.position === 'sticky'){ b = Math.max(b, (parseFloat(cs.top) || 0) + r.height); }
+    else if(cs.position === 'fixed' && r.top <= 2){ b = Math.max(b, r.bottom); }
+  }); });
+  return b;
 }
 function trVH(){ return (window.visualViewport && window.visualViewport.height) || window.innerHeight; }
 function trFixed(e){ for(; e && e !== document.body; e = e.parentElement) if(getComputedStyle(e).position === 'fixed') return true; return false; }
@@ -3537,11 +3549,12 @@ function trHole(){   /* a dimmed screen with a gold-ringed window over the butto
   h.style.left = (r.left - o.left - p) + 'px'; h.style.top = (r.top - o.top - p) + 'px'; h.style.width = (r.width + 2 * p) + 'px'; h.style.height = ((fx ? Math.min(r.bottom, trVH()) - r.top : r.height) + 2 * p) + 'px';
 }
 if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){ if(TR) trHole(); });
+['touchstart', 'wheel'].forEach(function(ev){ window.addEventListener(ev, function(e){ if(TR && !(e.target.closest && e.target.closest('#trCard'))) TR.touched = 1; }, { passive:true }); });
 window.addEventListener('resize', function(){ if(TR) trHole(); });
 function trStep(d){
   if(!TR) return; var L = LESSONS[TR.l];
   if(d > 0 && TR.s === L.s.length - 1){ var m = trDone(); m[L.id] = 1; try{ localStorage.setItem(TRK, JSON.stringify(m)); }catch(e){} var nx = trList()[trList().indexOf(L) + 1]; TR.msg = { t:L.t, nx:nx ? LESSONS.indexOf(nx) : -1 }; trStop(); return; }
-  TR.s = Math.max(0, Math.min(L.s.length - 1, TR.s + d)); trShow();
+  TR.s = Math.max(0, Math.min(L.s.length - 1, TR.s + d)); TR.touched = 0; trShow();
 }
 function trStop(){
   if(!TR) return; trUnhi(); var c = $('trCard'); if(c) c.remove(); closeSheet(true);
