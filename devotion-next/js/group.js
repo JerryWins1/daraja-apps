@@ -300,7 +300,7 @@ function bindWeek(T,v,ref){
   on('grd',function(){ var t=document.getElementById('gtext'), b=this; if(!t.classList.contains('hide')){ t.classList.add('hide'); b.textContent='Read it here'; return; }
     t.classList.remove('hide'); b.textContent='Hide the words'; t.textContent='Loading…';
     passageFor([ref]).then(function(x){ if(ref.v1&&ref.c===ref.e) x=x.filter(function(q){return q.v>=ref.v1&&q.v<=ref.v2;});
-      t.innerHTML=x.length?x.map(function(q){return (q.first?'<br><b>Chapter '+q.c+'</b><br>':'')+'<sup>'+q.v+'</sup>'+esc(q.t)+' ';}).join('')+'<div class="note">King James Version</div>':'Could not load the words. Check your connection.'; }); });
+      t.innerHTML=x.length?x.map(function(q){return (q.first?'<br><b>Chapter '+q.c+'</b><br>':'')+'<sup>'+q.v+'</sup>'+esc(q.t)+' ';}).join('')+'<div class="note">'+bibleName()+'</div>':'Could not load the words. Check your connection.'; }); });
   [].forEach.call(app.querySelectorAll('[data-co]'),function(b){ b.onclick=function(){ keepForm(); if(!GR.form) GR.form={coming:'',name:(mine&&mine.name)||T.name||S.name||'',bringing:(mine&&mine.bringing)||'',note:(mine&&mine.note)||''}; GR.form.coming=b.dataset.co; redraw(); }; });
   on('rnot',function(){ keepForm(); if(!GR.form) GR.form={coming:(mine&&mine.coming)||'',name:'',bringing:'',note:''}; GR.form.other=1; GR.form.name=''; redraw(); });
   on('gchg',function(){ GR.form={coming:mine.coming,name:mine.name,bringing:mine.bringing,note:mine.note}; redraw(); });
