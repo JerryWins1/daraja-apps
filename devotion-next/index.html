@@ -309,190 +309,189 @@ try{ new MutationObserver(function(){
   r.onclick=function(){ var s=document.getElementById('djDockSheet'); if(s) s.remove(); wantInstall(); };
 }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
 
-/* ---------- setup: what you want first, then only the questions for it ---------- */
-/* steps: hello, want, bible, devo, test, church, group, gmember, gleader, ready. The step is saved, so leaving to test an app does not start over. */
-var PARTS={devo:['My devotions','Apps, or videos you watch','noDevo'],read:['Read the Bible','','noRead'],pray:['Pray','','noPray'],write:['Journal','','noWrite']};
+/* ---------- setup: a welcome, then one scrolling page. Four questions; answers fold to one line; the next opens under them. ---------- */
+/* The step is saved, so leaving to test an app does not start over. */
+var PARTS={devo:['My devotions','devotions','noDevo'],read:['Bible','Bible','noRead'],pray:['Pray','pray','noPray'],write:['Journal','journal','noWrite']};
 function wantOrder(){ var d=['devo','read','pray','write'], o=Array.isArray(S.wo)?S.wo.filter(function(x){return d.indexOf(x)>=0;}):[]; d.forEach(function(x){ if(o.indexOf(x)<0) o.push(x); }); return o; }
+function chosen(){ return wantOrder().filter(function(k){return !S[PARTS[k][2]];}); }
 function setupKeys(){ return appKeys().filter(function(k){return info(k);}); }
-function appState(k){ if((S.ok||{})[k]&&!noWeb(k)) return 'ok'; if(noWeb(k)) return 'self'; return 'untested'; }
-function setupFlow(){
-  var f=S.rerun?['want']:['hello','want'];
-  if(!S.noRead) f.push('bible');
-  if(!S.noDevo){ f.push('devo'); if(setupKeys().length) f.push('test'); }
-  if(S.wantChurch) f.push('church');
-  if(S.wantGroup){ f.push('group'); if(S.grole==='member') f.push('gmember'); if(S.grole==='leader') f.push('gleader'); }
-  f.push('ready'); return f;
-}
-function setStep(n){ S.sstep=n; ASK=HELP=null; SC=null; EDITOWN=-1; delete S.sask; delete S.scw; if(n!=='test') S.six=0; saveState(); setup(); toTop(); }
-function nextStep(){ var f=setupFlow(); setStep(f[Math.min(f.indexOf(S.sstep)+1,f.length-1)]); }
-function prevStep(){ var f=setupFlow(), p=f[Math.max(f.indexOf(S.sstep)-1,0)]; if(p==='test'){ setStep(p); S.six=Math.max(0,setupKeys().length-1); saveState(); setup(); } else setStep(p); }
+function questions(){ return ['morning'].concat(S.noRead?[]:['bible'],S.noDevo?[]:['devo'],['church']); }
+function openQ(){ var q=questions(); if(S.qopen&&q.indexOf(S.qopen)>=0) return S.qopen; S.ans=S.ans||{}; return q.filter(function(k){return !S.ans[k];})[0]||null; }
 function stay(f){ return function(){ var y=window.pageYOffset; f(); window.scrollTo(0,y); }; }
-/* running setup again: every screen can be left, and everything goes back to how it was */
-function topRow(){ var first=S.rerun&&S.sstep==='want'; return '<p style="margin:0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">'+(first?'':'<button class="lnk" id="sb">‹ Back</button>')+(S.rerun?'<button class="lnk" id="scancel">'+(first?'‹ ':'')+'Cancel and keep what I had</button>':'')+'</p>'; }
-function bindCancel(){ var c=document.getElementById('scancel'); if(c) c.onclick=cancelRerun; }
-function shell(title,body){ app.innerHTML='<div class="card">'+topRow()+'<h1>'+title+'</h1>'+body+'</div>'; var b=document.getElementById('sb'); if(b) b.onclick=prevStep; bindCancel(); }
-/* the order they have now, as the four parts */
-function orderNow(){ var out=[]; seq().forEach(function(k){ var p=(k==='read'||k==='pray'||k==='write')?k:'devo'; if(out.indexOf(p)<0) out.push(p); }); ['devo','read','pray','write'].forEach(function(p){ if(out.indexOf(p)<0) out.push(p); }); return out; }
-function startRerun(){
-  try{ localStorage.setItem('dv_before_rerun',JSON.stringify(S)); }catch(e){}
-  S.wo=orderNow(); S.wo0=S.wo.join(); S.ver=bibleVer(); S.wantChurch=hasChurch(S.church); S.wantGroup=!!team(); S.grole=team()?(S.team.key?'leader':'member'):'';
-  S.rerun=1; OWNAPP=null; setStep('want');
-}
-function cancelRerun(){
-  var old=null; try{ old=JSON.parse(localStorage.getItem('dv_before_rerun')||'null'); }catch(e){}
-  if(old){ var keep={team:S.team,was:S.was}; Object.keys(S).forEach(function(k){delete S[k];}); Object.keys(old).forEach(function(k){S[k]=old[k];}); S.team=keep.team; if(keep.was) S.was=keep.was; }
-  delete S.rerun; delete S.wo0; S.sstep=0; S.six=0; delete S.sask; delete S.scw; SC=null; ASK=HELP=null; EDITOWN=-1; OWNAPP=null; saveState(); tab='settings'; render(); toTop();
-}
-function nextBtn(label){ return '<button class="primary big" id="snext" style="margin-top:14px">'+(label||'Next')+'</button>'; }
-function onNext(f){ document.getElementById('snext').onclick=f||nextStep; }
-function opt(attr,on,title,say){ return '<button class="chip pick'+(on?' on':'')+'" '+attr+' aria-pressed="'+!!on+'">'+(on?'✓ ':'')+'<b>'+esc(title)+'</b>'+(say?'<br><span class="note">'+esc(say)+'</span>':'')+'</button>'; }
+function toOpen(){ var e=document.getElementById('qopen')||document.getElementById('qend'); if(!e) return; var f=function(){ window.scrollTo(0,Math.max(0,e.getBoundingClientRect().top+window.pageYOffset-70)); }; f(); setTimeout(f,400); }
+function answered(k){ S.ans=S.ans||{}; S.ans[k]=1; delete S.qopen; MOREQ=OWNQ=false; ASK=HELP=null; SC=null; saveState(); onePage(); toOpen(); }
+function tog(attr,on,label){ return '<button class="chip'+(on?' on':'')+'" '+attr+' aria-pressed="'+!!on+'">'+label+'</button>'; }
+function sel(id,label,list,val){ return '<label for="'+id+'">'+label+'</label><select id="'+id+'">'+list.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===val?' selected':'')+'>'+esc(x[1])+'</option>';}).join('')+'</select>'; }
+function field(id,label,val,ph,url){ return '<label for="'+id+'">'+label+'</label><input id="'+id+'" value="'+esc(val||'')+'" placeholder="'+ph+'"'+(url?' inputmode="url" autocapitalize="off" autocorrect="off"':'')+'>'; }
+function moreLink(id,label){ return '<button class="lnk" id="'+id+'">'+label+'</button>'; }
 
 function stepHello(){
-  app.innerHTML='<div class="card"><h1>Welcome to Devotion</h1><p>Here are a few questions so Devotion fits your morning and is as useful as it can be. You can change any answer later in Settings.</p><button class="big" id="tr1" style="width:100%;border:2px solid var(--brand)">▶ Show me what Devotion does</button><label style="margin-top:16px" for="wn">Your first name <span class="note">(optional)</span></label><input id="wn" autocomplete="given-name" maxlength="40" value="'+esc(S.name)+'">'+nextBtn()+'<p class="note" style="margin-top:10px">Your journal and prayers stay on your phone.</p>'+(S.setupDone?'':'<p style="margin:10px 0 0;text-align:center"><button class="lnk" id="bb">I have a saved copy: bring it back</button></p><input type="file" id="bf" accept=".json" class="hide"><div id="bn" class="note" aria-live="polite"></div>')+'</div>';
-  onNext();
+  app.innerHTML='<div class="card"><h1>Welcome to Devotion</h1><p>A Bible reading, a moment to pray and a line in your journal. Your journal and prayers stay on your phone.</p><label for="wn">Your first name <span class="note">(optional)</span></label><input id="wn" autocomplete="given-name" maxlength="40" value="'+esc(S.name)+'"><button class="primary big" id="qnow" style="margin-top:14px">Start now</button><p class="note" style="margin:6px 0 12px">Uses the built-in Bible and a one-year plan. Change it any time in Settings.</p><button class="big" id="qmine" style="width:100%;border:2px solid var(--brand)">Make it mine · 4 questions</button><p style="margin:14px 0 0;text-align:center"><button class="lnk" id="tr1">▶ Show me what Devotion does</button></p>'+(S.setupDone?'':'<p style="margin:6px 0 0;text-align:center"><button class="lnk" id="bb">I have a saved copy: bring it back</button></p><input type="file" id="bf" accept=".json" class="hide"><div id="bn" class="note" aria-live="polite"></div>')+'</div>';
   document.getElementById('wn').oninput=function(e){S.name=e.target.value;saveState();};
+  document.getElementById('qnow').onclick=function(){ S.ver=S.ver||'BSB'; finishSetup(); };
+  document.getElementById('qmine').onclick=function(){ S.sstep='one'; S.ans={}; delete S.qopen; saveState(); onePage(); toTop(); };
   document.getElementById('tr1').onclick=function(){try{djTour.start();}catch(x){}};
   var bb=document.getElementById('bb');if(bb){bb.onclick=function(){document.getElementById('bf').click();};document.getElementById('bf').onchange=function(e){var f=e.target.files[0];if(!f)return;f.text().then(function(t){var ok=null;try{ok=importBackup(JSON.parse(t));}catch(x){}if(ok){tab='today';render();toTop();}else document.getElementById('bn').textContent='That file does not look like a Devotion copy.';});};}
 }
 
-function stepWant(){
-  var o=wantOrder(), n=0;
-  shell('What do you want in your morning?','<p class="soft">Untick what you don’t want. Then slide <b>≡</b> or tap the arrows to put them in your order.</p><div id="wl">'+o.map(function(k,i){ var p=PARTS[k], on=!S[p[2]]; if(on) n++;
-      return '<div class="wrow" data-w="'+k+'" style="display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:6px 8px;margin-bottom:8px;background:var(--surface)"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+' aria-label="'+p[0]+'" style="width:28px;height:28px;min-height:28px;flex:none"><span class="grip" aria-hidden="true" style="font-size:22px;padding:8px 6px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none">≡</span><span style="flex:1;min-width:0"><b>'+(on?n+'. ':'')+p[0]+'</b>'+(p[1]?'<br><span class="note">'+p[1]+'</span>':'')+'</span><button data-mv="'+k+'" data-by="-1" aria-label="Move '+p[0]+' up"'+(i?'':' disabled')+' style="padding:6px 10px">▲</button><button data-mv="'+k+'" data-by="1" aria-label="Move '+p[0]+' down"'+(i<o.length-1?'':' disabled')+' style="padding:6px 10px">▼</button></div>'; }).join('')+'</div><h2 style="margin-top:14px">Also set up</h2><div id="also">'+opt('data-also="wantChurch"',S.wantChurch,'My church online','Website or YouTube')+opt('data-also="wantGroup"',S.wantGroup,'A small group','')+'</div><div id="wm" class="note" aria-live="polite"></div>'+nextBtn());
-  [].forEach.call(app.querySelectorAll('[data-tick]'),function(x){x.onchange=function(){S[PARTS[x.dataset.tick][2]]=!x.checked;saveState();stay(stepWant)();};});
-  [].forEach.call(app.querySelectorAll('[data-mv]'),function(b){b.onclick=function(){var o=wantOrder(),i=o.indexOf(b.dataset.mv),j=i+ +b.dataset.by;if(j<0||j>=o.length)return;var t=o[i];o[i]=o[j];o[j]=t;S.wo=o;saveState();stay(stepWant)();};});
-  [].forEach.call(app.querySelectorAll('[data-also]'),function(b){b.onclick=function(){S[b.dataset.also]=!S[b.dataset.also];saveState();stay(stepWant)();};});
-  [].forEach.call(app.querySelectorAll('.grip'),function(g){ g.onpointerdown=function(e){
-    e.preventDefault(); var row=g.parentNode, list=row.parentNode; row.style.boxShadow='0 6px 18px rgba(0,0,0,.25)';
-    function move(ev){ ev.preventDefault(); var rows=[].filter.call(list.children,function(r){return r!==row;}); var before=rows.filter(function(r){var b=r.getBoundingClientRect();return ev.clientY<b.top+b.height/2;})[0]; if(before){ if(row.nextSibling!==before) list.insertBefore(row,before); } else if(list.lastChild!==row) list.appendChild(row); }
-    function up(){ document.removeEventListener('pointermove',move); document.removeEventListener('pointerup',up); document.removeEventListener('pointercancel',up); S.wo=[].map.call(list.children,function(r){return r.dataset.w;}); saveState(); stay(stepWant)(); }
-    document.addEventListener('pointermove',move,{passive:false}); document.addEventListener('pointerup',up); document.addEventListener('pointercancel',up); }; });
-  onNext(function(){ if(!wantOrder().some(function(k){return !S[PARTS[k][2]];})){ document.getElementById('wm').textContent='Tick at least one for your morning.'; return; } nextStep(); });
+/* one folded line per answer */
+var QNAME={morning:'Morning',bible:'Bible',devo:'Devotions',church:'Church, group'};
+var SHORTVER={BSB:'Berean',KJV:'King James',WEB:'World English'};
+function sayQ(k){
+  if(k==='morning') return chosen().map(function(x){return PARTS[x][1];}).join(', ');
+  if(k==='bible'){ var p=S.bible&&providerBySlug(S.bible), pace=PACES.filter(function(x){return x.id===S.pace;})[0]||PACES[0];
+    return (p?p.name+(takesVersion(S.bible)&&S.appver&&S.appver!=='Other'?' ('+S.appver+')':''):SHORTVER[bibleVer()])+', '+pace.label.replace(/^Whole Bible in /,'').replace(/^a /,'one '); }
+  if(k==='devo') return setupKeys().map(function(x){return info(x).name;}).join(', ')||'none';
+  var c=[]; if(hasChurch(S.church)) c.push('church links'); if(team()) c.push('your group'); else if(S.wantGroup) c.push('group later'); return c.join(', ')||'none';
 }
 
-var OWNAPP=null;
-function bibleList(title,note,list,best){ return '<div class="applist'+(best?' best':'')+'"><p style="margin:0 0 4px"><b>'+title+'</b></p><p class="note" style="margin:0 0 10px">'+note+'</p>'+list.map(function(p){ var on=S.bible===p.slug; return '<button class="chip pick'+(on?' on':'')+'" data-s="'+p.slug+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+'<b>'+esc(p.name)+'</b><br><span class="note">'+esc(p.say||'')+'</span><br><span class="note tried">'+(p.tried?'✓ Tried on an iPhone':'Not tried on a phone yet')+'</span></button>'; }).join('')+'</div>'; }
-function stepBible(){
+var OWNAPP=null, MOREQ=false, OWNQ=false, CH2=false;
+var QTITLE={morning:'What do you want each morning?',bible:'Your Bible',devo:'Which devotions?',church:'Church and group <span class="note">(optional)</span>'};
+function qMorning(){
+  var on=chosen();
+  return '<p class="note">The numbers show the order. Tap one to take it off; tap it again to put it last.</p><div class="row" id="qm">'+['devo','read','pray','write'].map(function(k){ var i=on.indexOf(k); return tog('data-part="'+k+'"',i>=0,(i>=0?(i+1)+' · ':'')+PARTS[k][0]); }).join('')+'</div><div id="wm" class="note" aria-live="polite"></div>';
+}
+function qBible(){
   if(!S.ver){ S.ver='BSB'; saveState(); }
   if(OWNAPP===null) OWNAPP=!!S.bible;
-  var apps=PROVIDERS.filter(function(p){return p.kind==='bible';}), a=OWNAPP&&S.bible&&info('b:'+S.bible);
-  var body='<div id="where">'+opt('data-own="0"',!OWNAPP,'Here in Devotion','Built in and free. It can read aloud.')+opt('data-own="1"',OWNAPP,'In my own Bible app','YouVersion, Bible Gateway and others')+'</div>';
-  if(!OWNAPP) body+='<p class="ask" style="border-width:1px;font-weight:600">Just the basics: read and listen. To copy, highlight or take notes, use your own Bible app.</p>';
-  if(!OWNAPP) body+='<h2 style="margin-top:16px">Which Bible?</h2><div id="vers">'+BIBLES.map(function(v){return opt('data-ver="'+v.id+'"',S.ver===v.id,v.name,v.say);}).join('')+'</div><p class="note">NIV, NASB, ESV and NLT belong to their publishers, so they cannot be built in. Pick your own Bible app to read those.</p>';
+  var h='<div class="row">'+tog('data-own="0"',!OWNAPP,'Here in Devotion')+tog('data-own="1"',OWNAPP,'My own Bible app')+'</div>';
+  if(!OWNAPP) h+='<p class="note" style="margin:8px 0 0">Just the basics: read and listen. To copy, highlight or take notes, use your own Bible app.</p>'+sel('qver','Which Bible?',BIBLES.map(function(v){return [v.id,v.name];}),S.ver);
   else {
-    body+='<div id="bib">'+bibleList('Preferred: opens with one touch','Opens today’s chapter, in your version.',apps.filter(function(p){return p.tap;}),true)+bibleList('Open these yourself','The button may only reach their website.',apps.filter(function(p){return !p.tap;}))+'</div>';
-    if(S.bible&&takesVersion(S.bible)) body+='<h2 style="margin-top:16px">Which version do you read in it?</h2><div class="row" id="avers">'+APPVERS.map(function(v){return '<button class="chip'+((S.appver||'NIV')===v?' on':'')+'" data-av="'+v+'" aria-pressed="'+((S.appver||'NIV')===v)+'">'+v+'</button>';}).join('')+'</div><p class="note">Your button asks that app for this version. Nothing to sign in to here.</p>';
-    else if(S.bible) body+='<p class="note">Set the version inside that app.</p>';
+    var apps=PROVIDERS.filter(function(p){return p.kind==='bible';}), first=apps.filter(function(p){return p.tap;}), rest=apps.filter(function(p){return !p.tap;});
+    var showRest=MOREQ||rest.some(function(p){return p.slug===S.bible;});
+    h+='<p class="note" style="margin:10px 0 6px">These open with one touch:</p><div class="row" id="bib">'+first.map(function(p){return tog('data-s="'+p.slug+'"',S.bible===p.slug,esc(p.name));}).join('')+'</div>';
+    h+=showRest?'<p class="note" style="margin:10px 0 6px">Open these yourself. The button may only reach their website:</p><div class="row" id="bib2">'+rest.map(function(p){return tog('data-s="'+p.slug+'"',S.bible===p.slug,esc(p.name));}).join('')+'</div>':'<p style="margin:8px 0 0">'+moreLink('qmore','More Bible apps')+'</p>';
+    if(S.bible&&takesVersion(S.bible)) h+=sel('qapp','Which version in that app?',APPVERS.map(function(v){return [v,v];}),S.appver||'NIV');
   }
-  body+='<h2 style="margin-top:16px">Your reading goal</h2><div id="pace">'+PACES.map(function(p){return opt('data-id="'+p.id+'"',S.pace===p.id,p.label,p.desc);}).join('')+'</div>';
-  if(a) body+='<h2 style="margin-top:16px">Try your app</h2>'+testRow(a,'Test')+'<p class="note">While you are there, set the app up the way you like, then come back.</p>';
-  shell('Where do you read?',body+nextBtn());
-  [].forEach.call(app.querySelectorAll('[data-own]'),function(b){b.onclick=function(){OWNAPP=b.dataset.own==='1';if(!OWNAPP)S.bible='';else{if(!S.bible)S.bible='youversion';if(!S.appver)S.appver='NIV';}ASK=HELP=null;saveState();stay(stepBible)();};});
-  [].forEach.call(app.querySelectorAll('[data-ver]'),function(b){b.onclick=function(){S.ver=b.dataset.ver;saveState();stay(stepBible)();};});
-  [].forEach.call(app.querySelectorAll('[data-av]'),function(b){b.onclick=function(){S.appver=b.dataset.av;if(S.ok)delete S.ok['b:'+S.bible];ASK=HELP=null;saveState();stay(stepBible)();};});
-  [].forEach.call(app.querySelectorAll('#bib button[data-s]'),function(b){b.onclick=function(){S.bible=b.dataset.s;ASK=HELP=null;saveState();stay(stepBible)();};});
-  [].forEach.call(app.querySelectorAll('[data-id]'),function(b){b.onclick=function(){S.pace=b.dataset.id;saveState();stay(stepBible)();};});
-  bindTests(stay(stepBible));
-  onNext();
+  return h+sel('qpace','Your reading goal',PACES.map(function(p){return [p.id,p.label];}),S.pace);
 }
-
-function stepDevo(){
-  shell('Which devotions do you use?','<p class="soft">Pick any. Next you will test each one.</p>'+appsBlock(true)+nextBtn());
-  bindApps(stay(stepDevo));
-  var warned=false;
-  onNext(function(){
-    /* typed but never tapped Add it: add it for them, or say once what is missing */
-    var n=document.getElementById('tl1').value.trim(), u=document.getElementById('tu').value.trim();
-    if(n||u){ var good=knownApp(n,u)||(u&&cleanAddress(u)); if(good||!warned){ warned=true; document.getElementById('tt').click(); if(!good) return; } }
-    nextStep(); });
+var POPULAR=['our-daily-bread','utmost','first-5','jesus-calling'];
+function qDevo(){
+  var dev=PROVIDERS.filter(function(p){return p.kind==='devotion';});
+  var show=function(p){ return MOREQ||POPULAR.indexOf(p.slug)>=0||S.apps.indexOf(p.slug)>=0; };
+  var chip=function(p){ var on=S.apps.indexOf(p.slug)>=0; return tog('data-s="'+p.slug+'"',on,(on?'✓ ':'')+esc(p.name)); };
+  var h='<div id="dev"><p class="note" style="margin:0 0 6px">These open with one touch: you tap once and today’s reading opens. <button class="lnk" data-why="1">▶ Why</button></p><div class="row">'+dev.filter(function(p){return p.tap&&show(p);}).map(chip).join('')+'</div><p class="note" style="margin:10px 0 6px">You open these yourself:</p><div class="row">'+dev.filter(function(p){return !p.tap&&show(p);}).map(chip).join('')+'</div></div>';
+  if(S.tiles.length) h+='<p class="note" style="margin:10px 0 6px">Your own:</p><div class="row">'+S.tiles.map(function(t,i){return '<button class="chip on" data-rt="'+i+'" aria-label="Take off '+esc(tileName(t))+'">✓ '+esc(tileName(t))+' ✕</button>';}).join('')+'</div>';
+  h+='<p style="margin:10px 0 0">'+(MOREQ?'':moreLink('qmore','More')+' · ')+(OWNQ?'':moreLink('qown','Add your own'))+'</p>';
+  if(OWNQ) h+=ownForm();
+  if(OWN_MSG) h+='<p class="note" style="color:var(--ok);font-weight:700">'+esc(OWN_MSG)+'</p>';
+  return h;
 }
-
-/* one app on each screen. One with no web way in gets two screens: make its Open button, then test it. */
-function stepTest(){
-  var keys=setupKeys(); if(!keys.length){ nextStep(); return; }
-  var i=Math.min(S.six||0,keys.length-1), k=keys[i], a=info(k), st=appState(k), last=i===keys.length-1;
-  var works=st==='ok', making=noWeb(k)&&isIPhone(), own=noWeb(k)&&!isIPhone(), shortcut=shortOn(k);
-  function on(){ if(!last){ S.six=i+1; setStep('test'); } else nextStep(); }
-  var title=making?'Make its Open button':shortcut&&!works?'Now test it':'Set up and test';
-  var body='<p class="soft">App '+(i+1)+' of '+keys.length+'</p>';
-  if(making) body+='<h2>'+esc(a.name)+'</h2><p class="soft">You make it once, in Apple’s Shortcuts app.</p>'+shortSteps(a)+'<button class="big" id="sself" style="width:100%;margin-top:12px">I will open it myself</button>';
-  else {
-    body+=(works?'<p style="color:var(--ok);font-weight:700" aria-live="polite">✓ It works</p>':shortcut?'<p>This goes through Shortcuts and opens '+esc(a.name)+'.</p>':own?'':'<p>Test it now, so your first morning just works.</p>')+testRow(a,'Test');
-    body+='<button class="big'+(works||own?' primary':'')+'" id="s3go" style="margin-top:16px;width:100%">'+(works||own?(last?'Next':'Next app'):shortcut?'I will open it myself':'Skip this one for now')+'</button>';
+function qChurch(){
+  var c=S.church||{}, l=(c.links||[])[0]||{label:'',url:''}, lead=team()&&S.team.key;
+  var h='<div class="row">'+tog('data-ch="1"',S.wantChurch,'Church website or YouTube')+tog('data-role="member"',S.grole==='member','I am in a small group')+tog('data-role="leader"',S.grole==='leader','I lead one')+'</div>';
+  if(S.wantChurch){
+    h+='<p class="note" style="margin:8px 0 0">These live on the Church tab. A YouTube devotion goes with your devotions.</p>'+field('cs','Church website',c.site,'yourchurch.org',1)+field('cy','Church YouTube page',c.youtube,'youtube.com/@yourchurch',1);
+    h+=(CH2||l.url)?field('cl','Another church link: what is it?',l.label,'Giving, sign-ups, sermon notes')+field('cu','Its web address',l.url,'paste it here',1):'<p style="margin:8px 0 0">'+moreLink('qlink','Add another church link')+'</p>';
+    h+='<p style="margin:8px 0 0">'+moreLink('ctest','Test these')+'</p><div id="cmsg" class="note" aria-live="polite"></div>';
   }
-  app.innerHTML='<div class="card">'+topRow()+'<h1>'+title+'</h1>'+body+'</div>';
-  bindCancel();
-  document.getElementById('sb').onclick=function(){ if(i){ S.six=i-1; setStep('test'); } else prevStep(); };
-  bindTests(stay(stepTest));
-  var mk=app.querySelector('[data-made]'); if(mk) mk.onclick=function(){ setHow(k,'short'); SC=null; delete S.scw; saveState(); stepTest(); toTop(); };
-  var me=document.getElementById('sself'); if(me) me.onclick=on;
-  var go3=document.getElementById('s3go'); if(go3) go3.onclick=function(){ if(shortcut&&!works){ setHow(k,'self'); } on(); };
-  var x=app.querySelector('#scs [data-scx]'); if(making&&x) x.remove();
+  if(S.grole&&team()) h+='<p style="color:var(--ok);font-weight:700;margin:12px 0 4px">✓ '+(lead?'Your group is ready':'You are in')+(cached()&&cached().name?': '+esc(cached().name):'')+'</p><p class="note">Group code: <b style="white-space:nowrap">'+codeShow(team().code)+'</b></p>'+(lead?'<button id="ginv">Send an invitation</button><p class="note" id="gsn" aria-live="polite">Nothing is sent until you press send.</p>':'');
+  else if(S.grole==='member') h+=field('gc','Code or link from your leader','','ABCD-2345')+'<div class="row" style="margin-top:8px"><button class="primary" id="gj">Join</button><button id="gask">Ask my leader for it</button></div><div id="gmsg" class="note" aria-live="polite" style="margin-top:6px"></div><p class="note" id="gaskn">No code yet? Tap Next and join later on the Group tab.</p>';
+  else if(S.grole==='leader') h+=field('gn2','What is your group called?','','Tuesday group')+field('gl','Your first name',S.name,'')+'<div class="ask"><b>What goes online</b><p class="note" style="margin:6px 0 0">The group’s name, meeting, study and links, and each person’s answer: name, coming or not, what they bring and their note. Anyone with your group code can see it. Journals and prayers never go.</p></div><button class="primary" id="gc2" style="margin-top:10px">Make my group</button><div id="gmsg" class="note" aria-live="polite" style="margin-top:6px"></div>';
+  return h;
 }
+/* read the church boxes; null means one of them is not a web address */
+function readChurch(){
+  var c=S.church||{}, v=function(id){var e=document.getElementById(id); return e?e.value.trim():null;};
+  var out={name:c.name||'',site:'',youtube:'',links:(c.links||[]).slice(0)}, bad='';
+  [['cs','site','The website'],['cy','youtube','The YouTube page']].forEach(function(x){ var a=v(x[0]); if(!a) return; var u=cleanAddress(a); if(!u) bad=x[2]; else out[x[1]]=u; });
+  if(v('cu')!==null){ var first=null; if(v('cu')){ var u=cleanAddress(v('cu')); if(!u) bad='The other link'; else first={label:v('cl'),url:u}; } out.links=(first?[first]:[]).concat(out.links.slice(1)); }
+  if(bad){ document.getElementById('cmsg').textContent=bad+' does not look like a web address. Copy it from the top of the page and paste it.'; return null; }
+  return out;
+}
+/* what is typed in the church boxes is kept while the card redraws */
+function keepChurch(){ if(!document.getElementById('cs')) return; var v=function(id){var e=document.getElementById(id); return e?e.value.trim():'';}; var c=S.church||{}, links=(c.links||[]).slice(1); if(document.getElementById('cu')&&v('cu')) links.unshift({label:v('cl'),url:v('cu')}); else if(!document.getElementById('cu')) links=(c.links||[]).slice(0); var out={name:c.name||'',site:v('cs'),youtube:v('cy'),links:links}; S.church=(out.site||out.youtube||links.length)?out:null; saveState(); }
 
-function stepChurch(){
-  var c=S.church||{}, l=(c.links||[])[0]||{label:'',url:''};
-  var f=function(id,label,val,ph,url){ return '<label for="'+id+'">'+label+'</label><input id="'+id+'" value="'+esc(val||'')+'" placeholder="'+ph+'"'+(url?' inputmode="url" autocapitalize="off" autocorrect="off"':'')+'>'; };
-  shell('Your church','<p class="soft">These live on the <b>Church</b> tab. They are not part of your morning. A YouTube <b>devotion</b> goes with your devotions.</p>'+f('cs','Church website',c.site,'yourchurch.org',1)+f('cy','Church YouTube page',c.youtube,'youtube.com/@yourchurch',1)+f('cl','Another church link: what is it?',l.label,'Giving, sign-ups, sermon notes')+f('cu','Its web address',l.url,'paste it here',1)+'<div class="row" style="margin-top:10px"><button id="ctest">Test these</button></div><div id="cmsg" class="note" aria-live="polite" style="margin-top:8px"></div>'+nextBtn());
-  function read(){ var v=function(id){return document.getElementById(id).value.trim();}, out={name:c.name||'',site:'',youtube:'',links:(c.links||[]).slice(1)}, bad='';
-    [['cs','site','The website'],['cy','youtube','The YouTube page']].forEach(function(x){ if(!v(x[0])) return; var u=cleanAddress(v(x[0])); if(!u) bad=x[2]; else out[x[1]]=u; });
-    if(v('cu')){ var u=cleanAddress(v('cu')); if(!u) bad='The other link'; else out.links.unshift({label:v('cl'),url:u}); }
-    if(bad){ document.getElementById('cmsg').textContent=bad+' does not look like a web address. Copy it from the top of the page and paste it.'; return null; }
-    return out; }
-  document.getElementById('ctest').onclick=function(){ var out=read(); if(!out) return; var list=[];
+function tryCard(){
+  var keys=(S.bible&&!S.noRead?['b:'+S.bible]:[]).concat(S.noDevo?[]:setupKeys()).filter(function(k){return info(k);});
+  var h='<div class="card" id="qend" style="border:2px solid var(--brand)"><h2>'+(keys.length?'Try your apps':'You’re ready'+(S.name?', '+esc(S.name):''))+'</h2>';
+  h+=keys.length?'<p class="note">Test each one now, so your first morning just works. You can also do it later in Settings.</p>'+keys.map(function(k){return testRow(info(k),'Test');}).join(''):'<p class="soft">Nothing to set up. Your morning is ready.</p>';
+  h+='<button class="primary big" id="s4go" style="margin-top:14px">'+(S.rerun?'Save and go to my morning':'Start my morning')+'</button><p style="margin:10px 0 0;text-align:center">'+(REMQ?'':moreLink('qrem','Remind me each morning'))+'</p>'+(REMQ?remBlock().replace('class="primary" id="ra"','id="ra"'):'')+'</div>';
+  return h;
+}
+var REMQ=false;
+function onePage(){
+  var q=questions(), open=openQ(); S.ans=S.ans||{};
+  var top=S.rerun?'<p style="margin:0 0 10px;text-align:right"><button class="lnk" id="scancel">Cancel and keep what I had</button></p>':'<p style="margin:0 0 10px"><button class="lnk" id="sb">‹ Back</button></p>';
+  var h=top;
+  q.forEach(function(k,i){
+    if(k===open){ var body={morning:qMorning,bible:qBible,devo:qDevo,church:qChurch}[k]();
+      h+='<div class="card" id="qopen" style="border:2px solid var(--brand)"><p class="note" style="margin:0">Question '+(i+1)+' of '+q.length+'</p><h2>'+QTITLE[k]+'</h2>'+body+'<button class="primary big" id="snext" style="margin-top:14px">Next</button></div>'; }
+    else if(S.ans[k]) h+='<div class="card done1" data-q="'+k+'" style="display:flex;gap:10px;align-items:center;padding:8px 14px;margin-bottom:8px"><span style="flex:1;min-width:0;font-size:15px;word-break:break-word">✓ <b>'+QNAME[k]+':</b> '+esc(sayQ(k))+'</span><button class="lnk" data-change="'+k+'">change</button></div>';
+  });
+  if(!open) h+=tryCard();
+  app.innerHTML=h;
+  bindOne(open);
+}
+function bindOne(open){
+  var redo=stay(onePage), on=function(id,f){ var e=document.getElementById(id); if(e) e.onclick=f; }, all=function(s,f){ [].forEach.call(app.querySelectorAll(s),f); };
+  on('sb',function(){ S.sstep=0; saveState(); setup(); toTop(); });
+  on('scancel',cancelRerun);
+  all('[data-change]',function(b){ b.onclick=function(){ keepChurch(); S.qopen=b.dataset.change; MOREQ=OWNQ=false; ASK=HELP=null; SC=null; saveState(); onePage(); toOpen(); }; });
+  if(!open){
+    bindTests(redo); bindExtras(redo);
+    var ra=document.getElementById('ra'); if(ra){ var was=ra.onclick; ra.onclick=function(){ S.off=S.off||{}; S.off.rem=1; was(); }; }
+    on('qrem',function(){ REMQ=true; redo(); });
+    on('s4go',finishSetup); return;
+  }
+  all('[data-part]',function(b){ b.onclick=function(){ var k=b.dataset.part, f=PARTS[k][2]; if(S[f]){ S[f]=false; var o=wantOrder().filter(function(x){return x!==k;}); o.push(k); S.wo=o; } else S[f]=true; S.qopen='morning'; saveState(); redo(); }; });
+  all('[data-own]',function(b){ b.onclick=function(){ OWNAPP=b.dataset.own==='1'; if(!OWNAPP) S.bible=''; else { if(!S.bible) S.bible='youversion'; if(!S.appver) S.appver='NIV'; } S.qopen='bible'; saveState(); redo(); }; });
+  if(open==='bible'){
+    all('#bib button[data-s],#bib2 button[data-s]',function(b){ b.onclick=function(){ S.bible=b.dataset.s; S.qopen='bible'; saveState(); redo(); }; });
+    var v=document.getElementById('qver'); if(v) v.onchange=function(){ S.ver=v.value; saveState(); };
+    var a=document.getElementById('qapp'); if(a) a.onchange=function(){ S.appver=a.value; if(S.ok) delete S.ok['b:'+S.bible]; saveState(); };
+    var p=document.getElementById('qpace'); p.onchange=function(){ S.pace=p.value; saveState(); };
+  }
+  on('qmore',function(){ MOREQ=true; S.qopen=open; redo(); });
+  on('qown',function(){ OWNQ=true; S.qopen=open; redo(); var e=document.getElementById('tl1'); if(e) e.scrollIntoView({block:'center'}); });
+  if(open==='devo'){
+    bindWhy();
+    var again=function(){ S.qopen='devo'; redo(); };
+    all('#dev button[data-s]',function(b){ b.onclick=function(){ var i=S.apps.indexOf(b.dataset.s); i<0?S.apps.push(b.dataset.s):S.apps.splice(i,1); saveState(); again(); }; });
+    all('[data-rt]',function(b){ b.onclick=function(){ S.tiles.splice(+b.dataset.rt,1); saveState(); again(); }; });
+    bindOwn(again);
+  }
+  all('[data-ch]',function(b){ b.onclick=function(){ keepChurch(); S.wantChurch=!S.wantChurch; S.qopen='church'; saveState(); redo(); }; });
+  all('[data-role]',function(b){ b.onclick=function(){ keepChurch(); S.grole=S.grole===b.dataset.role?'':b.dataset.role; S.wantGroup=!!S.grole; S.qopen='church'; saveState(); redo(); }; });
+  on('qlink',function(){ keepChurch(); CH2=true; S.qopen='church'; redo(); });
+  on('ctest',function(){ var out=readChurch(); if(!out) return; var list=[];
     if(out.site) list.push(['Church website',out.site]); if(out.youtube) list.push(['YouTube page',out.youtube]); out.links.forEach(function(x){ list.push([x.label||'Other link',x.url]); });
-    document.getElementById('cmsg').innerHTML=list.length?'Tap each one to check it:<br>'+list.map(function(x){return '<a class="btn" style="margin-top:8px" href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+' ↗</a>';}).join(' '):'Type or paste an address first.'; };
-  onNext(function(){ var out=read(); if(!out) return; S.church=hasChurch(out)?out:null; saveState(); nextStep(); });
-}
-
-function stepGroup(){
-  shell('Are you in a small group?',opt('data-role="member"',S.grole==='member','I’m in a group','Someone else leads it')+opt('data-role="leader"',S.grole==='leader','I lead the group','I set it up for the others')+'<button class="big" id="gskip" style="width:100%;margin-top:10px">Skip for now</button>');
-  [].forEach.call(app.querySelectorAll('[data-role]'),function(b){b.onclick=function(){S.grole=b.dataset.role;saveState();nextStep();};});
-  document.getElementById('gskip').onclick=function(){S.grole='';saveState();nextStep();};
-}
-function inGroup(){ var v=cached(), lead=S.team&&S.team.key; return '<p style="color:var(--ok);font-weight:700">✓ '+(lead?'Your group is ready':'You are in')+(v&&v.name?': '+esc(v.name):'')+'</p><p class="note">Group code: <b style="white-space:nowrap">'+codeShow(team().code)+'</b></p>'; }
-function stepMember(){
-  if(team()){ shell('Join your group',inGroup()+nextBtn()); onNext(); return; }
-  shell('Join your group','<p class="soft">Your leader sends you a link or an 8-letter code.</p><label for="gc">Code or link from your leader</label><input id="gc" autocapitalize="characters" autocorrect="off" autocomplete="off" placeholder="ABCD-2345"><button class="primary big" id="gj" style="margin-top:10px">Join</button><div id="gmsg" class="note" aria-live="polite" style="margin-top:8px"></div><h2 style="margin-top:16px">Don’t have it yet?</h2><button id="gask">Ask my leader for it</button><p class="note" id="gaskn">This writes a text for you to send. You can join later.</p><button class="big" id="snext" style="width:100%">Join later</button>');
-  onNext();
-  document.getElementById('gask').onclick=function(){ shareText('Could you send me the link or code for our group in Devotion?','gaskn'); };
-  document.getElementById('gj').onclick=function(){ var raw=document.getElementById('gc').value, code=cleanCode(raw), m=document.getElementById('gmsg'), b=this;
+    document.getElementById('cmsg').innerHTML=list.length?'Tap each one to check it:<br>'+list.map(function(x){return '<a class="btn" style="margin-top:8px" href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+' ↗</a>';}).join(' '):'Type or paste an address first.'; });
+  on('ginv',function(){ shareText(inviteText(cached()||{name:'our group'}),'gsn'); });
+  on('gask',function(){ shareText('Could you send me the link or code for our group in Devotion?','gaskn'); });
+  on('gj',function(){ var raw=document.getElementById('gc').value, code=cleanCode(raw), m=document.getElementById('gmsg'), b=this;
     if(!code){ m.textContent='That is not a full code. It has 8 letters and numbers.'; return; }
     b.disabled=true; m.textContent='Looking for your group…'; var k=leadKey(raw);
     grpCall('get',{code:code,key:k||undefined}).then(function(r){ b.disabled=false;
-      if(r.s===200){ joinGroup(code,r.j.youLead?k:''); keepCache(r.j); setup(); }
-      else m.textContent=r.s===404?'No group has that code. Check it with your leader.':'No connection just now. Try again in a moment.'; }); };
-}
-function stepLeader(){
-  if(team()){ shell(S.team.key?'Send it to your group':'Your group',inGroup()+(S.team.key?'<button class="big" id="ginv" style="width:100%">Send an invitation</button><p class="note" id="gsn" aria-live="polite">Nothing is sent until you press send. Post this week’s plan on the Group tab when you are ready.</p>':'')+nextBtn());
-    var iv=document.getElementById('ginv'); if(iv) iv.onclick=function(){ shareText(inviteText(cached()||{name:'our group'}),'gsn'); }; onNext(); return; }
-  shell('Set up your group','<label for="gn2">What is your group called?</label><input id="gn2" maxlength="60" placeholder="Tuesday group"><label for="gl">Your first name</label><input id="gl" maxlength="40" autocomplete="given-name" value="'+esc(S.name)+'"><div class="ask"><b>What goes online</b><p class="note" style="margin:6px 0 0">The group’s name, meeting, study and links, and each person’s answer: name, coming or not, what they bring and their note. Anyone with your group code can see it. Journals and prayers never go.</p></div><button class="primary big" id="gc2" style="margin-top:10px">Make my group</button><div id="gmsg" class="note" aria-live="polite" style="margin-top:8px"></div><p class="note">Then: you get a link and a code, send it to your group, and post the week’s plan when you are ready.</p><button class="big" id="snext" style="width:100%">Do this later</button>');
-  onNext();
-  document.getElementById('gc2').onclick=function(){ var n=document.getElementById('gn2').value.trim(), l=document.getElementById('gl').value.trim(), m=document.getElementById('gmsg'), b=this;
+      if(r.s===200){ keepChurch(); joinGroup(code,r.j.youLead?k:''); keepCache(r.j); S.qopen='church'; redo(); }
+      else m.textContent=r.s===404?'No group has that code. Check it with your leader.':'No connection just now. Try again in a moment.'; }); });
+  on('gc2',function(){ var n=document.getElementById('gn2').value.trim(), l=document.getElementById('gl').value.trim(), m=document.getElementById('gmsg'), b=this;
     if(!n){ m.textContent='Give your group a name.'; document.getElementById('gn2').focus(); return; }
     if(!l){ m.textContent='Add your first name, so people know whose group it is.'; document.getElementById('gl').focus(); return; }
     b.disabled=true; m.textContent='Making your group page…';
     grpCall('create',{groupName:n,leaderName:l}).then(function(r){
       if(r.s!==200){ b.disabled=false; m.textContent=r.s===429?'Too many new groups from here today. Try again tomorrow.':'No connection just now. Nothing was made. Try again.'; return; }
-      S.team={code:r.j.code,key:r.j.key,mid:newId(),name:l,cache:{name:n,leader:l,weekId:1,week:{links:[]},church:{links:[]},replies:[],youLead:true}}; if(!S.name) S.name=l; GR.data=null; GR.err=''; GR.at=0; saveState(); setup(); toTop(); }); };
+      keepChurch(); S.team={code:r.j.code,key:r.j.key,mid:newId(),name:l,cache:{name:n,leader:l,weekId:1,week:{links:[]},church:{links:[]},replies:[],youLead:true}}; if(!S.name) S.name=l; GR.data=null; GR.err=''; GR.at=0; S.qopen='church'; saveState(); redo(); }); });
+  on('snext',function(){
+    if(open==='morning'&&!chosen().length){ document.getElementById('wm').textContent='Choose at least one.'; return; }
+    if(open==='devo'){ var n=document.getElementById('tl1'), u=document.getElementById('tu');
+      if(n&&(n.value.trim()||u.value.trim())){ var good=knownApp(n.value.trim(),u.value.trim())||(u.value.trim()&&cleanAddress(u.value.trim())); document.getElementById('tt').click(); if(!good) return; } }
+    if(open==='church'){ if(S.wantChurch){ var out=readChurch(); if(!out) return; S.church=hasChurch(out)?out:null; } }
+    answered(open); });
 }
 
-function stepReady(){
-  var lines=[];
-  function ok(t){ lines.push('✓ '+t); } function note(t){ lines.push('• '+t); }
-  if(!S.noRead){ var b=S.bible&&info('b:'+S.bible);
-    if(b){ var v=takesVersion(S.bible)&&S.appver&&S.appver!=='Other'?' ('+S.appver+')':''; ((S.ok||{})['b:'+S.bible]?ok:note)('Bible: <b>'+esc(b.name)+'</b>'+v+((S.ok||{})['b:'+S.bible]?' opens from Devotion':', not tested yet')); }
-    else ok('Bible: <b>'+bibleName()+'</b>, here in Devotion'); }
-  setupKeys().forEach(function(k){ var a=info(k), st=appState(k); if(st==='ok') ok('<b>'+esc(a.name)+'</b> opens from Devotion'); else note('<b>'+esc(a.name)+'</b>: '+(st==='self'?'you open it yourself, then tick it':'not tested yet. You can test it in Settings')); });
-  if(S.wantChurch&&hasChurch(S.church)) ok('Church links are on the Church tab');
-  if(team()) ok(S.team.key?'Your group is made':'You are in your group');
-  else if(S.wantGroup) note('Small group: set it up later on the Group tab');
-  var order=wantOrder().filter(function(k){return !S[PARTS[k][2]]&&(k!=='devo'||setupKeys().length);}).map(function(k){return PARTS[k][0];});
-  shell('You’re ready'+(S.name?', '+esc(S.name):''),'<p class="soft">Your morning: '+order.join(' → ')+'</p>'+lines.map(function(t){return '<p style="margin:6px 0">'+t+'</p>';}).join('')+'<h2 style="margin-top:16px">Remind me each morning <span class="note">(optional)</span></h2>'+remBlock().replace('class="primary" id="ra"','id="ra"')+'<button class="primary big" id="s4go" style="margin-top:14px">'+(S.rerun?'Save and go to my morning':'Start my morning')+'</button><button class="big" id="schg" style="width:100%;margin-top:8px">Change something</button>');
-  bindExtras(stepReady);
-  var ra=document.getElementById('ra'), was=ra.onclick; ra.onclick=function(){ S.off=S.off||{}; S.off.rem=1; was(); };
-  document.getElementById('s4go').onclick=finishSetup;
-  document.getElementById('schg').onclick=function(){ setStep('want'); };
+/* the order they have now, as the four parts */
+function orderNow(){ var out=[]; seq().forEach(function(k){ var p=(k==='read'||k==='pray'||k==='write')?k:'devo'; if(out.indexOf(p)<0) out.push(p); }); ['devo','read','pray','write'].forEach(function(p){ if(out.indexOf(p)<0) out.push(p); }); return out; }
+/* running setup again: all four answers show folded, filled in with what they have now */
+function startRerun(){
+  try{ localStorage.setItem('dv_before_rerun',JSON.stringify(S)); }catch(e){}
+  S.wo=orderNow(); S.wo0=S.wo.join(); S.ver=bibleVer(); S.wantChurch=hasChurch(S.church); S.wantGroup=!!team(); S.grole=team()?(S.team.key?'leader':'member'):'';
+  S.rerun=1; S.sstep='one'; S.ans={morning:1,bible:1,devo:1,church:1}; delete S.qopen; OWNAPP=null; MOREQ=OWNQ=CH2=REMQ=false; saveState(); setup(); toTop();
+}
+function cancelRerun(){
+  var old=null; try{ old=JSON.parse(localStorage.getItem('dv_before_rerun')||'null'); }catch(e){}
+  if(old){ var keep={team:S.team,was:S.was}; Object.keys(S).forEach(function(k){delete S[k];}); Object.keys(old).forEach(function(k){S[k]=old[k];}); S.team=keep.team; if(keep.was) S.was=keep.was; }
+  delete S.rerun; delete S.wo0; delete S.qopen; S.sstep=0; delete S.sask; delete S.scw; SC=null; ASK=HELP=null; EDITOWN=-1; OWNAPP=null; saveState(); tab='settings'; render(); toTop();
 }
 function finishSetup(){
   var seqNew=[]; wantOrder().forEach(function(k){ if(S[PARTS[k][2]]) return; if(k==='devo') seqNew=seqNew.concat(appKeys()); else seqNew.push(k); });
@@ -500,13 +499,12 @@ function finishSetup(){
   if(!(S.rerun&&wantOrder().join()===S.wo0&&Array.isArray(S.seq))) S.seq=seqNew;
   delete S.rerun; delete S.wo0; var o=wantOrder(); S.order=o.indexOf('devo')<o.indexOf('read')?['apps','read']:['read','apps'];
   if(!S.ver) S.ver='BSB'; if(S.noRead) S.bible='';
-  S.setupDone=true;S.start=S.start||ymd();S.setupStep=0;S.sstep=0;S.six=0;delete S.sask;delete S.scw;SC=null;EDIT=false;ASK=HELP=null;EDITOWN=-1;OWNAPP=null;keepMyData();saveState();tab='today';OPEN=null;MORE=false;SHOWTEXT=false;render();toTop();
+  S.setupDone=true;S.start=S.start||ymd();S.setupStep=0;S.sstep=0;delete S.qopen;delete S.ans;REMQ=MOREQ=OWNQ=CH2=false;delete S.sask;delete S.scw;SC=null;EDIT=false;ASK=HELP=null;EDITOWN=-1;OWNAPP=null;keepMyData();saveState();tab='today';OPEN=null;MORE=false;SHOWTEXT=false;render();toTop();
 }
 function setup(){
   nav.className='hide';
-  var f={want:stepWant,bible:stepBible,devo:stepDevo,test:stepTest,church:stepChurch,group:stepGroup,gmember:stepMember,gleader:stepLeader,ready:stepReady};
-  if(!f[S.sstep]||setupFlow().indexOf(S.sstep)<0){ S.sstep='hello'; return stepHello(); }
-  f[S.sstep]();
+  if(S.rerun||(S.sstep&&S.sstep!=='hello')){ S.sstep='one'; return onePage(); }
+  stepHello();
 }
 
 /* ---------- Today: one numbered list ---------- */
