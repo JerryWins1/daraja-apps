@@ -63,6 +63,7 @@
   .item{ padding:10px 0; border-top:1px solid var(--line); } .item:first-child{ border-top:0; padding-top:0; }
   .item .who{ font-weight:800; } .item .meta{ font-size:13px; color:var(--soft); }
   .item .txt{ margin:3px 0 6px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .item .done{ margin:0 0 8px; padding:7px 10px; border-radius:10px; background:#EAF3EE; color:#1E4D3A; font-size:14px; line-height:1.35; }
   .muted{ color:var(--soft); font-size:14px; }
   .pill{ display:inline-block; font-size:11.5px; font-weight:800; padding:1px 8px; border-radius:999px; background:var(--bg); border:1px solid var(--line); color:var(--soft); margin-left:4px; vertical-align:1px; }
   .chips .pill{ align-self:center; }
@@ -372,7 +373,7 @@
       <div id="stackList"></div>
     </section>
   </div>
-  <p class="foot" id="foot">Daraja HQ v1.62 · 2026-12-16 · 💰 Sales under 🗂 More: gifts, app opens, sign-ups · four main buttons, each with its own row underneath · 📋 Jerry's List: tap a line for its steps, links and the words to send · 🎤 Talk tab: tap, speak, it goes to Claude · 📎 screenshots in ✉️ Send to Claude · Return sends · nothing here sends anything until you tap Send</p>
+  <p class="foot" id="foot">Daraja HQ v1.63 · 2026-12-16 · 💰 Sales under 🗂 More: gifts, app opens, sign-ups · four main buttons, each with its own row underneath · 📋 Jerry's List: tap a line for its steps, links and the words to send · 🎤 Talk tab: tap, speak, it goes to Claude · 📎 screenshots in ✉️ Send to Claude · Return sends · nothing here sends anything until you tap Send</p>
 </div>
 
 <div id="sheet" role="dialog" aria-modal="true"><div class="panel" id="sheetBody"></div></div>
@@ -404,6 +405,10 @@ document.addEventListener('click',function(e){ if(!e.target||e.target.id!=='gate
 (function(){ const u=new URL(location.href), k=u.searchParams.get('key'); if(k){ store('jhq_key',k); u.searchParams.delete('key'); history.replaceState(null,'',u.pathname+u.search+u.hash); } })();
 const KEY=store('jhq_key');
 let HQ='', D=null, busy=false;
+/* 16 Dec: "What was done" notes under a card — control/handled.json, written by the Store Manager chat, plain words, no names. */
+let HANDLED=[];
+function handledNote(m){ const t=String((m&&m.text)||''); const h=HANDLED.find(x=>x&&x.match&&t.indexOf(x.match)>=0); return h?`<div class="done"><b>✔ What was done:</b> ${esc(h.done)}</div>`:''; }
+async function loadHandled(){ try{ const r=await fetch('handled.json?cb='+Date.now()); const j=await r.json(); HANDLED=(j&&j.notes)||[]; }catch(e){} }
 async function hq(body){
   const r=await fetch(HQ,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({key:KEY},body))});
   const j=await r.json(); if(!j.ok) throw new Error(j.error||'That did not go through'); return j;
@@ -466,7 +471,7 @@ function freshReload(){ try{ $('reload').textContent='…'; }catch(e){} const u=
 async function load(manual){
   if(TOUR) return;   /* a tour never calls the mailbox */
   if(busy || !KEY || !HQ) return; busy=true; if(manual) $('reload').textContent='…';
-  try{ const r=await hq({action:'read',days:45}); D=r; /* 14 Dec: the house layer's anonymous "OPEN|app:…|day:…" counting lines land in the same inbox as real messages — 2,924 of them buried Jerry's Today tab. They are numbers for the sales page, not messages, so HQ no longer lists them. */ D.messages=(D.messages||[]).filter(m=>!/^OPEN\|app:/.test(String(m.text||'').trim())); render(); if(manual) toast('Up to date'); setTimeout(sortKenya,50); }
+  try{ await loadHandled(); const r=await hq({action:'read',days:45}); D=r; /* 14 Dec: the house layer's anonymous "OPEN|app:…|day:…" counting lines land in the same inbox as real messages — 2,924 of them buried Jerry's Today tab. They are numbers for the sales page, not messages, so HQ no longer lists them. */ D.messages=(D.messages||[]).filter(m=>!/^OPEN\|app:/.test(String(m.text||'').trim())); render(); if(manual) toast('Up to date'); setTimeout(sortKenya,50); }
   catch(e){ toast(e.message==='Not allowed'?'That password or key is not accepted — try again':'HQ did not answer — try ↻ in a minute',true); if(e.message==='Not allowed'){ store('jhq_key',null); $('gate').hidden=false; $('app').hidden=true; $('reload').hidden=true; } } /* 7 Oct deep check: it stayed on an empty panel */
   finally{ busy=false; $('reload').textContent='↻'; }
 }
@@ -1045,7 +1050,7 @@ function render(){
   const nNew=unreadIn().length;   /* 16 Dec: the red number on Today counted the machine lines the list already hides */
   const nStack=((D&&D.requests)||[]).filter(r=>r.status==='new').length;
   $('nToday').hidden=!nNew; $('nToday').textContent=nNew; $('nStack').hidden=!nStack; $('nStack').textContent=nStack;
-  $('stamp').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+' · updated '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' · v1.62'+(D.whatsapp?' · WhatsApp connected':' · WhatsApp not connected yet');
+  $('stamp').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+' · updated '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' · v1.63'+(D.whatsapp?' · WhatsApp connected':' · WhatsApp not connected yet');
 }
 
 window.zHandled=async function(at){ const h=(settingJSON('zuri_handled',[])||[]).filter(x=>x!==at); h.push(at); D.settings.zuri_handled=JSON.stringify(h.slice(-400)); renderZuriLive(); await act({action:'settings.set',k:'zuri_handled',value:h.slice(-400)},'Handled'); };
@@ -1053,7 +1058,7 @@ window.zAnswer=function(pid,at,btn){ quoteReply(pid, btn.getAttribute('data-q'),
 window.replyMsg=function(mid){ const m=((D&&D.messages)||[]).find(x=>x.id===mid); if(!m) return; quoteReply(m.person_id, m.text, {msgId:m.id, when:ago(m.at)}); };
 function msgItem(m,actions){
   const p=P(m.person_id);
-  return `<div class="item"><div><span class="who">${esc(p.name||m.name)}</span> <span class="meta">${ICON[m.channel]||'•'} ${esc(m.channel)}${m.app?' · '+esc(m.app):''} · ${ago(m.at)}</span></div><div class="txt">${esc(m.text)}</div><div class="chips">${actions}</div></div>`;
+  return `<div class="item"><div><span class="who">${esc(p.name||m.name)}</span> <span class="meta">${ICON[m.channel]||'•'} ${esc(m.channel)}${m.app?' · '+esc(m.app):''} · ${ago(m.at)}</span></div><div class="txt">${esc(m.text)}</div>${handledNote(m)}<div class="chips">${actions}</div></div>`;
 }
 
 /* ── Zuri go-live (3 Oct 2026): Jerry: "get Zuri tested and off to the boys in two weeks; get Zuri on top of the control panel". Reads the Zuri Testers' List straight from the TRAINING database (public read key, the same one the board uses). ── */
@@ -1441,7 +1446,8 @@ async function markRead(ids){ await act({action:'message.read',ids}); }
    on offer. Done in hundreds, because one request carrying 1,872 ids will not come back. */
 const CLEAR_BATCH = 100;
 /* 14 Dec: tester report lines (KENYA|…, FRIEND|…, DAILY|…) are data the testers' sections read; they are not messages to answer, so they stay out of Needs-you-now and its unread count. */
-function machineLine(m){ return /^(KENYA|FRIEND|DAILY)\|/.test(String((m&&m.text)||'').trim()); }
+/* 16 Dec: the Nightly check's own report is for the Store Manager to work, not for Jerry to act on, so it stays off Today too. */
+function machineLine(m){ const t=String((m&&m.text)||'').trim(); return /^(KENYA|FRIEND|DAILY)\|/.test(t) || /^Nightly check \d/.test(t); }
 function unreadIn(){ return ((D&&D.messages)||[]).filter(m=>m.direction==='in'&&m.status==='new'&&!machineLine(m)); }
 /* v1.51, 6 Nov: Jerry cleared the 1,870 unread and was left with 130 he did not recognise.
    They are the other half of this list — things Claude fixed that the tester was never told
