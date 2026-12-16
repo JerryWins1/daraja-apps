@@ -919,6 +919,7 @@ if(P.get('live')&&P.get('r')){
     r.querySelectorAll('[data-o]').forEach(b=>{ const t=b.textContent.trim().toLowerCase(); if(t==='yes'||t==='no'||t==='maybe') b.classList.add('wc-'+t); });
     r.querySelectorAll('.v2friend h2').forEach(e=>{ if(e.textContent.startsWith('✓ ')){ e.textContent=e.textContent.slice(2); e.classList.add('wc-done'); } }); window.scrollTo(0,0); };
   const on=(id,fn)=>{ const e=r.querySelector(id); if(e) e.onclick=fn; };
+  try{ sessionStorage.setItem('wc_back',location.href); }catch(e){}
   const coming=()=>{ const v=Object.values(A.replies).filter(x=>x.ans!=='No'); if(!v.length) return '<div id="v2sofar"></div>'; return '<div id="v2sofar"><h3>So far</h3>'+v.map(x=>'<div class="row2"><span>'+h(x.name)+(x.heads>1?' +'+(x.heads-1):'')+'</span><span>'+h(x.bring|| (x.times.length?x.times.join(', '):x.ans.replace('None of these. Could do:','Could do')))+'</span></div>').join('')+'</div>'; };
   const head=()=>'<div class="sm">'+(A.from?h(nameOf(A.from))+' asks:':'A question for you:')+'</div><h2>'+h(A.q)+'</h2>';
   function askName(){ show(head()+'<h3>Who are you?</h3><div class="two">'+A.people.map((p,i)=>'<button class="pick" data-i="'+i+'">'+h(nameOf(p.name))+'</button>').join('')+'</div><input id="v2nm" placeholder="'+(A.people.length?'Not listed? Type your name':'Type your name')+'" aria-label="Your name"><button class="primary big send" id="v2go">That’s me</button><p class="sm">Asked once.</p>');
@@ -926,6 +927,10 @@ if(P.get('live')&&P.get('r')){
     r.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>set(A.people[+b.dataset.i].name));
     on('#v2go',()=>{ const v=r.querySelector('#v2nm').value.trim(); if(v) set(v.slice(0,40)); else toast('Tap your name, or type it'); }); }
   function start(){ pick={heads:1,bring:'',times:[],ans:''}; const mine=A.replies[who()];
+    if(!mine){ const same=Object.entries(A.replies).find(([k,v])=>String(v.name).toLowerCase()===String(nameOf(me.name)).toLowerCase());
+      if(same){ show(head()+'<h3>'+h(same[1].name)+' already answered: '+h(same[1].ans)+'</h3><button class="primary big" id="v2isme">That’s me. Change it</button><button class="pick" id="v2notme" style="width:100%;margin-top:8px">I’m a different '+h(same[1].name)+'</button>');
+        on('#v2isme',()=>{ localStorage.setItem('dj_wc_id',same[0]); start(); });
+        on('#v2notme',()=>{ me=null; localStorage.removeItem('dj_wc_me'); localStorage.removeItem('dj_wc_id'); askName(); toast('Add your last initial, like Sam B'); }); return; } }
     let body=head()+'<div class="sm">👋 Hi '+h(nameOf(me.name))+' · <a href="#" id="v2not" style="color:#8fd0ff">Not you?</a></div>';
     if(mine) body+='<p class="sm">You said <b>'+h(mine.ans+(mine.bring?' ('+mine.bring+')':''))+'</b>. Answer again to change it.</p>';
     if(A.kind==='times'){ body+='<div class="sm">Tap all you can do.</div>'+A.choices.map((t,i)=>'<button class="pick" style="margin-bottom:8px;text-align:left;padding:10px 14px" data-t="'+i+'">'+h(t)+'</button>').join('')+'<button class="pick" id="v2none" style="text-align:left;padding:10px 14px">None of these</button><div id="v2altbox" style="display:none"><h3>What day and time would work?</h3><input id="v2alt" maxlength="80" placeholder="Like Friday 6:00" aria-label="What day and time would work"></div><button class="primary big send" id="v2send">Tap a time first</button>'; }
@@ -945,7 +950,8 @@ if(P.get('live')&&P.get('r')){
     if(sb) sb.onclick=()=>{ if(A.kind==='free'){ pick.ans=r.querySelector('#v2free').value.trim(); if(!pick.ans) return toast('Type your answer first'); } else { if(!none&&!pick.times.length) return toast('Tap a time first'); pick.times=A.choices.filter(t=>pick.times.includes(t)); const av=none?r.querySelector('#v2alt').value.trim():''; pick.ans=none?'None of these'+(av?'. Could do: '+av:''):pick.times.join(', '); } send(); };
   }
   function more(){ const open=A.items.map(it=>({it,n:left(it)})).filter(x=>x.n>0);
-    let body='<button class="back" id="v2back">← Back</button><div class="sm">You picked Yes</div>';
+    { const had=A.replies[who()]; if(!had||had.ans!=='Yes') api('reply',{code,who:who(),name:nameOf(me.name),ans:'Yes',heads:1,bring:'',note:'',times:[]}).then(v=>{ if(v.status===200) A=v; }).catch(()=>{}); }
+    let body='<button class="back" id="v2back">← Back</button><div class="sm">You’re counted as Yes. Add the rest, then tap Send.</div>';
     if(A.heads) body+='<h3>How many, counting you?</h3><div class="v2num"><button class="pick" data-step="-1" aria-label="One fewer">−</button><input id="v2n" inputmode="numeric" maxlength="2" aria-label="How many, counting you" value="'+pick.heads+'"><button class="pick" data-step="1" aria-label="One more">+</button></div>';
     if(A.items.length||A.follow){ body+='<h3>'+h(A.items.length?'Bringing something?':A.follow)+'</h3>'+(open.length?'<div class="sm">Still needed. Tap one:</div><div class="two">'+open.map((x,i)=>'<button class="pick" style="border-style:dashed!important;border-color:#ffb35c!important" data-b="'+i+'">+ '+h(x.it.t)+(x.n>1?' · '+x.n:'')+'</button>').join('')+'</div>':A.items.length?'<p class="sm">Everything on the list is taken ✓</p>':'')+'<input id="v2else" maxlength="80" placeholder="✏️ '+(A.items.length?'Something else':'Type here')+'" aria-label="What you are bringing">'; }
     if(A.items.length&&A.follow) body+='<h3>'+h(A.follow)+'</h3><input id="v2note" maxlength="80" placeholder="✏️ Type here" aria-label="'+h(A.follow)+'">';
@@ -955,11 +961,13 @@ if(P.get('live')&&P.get('r')){
     { const nt=r.querySelector('#v2note'); if(nt) nt.oninput=()=>{ pick.note=nt.value.trim(); }; }
     const num=r.querySelector('#v2n'); const setN=(n,typing)=>{ pick.heads=Math.min(99,Math.max(1,n||1)); if(num&&!typing) num.value=pick.heads; label(); };
     r.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>setN(pick.heads+ +b.dataset.step));
-    if(num){ num.oninput=()=>{ num.value=num.value.replace(/\D/g,''); setN(+num.value,true); }; num.onblur=()=>setN(+num.value); }
+    if(num){ num.oninput=()=>{ num.value=num.value.replace(/\D/g,'').replace(/^0+/,''); setN(+num.value,true); }; num.onblur=()=>setN(+num.value); }
     r.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ const was=b.classList.contains('on'); r.querySelectorAll('[data-b]').forEach(x=>x.classList.remove('on')); pick.bring=was?'':open[+b.dataset.b].it.t; if(!was) b.classList.add('on'); const e=r.querySelector('#v2else'); if(e) e.value=''; label(); });
     const el=r.querySelector('#v2else'); if(el) el.oninput=()=>{ pick.bring=el.value.trim(); r.querySelectorAll('[data-b]').forEach(x=>x.classList.remove('on')); label(); };
   }
-  async function send(){ if(sent) return; sent=true; let v;
+  async function send(){ if(sent) return;
+    if(pick.ans==='Yes'&&pick.heads>20&&pick.sure!==pick.heads){ pick.sure=pick.heads; const b=r.querySelector('#v2send'); if(b) b.textContent=pick.heads+' people? Tap again to send'; return; }
+    sent=true; let v;
     try{ v=await api('reply',{code,who:who(),name:nameOf(me.name),ans:pick.ans,heads:pick.heads,bring:pick.ans==='Yes'?pick.bring:'',note:pick.ans==='Yes'?pick.note||'':'',times:pick.times}); }catch(e){ sent=false; return toast('No signal. Nothing was sent. Try again.'); }
     sent=false;
     if(v.status===410&&v.view){ A=v.view; return closed(); }
@@ -1139,7 +1147,7 @@ const host1=window.hostLine; window.hostLine=function(){ host1(); const host=$$(
   if(!top){ host.insertAdjacentHTML('beforebegin','<div id="ownTop" class="card ask"><h2>Ask your group who is coming</h2><ol class="wcSteps"><li><b>Ask</b> one question</li><li><b>Send</b> it in your group text</li><li><b>Watch</b> the count fill in</li></ol><p>No names or phone numbers to type in. You send it in the group text you already have.</p><button data-own="1" class="primary" style="width:100%" onclick="ownAsk()">📱 Use a group text I already have</button><button class="ghost" id="ownOther" style="width:100%;margin-top:8px">Or make my own list of names</button></div>'); top=$$('ownTop');
     $$('ownOther').onclick=()=>{ window.__ownList=true; window.hostLine(); }; }
   top.style.display=window.__ownList?'none':''; host.style.display=window.__ownList?'':'none'; };
-const render1=window.renderAsks; window.renderAsks=function(){ render1(); const list=$$('askList'); if(list) list.style.display=fresh()?'none':'';
+const rv_render1=window.renderAsks; window.renderAsks=function(){ rv_render1(); const list=$$('askList'); if(list) list.style.display=fresh()?'none':'';
   if(!$$('v2freshCss')) document.head.insertAdjacentHTML('beforeend','<style id="v2freshCss">body.v2fresh #newAskBtn,body.v2fresh .v2hint{display:none!important}</style>');
   document.body.classList.toggle('v2fresh',fresh());
   [...document.querySelectorAll('#main p, #main div')].filter(e=>!e.children.length&&/fill in by themselves/.test(e.textContent)).forEach(e=>e.classList.add('v2hint'));
@@ -1149,6 +1157,26 @@ const render1=window.renderAsks; window.renderAsks=function(){ render1(); const 
     const row=[...c.querySelectorAll(':scope > .row')].pop(); if(row&&!a.closed) row.insertAdjacentHTML('afterbegin','<button class="primary" onclick="sendAsk(\''+a.id+'\',false)">📨 Send it to my group</button>'); }); };
 /* the first bottom tab is Home: it closes whatever is open and goes to the top of the dashboard */
 { const tab=document.querySelector('nav button[data-p="ask"]'); if(tab){ tab.innerHTML='<span>🏠</span>Home'; tab.addEventListener('click',()=>{ try{ closeSheet(); }catch(e){} if($('newAsk')&&$('newAsk').style.display!=='none') toggleNew(false); window.__ownList=false; render(); window.scrollTo(0,0); }); } }
+/* ── fresh-eyes review, 16 Dec ── */
+/* the old walk-through taught names and numbers; show the three steps the group text really takes */
+try{ localStorage.setItem('dj_whoscoming_welcomed','1'); const w=document.getElementById('welcome'); if(w) w.remove(); }catch(e){}
+window.wcWalk=function(){ sheet('<h3>How it works</h3><ol class="wcSteps"><li>Tap <b>Use a group text I already have</b></li><li>Type your question, tap <b>Save and send</b></li><li>Tap <b>Copy it</b> and paste it in your group text</li><li>Watch the count fill in here</li></ol><button class="primary" style="width:100%" id="wcOk">OK</button>'); $('wcOk').onclick=closeSheet; };
+/* stopping answers shuts it for everyone: ask first, and say what it does */
+const rv_closeAsk1=window.closeAsk; window.closeAsk=function(id){ const a=db.asks.find(x=>x.id===id); if(a&&!a.closed) return wcConfirm('Stop taking answers? Your group will not be able to answer.','Stop',()=>closeAsk1(id),true); rv_closeAsk1(id); };
+const rv_render9=window.renderAsks; window.renderAsks=function(){ rv_render9();
+  db.asks.filter(a=>a.online).forEach(a=>{ const c=document.getElementById('ask-'+a.id); if(!c) return;
+    c.querySelectorAll('button').forEach(b=>{ if(b.textContent==='Close') b.textContent='Stop taking answers'; else if(b.textContent==='Reopen') b.textContent='Take answers again'; });
+    const me=String(db.me.name||'').trim().split(' ')[0].toLowerCase();
+    if(a.groupId===OWN&&!a.closed&&!rows(a).some(([,x])=>x.name.toLowerCase()===me)){ const b=document.createElement('button'); b.className='ghost wcMe'; b.style.cssText='width:100%;margin-top:10px'; b.textContent='✋ Count me too'; b.onclick=()=>{ location.href=window.replyLink(a,{id:'all'}); }; const row=[...c.querySelectorAll(':scope > .row')].pop(); if(row) row.before(b); } }); };
+const rv_host2=window.hostLine; window.hostLine=function(){ rv_host2(); const host=$('host'); if(!host) return;
+  const hide=db.asks.some(a=>a.groupId===OWN)&&!db.groups.some(g=>g.id!==OWN&&(g.people||[]).length); if(hide) host.style.display='none'; else host.style.removeProperty('display');
+  let back=''; try{ back=sessionStorage.getItem('wc_back')||''; }catch(e){}
+  if(back&&!$('wcBack')&&!db.asks.some(a=>a.online&&back.includes(a.online.code))) host.insertAdjacentHTML('beforebegin','<a id="wcBack" class="btn" style="display:block;text-align:center;text-decoration:none;margin:0 0 12px" href="'+esc(back)+'">← Back to the question you were answering</a>'); };
+/* a half-written question survives a reload */
+const DR='dj_wc_draft';
+document.addEventListener('input',e=>{ if(e.target&&(e.target.id==='askQ'||e.target.id==='askSlots')){ try{ localStorage.setItem(DR,JSON.stringify({q:($('askQ')||{}).value||'',s:($('askSlots')||{}).value||''})); }catch(x){} } });
+const rv_toggle2=window.toggleNew; window.toggleNew=function(on){ rv_toggle2(on); if(!on) return; try{ const d=JSON.parse(localStorage.getItem(DR)||'null'); if(!d) return; if($('askQ')&&!$('askQ').value) $('askQ').value=d.q; if($('askSlots')&&!$('askSlots').value) $('askSlots').value=d.s; }catch(x){} };
+const rv_create1=window.createAsk; window.createAsk=function(){ const n=db.asks.length; const out=rv_create1.apply(this,arguments); if(db.asks.length>n){ try{ localStorage.removeItem(DR); }catch(x){} } return out; };
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pull(); }); setInterval(()=>{ if(!document.hidden) pull(); },5000);
 render(); pull();
 })();
