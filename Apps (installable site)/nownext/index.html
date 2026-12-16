@@ -347,7 +347,7 @@ input, textarea, select{ background:var(--surface-2); }
 <div id="splash" style="position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .45s">
   <div style="font-size:64px">🎯</div>
   <div style="font-size:26px;font-weight:800;line-height:1.15">One <span style="color:var(--now)">Thing</span></div>
-  <div style="font-size:13px;color:var(--faint);font-weight:700" id="splashVer">v7.50 · 2026-12-16</div>
+  <div style="font-size:13px;color:var(--faint);font-weight:700" id="splashVer">v7.51 · 2026-12-16</div>
 </div>
 <script>(function(){
   var first=false; try{ first=!localStorage.getItem('fs_coach_nownext') && !localStorage.getItem('now_next_v1') && !localStorage.getItem('now_next_profiles_v1') && !localStorage.getItem('nn_code_v1'); }catch(e){}
@@ -503,7 +503,7 @@ input, textarea, select{ background:var(--surface-2); }
       <input type="tel" id="setPhone" inputmode="tel" placeholder="e.g. 5551234567" onchange="phoneSel()" style="width:100%;font:inherit;font-size:15px;padding:9px 11px;border:1px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--ink)" autocomplete="tel">
     </div>
     <div class="card"><h3>For grown-ups</h3><p class="small">Stars are for finishing, not for being perfect. Praise the start ("you began!") as much as the finish. If a task keeps not getting done, it's too big — split it. Backup: <button class="small" style="border:1px solid var(--line-strong);background:var(--surface-2);border-radius:8px;padding:2px 8px;cursor:pointer" onclick="exportAll()">save</button> · <label class="small" style="cursor:pointer;text-decoration:underline">restore<input type="file" accept="application/json" style="display:none" onchange="importAll(event)"></label></p></div>
-    <p class="foot">One Thing v7.50 · 2026-12-16 · by Daraja Studio · built for kids (and grown-ups) whose brains run fast · not medical advice — a tool, not a treatment</p>
+    <p class="foot">One Thing v7.51 · 2026-12-16 · by Daraja Studio · built for kids (and grown-ups) whose brains run fast · not medical advice — a tool, not a treatment</p>
   </section>
 </main>
 <nav>
@@ -1426,28 +1426,33 @@ window.__fsState=()=>({profiles:profiles().list.length, doneOne:db.tasks.some(t=
   function talkPrompt(t){ return msgPrompt(t).replace('Read the message below', 'Below is what I said out loud, all in one go. Read it').replace('\n\nThe message:\n', '\n\nWhat I said:\n'); }
   function talkStop(){ if(talkRec){ try{ talkRec.stop(); }catch(e){} } }
   function talkOpen(){
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    /* On an iPhone the browser's own listener stops after a pause, repeats words, and is refused outright in an app
+       added to the Home Screen. The keyboard's 🎤 works everywhere on an iPhone, so there it is the way in (16 Dec). */
+    var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var SR = IOS ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
     var box = panel(head('🎤 Talk it out', 'Say everything you need to do, in any order. Your AI turns it into a list. You tick what to keep.')
       + '<div style="display:flex;flex-direction:column;align-items:center;margin:6px 0 10px">'
       + '<button type="button" id="nnTalkOrb" aria-label="Start talking" style="width:110px;height:110px;border-radius:50%;border:0;cursor:pointer;font-size:40px;background:radial-gradient(circle at 35% 35%,#FFE7B0,#F2B25B 55%,#E0653C);box-shadow:0 0 30px rgba(242,178,91,.55)">🎤</button>'
-      + '<div id="nnTalkHint" style="margin-top:10px;font-weight:800;font-size:16px">' + (SR ? 'Tap to start talking' : 'Tap the box, then the 🎤 on your keyboard') + '</div></div>'
+      + '<div id="nnTalkHint" style="margin-top:10px;font-weight:800;font-size:16px">' + (SR ? 'Tap to start talking' : 'Tap the circle, then the 🎤 on your keyboard') + '</div></div>'
       + '<textarea id="nnTalkIn" aria-label="What you said" placeholder="Your words show up here…" style="width:100%;min-height:130px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);box-sizing:border-box"></textarea>'
-      + '<div id="nnTalkSay" style="min-height:22px;margin:8px 0;font-size:14.5px;color:var(--soft)"></div>'
+      + '<div id="nnTalkSay" style="min-height:22px;margin:8px 0;font-size:14.5px;color:var(--soft)">' + (SR ? '' : 'The 🎤 is at the bottom of the keyboard. Tap it, talk, then tap it again to stop. If there is no 🎤, turn on Dictation in Settings › General › Keyboard.') + '</div>'
       + '<button type="button" id="nnTalkGo" style="' + BMAIN + 'width:100%;min-height:52px;font-size:17px">✨ Make my list</button>'
       + '<p style="margin:10px 0 0;font-size:13px;color:var(--faint)">Your words go only to your own AI. One Thing keeps the tasks, not the recording.</p>');
     wireX(box, function(){ talkStop(); talkText = ''; close(); });
     var inp = box.querySelector('#nnTalkIn'), say = box.querySelector('#nnTalkSay'), orb = box.querySelector('#nnTalkOrb'), hint = box.querySelector('#nnTalkHint');
     inp.value = talkText; inp.oninput = function(){ talkText = inp.value; };
     var anim = null;
-    function live(on){ hint.textContent = on ? 'Listening… tap again when you are done' : (inp.value.trim() ? 'Tap to add more' : 'Tap to start talking');
+    function live(on){ hint.textContent = !SR ? (on ? 'Now tap the 🎤 on your keyboard and talk' : (inp.value.trim() ? 'Tap the circle to add more' : 'Tap the circle, then the 🎤 on your keyboard')) : on ? 'Listening… tap again when you are done' : (inp.value.trim() ? 'Tap to add more' : 'Tap to start talking');
       if(on && orb.animate){ anim = orb.animate([{ transform:'scale(1)' }, { transform:'scale(1.09)' }, { transform:'scale(1)' }], { duration:1300, iterations:Infinity }); } else if(anim){ anim.cancel(); anim = null; } }
+    function kbd(){ try{ inp.focus(); var n = inp.value.length; inp.setSelectionRange(n, n); }catch(e){} hint.textContent = 'Now tap the 🎤 on your keyboard and talk'; }
+    inp.addEventListener('focus', function(){ if(!SR) live(true); }); inp.addEventListener('blur', function(){ if(!SR) live(false); });
     orb.onclick = function(){
-      if(!SR){ inp.focus(); return; }
+      if(!SR){ kbd(); return; }
       if(talkRec){ talkStop(); return; }
       var base = inp.value.trim(); var r = new SR(); talkRec = r; r.lang = navigator.language || 'en-US'; r.continuous = true; r.interimResults = true;
       r.onresult = function(e){ var fin = '', mid = ''; for(var i = 0; i < e.results.length; i++){ if(e.results[i].isFinal) fin += e.results[i][0].transcript + ' '; else mid += e.results[i][0].transcript; }
         inp.value = (base ? base + ' ' : '') + (fin + mid).trim(); talkText = inp.value; };
-      r.onerror = function(e){ if(e && e.error === 'not-allowed') say.textContent = 'The phone said no to the microphone. Tap the box and use the 🎤 on your keyboard.'; };
+      r.onerror = function(e){ SR = null; talkRec = null; live(false); say.textContent = (e && e.error === 'not-allowed' ? 'The phone said no to the microphone. ' : '') + 'Use the 🎤 on your keyboard instead: tap the circle again.'; hint.textContent = 'Tap the circle, then the 🎤 on your keyboard'; };
       r.onend = function(){ talkRec = null; live(false); };
       try{ r.start(); live(true); say.textContent = ''; }catch(e){ talkRec = null; inp.focus(); }
     };
