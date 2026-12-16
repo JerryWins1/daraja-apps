@@ -54,7 +54,7 @@
 .trSay{ font-size:18px; line-height:1.35; margin:8px 0 10px; }
 .trBtns{ display:flex; gap:8px; } .trBtns .btn{ flex:1; min-height:46px; font-size:16px; }
 .trNote{ font-size:12px; opacity:.75; margin:8px 0 0; text-align:center; }
-#trHole{ position:absolute; pointer-events:none; z-index:9000; border-radius:12px; border:3px solid #E8B64A; box-shadow:0 0 0 9999px rgba(0,0,0,.72); transition:all .15s; }
+#trHole{ position:absolute; pointer-events:none; z-index:9000; border-radius:12px; border:3px solid #E8B64A; box-shadow:0 0 0 9999px rgba(0,0,0,.72); }   /* v3.5.4: no slide — it made the ring trail the button for a moment (read as 'high first') */
 .snapbtn{ min-height:54px; font-size:17px; margin-bottom:10px; }
   .talkbtn{ min-height:60px; font-size:18px; margin-bottom:10px; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   .daytexts{ margin:0 0 10px; }
@@ -299,7 +299,7 @@
   <button data-go="money"><span class="e">💵</span>Money</button>
   <button data-go="more"><span class="e">⚙️</span>More</button>
 </nav>
-<p class="foot noprint" id="bmVer">My Business Organizer v3.5.3 · 2026-12-15</p>
+<p class="foot noprint" id="bmVer">My Business Organizer v3.5.4 · 2026-12-15</p>
 <div id="bmPrint"></div>
 <script>
 /* My Business Organizer — one simple app for a one-truck trade business.
@@ -325,7 +325,7 @@ var S = null, preview = false;   /* preview: the tour is showing the example bus
 var KE = /\/business-manager-ke(\/|$)/.test(location.pathname) || /[?&]region=ke\b/.test(location.search);
 function L(us, ke){ return KE ? ke : us; }
 var TAXN = L('Sales tax', 'VAT'), CUR = L('$', 'KES'), TRIPMIN = L(300, 5000);
-var VER = 'v3.5.3 · 2026-12-15';
+var VER = 'v3.5.4 · 2026-12-15';
 /* Prices (membership model, Jerry 10 Oct 2026 — matches the business shelf page): quotes only $49 a year, the full
    office $149 a year; the $49 counts toward it, so the upgrade is $100 a year more. Founding members: first year free,
    then half price. Change them here only. No payment gates while testing — nobody pays. */
@@ -520,7 +520,7 @@ function render(){
   $('backBtn').hidden = !!TABS[r] || setupMode;
   window.scrollTo(0, 0);
   if(after) try{ after(); }catch(e){ console.error(e); }
-  if(TR) setTimeout(trFind, 30);
+  if(TR){ var th = $('trHole'); if(th) th.style.visibility = 'hidden'; setTimeout(trFind, 30); }   /* v3.5.4: the screen redrew — hide the ring until it is put back on the new button */
 }
 window.addEventListener('hashchange', render);
 
@@ -3534,23 +3534,29 @@ function trTopBar(){   /* v3.5.3: where the bars pinned to the top END once they
 }
 function trVH(){ return (window.visualViewport && window.visualViewport.height) || window.innerHeight; }
 function trFixed(e){ for(; e && e !== document.body; e = e.parentElement) if(getComputedStyle(e).position === 'fixed') return true; return false; }
-function trPlace(el){   /* v3.5.2: the card goes wherever it covers less of the button — measured again each time the ring is, so a page that settles late still gets it right (Jerry · Home, 14 Dec: on an iPhone three buttons ended up under the card) */
+function trPlace(el){   /* v3.5.4: the card picks its end by where the button sits (low half → card at the top) and then stays put
+     unless it would really cover the button. On an iPhone, Safari's bars grow and shrink after the page jumps, and the
+     old exact-overlap rule flipped the card a second late, under the person's thumb (Jerry · Home, 15 Dec). */
   var c = $('trCard'); if(!c || !el) return; var r = el.getBoundingClientRect(), vh = trVH(), ch = c.offsetHeight, tb = trTopBar();
   var lap = function(a, b){ return Math.max(0, Math.min(r.bottom, b) - Math.max(r.top, a)); };
-  var up = lap(tb + 8, tb + 8 + ch) < lap(vh - ch - 12, vh); c.classList.toggle('up', up); c.style.top = up ? (tb + 8) + 'px' : '';
+  var upLap = lap(tb + 8, tb + 8 + ch), downLap = lap(vh - ch - 12, vh), up;
+  if(c.getAttribute('data-placed') === TR.l + ':' + TR.s){ var now = c.classList.contains('up'); up = now ? (upLap > 0 && downLap < upLap) ? false : true : (downLap > 0 && upLap < downLap) ? true : false; }
+  else { up = (r.top + r.bottom) / 2 > vh * 0.5; if(up && upLap > downLap) up = false; if(!up && downLap > upLap) up = true; c.setAttribute('data-placed', TR.l + ':' + TR.s); }
+  c.classList.toggle('up', up); c.style.top = up ? (tb + 8) + 'px' : '';
 }
 function trHole(){   /* a dimmed screen with a gold-ringed window over the button, drawn on top so no card or scroll box can clip it */
   var el = document.querySelector('.trHi'), h = $('trHole'); if(!el || !TR){ if(h) h.remove(); return; } trPlace(el);
-  if(!h){ h = document.createElement('div'); h.id = 'trHole'; document.body.appendChild(h); }
+  if(!h){ h = document.createElement('div'); h.id = 'trHole'; document.body.appendChild(h); } if(!el.isConnected){ h.style.visibility = 'hidden'; return; }
   /* v3.5.1: placed in page coordinates and scrolled with the page, not pinned to the screen — on an iPhone a pinned ring
      drifted low and wide (Jerry's screenshot, 14 Dec), because Safari's pinned layer and the page disagree while its bars move */
   var r = el.getBoundingClientRect(), p = 5, cb = h.offsetParent, o = (!cb || (cb === document.body && getComputedStyle(cb).position === 'static')) ? { left:-window.scrollX, top:-window.scrollY } : cb.getBoundingClientRect(), fx = trFixed(el);
   h.style.position = fx ? 'fixed' : 'absolute'; if(fx) o = { left:0, top:0 };
   /* v3.5.3: kept inside the screen — the tab bar runs edge to edge, so its ring sat just off the sides and bottom and only its top line showed */
   var L = Math.max(2, r.left - p), R = Math.min(window.innerWidth - 2, r.right + p), T = r.top - p, B = fx ? Math.min(trVH() - 2, r.bottom + p) : r.bottom + p;
-  h.style.left = (L - o.left) + 'px'; h.style.top = (T - o.top) + 'px'; h.style.width = (R - L) + 'px'; h.style.height = (B - T) + 'px';
+  h.style.left = (L - o.left) + 'px'; h.style.top = (T - o.top) + 'px'; h.style.width = (R - L) + 'px'; h.style.height = (B - T) + 'px'; h.style.visibility = '';
 }
 if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){ if(TR) trHole(); });
+try{ new MutationObserver(function(){ if(TR) trHole(); }).observe($('main'), { childList:true, subtree:true }); }catch(e){}   /* v3.5.4: a screen that redraws part of itself moves the button — move the ring with it before the next paint, not a frame later */
 ['touchstart', 'wheel'].forEach(function(ev){ window.addEventListener(ev, function(e){ if(TR && !(e.target.closest && e.target.closest('#trCard'))) TR.touched = 1; }, { passive:true }); });
 window.addEventListener('resize', function(){ if(TR) trHole(); });
 function trStep(d){

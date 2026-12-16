@@ -1,3 +1,6 @@
+// STALE SINCE v1.43 (12 Dec): written for the v1.38 first run (one welcome, tips, an example group). Jerry's
+// v1.43 rework (spoken walk-through, no example group, no tips) changed that flow; steps 1-3 need rewriting before
+// this is trusted again. Noted on the Who's Coming card, 15 Dec.
 // Who's Coming, the whole app end to end, the way a first-time person uses it.
 // usage: python3 -m http.server 8731   (from the repository root), then  node tools/walk/whoscoming_full.js [outdir]
 // Covers: the one welcome and the tips, setup (a bad and a good number), both tabs, groups and people,
@@ -27,11 +30,11 @@ async function run(label, ctxOpts) {
   // 1 · newcomer
   await p.goto(BASE); await p.waitForTimeout(1500);
   ck('a newcomer sees one welcome screen', await vis('#welcome'));
-  ck('  with one button and no page dots', (await p.$$eval('#welcome button', x => x.length)) === 1 && !(await p.$('#welcome .wdots')));
-  ck('  that says it is free', /Free\. Nothing to sign up for\./.test(await p.innerText('#welcome')));
+  ck('  with a start button and a skip, and no page dots', !!(await p.$('#wGo')) && !!(await p.$('#wSkip')) && !(await p.$('#welcome .wdots')));
+  ck('  that says it is free', /Free\. Nothing to sign up for/.test(await p.innerText('#welcome')));
   ck('no house tour behind it', !(await vis('#djTour')) && !(await vis('#djSetup')) && !(await vis('#djHello')));
   await shot('01_welcome');
-  await p.click('#wGo'); await p.waitForTimeout(1600);
+  await p.click('#wSkip'); await p.waitForTimeout(1600);
   ck('after the welcome: the setup box and its tip', await vis('#host') && await vis('#wcTip'));
   ck('  the status lights wait until the number is saved', (await p.$$eval('.light', x => x.length)) === 0);
   await gotIt(); ck('Got it closes the tip', !(await vis('#wcTip')));
