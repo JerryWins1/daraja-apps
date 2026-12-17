@@ -209,6 +209,8 @@ read one view only. A file that can't be read (a PDF that needs the AI) never va
 
 ## 8 · Videos and training
 
-- **On hold** until Jerry picks one common format for every app (his call, 29 Nov). Each app keeps its scripts ready
-  so recording is quick once he does. Family Money's are in `familydash/VIDEO-SCRIPTS.md`.
+- **Not on hold any more (Jerry, 17 Dec).** When an app's screens or words change, its videos are re-recorded in the same
+  piece of work, BY NAME, and `python3 shop/voicemaker.py --check` must show them current. The steps are in
+  `CLAUDE.md`, "An app is not just the app". The launch board's "videos current" check counts on it. (The 29 Nov hold,
+  "until Jerry picks one common format", is over.) Family Money's scripts are in `familydash/VIDEO-SCRIPTS.md`.
 - Recorded once, at the end, from the real app with the pretend family. Every video says the app uses AI.
