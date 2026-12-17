@@ -156,6 +156,36 @@
   /* tables */
   .tablewrap { overflow-x:auto; border:var(--gl1); border-radius:10px; }
   .aiBtn { box-shadow:var(--glAI); }   /* the only AI thing in Pit Wall */
+
+  /* THE CO-PILOT STRIP AND THE DIALS — docs/app-design.md section 1, points 2 and 3.
+     The strip is one of the two things in Pit Wall the AI speaks through, so it wears the 3px
+     glowing ring; the dials and the lights sit inside it and take the 1px line. */
+  .pilot { display:grid; gap:10px; margin:0 0 14px; padding:14px 16px; border-radius:18px;
+    background:linear-gradient(135deg, rgba(18,50,76,.95), rgba(10,26,40,.95)); box-shadow:var(--glAI); }
+  .pilot .say { display:flex; gap:10px; align-items:flex-start; font-size:16.5px; font-weight:700; line-height:1.4; }
+  .pilot .say .ai { flex:none; width:36px; height:36px; border-radius:50%; display:grid; place-items:center;
+    background:radial-gradient(circle at 35% 35%, #9FE2FF, #2E7FBF 70%); box-shadow:0 0 16px rgba(127,211,255,.7);
+    font-size:17px; animation:pwPulse 3s ease-in-out infinite; }
+  .pilot .lights { display:grid; grid-template-columns:repeat(auto-fit,minmax(74px,1fr)); gap:6px; }
+  .pilot .lt { display:grid; justify-items:center; gap:4px; padding:8px 2px; border-radius:12px;
+    background:rgba(7,18,28,.6); border:var(--gl1); font-family:"Barlow Condensed", sans-serif; font-size:11.5px;
+    font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); cursor:pointer; }
+  .pilot .lt .dot { width:11px; height:11px; border-radius:50%; background:var(--ok); }
+  .pilot .lt.warn .dot { background:var(--flag); animation:pwBlink 1.3s ease-in-out infinite; }
+  .pilot .lt.bad  .dot { background:var(--bad); animation:pwBlink 1.3s ease-in-out infinite; }
+  .dials { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 0 14px; }
+  .dial { font:inherit; color:inherit; cursor:pointer; background:var(--paper); border:var(--gl1);
+    border-radius:16px; padding:10px 2px; text-align:center; }
+  .dial svg { width:78px; height:78px; display:block; margin:0 auto; }
+  .dial .mid { font-family:"Barlow Condensed", sans-serif; font-weight:700; font-size:21px; fill:var(--ink); }
+  .dial b { display:block; font-family:"Barlow Condensed", sans-serif; font-weight:600; font-size:12.5px;
+    letter-spacing:.08em; text-transform:uppercase; color:var(--cyan); margin-top:4px; }
+  .dial small { display:block; color:var(--muted); font-size:12px; }
+  @keyframes pwPulse { 50% { box-shadow:0 0 26px rgba(127,211,255,1); } }
+  @keyframes pwBlink { 50% { opacity:.3; } }
+  @media (prefers-reduced-motion: reduce) {
+    .pilot .say .ai, .pilot .lt .dot { animation:none !important; }
+  }
   .numMsg { color:var(--bad); font-size:12.5px; font-weight:600; margin-top:4px; }
   input.numBad { border-color:var(--bad) !important; }
   #view { grid-template-columns:minmax(0,1fr); } #view > * { min-width:0; }
@@ -262,7 +292,7 @@
 </head>
 <body>
 <header class="top">
-  <h1>Pit Wall <span class="ver">v2.11</span> <small id="hdrSub">F1 Group · fantasy league</small></h1>
+  <h1>Pit Wall <span class="ver">v2.12</span> <small id="hdrSub">F1 Group · fantasy league</small></h1>
   <button class="me offline" id="meBtn" onclick="openIdentity()"><span class="dot"></span><span id="meName">Who are you?</span></button>
 </header>
 
@@ -649,9 +679,107 @@ function render() {
   if (tab === 'paddock') { const c = $('chatBox'); if (c) c.scrollTop = c.scrollHeight; }
   wireBack(v);
 }
+/* ───────── the co-pilot strip and the dials ─────────
+   docs/app-design.md section 1: the strip says how things stand in one plain sentence above 3-4
+   status lights that are green and steady when fine and blink gold or red when they need you, and
+   each light goes where it is about. The dials are the app's key numbers as a coloured arc on a
+   dark track. Nothing here is a new fact: every line reads the same computed state the rest of
+   Home already draws, so the strip can never disagree with the card below it. */
+function dialRing(frac, col, mid, sub) {
+  const C = 251.3, f = Math.max(0, Math.min(1, frac || 0));          /* 2·pi·40 */
+  const arc = f > 0 ? f * C : 10;                                     /* nothing set yet: a short gold stub, never an empty grey ring */
+  const stroke = f > 0 ? col : 'var(--flag)';
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="${esc(sub || '')}">
+    <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(127,182,222,.22)" stroke-width="11"/>
+    <circle cx="50" cy="50" r="40" fill="none" stroke="${stroke}" stroke-width="11" stroke-linecap="round"
+      stroke-dasharray="${arc.toFixed(1)} ${(C - arc).toFixed(1)}" transform="rotate(-90 50 50)"/>
+    <text class="mid" x="50" y="50" text-anchor="middle" dominant-baseline="central">${esc(mid)}</text></svg>`;
+}
+function rPilot() {
+  const s = season(), nr = nextRace(), w = who();
+  const R = nr && computed.rounds[nr.key], dl = nr && deadline(nr), now = new Date();
+  const open = !!(nr && dl && now < dl);
+  const picked = !!(nr && s.picks && s.picks[nr.key] && w && s.picks[nr.key][w]);
+  const inCount = nr && s.picks && s.picks[nr.key] ? Object.keys(s.picks[nr.key]).length : 0;
+  const total = playersActive().length;
+  const rem = w ? (computed.usage[w] || {}) : null;
+  const roster = (w && s.roster && s.roster[w]) || [];
+  const left = roster.reduce((a, d) => a + (rem && rem[d] != null ? rem[d] : s.drivesPer), 0);
+  const cap = roster.length * s.drivesPer;
+  const racesLeft = nr ? activeRaces().filter(r => new Date(r.date + 'T' + (r.time || '23:59:00Z')) >= now).length : 0;
+  const need = (s.perRace || 2) * racesLeft;
+  const row = w && computed.standings.find(x => x.id === w);
+  const lead = computed.standings[0];
+
+  /* one plain sentence, the most useful true thing right now */
+  let say;
+  /* With nobody chosen the "New here?" box below already says what to do, and section 5 wants a
+     thing said once per screen — so the strip carries the state of play instead of repeating it. */
+  if (!w) say = nr ? `${esc(nr.name.replace(' Grand Prix', ''))} is next and picks are ${open ? 'open' : 'closed'}. ${inCount} of ${total} players ${inCount === 1 ? 'has' : 'have'} picked.`
+                   : 'The season is done. Choose a player to see how it went.';
+  else if (!nr) say = lead ? `The season is done. ${esc(lead.name)} finished top${row && row.id !== lead.id ? `, ${lead.pts - row.pts} ahead of you` : ''}.`
+                           : 'The season is done.';
+  else if (open && !picked) say = `Your picks for ${esc(nr.name.replace(' Grand Prix', ''))} are due ${fmtRel(dl)}. You have not picked yet.`;
+  else if (open && picked) say = `You are in for ${esc(nr.name.replace(' Grand Prix', ''))}. Picks close ${fmtRel(dl)}.`;
+  else if (!open && R && !R.results) say = `Picks are locked for ${esc(nr.name.replace(' Grand Prix', ''))}. Results come in a few hours after the race.`;
+  else say = `${esc(nr.name.replace(' Grand Prix', ''))} is next.`;
+  if (w && row && lead && computed.standings.length > 1 && (!open || picked))
+    say += row.id === lead.id ? ` You lead by ${row.pts - computed.standings[1].pts}.` : ` You are ${ordinal(computed.standings.indexOf(row) + 1)}, ${lead.pts - row.pts} behind.`;
+
+  const lt = (cls, label, to) => `<button class="lt ${cls}" onclick="${to}"><span class="dot"></span>${label}</button>`;
+  let lights = '';
+  if (nr) {
+    lights += lt(!w ? 'warn' : picked ? '' : open ? 'warn' : 'bad', 'Your picks', w ? "go('home')" : 'openIdentity()');
+    lights += lt(open ? '' : 'bad', open ? 'Picks open' : 'Picks closed', "go('races')");
+    lights += lt(inCount >= total ? '' : 'warn', `${inCount} of ${total} in`, "go('home')");
+  }
+  if (w) lights += lt(left >= need ? '' : 'bad', 'Drives left', "go('usage')");
+  else lights += lt('warn', 'Who are you?', 'openIdentity()');
+
+  return `<div class="pilot"><div class="say"><span class="ai" aria-hidden="true">\u2728</span><span>${say}</span></div>
+    <div class="lights">${lights}</div></div>` + rDials(nr, dl, open, w, left, cap);
+}
+function rDials(nr, dl, open, w, left, cap) {
+  const s = season(), now = new Date();
+  /* 1 · how much of the pick window is left */
+  let d1;
+  if (nr && dl && open) {
+    const prev = lastScored(), from = prev ? new Date(prev.race.date) : new Date(dl.getTime() - 7 * 864e5);
+    const span = Math.max(1, dl - from), fr = Math.max(0, Math.min(1, (dl - now) / span));
+    d1 = `<button class="dial" onclick="go('races')">${dialRing(fr, 'var(--flag)', shortLeft(dl - now), 'time left to pick')}<b>Time left</b><small>to pick</small></button>`;
+  } else if (nr) {
+    d1 = `<button class="dial" onclick="go('races')">${dialRing(1, 'var(--bad)', 'Shut', 'picks are closed')}<b>Picks</b><small>closed</small></button>`;
+  } else {
+    d1 = `<button class="dial" onclick="go('standings')">${dialRing(1, 'var(--ok)', 'Done', 'the season is over')}<b>Season</b><small>finished</small></button>`;
+  }
+  /* 2 · the drives this player has left */
+  const d2 = w
+    ? `<button class="dial" onclick="go('usage')">${dialRing(cap ? left / cap : 0, left >= (s.perRace || 2) ? 'var(--ok)' : 'var(--bad)', String(left), 'drives left')}<b>Drives</b><small>of ${cap} left</small></button>`
+    : `<button class="dial" onclick="openIdentity()">${dialRing(0, 'var(--flag)', '\u2013', 'no player chosen yet')}<b>Drives</b><small>tap to set</small></button>`;
+  /* 3 · how far through the season */
+  const all = activeRaces(), done = all.filter(r => { const R = computed.rounds[r.key]; return R && (R.results || R.carried); }).length;
+  const d3 = `<button class="dial" onclick="go('standings')">${dialRing(all.length ? done / all.length : 0, 'var(--accent)', done + '/' + all.length, 'races scored')}<b>Season</b><small>races scored</small></button>`;
+  return `<div class="dials">${d1}${d2}${d3}</div>`;
+}
+function ordinal(n) { const t = n % 100; return n + (t >= 11 && t <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); }
+function shortLeft(ms) {
+  if (ms <= 0) return '0h';
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
+  return d >= 1 ? d + 'd' : h >= 1 ? h + 'h' : m + 'm';
+}
+function fmtRel(dl) {
+  const ms = dl - new Date();
+  if (ms <= 0) return 'now';
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24;
+  if (d >= 2) return 'in ' + d + ' days';
+  if (d === 1) return 'tomorrow';
+  if (h >= 1) return 'in ' + h + (h === 1 ? ' hour' : ' hours');
+  return 'in under an hour';
+}
+
 function rHome() {
   const s = season(); const nr = nextRace(); const champ = (state.history || []).slice().sort((a, b) => b.year - a.year)[0];
-  let html = '';
+  let html = rPilot();   /* the strip and the dials sit at the top of Home, per section 1 */
   // draft banner: the once-a-year event gets the top of the page while it is on
   const dr = s.draft;
   if (dr && dr.status === 'open') { const t = E.draftTurn(dr); html += `<div class="note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span>🏁 <b>Draft in progress</b> · round ${t ? t.round : '–'} · <b>${t ? esc(pname(t.player)) : '—'}</b> is on the clock</span><button class="btn sm primary" onclick="goDraft()">Open the draft room</button></div>`; }
@@ -1950,7 +2078,7 @@ async function refresh() {
     border:var(--gl1); background:var(--surface-2,rgba(128,128,128,.12)); color:inherit; padding:4px 6px; }
   .u-d .uin:focus{ outline:3px solid var(--acc,#B48CFF); outline-offset:1px; }
 </style>
-<p class="small muted" style="text-align:center;margin:18px 0 90px">Pit Wall v2.11 · 2026-12-14 · Daraja Studio</p>
+<p class="small muted" style="text-align:center;margin:18px 0 90px">Pit Wall v2.12 · 2026-12-17 · Daraja Studio</p>
 <script id="dj-usage-v1">
 /* 11 Sep 2026, Jerry: "just do this like a table — the number in a box on the left, change it,
    tab down to the next one, done." The old way was one question box per driver, twenty taps. */
