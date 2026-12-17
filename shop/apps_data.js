@@ -1914,6 +1914,7 @@ const APPS = {
    {"t": "This is Pit Wall, for the friend group that has run its own fantasy racing league by group text for years.", "js": "try{ go('home'); }catch(e){}"},
    "One friend is the commissioner. Every weekend he collects the picks, does the math by hand, and posts the standings. One slip, and it gets argued about for a month.",
    "Pit Wall does the commissioner's job, the same way every time, on everyone's phone.",
+   {"t": "The top of the home page tells you where things stand in one sentence, with lights for what needs you and rings for the time left, your drives and the season so far.", "point": ".pilot"},
    {"t": "This is the weekend card. It knows the real calendar and the deadline. Tap two drivers, then Send my picks.", "point": ".weekend"},
    {"t": "Miss the deadline? The house rule kicks in: it drafts your two highest placed drivers who still have drives. No midnight texts, no favors.", "point": "nav.tabs button[data-tab='races']", "js": "try{ go('races'); }catch(e){}"},
    {"t": "After the checkered flag, results arrive on their own. Twenty points for the win down to one for twentieth, qualifying by grid row, and a bonus for fastest lap. Every number shows its work.", "point": "nav.tabs button[data-tab='standings']", "js": "try{ go('standings'); }catch(e){}"},
@@ -1949,7 +1950,8 @@ const APPS = {
     {"t": "This button is your name. In a real league you tap it, choose who you are, and set a PIN of four to six digits, so nobody else can enter your picks.", "point": "#meBtn"},
     {"t": "Along the bottom are seven tabs: Home, Standings, Usage, Races, Live, Paddock and Setup.", "point": "nav.tabs"},
     {"t": "Home starts with the last race: the podium, and who in your group scored most.", "point": "#view > .card"},
-    {"t": "Then the race weekend card: the next Grand Prix, its session times, and exactly when picks are due, in your own time zone.", "point": ".weekend"},
+    {"t": "First, the strip at the top. One sentence on where things stand, four lights that blink when something needs you, and three rings: the time left to pick, the drives you have left, and how far the season has got.", "point": ".pilot"},
+   {"t": "Then the race weekend card: the next Grand Prix, its session times, and exactly when picks are due, in your own time zone.", "point": ".weekend"},
     "Each player has a set of drivers, four to start with. Before the deadline you tap two to run this weekend, then tap Send my picks. Each driver shows how many drives he has left.",
     "A couple of times a season you can play a wild card instead: all your drivers in one race, without using any drives.",
     "Miss the deadline and the house rule steps in: it runs your two highest-placed drivers who still have drives. Same rule for everyone.",
@@ -2068,10 +2070,16 @@ const APPS = {
    "My Scores is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so the whole family keeps up without the fuss.",
    {"t": "It's free, it's yours, and it works for however many teams your whole family plays. Try it below."}],
   name:'My Scores', em:'🏈', sub:"all your fantasy football scores", fresh:true, cat:'off', off:'personal — Jerry’s own fantasy scoreboard, not for sale', price:'Free', testing:false, video:true,
-  tag:"Every fantasy football team you follow, yours and your opponent’s, on one screen. Tap Update to see the newest scores. Works with ESPN and Sleeper.",
+  tag:"Every fantasy football team you follow, yours and your opponent’s, on one screen. Tap Update to see the newest scores. Works with ESPN, Sleeper and Fantrax.",
   try:BASE+'ff/',
   
   },
+
+ devotion: {
+  name:'Devotion', em:'🌅', sub:'your quiet morning', fresh:true, cat:'home', price:'Free', testing:false,
+  tag:'A quiet start, before the day grabs you: read a few chapters, take a moment to pray, and write one line. Your journal and prayers stay on your phone.',
+  try:BASE+'devotion-next/',
+ },
 
  churchhq: {
   name:'Church HQ', em:'🏢', sub:'keep the church app current, yourself', cat:'off', off:'kept off the store — a church keeps The Church App current with its own Weekly Update page and church key, not with Church HQ (Jerry, 15 Nov; church-demo/SETUP.md step 10)', price:'$29 one-time', video:true,

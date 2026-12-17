@@ -5406,6 +5406,8 @@
            value in CSS and it is invisible in a browser with no notch, where both are 0. */
         + 'padding:0 10px;padding-top:env(safe-area-inset-top,0px)';
       bar.textContent = name;
+      /* 17 Dec 2026: long names (Christmas Countdown) were cut off at 360 wide; tighter spacing for them */
+      if(String(name).length > 16){ bar.style.letterSpacing = '.01em'; bar.style.fontSize = '9.5px'; }
       /* the wash: it never takes a tap, so every button works exactly as before */
       var wash = document.createElement('div'); wash.id = 'djTintWash';
       wash.style.cssText = 'position:fixed;top:calc(' + BAR_H + 'px + env(safe-area-inset-top,0px));left:0;right:0;height:170px;z-index:2147478999;'
@@ -5421,10 +5423,10 @@
          buttons" -- and neither does the wash. Only this one link does. */
       var back = document.createElement('a');
       back.id = 'djWayBack';
-      back.href = 'https://jerrywins1.github.io/daraja-apps/shop/';
-      back.setAttribute('aria-label', 'All the Daraja apps');
+      back.href = 'https://jerrywins1.github.io/daraja-apps/home/';
+      back.setAttribute('aria-label', 'Home: My apps');
       back.innerHTML = '<span aria-hidden="true" style="font-size:15px">\u{1F309}</span>'
-        + '<span style="font:700 12px/1 -apple-system,system-ui,sans-serif;letter-spacing:.02em;text-transform:none">Daraja</span>';
+        + '<span style="font:700 12px/1 -apple-system,system-ui,sans-serif;letter-spacing:.02em;text-transform:none">Home</span>';
       back.style.cssText = 'position:fixed;left:0;top:env(safe-area-inset-top,0px);'
         + 'height:' + BAR_H + 'px;min-height:' + BAR_H + 'px;display:flex;align-items:center;gap:6px;'
         + 'padding:0 12px;z-index:2147479001;pointer-events:auto;cursor:pointer;'
