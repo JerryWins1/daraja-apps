@@ -5,7 +5,7 @@ const { chromium, devices } = require('playwright');
 const BASE = process.env.BM_URL || 'http://localhost:8765/business-manager/?mode=full', path = require('path');
 const R = []; const ok = (name, cond, extra) => { R.push(!!cond); console.log((cond ? 'PASS ' : 'FAIL ') + name + (extra ? '  (' + extra + ')' : '')); };
 (async () => {
-  const b = await chromium.launch(), c = await b.newContext({ ...devices['iPhone 13'] });
+  const b = await chromium.launch(), c = await b.newContext({ ...devices['iPhone 13'] }); await c.addInitScript(() => { new MutationObserver(() => { const s = document.querySelector('#djRead [data-skip]'); if(s) s.click(); }).observe(document, { childList:true, subtree:true }); });   /* v3.7: a first visit now opens the spoken welcome; these checks are about what comes after it, so they skip it */
   await c.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#djTour,#djHello,#djGuide,#djSetup,#djMenu{display:none!important;pointer-events:none!important}'; document.head.appendChild(st); }); });
   const p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.dismiss());
   await p.goto(BASE); await p.evaluate(() => BM.keepDemo()); await p.waitForTimeout(600);
