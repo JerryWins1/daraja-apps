@@ -112,7 +112,7 @@ function setupGap(lines) {
   const needed = Object.keys(tally).filter(n => tally[n] / directed.length >= 0.6);
   if (!needed.length) return null;
   const first = lines[0], firstJs = (first && typeof first === 'object' && first.js) || '';
-  const missing = needed.filter(n => !new RegExp('\\b' + n + '\\s*\\(').test(firstJs));
+  const missing = needed.filter(n => !new RegExp('(?:^|[^\\w$])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\(').test(firstJs));
   if (!missing.length) return null;
   return 'line 0 runs before ' + missing.map(n => n + '()').join(' and ') +
          ', which ' + Math.round(tally[missing[0]] / directed.length * 100) +

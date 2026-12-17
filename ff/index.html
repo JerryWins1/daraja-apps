@@ -923,9 +923,9 @@
       <p class="w1or">Not in either one? Add your own team below.</p>
     </div>
     <h2 class="big-h">Where do you play this team?</h2>
-    <p id="w1intro">Paste a link to your ESPN or Sleeper team.</p>
+    <p id="w1intro">Paste a link to your ESPN, Sleeper or Fantrax team.</p>
     <ol class="w1how" id="w1how">
-      <li>Open your team in the ESPN or Sleeper app, or on their website.</li>
+      <li>Open your team in the ESPN, Sleeper or Fantrax app, or on their website.</li>
       <li>Copy the link to that page.</li>
       <li>Paste it in the box below, then tap <b>Find my league</b>.</li>
     </ol>
@@ -942,7 +942,7 @@
 
   <div class="card" id="wYahoo">
     <h2 class="big-h">Yahoo &amp; other platforms</h2>
-    <p>My Scores reads ESPN and Sleeper leagues. Yahoo, CBS and NFL.com aren't supported yet — they don't let a
+    <p>My Scores reads ESPN, Sleeper and Fantrax leagues. Fantrax gives team scores, not player points. Yahoo, CBS and NFL.com aren't supported yet — they don't let a
       page like this read their scores. Want Yahoo? Tap <b>? Help</b> at the bottom and ask us.</p>
   </div>
 
@@ -974,7 +974,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.72 · 2026-12-14</small></div>
+<div class="stamp"><small id="stamp">v4.80 · 2026-12-14</small></div>
 
 <script>
 /* =========================================================================
@@ -1401,8 +1401,126 @@ function rosterSide(r, byUser){
   return { name:(u.display_name)||"Team", logo:"", record:"", pts:0, proj:0, starters:[] };
 }
 
-const ADAPTERS = { espn:ESPN, sleeper:SLEEPER };
+/* --------------------------- Fantrax adapter --------------------------- */
+/* Fantrax's public read API (fantrax.com/developer): the league ID is all it needs. It gives team
+   names, each team's live total, rosters and standings. It does not give player points, projections
+   or injuries, so those are left out on every screen rather than shown as zero. */
+const FANTRAX_API = "https://www.fantrax.com/fxea/general/";
+async function fxGet(path){
+  const res = await fetch(FANTRAX_API + path + "&_=" + Date.now(), {cache:"no-store"});
+  if(!res.ok) throw new Error("HTTP "+res.status);
+  return res.json();
+}
+let FX_PLAYERS = null;
+async function fxPlayers(){
+  if(FX_PLAYERS) return FX_PLAYERS;
+  try{ const c = JSON.parse(sessionStorage.getItem("fantrax.players.cache")||"null");
+    if(c && (Date.now()-c.at) < 6*3600*1000) return (FX_PLAYERS = c.data); }catch(e){}
+  let d = {}; try{ d = await fxGet("getPlayerIds?sport=NFL"); }catch(e){ return {}; }
+  const slim = {}; Object.keys(d).forEach(id=>{ const p = d[id]; slim[id] = [p.name, p.team || p.teamShortName || "", p.position || "", p.teamName || ""]; });
+  FX_PLAYERS = slim;
+  try{ sessionStorage.setItem("fantrax.players.cache", JSON.stringify({at:Date.now(), data:slim})); }catch(e){}
+  return slim;
+}
+const FX_ORDER = ["QB","RB","WR","TE","RWT","RWTQ","K","DST"];
+function fxPlayer(item, players){
+  // team defences are listed under "<id>#1090" in the player file, though rosters give just "<id>"
+  const p = players[item.id] || players[item.id+"#1090"] || [], pos = p[2] || item.position || "";
+  const dst = pos==="DST" || pos==="Tm";
+  const raw = String(p[0]||""), name = dst ? ((String(p[3]||"").split(" ").pop()||p[1]||"Team")+" D/ST") : (raw.indexOf(",")>0 ? raw.split(",").slice(1).join(" ").trim()+" "+raw.split(",")[0].trim() : raw || "Player");
+  const ab = p[1]==="WAS" ? "WSH" : (p[1]==="(N/A)" ? "" : p[1]);
+  return { name, pos: dst ? "D/ST" : pos, slot:item.position||pos, pts:0, projPts:0, noPts:true, teamAbbr: ab || null };
+}
+// The NFL week by the calendar, turning over on Tuesday: Week 1's Tuesday is the day after Labor Day.
+function fxNflWeek(){
+  const y = espnSeason(), sep = new Date(y, 8, 1), labor = 1 + ((8 - sep.getDay()) % 7);
+  return Math.max(1, Math.min(18, Math.floor((Date.now() - new Date(y, 8, labor+1).getTime()) / (7*864e5)) + 1));
+}
+const fxWhen = s => Date.parse(String(s||"").replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
+function fxPeriod(list){
+  const now = Date.now(), L = list || [];
+  return L.find(p=>fxWhen(p.startDate)<=now && now<=fxWhen(p.endDate)) || null;
+}
+async function fxLeague(leagueId){
+  const info = await fxGet("getLeagueInfo?excludePlayerInfo=true&leagueId="+encodeURIComponent(leagueId));
+  if(!info || info.error || !info.teamInfo) throw new Error("NOTFOUND");
+  const type = (info.scoringSystem && info.scoringSystem.type) || "";
+  if(type && type!=="HEAD_TO_HEAD_POINTS_BASED") throw new Error("NOTH2H");
+  const cons = (info.rosterInfo && info.rosterInfo.positionConstraints) || {};
+  if(!cons.QB) throw new Error("NOTNFL");
+  return info;
+}
+// Everything one screenful needs, fetched once and shared by the team view and the league view.
+let FX_MEMO = {};
+function fxBundle(leagueId){
+  const m = FX_MEMO[leagueId];
+  if(m && Date.now()-m.at < 8000) return m.p;
+  const p = (async ()=>{
+    const info = await fxLeague(leagueId), id = encodeURIComponent(leagueId);
+    const sp = fxPeriod(info.scoringPeriods), rp = fxPeriod(info.rosterPeriods);
+    const [scores, rost, stand, players] = await Promise.all([
+      fxGet("getMatchupScores?leagueId="+id+(sp ? "&period="+sp.number : "")),
+      fxGet("getTeamRosters?leagueId="+id+(rp ? "&period="+rp.number : "")).catch(()=>({})),
+      fxGet("getStandings?leagueId="+id).catch(()=>[]),
+      fxPlayers()
+    ]);
+    if(!scores || scores.error) throw new Error("Fantrax has no matchup scores for this league");
+    const wk = fxNflWeek(), sm = await nflGameStatus(wk);
+    // over once every NFL game of a one-week period is over; a longer period only once it has ended
+    const end = sp ? fxWhen(sp.endDate) : 0, oneWeek = sp && end - fxWhen(sp.startDate) < 8*864e5;
+    const states = Object.values(sm||{});
+    const final = !!sp && (Date.now() > end || (!!oneWeek && states.length>0 && states.every(x=>x==="post")));
+    const rec = {}; (Array.isArray(stand)?stand:[]).forEach(t=>{ if(/^\d+-\d+-\d+$/.test(t.points)) rec[t.teamId] = t.points.replace(/-0$/,""); });
+    const side = t => {
+      const items = ((((rost && rost.rosters) || {})[t.teamId] || {}).rosterItems) || [];
+      const order = x => { const i = FX_ORDER.indexOf(x.slot); return i<0 ? 99 : i; };
+      const starters = items.filter(i=>i.status==="ACTIVE").map(i=>fxPlayer(i, players)).sort((a,b)=>order(a)-order(b));
+      const bench = items.filter(i=>i.status!=="ACTIVE").map(i=>fxPlayer(i, players));
+      return { id:t.teamId, name:t.teamName || ((info.teamInfo[t.teamId]||{}).name) || "Team", owner:"", logo:"", record:rec[t.teamId]||"",
+        pts:+t.score||0, proj:0, noPlayerPts:true, starters, bench };
+    };
+    const games = (scores.matchups||[]).filter(g=>g.home && g.away && g.home.teamId && g.away.teamId).map(g=>({ home:side(g.home), away:side(g.away), final }));
+    return { info, games, wk, final, stand: Array.isArray(stand)?stand:[], period: sp };
+  })();
+  FX_MEMO[leagueId] = { at:Date.now(), p };
+  p.catch(()=>{ delete FX_MEMO[leagueId]; });
+  return p;
+}
+function fxStandings(stand){
+  return stand.map(t=>({ rank:t.rank, name:t.teamName, owner:"", record: String(t.points||"").replace(/-0$/,""), pf:+t.totalPointsFor||0, pa:0 }));
+}
+const FANTRAX = {
+  key:"fantrax", label:"Fantrax",
+  parseUrl(url){
+    const m = /fantasy\/league\/([a-z0-9]{10,24})/i.exec(url) || /leagueId=([a-z0-9]{10,24})/i.exec(url);
+    if(!m) return null;
+    const t = /teamId=([a-z0-9]{10,24})/i.exec(url);
+    return { leagueId:m[1].toLowerCase(), teamId: t ? t[1].toLowerCase() : null };
+  },
+  async listTeams(leagueId){
+    const info = await fxLeague(leagueId);
+    let stand = []; try{ stand = await fxGet("getStandings?leagueId="+encodeURIComponent(leagueId)); }catch(e){}
+    const rec = {}; (Array.isArray(stand)?stand:[]).forEach(t=>{ rec[t.teamId] = String(t.points||"").replace(/-0$/,""); });
+    const teams = Object.values(info.teamInfo).map(t=>({ id:t.id, name:t.name, owner:"", logo:"", record:rec[t.id]||"" }))
+      .sort((a,b)=>a.name.localeCompare(b.name, undefined, {numeric:true}));
+    return { leagueName: info.leagueName || ("League "+leagueId), teams };
+  },
+  async getMatchup(pick){
+    const b = await fxBundle(pick.leagueId);
+    const g = b.games.find(x=>x.home.id===pick.teamId || x.away.id===pick.teamId);
+    const lg = pick.leagueName || b.info.leagueName;
+    if(!g) return { leagueName:lg, wk:b.wk, bye:true, me:{ name:pick.teamName||"Team", logo:"", record:"", pts:0, proj:0, starters:[] } };
+    const me = g.home.id===pick.teamId ? g.home : g.away, opp = me===g.home ? g.away : g.home;
+    return { leagueName:lg, wk:b.wk, final:b.final, me, opp, started: me.pts>0 || opp.pts>0 };
+  },
+  async getLeagueScoreboard(leagueId){
+    const b = await fxBundle(leagueId);
+    return { leagueName: b.info.leagueName || ("League "+leagueId), wk:b.wk, games:b.games, standings:fxStandings(b.stand), activity:[], noActivity:true };
+  }
+};
+const ADAPTERS = { espn:ESPN, sleeper:SLEEPER, fantrax:FANTRAX };
 function detectAdapter(url){
+  if(/fantrax\.com/i.test(url)) return FANTRAX;
   if(/espn\.com/i.test(url)) return ESPN;
   if(/sleeper\.(com|app)/i.test(url)) return SLEEPER;
   return null;
@@ -1433,7 +1551,7 @@ let PICKS = loadPicks();
   const m = /[#&]t=([^&]+)/.exec(location.hash||"");
   if(!m) return;
   const parsed = decodeURIComponent(m[1]).split(",").map(p=>p.split(":")).filter(p=>p.length===3)
-    .map(p=>({platform:p[0], leagueId: p[0]==="espn"?+p[1]:p[1], teamId: p[0]==="espn"?+p[2]:+p[2]}));
+    .map(p=>({platform:p[0], leagueId: p[0]==="espn"?+p[1]:p[1], teamId: p[0]==="fantrax"?p[2]:+p[2]}));
   if(parsed.length){ PICKS = parsed; savePicks(PICKS); }
   history.replaceState(null, "", location.pathname + location.search);
 })();
@@ -1532,7 +1650,7 @@ function rosterRowsHTML(starters, statusMap, bench){
     // v4.65: a player who is on the field says what his game is doing, so you know how much time he has left
     const g = gi[s.teamAbbr];
     if(st==="live" && g && g.us!=null && g.them!=null) when = `${esc(s.teamAbbr)} ${esc(g.us)}–${esc(g.opp)} ${esc(g.them)}${g.detail ? "<br>"+esc(g.detail) : ""}`;
-    const got = (st==="wait" || st==="bye") ? "–" : n1(pts);
+    const got = (st==="wait" || st==="bye" || s.noPts) ? "–" : n1(pts);
     return `<div class="rrow st-${st}${isBench?" bench":""}${tappable?" tappable":""}"${rowAttrs}>
       <span class="rpos">${esc(s.pos||"")}</span>
       ${nflBadgeHTML(s.teamAbbr)}
@@ -1547,7 +1665,7 @@ function rosterRowsHTML(starters, statusMap, bench){
   GROUPS.forEach(([key, label])=>{
     const L = (starters||[]).filter(s=>stOf(s)===key); if(!L.length) return;
     const got = L.reduce((a,s)=>a+(+s.pts||0),0), proj = L.reduce((a,s)=>a+(+s.projPts||0),0);
-    const sum = key==="wait" ? `proj ${n1(proj)}` : key==="bye" ? "" : `${n1(got)} <i>/ ${n1(proj)}</i>`;
+    const sum = L.some(s=>s.noPts) || key==="bye" ? "" : key==="wait" ? `proj ${n1(proj)}` : `${n1(got)} <i>/ ${n1(proj)}</i>`;
     html += `<div class="rgrp g-${key}"><span>${label} · ${L.length}</span><b>${sum}</b></div>` + L.map(s=>row(s,false)).join("");
   });
   if(bench && bench.length) html += `<div class="rdiv">Bench</div>` + bench.map(s=>row(s,true)).join("");
@@ -2479,10 +2597,11 @@ function cardHTML(cfg, r, err, statusMap, statusMapNext, board){
   const problems = lineupProblems(cfg, r, statusMap);
   const flagged = { size: problems.length };   // the badge on the button counts what the card spells out
   const lineupHTML = problems.length ? problems.map(q=>`<div class="arow">${q.html}</div>`).join("")
+    : cfg.platform==="fantrax" ? `<div class="arow">Fantrax does not give injuries or projections, so My Scores cannot check this lineup. It only flags a starter whose team has no game.</div>`
     : `<div class="arow">Nothing to fix. Nobody in your starting lineup is out, on a bye, or clearly behind a bench player whose game has not started.</div>`;
   let waiverHTML;
   if(cfg.platform!=="espn"){
-    waiverHTML = `<div class="arow">Not available for Sleeper teams yet.</div>`;
+    waiverHTML = `<div class="arow">Not available for ${esc(ADAPTERS[cfg.platform].label)} teams yet.</div>`;
   } else if(!trouble.length){
     waiverHTML = `<div class="arow">Nothing needs replacing — no bye weeks or injuries in your starting lineup right now.</div>`;
   } else {
@@ -2496,7 +2615,7 @@ function cardHTML(cfg, r, err, statusMap, statusMapNext, board){
   // this panel), routed into the same free-agent pool the waiver-wire check already uses.
   let askHTML;
   if(cfg.platform!=="espn"){
-    askHTML = `<div class="arow">Not available for Sleeper teams yet.</div>`;
+    askHTML = `<div class="arow">Not available for ${esc(ADAPTERS[cfg.platform].label)} teams yet.</div>`;
   } else {
     const askIdx = ASK_CTX.length;
     ASK_CTX.push({leagueId:cfg.leagueId, statusMap});
@@ -2509,7 +2628,7 @@ function cardHTML(cfg, r, err, statusMap, statusMapNext, board){
   // Nothing new is fetched: the league board in hand already holds every team's whole roster.
   let tradeHTML;
   if(cfg.platform!=="espn"){
-    tradeHTML = `<div class="arow">Not available for Sleeper teams yet.</div>`;
+    tradeHTML = `<div class="arow">Not available for ${esc(ADAPTERS[cfg.platform].label)} teams yet.</div>`;
   } else if(!board || !(board.games||[]).length){
     tradeHTML = `<div class="arow">Tap Update scores first — the finder reads every team in your league.</div>`;
   } else {
@@ -2567,13 +2686,13 @@ function matchHTML(cfg, r, statusMap){
   const one = (p, key) => {
     if(!p || p.empty || !p.name) return { btn:`<span class="mxP"><span>empty</span></span>`, det:"" };
     const st = playerStatus(p.teamAbbr, statusMap), inj = p.injury && p.injury!=="ACTIVE" ? (INJ_ABBR[p.injury]||p.injury) : "";
-    const val = st==="wait" ? `<b class="t">${esc(whenAt(kick[p.teamAbbr]))}</b>` : st==="bye" ? `<b class="t">bye</b>` : `<b>${p1(p.pts)}</b>`;
+    const val = st==="wait" ? `<b class="t">${esc(whenAt(kick[p.teamAbbr]))}</b>` : st==="bye" ? `<b class="t">bye</b>` : p.noPts ? `<b class="t">${st==="live" ? "playing" : "done"}</b>` : `<b>${p1(p.pts)}</b>`;
     const k = lg+":"+key, open = MX_OPEN.has(k), g = gi[p.teamAbbr];
     const game = st==="live" && g && g.us!=null ? `${p.teamAbbr} ${g.us}, ${g.opp} ${g.them}${g.detail ? " · "+g.detail : ""}` : st==="live" ? "playing now" : st==="done" ? "game over" : st==="bye" ? "not playing this week" : "kicks off "+whenAt(kick[p.teamAbbr]).replace("\n"," ");
     const news = inj && p.id && cfg.platform==="espn" ? nextNewsId() : "";
     return {
       btn:`<button type="button" class="mxP st-${st}${open?" sel":""}" data-mx="${esc(k)}" aria-expanded="${open}"><span>${esc(lastName(p.name))}${inj?`<u>${esc(inj)}</u>`:""}</span>${val}</button>`,
-      det:`<div class="mxD" data-for="${esc(k)}"${open?"":" hidden"}><b>${esc(p.name)}</b> · ${esc(p.pos||"")}${p.teamAbbr?" · "+esc(p.teamAbbr):""}<em>${esc(game)}</em><em>${st==="wait"||st==="bye" ? "" : p1(p.pts)+" points · "}${+p.projPts>0 ? "projected "+p1(p.projPts) : "no projection"}</em>${news?`<span class="rrow tappable mxNews" data-news="${news}" data-pid="${p.id}">${esc(inj)} · read the news ▸</span><div class="pnews activity" id="${news}" hidden data-state="idle"></div>`:""}</div>` };
+      det:`<div class="mxD" data-for="${esc(k)}"${open?"":" hidden"}><b>${esc(p.name)}</b> · ${esc(p.pos||"")}${p.teamAbbr?" · "+esc(p.teamAbbr):""}<em>${esc(game)}</em><em>${p.noPts ? "Fantrax gives team totals only" : (st==="wait"||st==="bye" ? "" : p1(p.pts)+" points · ")+(+p.projPts>0 ? "projected "+p1(p.projPts) : "no projection")}</em>${news?`<span class="rrow tappable mxNews" data-news="${news}" data-pid="${p.id}">${esc(inj)} · read the news ▸</span><div class="pnews activity" id="${news}" hidden data-state="idle"></div>`:""}</div>` };
   };
   let rows = "";
   for(let i=0;i<Math.max(A.length,B.length);i++){
@@ -2935,7 +3054,7 @@ function lineupProblems(cfg, r, sm){
 }
 function fixHTML(problems, platform){
   if(!problems.length) return "";
-  const where = platform==="espn" ? "the ESPN app" : platform==="sleeper" ? "the Sleeper app" : "your league's app";
+  const where = platform==="espn" ? "the ESPN app" : platform==="sleeper" ? "the Sleeper app" : platform==="fantrax" ? "Fantrax" : "your league's app";
   return `<div class="fix"><div class="fhead">Fix your lineup · ${problems.length} thing${problems.length>1?"s":""}</div>`
     + problems.map(q=>`<div class="frow">${q.html}</div>`).join("")
     + `<div class="fnote">Change it in ${where}. My Scores shows you; it cannot move players for you.</div></div>`;
@@ -2987,7 +3106,7 @@ function needMore(side, left){
   return (+side.proj > 0) ? Math.max(0, side.proj - side.pts) : byPlayers;
 }
 function needCalc(r, statusMap){
-  if(!r || !r.me || !r.opp || r.bye || r.final) return null;
+  if(!r || !r.me || !r.opp || r.bye || r.final || r.me.noPlayerPts) return null;
   const meL = needLeft(r.me, statusMap), opL = needLeft(r.opp, statusMap);
   const meMore = needMore(r.me, meL), opMore = needMore(r.opp, opL);
   const gap = r.me.pts - r.opp.pts;
@@ -3321,7 +3440,7 @@ function brSay(gm){
   const sm = gm.sm || {}, left = ((gm.L.t && gm.L.t.starters) || []).filter(p=>!p.empty && p.name && ["live","wait"].indexOf(playerStatus(p.teamAbbr, sm))>=0).map(p=>brLast(p.name));
   const o = brOdds(gm);
   let need = "";
-  if(diff<0) need = left.length ? "You need more than "+p1(-diff)+". "+esc(left.slice(0,2).join(", "))+(left.length>2 ? " and "+(left.length-2)+" more" : "")+" still to play." : "Your players are all done.";
+  if(diff<0) need = !((gm.L.t && gm.L.t.starters) || []).length ? "" : left.length ? "You need more than "+p1(-diff)+". "+esc(left.slice(0,2).join(", "))+(left.length>2 ? " and "+(left.length-2)+" more" : "")+" still to play." : "Your players are all done.";
   else if(o<0.5) need = "You're ahead, but "+esc(them)+" is projected to pass you.";
   const f = gm.flip;
   if(f){
@@ -3348,6 +3467,7 @@ function bridgeBody(gm){
     return `<span class="gzSide${S.me?" me":""}"><span class="gzWho">${esc(gm.mine ? tileName(S, 14) : S.who)}</span><b class="gzNum${lead?" lead":""}">${n1(S.pts)}</b>${under ? `<span class="brProj">${under}</span>` : ""}</span>`;
   };
   const star = (S, hotName) => {
+    if(S.t && S.t.noPlayerPts) return `<span></span>`;
     const all = ((S.t && S.t.starters) || []).filter(p=>p && !p.empty && p.name);
     const top = all.filter(p=>+p.pts>0).sort((a,b)=>b.pts-a.pts)[0];
     const zero = all.filter(p=>!+p.pts && p.teamAbbr && sm[p.teamAbbr]==="post")[0];
@@ -3439,7 +3559,7 @@ function blockHTML(c, slim){
   if(c.err || !c.has)
     return `<div class="sbRow${slim?"":" gz"}" data-grp="${c.i}"><div class="sbHead">${name}</div><div class="lgSlides"><button type="button" class="lgS mine" data-grp="${c.i}" data-k="0" data-open="0"><span class="sbNone">${c.err ? "Couldn't get this league. Tap Update." : c.bye ? "No matchup this week." : "No matchup found."}</span></button></div></div>`;
   const games = [mineGame(c)].concat(c.others || []), body = slim ? slimBody : gaugeBody;
-  const light = (!slim && bridgeOn() && !c.needs) ? "" : `<span class="sbLight${c.needs?" gold":""}"><i></i>${c.needs ? esc(c.fixText) : "lineup set"}</span>`;
+  const light = (!c.needs && ((!slim && bridgeOn()) || (c.meT && c.meT.noPlayerPts))) ? "" : `<span class="sbLight${c.needs?" gold":""}"><i></i>${c.needs ? esc(c.fixText) : "lineup set"}</span>`;
   const say = gm => `${gm.L.who} ${n1(gm.L.pts)}, ${gm.R.who} ${n1(gm.R.pts)}`;
   const tick = (!slim && games.length > 1) ? `<div class="lgTk" data-key="${esc(c.key)}"><div class="lgTkTrack">${games.slice(1).map((gm,k)=>`<button type="button" class="tkG" data-k="${k+1}"><span class="${gm.L.pts>gm.R.pts?"ld":""}">${esc(shortName(gm.L.t.name,15))} <b>${tk1(gm.L.pts)}</b></span><em>–</em><span class="${gm.R.pts>gm.L.pts?"ld":""}"><b>${tk1(gm.R.pts)}</b> ${esc(shortName(gm.R.t.name,15))}</span></button>`).join("")}</div></div>` : "";
   // It goes round (Jerry, 30 Nov: "when you reach the end it should go back to the first tile and
@@ -3782,7 +3902,7 @@ function aiFacts(){
   return "I manage "+live.length+" fantasy football "+(live.length===1?"team":"teams")+". Here is exactly where each one stands right now. "
     + live.map(c=>"In "+c.name+", my team "+(c.team||"")+" has "+n1(c.mePts)+" points against "+n1(c.oppPts)+(c.final?" and the matchup is final":c.started?" with games still going":" and nothing has kicked off yet")
       + (c.odds!=null ? ", win odds "+Math.round(c.odds*100)+"%" : "") + ((c.meProj>0 && !c.final) ? ", projected to finish "+tk1(c.meProj)+" to "+tk1(c.oppProj) : "")
-      + (c.needs ? ", and "+c.needs+" lineup "+(c.needs>1?"fixes":"fix")+" still open ("+c.probs.map(q=>q.short).join("; ")+")" : ", lineup set")
+      + (c.needs ? ", and "+c.needs+" lineup "+(c.needs>1?"fixes":"fix")+" still open ("+c.probs.map(q=>q.short).join("; ")+")" : (c.meT && c.meT.noPlayerPts) ? "" : ", lineup set")
       + (c.needSay ? ". "+c.needSay : "")+".").join(" ")
     + asstForAI();
 }
@@ -4308,8 +4428,8 @@ function infoSlideHTML(board){
     <button class="link stGo" type="button" data-go="mine">‹ Back to my matchup</button>
     <div class="infoHead">Standings</div>
     <div class="stand">${standRows}</div>
-    <div class="infoHead">Recent activity</div>
-    <div class="activity">${actRows}</div>
+    ${board.noActivity ? "" : `<div class="infoHead">Recent activity</div>
+    <div class="activity">${actRows}</div>`}
   </div></div>`;
 }
 /* --------------------------- My teams (management) --------------------------- */
@@ -4439,7 +4559,7 @@ $("w2cReplace").addEventListener("click", ()=>{
   var p = document.getElementById("w1intro");
   var u = document.getElementById("lurl"); if(u) u.placeholder = "Or paste your team or league link";
   var how = document.getElementById("w1how"); if(how) how.hidden = true;
-  if(p) p.textContent = "Tap a league you already know, or paste a link to any other ESPN or Sleeper team — open your team on that site or app, copy the page's link, and paste it here.";
+  if(p) p.textContent = "Tap a league you already know, or paste a link to any other ESPN, Sleeper or Fantrax team — open your team on that site or app, copy the page's link, and paste it here.";
 })();
 
 document.querySelectorAll("[data-quick]").forEach(btn=>{
@@ -4474,7 +4594,7 @@ $("find").addEventListener("click", async ()=>{
   msg.hidden=false; msg.className="msg";
   if(!raw){ msg.className="msg err"; msg.textContent="Paste a link first."; return; }
   const adapter = detectAdapter(raw);
-  if(!adapter){ msg.className="msg err"; msg.textContent="That doesn't look like an ESPN or Sleeper link. Paste the page you see when you open your team."; return; }
+  if(!adapter){ msg.className="msg err"; msg.textContent="That doesn't look like an ESPN, Sleeper or Fantrax link. Paste the page you see when you open your team."; return; }
   const parsed = adapter.parseUrl(raw);
   if(!parsed){ msg.className="msg err"; msg.textContent="Couldn't find a league in that link. Try the team page's link instead."; return; }
   msg.textContent = "Looking up your "+adapter.label+" league…";
@@ -4489,6 +4609,8 @@ $("find").addEventListener("click", async ()=>{
     msg.className="msg err";
     msg.innerHTML = e.message==="PRIVATE" ? PRIVATE_FIX
       : e.message==="NOTFOUND" ? "Couldn't find a league with that link. Double-check it and try again."
+      : e.message==="NOTH2H" ? "My Scores can show Fantrax head-to-head points leagues only, and this league is scored another way."
+      : e.message==="NOTNFL" ? "That Fantrax league is not a football league."
       : "Couldn't reach "+adapter.label+" ("+esc(e.message)+"). Try again in a moment.";
   }
 });
@@ -4834,7 +4956,7 @@ show(PICKS.length ? "main" : "wizard");
 (async function(){
   const m = /[?&]league=([^&#]+)/i.exec(location.search); if(!m || PICKS.length) return;
   let raw = m[1]; try{ raw = decodeURIComponent(raw); }catch(e){}
-  raw.split(",").slice(0, 6).forEach(part=>{ const q = /^(espn|sleeper):([A-Za-z0-9_-]{1,40})$/i.exec(part.trim()); if(!q) return;
+  raw.split(",").slice(0, 6).forEach(part=>{ const q = /^(espn|sleeper|fantrax):([A-Za-z0-9_-]{1,40})$/i.exec(part.trim()); if(!q) return;
     const platform = q[1].toLowerCase(); if(!ADAPTERS[platform]) return;
     const id = platform === "espn" && /^\d+$/.test(q[2]) ? +q[2] : q[2];
     if(!LINK_LEAGUES.some(L=>L.platform===platform && String(L.id)===String(id))) LINK_LEAGUES.push({ platform, id, info:null, failed:"" }); });
