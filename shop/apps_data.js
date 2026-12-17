@@ -2068,10 +2068,16 @@ const APPS = {
    "My Scores is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so the whole family keeps up without the fuss.",
    {"t": "It's free, it's yours, and it works for however many teams your whole family plays. Try it below."}],
   name:'My Scores', em:'🏈', sub:"all your fantasy football scores", fresh:true, cat:'off', off:'personal — Jerry’s own fantasy scoreboard, not for sale', price:'Free', testing:false, video:true,
-  tag:"Every fantasy football team you follow, yours and your opponent’s, on one screen. Tap Update to see the newest scores. Works with ESPN and Sleeper.",
+  tag:"Every fantasy football team you follow, yours and your opponent’s, on one screen. Tap Update to see the newest scores. Works with ESPN, Sleeper and Fantrax.",
   try:BASE+'ff/',
   
   },
+
+ devotion: {
+  name:'Devotion', em:'🌅', sub:'your quiet morning', fresh:true, cat:'home', price:'Free', testing:false,
+  tag:'A quiet start, before the day grabs you: read a few chapters, take a moment to pray, and write one line. Your journal and prayers stay on your phone.',
+  try:BASE+'devotion-next/',
+ },
 
  churchhq: {
   name:'Church HQ', em:'🏢', sub:'keep the church app current, yourself', cat:'off', off:'kept off the store — a church keeps The Church App current with its own Weekly Update page and church key, not with Church HQ (Jerry, 15 Nov; church-demo/SETUP.md step 10)', price:'$29 one-time', video:true,
