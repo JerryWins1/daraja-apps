@@ -63,6 +63,17 @@
   .item{ padding:10px 0; border-top:1px solid var(--line); } .item:first-child{ border-top:0; padding-top:0; }
   .item .who{ font-weight:800; } .item .meta{ font-size:13px; color:var(--soft); }
   .item .txt{ margin:3px 0 6px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  #testHQ .tr{ background:var(--surface,#fff); border:1.5px solid var(--line,#E2DCCF); border-radius:16px; padding:14px; margin:0 0 12px; }
+  #testHQ h2{ margin:2px 0 4px; } #testHQ .tk{ font-size:13px; color:var(--soft,#55605B); font-weight:700; }
+  #testHQ .bar2{ height:10px; background:var(--line,#E2DCCF); border-radius:8px; overflow:hidden; margin:8px 0 12px; } #testHQ .bar2 i{ display:block; height:100%; background:var(--ok,#2F6E52); }
+  #testHQ .lab{ font-size:12.5px; font-weight:900; letter-spacing:.05em; text-transform:uppercase; color:var(--soft,#55605B); margin:10px 0 2px; }
+  #testHQ .do{ font-size:18px; font-weight:700; line-height:1.4; } #testHQ .see{ font-size:16px; line-height:1.4; }
+  #testHQ .tip{ font-size:14px; color:var(--soft,#55605B); margin-top:8px; }
+  #testHQ .btns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  #testHQ .btns button, #testHQ .btns a{ font:inherit; font-weight:800; font-size:15px; min-height:46px; padding:8px 16px; border-radius:13px; border:1.5px solid var(--line,#E2DCCF); background:transparent; color:inherit; text-decoration:none; display:inline-flex; align-items:center; cursor:pointer; }
+  #testHQ .btns .ok{ background:var(--ok,#2F6E52); color:#fff; border-color:transparent; } #testHQ .btns .bad{ border-color:#B3361F; color:#B3361F; }
+  #testHQ textarea{ width:100%; min-height:84px; font:inherit; font-size:16px; padding:10px; border-radius:12px; border:1.5px solid var(--line,#E2DCCF); background:var(--bg,#fff); color:inherit; box-sizing:border-box; margin-top:8px; }
+  #testHQ pre{ white-space:pre-wrap; font:inherit; font-size:14px; background:var(--bg,#F7F4EC); border-radius:12px; padding:10px; }
   #todoCard{ margin:0 0 14px; }
   #todoCard .th{ font-size:19px; font-weight:800; margin:2px 2px 8px; line-height:1.25; }
   #todoCard .th small{ display:block; font-size:13px; font-weight:500; color:var(--soft,#55605B); margin-top:2px; }
@@ -263,6 +274,8 @@
 
     <!-- 📋 JERRY'S LIST (v1.35, 19 Oct 2026): the whole list as a screen of HQ, no new window. Claude keeps control/onelist.json
          current from the list's own chat; ticks made here stay on this device until the list itself catches up. -->
+    <section class="tab" id="t-test"><div id="testHQ"></div></section>
+
     <section class="tab" id="t-list">
       <div id="listFull"><p class="muted">Loading the list…</p></div>
     </section>
@@ -395,7 +408,7 @@
       <div id="stackList"></div>
     </section>
   </div>
-  <p class="foot" id="foot">Daraja HQ v1.64 · 2026-12-18 · 💰 Sales under 🗂 More: gifts, app opens, sign-ups · four main buttons, each with its own row underneath · 📋 Jerry's List: tap a line for its steps, links and the words to send · 🎤 Talk tab: tap, speak, it goes to Claude · 📎 screenshots in ✉️ Send to Claude · Return sends · nothing here sends anything until you tap Send</p>
+  <p class="foot" id="foot">Daraja HQ v1.65 · 2026-12-18 · 💰 Sales under 🗂 More: gifts, app opens, sign-ups · four main buttons, each with its own row underneath · 📋 Jerry's List: tap a line for its steps, links and the words to send · 🎤 Talk tab: tap, speak, it goes to Claude · 📎 screenshots in ✉️ Send to Claude · Return sends · nothing here sends anything until you tap Send</p>
 </div>
 
 <div id="sheet" role="dialog" aria-modal="true"><div class="panel" id="sheetBody"></div></div>
@@ -430,6 +443,46 @@ let HQ='', D=null, busy=false;
 /* 16 Dec: "What was done" notes under a card — control/handled.json, written by the Store Manager chat, plain words, no names. */
 let HANDLED=[];
 function handledNote(m){ const t=String((m&&m.text)||''); const h=HANDLED.find(x=>x&&x.match&&t.indexOf(x.match)>=0); return h?`<div class="done"><b>✔ What was done:</b> ${esc(h.done)}</div>`:''; }
+/* 18 Dec (v1.65): a guided test of one app, one step at a time — script from testers/scripts/<app>.json. Answers stay on this device; the summary can be copied to the app's chat. */
+let TST=null;
+function tstKey(a){ return 'jhq_test_'+a; }
+function tstSave(){ if(!TST) return; try{ localStorage.setItem(tstKey(TST.app),JSON.stringify({i:TST.i,res:TST.res})); }catch(e){} }
+async function openTest(app){
+  app=String(app||'').replace(/[^a-z0-9-]/gi,'');
+  const box=$('testHQ'); box.innerHTML='<p class="muted">Loading the test…</p>';
+  try{ const r=await fetch('../testers/scripts/'+app+'.json?cb='+Date.now()); const d=await r.json();
+    let sv={}; try{ sv=JSON.parse(localStorage.getItem(tstKey(app))||'{}'); }catch(e){}
+    TST={app, d, steps:d.steps||[], i:Math.min(sv.i||0,(d.steps||[]).length), res:sv.res||{}, bad:false}; renderTest();
+  }catch(e){ box.innerHTML='<div class="tr">I could not load that test. <a href="#today" onclick="show(\'today\')">Back to Today</a></div>'; }
+}
+window.tstAns=function(kind,note){ const st=TST.steps[TST.i]; TST.res[st.id]={k:kind,n:note||''}; TST.i++; TST.bad=false; tstSave(); renderTest(); };
+window.tstBad=function(){ TST.bad=true; renderTest(); };
+window.tstSaveBad=function(){ tstAns('bad',($('tstNote').value||'').trim()||'(no note)'); };
+window.tstBack=function(){ if(TST.i>0){ TST.i--; TST.bad=false; tstSave(); renderTest(); } };
+window.tstRestart=function(){ TST.i=0; TST.res={}; TST.bad=false; tstSave(); renderTest(); };
+window.tstCopy=function(){ const t=$('tstSummary').textContent; if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>toast('Press and hold the text to copy',true)); else toast('Press and hold the text to copy',true); };
+function tstSummary(){
+  const n=TST.steps.length, ids=Object.keys(TST.res); const ok=ids.filter(k=>TST.res[k].k==='ok').length, sk=ids.filter(k=>TST.res[k].k==='skip').length;
+  const bad=TST.steps.map((s,ix)=>({s,ix,r:TST.res[s.id]})).filter(x=>x.r&&x.r.k==='bad');
+  let t='Test of '+(TST.d.name||TST.app)+(TST.d.version?' '+TST.d.version:'')+' — '+new Date().toLocaleDateString()+'\n'+ok+' of '+n+' steps matched, '+bad.length+' different, '+sk+' skipped.\n';
+  bad.forEach(x=>{ t+='\nStep '+(x.ix+1)+': '+String(x.s.do).slice(0,120)+'\n  What I saw: '+x.r.n+'\n'; });
+  return t; }
+function renderTest(){
+  const box=$('testHQ'), n=TST.steps.length, nm=TST.d.name||TST.app;
+  const head='<h2>🧪 Test: '+esc(nm)+'</h2>';
+  if(TST.i>=n){
+    box.innerHTML=head+'<div class="tr"><div class="tk">All '+n+' steps done</div><pre id="tstSummary">'+esc(tstSummary())+'</pre><div class="btns"><button class="ok" onclick="tstCopy()">Copy the results</button><button onclick="tstBack()">Back one step</button><button onclick="tstRestart()">Start over</button><a href="#today" onclick="show(\'today\');return false">Back to Today</a></div><p class="muted" style="margin:10px 0 0">Paste the results into the app\u2019s chat. A pass here is yours, not a machine\u2019s, but it still counts for the testers only when real testers pass it.</p></div>';
+    return; }
+  const st=TST.steps[TST.i], pct=Math.round(TST.i/n*100);
+  box.innerHTML=head+'<div class="tr"><div class="tk">Step '+(TST.i+1)+' of '+n+(TST.d.minutes?' · about '+esc(TST.d.minutes)+' min in all':'')+'</div><div class="bar2"><i style="width:'+pct+'%"></i></div>'
+   +(TST.i===0&&TST.d.url?'<div class="btns" style="margin:0 0 8px"><a href="'+esc(TST.d.url)+'" target="_blank" rel="noopener">Open the app</a></div>':'')
+   +'<div class="lab">Do this</div><div class="do">'+esc(st.do)+'</div><div class="lab">You should see</div><div class="see">'+esc(st.see||'')+'</div>'+(st.tip?'<div class="tip">Tip: '+esc(st.tip)+'</div>':'')
+   +(TST.bad?'<div class="lab">What did you see instead?</div><textarea id="tstNote" placeholder="A few words is plenty"></textarea><div class="btns"><button class="ok" onclick="tstSaveBad()">Save and go on</button><button onclick="TST.bad=false;renderTest()">Cancel</button></div>'
+     :'<div class="btns"><button class="ok" onclick="tstAns(\'ok\')">✓ It matched</button><button class="bad" onclick="tstBad()">✗ Something\u2019s different</button><button onclick="tstAns(\'skip\')">Skip</button>'+(TST.i>0?'<button onclick="tstBack()">← Back</button>':'')+'</div>')
+   +'</div><p class="muted" style="font-size:13px"><a href="#today" onclick="show(\'today\');return false">Leave the test</a> — your place is kept.</p>';
+}
+function routeHash(){ const h=(location.hash||'').slice(1); if(h.indexOf('test=')===0){ const ap=h.slice(5); show('test'); try{ history.replaceState(null,'','#test='+ap); localStorage.setItem('jhq_test_last',ap); }catch(e){} openTest(ap); return true; } if(h==='test'){ let ap=''; try{ ap=localStorage.getItem('jhq_test_last')||''; }catch(e){} if(ap){ show('test'); try{ history.replaceState(null,'','#test='+ap); }catch(e){} openTest(ap); return true; } } return false; }
+window.addEventListener('hashchange',()=>{ routeHash(); });
 /* 18 Dec (v1.64): the ranked to-do at the top of Today. control/todo.json is built by tools/hq/make_todo.py from the app cards and control/hq_manual.json, so it keeps itself current. Ticks stay on this device. */
 let TODO=null;
 function todoTicks(){ try{ return JSON.parse(localStorage.getItem('jhq_todo_ticks')||'{}'); }catch(e){ return {}; } }
@@ -443,7 +496,7 @@ function renderTodo(){
   items.forEach(r=>{ if(r.p===3){ p3++; if(p3>3){ hidden++; return; } } shown.push(r); });
   const ln=(h,t)=>h?`<a href="${esc(h)}" target="_blank" rel="noopener">${t}</a>`:'';
   const rows=shown.map(r=>{ const off=tk[r.id+'@'+TODO.updated];
-    return `<div class="ti${off?' off':''}"><span class="pc p${r.p}">P${r.p}</span><div class="tb"><div class="tt">${esc(r.title)}${r.age!=null&&r.age>7?`<span class="ta">${r.age} days waiting</span>`:''}</div><div class="tn">${esc(r.next)}</div><div class="tl">${ln(r.app,'Open the app')}${ln(r.chat,'Open its chat')}<button onclick="todoTick('${esc(r.id).replace(/'/g,"\\'")}')">${off?'Undo':'✓ Done'}</button></div></div></div>`; }).join('');
+    return `<div class="ti${off?' off':''}"><span class="pc p${r.p}">P${r.p}</span><div class="tb"><div class="tt">${esc(r.title)}${r.age!=null&&r.age>7?`<span class="ta">${r.age} days waiting</span>`:''}</div><div class="tn">${esc(r.next)}</div><div class="tl">${r.test?`<a class="go" href="#test=${esc(r.test)}">Start the test</a>`:''}${ln(r.app,'Open the app')}${ln(r.chat,'Open its chat')}<button onclick="todoTick('${esc(r.id).replace(/'/g,"\\'")}')">${off?'Undo':'✓ Done'}</button></div></div></div>`; }).join('');
   const mv=(TODO.moving||[]).map(m=>`<div class="tm"><b>${esc(m.title)}</b> <i>· ${esc(m.who)}</i><br>${esc(m.note)}</div>`).join('');
   const dn=(TODO.done||[]).map(d=>`<div class="td">✔ ${esc(d.text)}</div>`).join('');
   el.innerHTML=`<div class="th">${esc(TODO.headline)}<small>In order, with my suggested next move. Updated ${esc(TODO.updated)}.</small></div><div class="tc">${rows||'<p class="muted" style="margin:8px 0">Nothing to do right now.</p>'}${hidden?`<div class="tm"><i>and ${hidden} more to look at when you can</i></div>`:''}</div>${mv?`<h3>Moving without you</h3><div class="tc">${mv}</div>`:''}${dn?`<h3>Done for you</h3>${dn}`:''}`;
@@ -1056,7 +1109,7 @@ async function renderSales(force){
 function wireTabs(){
   $('tabs').addEventListener('click',e=>{ const b=e.target.closest('button[data-t]'); if(b) show(b.dataset.t); });
   $('groups').addEventListener('click',e=>{ const b=e.target.closest('button[data-g]'); if(!b) return; const g=b.dataset.g; const last=store('jhq_tab_'+g); show(last&&NAV_GROUPS[g].indexOf(last)>=0?last:NAV_GROUPS[g][0]); });
-  show((location.hash||'').slice(1)||store('jhq_tab')||'chats');
+  if(!routeHash()) show((location.hash||'').slice(1)||store('jhq_tab')||'chats');
 }
 function show(t){
   if(!$('t-'+t)) t='today';
@@ -1090,7 +1143,7 @@ function render(){
   const nNew=unreadIn().length;   /* 16 Dec: the red number on Today counted the machine lines the list already hides */
   const nStack=((D&&D.requests)||[]).filter(r=>r.status==='new').length;
   $('nToday').hidden=!nNew; $('nToday').textContent=nNew; $('nStack').hidden=!nStack; $('nStack').textContent=nStack;
-  $('stamp').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+' · updated '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' · v1.64'+(D.whatsapp?' · WhatsApp connected':' · WhatsApp not connected yet');
+  $('stamp').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+' · updated '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' · v1.65'+(D.whatsapp?' · WhatsApp connected':' · WhatsApp not connected yet');
 }
 
 window.zHandled=async function(at){ const h=(settingJSON('zuri_handled',[])||[]).filter(x=>x!==at); h.push(at); D.settings.zuri_handled=JSON.stringify(h.slice(-400)); renderZuriLive(); await act({action:'settings.set',k:'zuri_handled',value:h.slice(-400)},'Handled'); };

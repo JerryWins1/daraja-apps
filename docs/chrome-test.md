@@ -14,6 +14,10 @@ Read `daraja-apps/CLAUDE.md` first and follow it. Do not work from a paraphrase.
 - **Phone size and Mac size**, every control, more than once.
 - **Do not say an app passed** until that test is clean.
 
+## The simulator walk
+
+For a screen-by-screen test where Jerry comments at the end of every screen, see `docs/simulator-walk.md`.
+
 ## What an app chat does
 
 - Your tester script stays in `testers/scripts/<app>.json` (one per app, with `do` and `see` for each step). Keep it true.
