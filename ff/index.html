@@ -974,7 +974,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.81 · 2026-12-17 (draft)</small></div>
+<div class="stamp"><small id="stamp">v4.82 · 2026-12-18</small></div>
 
 <script>
 /* =========================================================================
@@ -1005,16 +1005,32 @@ function n1(x){ return (Math.round((x||0)*100)/100).toFixed(2); }
 const SCOREBOARD_CACHE = {};   // NFL week number -> {abbr: 'pre'|'in'|'post'}
 const KICKOFFS = {};           // NFL week number -> {abbr: kickoff time in ms}
 const GAMEINFO = {};           // v4.65: NFL week number -> {abbr: {opp, us, them, detail}} for the game line under a player
+/* v4.82. Jerry, 17 Dec, 8:14 PM, on a Thursday night game that had kicked off at 7:15: the players
+   list showed "Still to play · 9" with a dash where each score belongs, and Thursday's two players
+   (McCaffrey, Kittle) were listed under it with their kickoff time. Cause: this scoreboard was fetched
+   ONCE per time the page was opened and then kept for good. An app left open on the Home Screen
+   (or the page's own refresh every minute, which only ever re-read the cache) went on believing
+   a game had not started after it had, and every player in it showed a dash. Two further harms
+   in the same line: a fetch that failed was kept too, as an empty answer, which reads as "nobody
+   is playing"; and nothing ever let a finished game stop being asked about.
+   Now a result is kept for SB_TTL (20 seconds, so the minute-by-minute refresh and a tap on Update
+   always get a fresh one), unless every game in the week is over, in which case it cannot change
+   and is kept. A fetch that fails keeps the last good answer, and is not stored at all if there
+   was none. */
+let SB_TTL = 20000;
+const SB_AT = {}, SB_FINAL = {};
 async function nflGameStatus(week){
   // The scoreboard's OWN default week can lag a fantasy site's week rollover by a day or two
   // (seen 9/22: fantasy already on week 3, this endpoint still defaulting to week 2's final scores).
   // Always ask for an explicit week so "done" never means "last week's game", not "this week's".
   if(!week) return {};
-  if(SCOREBOARD_CACHE[week]) return SCOREBOARD_CACHE[week];
+  if(SCOREBOARD_CACHE[week] && (SB_FINAL[week] || Date.now() - (SB_AT[week]||0) < SB_TTL)) return SCOREBOARD_CACHE[week];
   const map = {}, kick = {}, info = {};
+  let got = false;
   try{
     const res = await fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week="+week+"&seasontype=2&_="+Date.now(), {cache:"no-store"});
     const d = await res.json();
+    got = Array.isArray(d.events) && d.events.length > 0;
     (d.events||[]).forEach(ev=>{
       const comp = ev.competitions && ev.competitions[0]; if(!comp) return;
       const state = comp.status && comp.status.type && comp.status.type.state; // 'pre' | 'in' | 'post'
@@ -1025,8 +1041,11 @@ async function nflGameStatus(week){
       try{ const cs = comp.competitors||[], det = (comp.status && comp.status.type && (comp.status.type.shortDetail || comp.status.type.detail)) || "";
         cs.forEach((c,i)=>{ const o = cs[1-i], abbr = c.team && c.team.abbreviation; if(abbr && o && o.team) info[abbr] = { opp:o.team.abbreviation, us:c.score, them:o.score, detail:det }; }); }catch(e){}
     });
-  }catch(e){ /* leave map empty — starters detail just won't show this update */ }
+  }catch(e){ got = false; }
+  // nothing came back: keep what was known (stale is better than "nobody is playing"), and ask again next time
+  if(!got) return SCOREBOARD_CACHE[week] || map;
   SCOREBOARD_CACHE[week] = map; KICKOFFS[week] = kick; GAMEINFO[week] = info;
+  SB_AT[week] = Date.now(); SB_FINAL[week] = Object.keys(map).length > 0 && Object.keys(map).every(a=>map[a]==="post");
   return map;
 }
 function starterCounts(starters, statusMap){
