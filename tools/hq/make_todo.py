@@ -23,7 +23,7 @@ for a in apps:
     n = age(a)
     nxt = o.get('next') or ('Have a look when you have a minute, then tell its chat if anything is off.' if st == 'review' else (a.get('next') or '')[:160])
     items.append({'id': a['name'], 'p': o.get('p', 1 if st == 'needs' else 3), 'title': o.get('title') or (a['name'] + (': waiting on you' if st == 'needs' else ': ready for a look')),
-                  'next': nxt, 'age': n, 'app': a.get('url') or '', 'chat': chat(a.get('chat'))})
+                  'next': nxt, 'test': o.get('test',''), 'age': n, 'app': a.get('url') or '', 'chat': chat(a.get('chat'))})
 for i, x in enumerate(man.get('extra', [])):
     if keep(x): items.append({'id': 'x%d' % i, 'p': x.get('p', 3), 'title': x['title'], 'next': x['next'], 'age': None, 'app': '', 'chat': ''})
 items.sort(key=lambda r: (r['p'], -(r['age'] or 0)))
