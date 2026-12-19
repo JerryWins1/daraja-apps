@@ -618,7 +618,13 @@
   body:has(#main.teamOpen:not([hidden])) header{display:none}
   .mxSay{margin:0 0 6px;padding:5px 8px;border-radius:10px;background:var(--well);font-size:13.5px;line-height:1.3}
   .mxHead{display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);padding:0 6px 3px}
-  .mxRow{display:grid;grid-template-columns:1fr 30px 1fr;gap:4px;align-items:stretch;margin-bottom:2px}
+  .mxRow{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-items:stretch;margin-bottom:2px}
+  /* the groups (v4.84): a plain band with the count on each side, in the colour the boxes below it carry */
+  .mxG{display:flex;justify-content:space-between;align-items:center;margin:10px 2px 4px;padding:0 2px 3px;border-bottom:2px solid var(--sep);font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+  .mxG b{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--ink)} .mxG b i{font-style:normal;color:var(--dim);font-weight:700;margin:0 2px}
+  .mxG.g-live{color:var(--good);border-color:var(--good)} .mxG.g-wait{color:var(--wait);border-color:var(--wait)} .mxG.g-done{color:var(--dim)} .mxG.g-bye{color:#8b6fe0;border-color:rgba(139,111,224,.5)}
+  .mxP.mxBlank{background:none !important;border:1px dashed var(--sep) !important;opacity:.35;min-height:34px}
+  .mxP span s{text-decoration:none;font-size:11px;font-weight:800;color:var(--dim);margin-right:6px;letter-spacing:.02em}
   .mxRow > i{align-self:center;text-align:center;font-style:normal;font-size:10px;font-weight:800;color:var(--dim)}
   .card .mxP{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;width:100%;min-height:34px;margin:0;padding:2px 6px;
     border:1px solid var(--sep);border-radius:9px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -974,7 +980,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.83 · 2026-12-18</small></div>
+<div class="stamp"><small id="stamp">v4.84 · 2026-12-19</small></div>
 
 <script>
 /* =========================================================================
@@ -2720,14 +2726,27 @@ function matchHTML(cfg, r, statusMap){
     const game = st==="live" && g && g.us!=null ? `${p.teamAbbr} ${g.us}, ${g.opp} ${g.them}${g.detail ? " · "+g.detail : ""}` : st==="live" ? "playing now" : st==="done" ? "game over" : st==="bye" ? "not playing this week" : "kicks off "+whenAt(kick[p.teamAbbr]).replace("\n"," ");
     const news = inj && p.id && cfg.platform==="espn" ? nextNewsId() : "";
     return {
-      btn:`<button type="button" class="mxP st-${st}${open?" sel":""}" data-mx="${esc(k)}" aria-expanded="${open}"><span>${esc(lastName(p.name))}${inj?`<u>${esc(inj)}</u>`:""}</span>${val}</button>`,
+      btn:`<button type="button" class="mxP st-${st}${open?" sel":""}" data-mx="${esc(k)}" aria-expanded="${open}"><span><s>${esc(p.pos||"")}</s>${esc(lastName(p.name))}${inj?`<u>${esc(inj)}</u>`:""}</span>${val}</button>`,
       det:`<div class="mxD" data-for="${esc(k)}"${open?"":" hidden"}><b>${esc(p.name)}</b> · ${esc(p.pos||"")}${p.teamAbbr?" · "+esc(p.teamAbbr):""}<em>${esc(game)}</em><em>${p.noPts ? "Fantrax gives team totals only" : (st==="wait"||st==="bye" ? "" : p1(p.pts)+" points · ")+(+p.projPts>0 ? "projected "+p1(p.projPts) : "no projection")}</em>${news?`<span class="rrow tappable mxNews" data-news="${news}" data-pid="${p.id}">${esc(inj)} · read the news ▸</span><div class="pnews activity" id="${news}" hidden data-state="idle"></div>`:""}</div>` };
   };
+  /* v4.84. Jerry, 19 Dec, of this screen: "make the who's playing more obvious, before you used to put them
+     separate, so we go back to that structure." The players are in groups again, as they were on the
+     roster list: Playing now, Still to play, Finished, Not playing. Yours on the left, theirs on the right;
+     the position is in each box because a row no longer pairs the same position on both sides. */
+  const GRP = [["live","Playing now"],["wait","Still to play"],["done","Finished"],["bye","Not playing this week"]];
+  const stOfP = p => (!p || p.empty || !p.name) ? "bye" : playerStatus(p.teamAbbr, statusMap);
+  const sideOf = L => GRP.reduce((o,[k])=>{ o[k] = []; return o; }, {});
+  const GA = sideOf(), GB = sideOf();
+  A.forEach((p,i)=>{ GA[stOfP(p)].push([p,i]); }); B.forEach((p,i)=>{ GB[stOfP(p)].push([p,i]); });
   let rows = "";
-  for(let i=0;i<Math.max(A.length,B.length);i++){
-    const a = one(A[i], "a"+i), b = one(B[i], "b"+i), pos = (A[i]&&A[i].pos)||(B[i]&&B[i].pos)||"";
-    rows += `<div class="mxRow">${a.btn}<i>${esc(pos)}</i>${b.btn}</div>${a.det}${b.det}`;
-  }
+  GRP.forEach(([k, label])=>{
+    const a = GA[k], b = GB[k], n = Math.max(a.length, b.length); if(!n) return;
+    rows += `<div class="mxG g-${k}"><span>${label}</span><b>${a.length} <i>v</i> ${b.length}</b></div>`;
+    for(let i=0;i<n;i++){
+      const x = a[i] ? one(a[i][0], "a"+a[i][1]) : null, y = b[i] ? one(b[i][0], "b"+b[i][1]) : null;
+      rows += `<div class="mxRow">${x ? x.btn : '<span class="mxP mxBlank"></span>'}${y ? y.btn : '<span class="mxP mxBlank"></span>'}</div>${x ? x.det : ""}${y ? y.det : ""}`;
+    }
+  });
   const bench = (list, side) => (list||[]).map((p,i)=>{ const x = one(p, side+"bn"+i); return x.btn + x.det; }).join("") || `<div class="msg">No bench to show.</div>`;
   const gap = r.me.pts - r.opp.pts, by = p1(p1(r.me.pts)===p1(r.opp.pts) ? Math.abs(gap) : Math.abs(p1(r.me.pts)-p1(r.opp.pts))).replace(/\.0$/,"");
   const left = L => L.filter(p=>p && !p.empty && p.name && ["live","wait"].indexOf(playerStatus(p.teamAbbr, statusMap))>=0).length;
