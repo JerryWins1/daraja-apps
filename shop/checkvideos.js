@@ -143,7 +143,26 @@ function videos() {
   const list = videos();
   console.log('Checking ' + list.length + ' video(s), the way a first-time viewer sees them.\n');
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  /* 21 Dec 2026 — serviceWorkers: 'block', and this one word was the difference between a
+     check and a comforting green. Found by the Ahead of It chat: a cue pointed at a new
+     element, this tool said "19: nothing matches #buyCard", and the element was plainly there.
+
+     The app registers a service worker while the FIRST video plays. From the second video on,
+     the player's iframe is served by that worker -- and a service worker's fetch is not
+     intercepted by Playwright's page.route, so it went straight to jerrywins1.github.io and
+     came back with the PUBLISHED copy.
+
+     So "3 of 3 good" has really meant "the first one was checked against your change, the
+     other two against what is already live". Both ways round: a real break in video 2 or 3
+     passed, and a fix looked like it had not landed.
+
+     Measured here before and after, three videos in one context, with a marker that existed
+     only in the working tree:
+       before:  overview WORKING TREE · train published copy · firsttime published copy
+       after:   overview WORKING TREE · train WORKING TREE   · firsttime WORKING TREE
+     tools/house/README.md documents the same trap for the house suite, which is where the
+     Ahead of It chat recognised it. */
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
   const pg = await ctx.newPage();
 
   // No mailbox, no outside world: a video must stand up on its own.
