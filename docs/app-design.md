@@ -178,6 +178,21 @@ and ask.
   turns the box red with "Type it as a number, like 250" — nothing is saved silently as $0.
 - A required answer left blank says what to do ("Tap who's in the household first") instead of moving on.
 
+### Fun: a little delight, never in the way
+
+Jerry, 21 December: fun is *"fun to learn that an app does something you didn't expect... a quirky little pop-up here and there... when it knows something about the person it gives them an interesting fact... maybe a joke in the middle of something, but be careful with that... Life's kinda hard sometimes, and it's fun to just be positive about somebody"*, and kind when something goes wrong: *"I'm sorry that happened to you."*
+
+- **Four kinds:** a small surprise the app does that nobody told you about · a short true fact it has earned from what is already on the phone · warm words (celebrate a win, be kind about bad news) · a light line, now and then.
+- **Kind comes first.** After bad news the app is sympathetic, never funny. No jokes about money owed, mistakes, health, loss, or any person or team.
+- **Clean, and never at anyone's expense.** Nothing crude, nothing that mocks.
+- **At most one per screen, and never in the way.** A small note that goes away by itself. Never while someone is typing, paying or in a hurry. Stops when the phone is set to reduce motion.
+- **Always true.** A fact comes from real data and is checked. Never invented.
+- **Can be turned off:** one "Fun: on / off" setting in the **?** menu, the same in every app, like the look.
+- **The words live in one list per app**, so they can be read and changed in one place. Jerry reads them before they ship: they are words a customer sees.
+- **Every test script asks two things:** did a fun line show up, and did one ever show up at a bad moment?
+
+Example, My Scores: after a win "Nice one, that's 3 in a row!"; after a loss "Ouch. There's always next week."; now and then a fact from the person's own league.
+
 ## 6 · Reading files: every record once
 
 1. **Same ID** (transaction ID, FITID, confirmation number) already recorded → the same item. Skip it silently.
