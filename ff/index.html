@@ -287,14 +287,16 @@
   .mSum{font-size:13px;color:var(--dim);line-height:1.5}.mSum b{color:var(--ink)}
   .mrow{border-top:1px solid var(--sep);padding:8px 0}
   .mrow:first-of-type{border-top:0}
-  .mmain{display:flex;align-items:center;gap:8px}
+  .mmain{display:flex;align-items:center;gap:6px}
   .mmain .mn{flex:1;min-width:0}
-  .mmain .mn b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mmain .mn span{display:block;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mPaid{flex:none;min-width:64px;border-radius:999px;border:1px solid var(--bad);background:rgba(255,107,90,.16);color:var(--badink);font-size:12px;font-weight:800;padding:7px 10px;cursor:pointer}
+  .mmain .mn b{display:block;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+  .mmain .mn span{display:block;font-size:13px;line-height:1.3;color:var(--dim);overflow-wrap:anywhere}
+  .mPaid{flex:none;min-width:60px;border-radius:999px;border:1px solid var(--bad);background:rgba(255,107,90,.16);color:var(--badink);font-size:13px;font-weight:800;padding:7px 8px;cursor:pointer}
   .mPaid.yes{border-color:rgba(61,220,151,.6);background:rgba(61,220,151,.18);color:var(--good)}
   .mIcon{flex:none;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--dim);font-size:15px;cursor:pointer}
-  .mPick{width:20px;height:20px;flex:none}
+  .mPick{-webkit-appearance:none;appearance:none;width:24px;height:24px;flex:none;margin:0;border-radius:6px;border:2px solid rgba(242,178,91,.85);background:var(--card);display:grid;place-content:center;cursor:pointer}
+  .mPick:checked{background:var(--accent);border-color:var(--accent)}
+  .mPick:checked::after{content:"✓";color:#fff;font-size:16px;font-weight:800;line-height:1}
   .mdetail{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 2px}
   .mdetail label{font-size:10.5px;color:var(--dim);font-weight:700;display:block;margin-bottom:2px}
   .mdetail .full{grid-column:1/-1}
@@ -1026,7 +1028,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.98 · 2026-12-21</small></div>
+<div class="stamp"><small id="stamp">v4.99 · 2026-12-21</small></div>
 
 <script>
 /* =========================================================================
@@ -4580,13 +4582,13 @@ function mgrHTML(){
     <div class="mBar"><i id="mgrBar" style="width:${teams.length?Math.round(paidN/teams.length*100):0}%"></i></div>
     <div class="mSum" id="mgrSum">${duesLine()}</div></div>`;
   const rows = teams.map(t=>{
-    const c = L.contacts[t.id]||{}, p = L.paid[t.id], open = MGR.open.has(String(t.id)), cc = mgrContact(t);
+    const c = L.contacts[t.id]||{}, p = L.paid[t.id], open = MGR.open.has(String(t.id)), cc = mgrContact(t), feeSet = (+L.fee||0) > 0;
     const missing = [!cleanPhone(cc.phone)?"no phone":"", !cc.email?"no email":""].filter(Boolean).join(", ") || (cc.fromCircle ? "from My Circle" : "");
     return `<div class="mrow" data-id="${esc(String(t.id))}">
       <div class="mmain">
         <input class="mPick" type="checkbox" aria-label="Pick ${esc(t.name)}" ${MGR.picked.has(String(t.id))?"checked":""}>
-        <div class="mn"><b>${esc(t.name)}</b><span>${esc(t.owner||"")}${missing?` · ${missing}`:""}${p&&p.method?` · ${esc(p.method)}`:""}</span></div>
-        <button class="mPaid${p?" yes":""}" type="button">${p?"Paid ✓":"Owes"}</button>
+        <div class="mn"><b>${esc(t.name)}</b><span>${esc(t.owner||"")}${p&&p.method?` · ${esc(p.method)}`:""}</span></div>
+        ${(feeSet || p) ? `<button class="mPaid${p?" yes":""}" type="button">${p?"Paid ✓":"Owes"}</button>` : ""}
         <button class="mIcon mText" type="button" aria-label="Text ${esc(t.name)}">💬</button>
         <button class="mIcon mMore" type="button" aria-label="Contact details">${open?"▴":"▾"}</button>
       </div>
@@ -4597,7 +4599,8 @@ function mgrHTML(){
       </div>`:""}
     </div>`;
   }).join("");
-  const managers = `<div class="card"><h3>Managers</h3>${rows}<div class="mSum" style="margin-top:8px">Phone numbers and emails are saved only on this phone.</div></div>`;
+  const noPh = teams.filter(t=>!cleanPhone(mgrContact(t).phone)).length;
+  const managers = `<div class="card"><h3>Managers</h3>${noPh ? `<div class="mSum" style="margin-bottom:6px">${noPh === teams.length ? "No phone numbers yet." : noPh+" still need a phone number."} Tap ▾ on a row to add one.</div>` : ""}${rows}<div class="mSum" style="margin-top:8px">Phone numbers and emails are saved only on this phone.</div></div>`;
   const rec = mgrRecipients(), ct = mgrContacts(rec);
   const T = mgrTemplates();
   const unpaidN = teams.length-paidN;
@@ -4711,8 +4714,9 @@ $("mgrView").addEventListener("change", e=>{
     const max = t.id==="mgrFee" ? 10000 : t.id==="mgrWeekly" ? 1000 : 50, raw = t.value.trim(), n = Number(raw);
     if(raw !== "" && (!isFinite(n) || n < 0 || n > max)){ MGR.numErr = {id:t.id, v:t.value, max}; mgrRender(); return; }
     const wasBad = !!MGR.numErr; MGR.numErr = null; const v = raw === "" ? 0 : n;
+    const hadFee = (+L.fee||0) > 0;
     if(t.id==="mgrFee") L.fee = v; else if(t.id==="mgrWeekly") mgrPay().weekly = v; else mgrPay().char = v;
-    mgrSave(); if(wasBad) mgrRender(); else mgrPaySoft();
+    mgrSave(); if(wasBad || (t.id==="mgrFee" && hadFee !== ((+L.fee||0) > 0))) mgrRender(); else mgrPaySoft();
     return;
   }
   if(t.id==="mgrMe"){ MGR.data._me = t.value.trim(); mgrSave(); return; }
