@@ -305,13 +305,14 @@
   .mBtns button{flex:1 1 90px}
   .mWarn{background:rgba(242,178,91,.16);border:1px solid var(--gold);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:12.5px;margin-top:8px}
   .mLog{font-size:12px;color:var(--dim);line-height:1.6}
-  .mNow{background:var(--gold);color:#1f2a37;border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+  .mNow{background:#FF9A4D;color:#1f2a37;border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
   .mNow b{font-size:17px} .mNow span{font-size:14px} .mNow button{align-self:flex-start;background:#1f2a37;color:#fff;border:0;border-radius:10px;font-weight:800;padding:0 14px}
   .mPay{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--sep);font-size:14px}
   .mPay:first-of-type{border-top:0} .mPay select{flex:1 1 0;min-width:0} .mPay b{font-variant-numeric:tabular-nums;white-space:nowrap}
   .mPay .mOut{flex:none;min-width:84px}
   .mRow2{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:6px 0} .mRow2 input{width:70px}
   .mAw{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13.5px;margin:8px 0} .mAw em{grid-column:1/-1;font-style:normal;color:var(--dim);font-size:13px;margin-bottom:4px}
+  .mIn.bad{border-color:var(--bad);background:rgba(255,107,90,.14)}
   .mNx{flex:none;min-width:84px;border-radius:999px;border:0;font-size:12.5px;font-weight:800;color:#fff;padding:7px 10px;cursor:pointer;background:var(--dim)}
   .mNx.in{background:var(--good);color:#06281c} .mNx.out{background:var(--bad)} .mNx.maybe{background:var(--gold);color:#1f2a37}
   .roster .rrow:first-child{border-top:0}
@@ -1025,7 +1026,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.96 · 2026-12-21</small></div>
+<div class="stamp"><small id="stamp">v4.97 · 2026-12-21</small></div>
 
 <script>
 /* =========================================================================
@@ -4373,10 +4374,25 @@ function mgrRecipients(){
   else if(MGR.who==="noreply") list = list.filter(t=>!(L.next||{})[t.id]);
   return list;
 }
+// My Circle is the one place a person's people are kept (house djCircle, dj_circle_v1). When it holds a phone or
+// email for a manager (matched on first name, and only when exactly one person has it), that is used here
+// and nothing has to be typed twice. What was typed in this screen always wins. Nothing leaves the phone.
+function circlePeople(){
+  try{ if(window.djCircle && typeof djCircle.people === "function") return djCircle.people() || [];
+       const c = JSON.parse(localStorage.getItem("dj_circle_v1") || "null"); return c && Array.isArray(c.people) ? c.people.filter(p=>p && p.name && !p.private) : []; }catch(e){ return []; }
+}
+function circleFor(t){
+  const o = String((t && t.owner) || "").trim(); if(!o) return null; const f = o.split(/\s+/)[0].toLowerCase();
+  const m = circlePeople().filter(p=>String(p.name||"").trim().split(/\s+/)[0].toLowerCase() === f);
+  return m.length === 1 ? m[0] : null;
+}
+function mgrContact(t){
+  const c = mgrL().contacts[t.id] || {}, p = circleFor(t) || {};
+  return { phone: c.phone || p.phone || "", email: c.email || p.email || "", fromCircle: !!((!c.phone && p.phone) || (!c.email && p.email)) };
+}
 function mgrContacts(list){
-  const c = mgrL().contacts;
-  const phones = [...new Set(list.map(t=>cleanPhone((c[t.id]||{}).phone)).filter(x=>x.replace(/\D/g,"").length>=7))];
-  const emails = [...new Set(list.map(t=>String((c[t.id]||{}).email||"").trim()).filter(x=>/^\S+@\S+\.\S+$/.test(x)))];
+  const phones = [...new Set(list.map(t=>cleanPhone(mgrContact(t).phone)).filter(x=>x.replace(/\D/g,"").length>=7))];
+  const emails = [...new Set(list.map(t=>String(mgrContact(t).email||"").trim()).filter(x=>/^\S+@\S+\.\S+$/.test(x)))];
   return {phones, emails};
 }
 function mgrTemplates(){
@@ -4437,6 +4453,16 @@ function toLine(){
   return `To ${rec.length} ${rec.length===1?"person":"people"}: ${ct.phones.length} with a phone number, ${ct.emails.length} with an email.`;
 }
 // Changing a field must not rebuild the page (that would swallow the next tap), so these refresh in place.
+function mgrPaySumHTML(){
+  const L = mgrL(), P = mgrPay(), C = payCalc(), teams = mgrTeams(), fee = +L.fee||0, paidN = teams.filter(t=>L.paid[t.id]).length;
+  return fee ? `The pot is <b>${money(C.pot)}</b> (${teams.length} teams at ${money(fee)})${C.give ? `, ${money(C.give)} to ${esc(P.charName||"charity")}` : ""}${C.weeklyTotal ? `, ${money(C.weeklyTotal)} for weekly highs` : ""}. ${paidN < teams.length ? `${teams.length-paidN} still owe, so collect first.` : "Everyone has paid."}` : "";
+}
+// Changing a number must not rebuild the page (it would swallow the next tap), so the sums are rewritten in place.
+function mgrPaySoft(){
+  const L = mgrL(), C = payCalc(), fee = +L.fee||0; mgrSoft();
+  document.querySelectorAll("#mgrPay .mAmt").forEach(b=>{ b.textContent = fee ? money(C.amts[+b.dataset.p]) : "–"; });
+  const sm = $("mgrPaySum"); if(sm) sm.innerHTML = mgrPaySumHTML();
+}
 function mgrSoft(){
   const s1 = $("mgrSum"), s2 = $("mgrToLine"), bar = $("mgrBar"), L = mgrL(), teams = mgrTeams();
   if(s1) s1.innerHTML = duesLine(); if(s2) s2.textContent = toLine();
@@ -4529,12 +4555,13 @@ function mgrNextUp(){
   const wk = b ? +b.wk||0 : 0, reg = b ? +b.regWeeks||0 : 0, last = b ? +b.lastWeek||0 : 0, games = (b && b.games) || [];
   const begun = games.some(g=>g.home.pts > 0 || g.away.pts > 0), over = !!(last && wk >= last && games.length && games.every(g=>g.final));
   const bare = teams.filter(t=>{ const c = L.contacts[t.id]||{}; return !cleanPhone(c.phone) && !c.email; }).length;
-  if(!(+L.fee) && teams.length && bare === teams.length) return {say:"Start here", sub:"Set the fee (leave it at nothing to play for bragging rights) and add each person's phone number once. After that every message is one tap.", btn:"Add numbers", act:"contacts"};
+  if(!(+L.fee) && teams.length && bare === teams.length) return {say:"Start here", sub:"Set the fee, or leave it empty to play for bragging rights. Add each phone number once. Then every message is one tap.", btn:"Add numbers", act:"contacts"};
   if(over) return {say:"The season is over", sub:"Work out who gets what, read the year, and send the year-end email.", btn:"Write the year-end email", act:"year"};
   if(reg && wk > reg) return {say:"It is playoff time", sub:"Tell everyone how the playoffs work, and keep an eye on the final.", btn:"Playoffs message", act:"tpl:playoffs"};
   if(reg && wk === reg) return {say:"Last week of the regular season", sub:"Playoffs start next week. Let everyone know who is in.", btn:"Playoffs message", act:"tpl:playoffs"};
   if(!begun && wk <= 1){
-    if(unpaid && L.fee) return {say:unpaid+" still owe dues", sub:"The season has not started. A friendly reminder now saves chasing later.", btn:"Remind them", act:"tpl:dues"};
+    if(unpaid && L.fee) return {say:unpaid+" still owe dues", sub:"The season has not started. A reminder now saves chasing later.", btn:"Remind them", act:"tpl:dues"};
+    if(L.fee && teams.length) return {say:"Everyone has paid 🎉", sub:"Next: tell everyone when and where the draft is.", btn:"Draft message", act:"tpl:draft"};
     return {say:"Getting ready for the season", sub:"Tell everyone when and where the draft is.", btn:"Draft message", act:"tpl:draft"};
   }
   if(unpaid && L.fee) return {say:unpaid+" still owe dues", sub:"They have not paid yet this year.", btn:"Remind them", act:"tpl:dues"};
@@ -4543,16 +4570,18 @@ function mgrNextUp(){
 }
 function mgrHTML(){
   const cfg = mgrCfg(), L = mgrL(), teams = mgrTeams();
+  const ne = id => (MGR.numErr && MGR.numErr.id === id) ? MGR.numErr : null;
+  const nerr = id => ne(id) ? `<div class="mWarn">Type it as a number, like ${id==="mgrChar" ? "10" : id==="mgrWeekly" ? "10" : "100"}${ne(id).max ? " (up to "+ne(id).max+")" : ""}. Nothing was saved.</div>` : "";
   if(!teams.length) return `<div class="msg">No managers found for this league.</div>`;
   const paidN = teams.filter(t=>L.paid[t.id]).length, fee = +L.fee||0, collected = paidN*fee, owed = (teams.length-paidN)*fee;
   const tabs = MGR.leagues.length>1 ? `<div class="mTabs">${MGR.leagues.map((c,i)=>`<button class="mChip${i===MGR.cur?" on":""}" type="button" data-league="${i}">${esc(c.leagueName||("League "+c.leagueId))}</button>`).join("")}</div>` : "";
   const dues = `<div class="card" id="mgrDues"><h3>Dues</h3>
-    <div class="mFee"><label for="mgrFee">Fee per team  $</label><input id="mgrFee" class="mIn" type="number" inputmode="decimal" min="0" step="1" value="${fee||""}" placeholder="0"></div>
+    <div class="mFee"><label for="mgrFee">Fee per team  $</label><input id="mgrFee" class="mIn${ne("mgrFee")?" bad":""}" type="text" inputmode="decimal" value="${ne("mgrFee") ? esc(ne("mgrFee").v) : (fee||"")}" placeholder="0"></div>${nerr("mgrFee")}
     <div class="mBar"><i id="mgrBar" style="width:${teams.length?Math.round(paidN/teams.length*100):0}%"></i></div>
     <div class="mSum" id="mgrSum">${duesLine()}</div></div>`;
   const rows = teams.map(t=>{
-    const c = L.contacts[t.id]||{}, p = L.paid[t.id], open = MGR.open.has(String(t.id));
-    const missing = [!cleanPhone(c.phone)?"no phone":"", !c.email?"no email":""].filter(Boolean).join(", ");
+    const c = L.contacts[t.id]||{}, p = L.paid[t.id], open = MGR.open.has(String(t.id)), cc = mgrContact(t);
+    const missing = [!cleanPhone(cc.phone)?"no phone":"", !cc.email?"no email":""].filter(Boolean).join(", ") || (cc.fromCircle ? "from My Circle" : "");
     return `<div class="mrow" data-id="${esc(String(t.id))}">
       <div class="mmain">
         <input class="mPick" type="checkbox" aria-label="Pick ${esc(t.name)}" ${MGR.picked.has(String(t.id))?"checked":""}>
@@ -4562,8 +4591,8 @@ function mgrHTML(){
         <button class="mIcon mMore" type="button" aria-label="Contact details">${open?"▴":"▾"}</button>
       </div>
       ${open?`<div class="mdetail">
-        <div><label>Phone</label><input class="mIn mPhone" type="tel" inputmode="tel" value="${esc(c.phone||"")}" placeholder="555 123 4567"></div>
-        <div><label>Email</label><input class="mIn mEmail" type="email" inputmode="email" value="${esc(c.email||"")}" placeholder="name@email.com"></div>
+        <div><label>Phone</label><input class="mIn mPhone" type="tel" inputmode="tel" value="${esc(c.phone||"")}" placeholder="${esc(cc.phone || "555 123 4567")}"></div>
+        <div><label>Email</label><input class="mIn mEmail" type="email" inputmode="email" value="${esc(c.email||"")}" placeholder="${esc(cc.email || "name@email.com")}"></div>
         <div class="full"><label>Paid with</label><select class="mIn mMethod">${["","Venmo","Zelle","Cash","Check","Other"].map(m=>`<option${(p&&p.method||"")===m?" selected":""}>${m}</option>`).join("")}</select></div>
       </div>`:""}
     </div>`;
@@ -4592,19 +4621,20 @@ function mgrHTML(){
   const P = mgrPay(), C = payCalc(), S = mgrSeason();
   const opts = id => `<option value="">Pick…</option>` + teams.map(t=>`<option value="${esc(String(t.id))}"${String(t.id)===id?" selected":""}>${esc(t.name)}${t.owner && t.owner!==t.name ? " · "+esc(firstName(t)) : ""}</option>`).join("");
   const placeRows = P.split.map((x,i)=>{ const id = mgrPlaceId(i), done = P.out[i];
-    return `<div class="mPay"><span style="flex:none;width:34px;font-weight:800">${["1st","2nd","3rd"][i]}</span><select class="mIn mPlace" data-p="${i}" aria-label="${["First","Second","Third"][i]} place">${opts(id)}</select><b>${money(C.amts[i])}</b><button type="button" class="mPaid mOut${done?" yes":""}" data-p="${i}">${done?"Paid ✓":"Not yet"}</button></div>`; }).join("");
+    return `<div class="mPay"><span style="flex:none;width:34px;font-weight:800">${["1st","2nd","3rd"][i]}</span><select class="mIn mPlace" data-p="${i}" aria-label="${["First","Second","Third"][i]} place">${opts(id)}</select><b class="mAmt" data-p="${i}">${fee ? money(C.amts[i]) : "–"}</b><button type="button" class="mPaid mOut${done?" yes":""}" data-p="${i}">${done?"Paid ✓":"Not yet"}</button></div>`; }).join("");
   const wkLine = C.highs && C.wkAmt ? `<div class="mSum">Weekly high scores: ${Object.keys(C.highs.byId).map(id=>{ const t = teams.find(x=>String(x.id)===id); return t ? esc(t.name)+" "+C.highs.byId[id] : ""; }).filter(Boolean).join(", ")}. ${money(C.weeklyTotal)} in all, paid with the year-end payouts.</div>` : "";
   const payCard = `<div class="card" id="mgrPay"><h3>Year-end payouts</h3>
     ${fee ? "" : `<div class="mSum" style="margin-bottom:6px">No fee is set, so this league plays for bragging rights. Set a fee above to work out payouts.</div>`}
     <div class="mTabs">${[["60,25,15","Top 3"],["70,30","Top 2"],["100","Winner takes all"]].map(x=>`<button type="button" class="mChip mSplit${P.split.join(",")===x[0]?" on":""}" data-split="${x[0]}">${x[1]}</button>`).join("")}</div>
     ${placeRows}
-    <div class="mRow2"><span>Weekly high score pays $</span><input id="mgrWeekly" class="mIn" type="number" inputmode="decimal" min="0" value="${P.weekly||""}" placeholder="0"></div>
+    <div class="mRow2"><span>Weekly high score pays $</span><input id="mgrWeekly" class="mIn${ne("mgrWeekly")?" bad":""}" type="text" inputmode="decimal" value="${ne("mgrWeekly") ? esc(ne("mgrWeekly").v) : (P.weekly||"")}" placeholder="0"></div>${nerr("mgrWeekly")}
     ${P.weekly && !C.highs ? `<div class="mSum">Read the season below and the weekly winners are counted for you.</div>` : ""}${wkLine}
-    <div class="mRow2"><span>Give</span><input id="mgrChar" class="mIn" type="number" inputmode="decimal" min="0" max="50" value="${P.char||""}" placeholder="0"><span>% to</span><input id="mgrCharName" class="mIn" style="flex:1;width:auto" type="text" value="${esc(P.charName||"")}" placeholder="a charity"></div>
-    <div class="mSum">${fee ? `The pot is <b>${money(C.pot)}</b> (${teams.length} teams at ${money(fee)})${C.give ? `, ${money(C.give)} to ${esc(P.charName||"charity")}` : ""}${C.weeklyTotal ? `, ${money(C.weeklyTotal)} for weekly highs` : ""}. ${paidN < teams.length ? `${teams.length-paidN} still owe, so collect first.` : "Everyone has paid."}` : ""} The places are filled from the league's standings: change them if your playoffs ended differently. The app only does the sums. It never moves money.</div>
+    <div class="mRow2"><span>Give</span><input id="mgrChar" class="mIn${ne("mgrChar")?" bad":""}" type="text" inputmode="decimal" value="${ne("mgrChar") ? esc(ne("mgrChar").v) : (P.char||"")}" placeholder="0"><span>% to</span><input id="mgrCharName" class="mIn" style="flex:1;width:auto" type="text" value="${esc(P.charName||"")}" placeholder="a charity"></div>${nerr("mgrChar")}
+    <div class="mSum" id="mgrPaySum">${mgrPaySumHTML()}</div>
+    <ul class="mSum" style="margin:4px 0 0;padding-left:18px"><li>Places fill in from the standings. Change them if your playoffs ended differently.</li><li>The app only does the sums. It never moves money.</li></ul>
   </div>`;
   const yearCard = `<div class="card" id="mgrYear"><h3>The year in numbers</h3>
-    <div class="mSum">Reads every finished week and writes a year-end email: champion, payouts, the highest and lowest score, best and worst record, closest game, biggest blowout. You can change every line before you send it.</div>
+    <ul class="mSum" style="margin:0 0 4px;padding-left:18px"><li>Reads every finished week</li><li>Writes the year-end email</li><li>You can change any line before you send it</li></ul>
     <div class="mBtns"><button class="pushBtn" id="mgrSeason" type="button">${S ? "Read it again" : "Read the season"}</button></div>
     <div class="mSum" id="mgrProg" style="margin-top:6px">${MGR.seasonErr ? esc(MGR.seasonErr) : ""}</div>
     ${S && S.aw ? `<div class="mAw"><span>🔥 Highest score</span><b>${n1(S.aw.hi.pts)}</b><em>${esc(S.aw.hi.name)}, week ${S.aw.hi.wk}</em>
@@ -4677,10 +4707,15 @@ $("mgrBack").addEventListener("click", goMain);
 $("mgrView").addEventListener("change", e=>{
   const t = e.target; if(!t) return;
   const L = mgrL(), row = t.closest(".mrow"), id = row && row.dataset.id;
-  if(t.id==="mgrFee"){ L.fee = Math.max(0, +t.value||0); mgrSave(); mgrSoft(); return; }
+  if(t.id==="mgrFee" || t.id==="mgrWeekly" || t.id==="mgrChar"){
+    const max = t.id==="mgrFee" ? 10000 : t.id==="mgrWeekly" ? 1000 : 50, raw = t.value.trim(), n = Number(raw);
+    if(raw !== "" && (!isFinite(n) || n < 0 || n > max)){ MGR.numErr = {id:t.id, v:t.value, max}; mgrRender(); return; }
+    const wasBad = !!MGR.numErr; MGR.numErr = null; const v = raw === "" ? 0 : n;
+    if(t.id==="mgrFee") L.fee = v; else if(t.id==="mgrWeekly") mgrPay().weekly = v; else mgrPay().char = v;
+    mgrSave(); if(wasBad) mgrRender(); else mgrPaySoft();
+    return;
+  }
   if(t.id==="mgrMe"){ MGR.data._me = t.value.trim(); mgrSave(); return; }
-  if(t.id==="mgrWeekly"){ mgrPay().weekly = Math.max(0, +t.value||0); mgrSave(); mgrRender(); return; }
-  if(t.id==="mgrChar"){ mgrPay().char = Math.min(50, Math.max(0, +t.value||0)); mgrSave(); mgrRender(); return; }
   if(t.id==="mgrCharName"){ mgrPay().charName = t.value.trim(); mgrSave(); return; }
   if(t.classList.contains("mPlace")){ const P = mgrPay(), i = +t.dataset.p; P.places = P.places.slice(); P.places[i] = t.value; mgrSave(); mgrRender(); return; }
   if(t.classList.contains("mPick")){ if(t.checked) MGR.picked.add(id); else MGR.picked.delete(id); mgrRender(); return; }
@@ -4735,7 +4770,7 @@ $("mgrView").addEventListener("click", async e=>{
     mgrSave(); mgrRender(); return;
   }
   if(el.classList.contains("mText")){
-    const t = mgrTeams().find(x=>String(x.id)===id), c = L.contacts[id]||{}, ph = cleanPhone(c.phone);
+    const t = mgrTeams().find(x=>String(x.id)===id), ph = cleanPhone(mgrContact(t).phone);
     if(ph.replace(/\D/g,"").length<7){ MGR.open.add(id); MGR.note = "Add "+firstName(t)+"'s phone number first (tap the arrow on their row)."; mgrRender(); return; }
     const lg = mgrCfg().leagueName||"our league", me = mgrMe();
     const body = (!L.paid[id] && L.fee) ? `Hi ${firstName(t)}, friendly reminder that your ${money(L.fee)} dues for ${lg} are still due. Thanks!${me?" — "+me:""}` : `Hi ${firstName(t)}, `;
