@@ -560,7 +560,10 @@
   .nmT{display:block;font-size:13px;font-weight:600;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .gzWho.two{white-space:normal}
   .tkG span.w{color:var(--good)} .tkG span.w b{color:var(--good)} .tkG span.l,.tkG span.l b{color:var(--badink)}
-  .poRow{display:flex;align-items:center;gap:8px;margin-top:6px} .poRow .poChip{flex:1 1 auto;width:auto;min-width:0;margin:0} .poRow.solo{justify-content:flex-end}
+  .poRow{display:flex;align-items:center;gap:8px;margin-top:6px} .poRow .poChip{flex:1 1 auto;width:auto;min-width:0;margin:0}
+  .tlRow{display:flex;align-items:center;gap:8px;margin-top:6px} .tlTxt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:13px;line-height:1.25;color:var(--dim)}
+  .tlTxt>span{display:block} .tlWk{font-weight:600} .tlCrown{font-weight:800;color:var(--gold)} .tlDec{font-weight:600;color:var(--ink)}
+  .gzRec{display:block;max-width:100%;font-size:13px;font-weight:600;color:var(--dim);line-height:1.2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .gzRec i{display:block;font-style:normal;font-weight:700;white-space:normal;overflow-wrap:anywhere}
   .shBtn{flex:none;box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;font:inherit;font-size:20px;line-height:1;color:#fff;background:var(--accent);border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .shSheet{position:fixed;left:8px;right:8px;bottom:96px;overflow-y:auto;z-index:60;max-width:520px;margin:0 auto;background:var(--card);color:var(--ink);border:2px solid var(--gold);border-radius:18px;padding:10px 14px 14px;box-shadow:0 -6px 30px rgba(0,0,0,.45)}
   .shSheet[hidden]{display:none}
@@ -1013,7 +1016,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.93 · 2026-12-21</small></div>
+<div class="stamp"><small id="stamp">v4.94 · 2026-12-21</small></div>
 
 <script>
 /* =========================================================================
@@ -1136,6 +1139,8 @@ async function espnGetLeague(id){
   return res.json();
 }
 function espnTeamName(t){ return t.name || ((t.location||"")+" "+(t.nickname||"")).trim() || ("Team "+t.id); }
+// A win or loss streak, only when the league's own record carries it and it is two or more. ESPN keeps it on the team's overall record.
+function espnStreak(t){ const r=(t.record&&t.record.overall)||{}, ty=String(r.streakType||"").toUpperCase().charAt(0), n=+r.streakLength; return (ty==="W"||ty==="L") && n>=2 ? {t:ty, n} : null; }
 function espnRec(t){ const r=(t.record&&t.record.overall)||{}; return (r.wins||0)+"-"+(r.losses||0)+((r.ties)?"-"+r.ties:""); }
 // The team's own name is never the manager's real name — that lives in the league's separate
 // "members" list (already included whenever view=mTeam is fetched, no extra call needed), joined
@@ -1200,7 +1205,7 @@ function espnSideSummary(d, proAbbr, teamObj, entrySide){
     .sort((a,b)=>(ESPN_SLOT_ORDER[a.lineupSlotId]??9)-(ESPN_SLOT_ORDER[b.lineupSlotId]??9))
     .map(toEntry);
   const bench = roster.filter(e=>e.lineupSlotId===20).map(toEntry);
-  return { id:teamObj.id, name:espnTeamName(teamObj), owner:espnOwnerName(d,teamObj), logo:teamObj.logo, record:espnRec(teamObj),
+  return { id:teamObj.id, name:espnTeamName(teamObj), owner:espnOwnerName(d,teamObj), logo:teamObj.logo, record:espnRec(teamObj), streak:espnStreak(teamObj),
     pts:pts(entrySide), proj:proj(entrySide), starters, bench, winProb: entrySide.winProbability };
 }
 // The full-season standings table — same league fetch already carries every team's overall record.
@@ -1340,7 +1345,8 @@ function sleeperSideSummary(m, byRoster, byUser, players){
     const pl = players[pid]||{};
     return { name: pl.name||pid, pos: pl.pos||"", pts: pp[pid]||0, teamAbbr: pl.team };
   });
-  return { id:m.roster_id, name, owner:u.display_name||"", logo:avatar,
+  const sk = /^(\d+)([WL])$/.exec(String((r.metadata && r.metadata.streak) || "")), streak = sk && +sk[1] >= 2 ? {t:sk[2], n:+sk[1]} : null;   // Sleeper keeps it as "3W" on the roster
+  return { id:m.roster_id, name, owner:u.display_name||"", logo:avatar, streak,
     record:(rec.wins||0)+"-"+(rec.losses||0)+((rec.ties)?"-"+rec.ties:""), pts:m.points||0, proj:0, starters };
 }
 // The full-season standings table from each roster's own settings (wins/losses/points already
@@ -3381,7 +3387,8 @@ async function update(quiet){
   const wk = results.map(x=>x.r&&x.r.wk).find(Boolean);
   if(wk) CURRENT_WK = wk;   // lets the NFL Scores screen default to the week you're actually on
   $("week").textContent = wk ? "Week "+wk : "";
-  $("updated").textContent = "Updated " + new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  LAST_UPD = new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  $("updated").textContent = "Updated " + LAST_UPD;
   renderDash(results, statusByWeek, boards);
   syncSlideHeights();
   restoreCards(snap);
@@ -3458,7 +3465,7 @@ function autoPlan(){
    about twice the size, and the same layout holds for one team or four. With five or more the
    cards below are already one compact line each, so the rows stand down and only the ticker
    stays. Every figure is ESPN's or arithmetic on ESPN's; nothing here is a model's guess. */
-let COPILOT = [], DASH_SAY = "", LAST_DASH = null;
+let COPILOT = [], DASH_SAY = "", LAST_DASH = null, LAST_UPD = "";
 function needsYou(cfg, r, sm){ return lineupProblems(cfg, r, sm); }
 const tk1 = v => (Math.round((+v||0)*10)/10).toFixed(1);
 const shortName = (t, n) => { t = String(t||"").trim(); return t.length > n ? t.slice(0, n-1).trimEnd()+"…" : t; };
@@ -3568,14 +3575,41 @@ function playoffInfo(board, myName, wk){
   const rows = [...show].sort((a,b)=>a-b).map(i=>{ const x = st[i-1]; return { rank:i, me:i===rank, rec:x.record||"", label: (i===rank ? "You" : (x.owner || "")) + ((i===rank ? true : !!x.owner) ? " · " : "") + x.name }; });
   return { rank, n, P, tag, say, rows };
 }
+/* ------------------------------ what the tile now also says (v4.94) ------------------------------
+   Jerry, 21 Dec, of the first screen: "I think there's one thing that should be on the screen that's not."
+   Six small answers: the week, when it was last updated, each team's record (and a streak, when the league
+   gives one), a crown for the top score in the league, and when the matchup will be decided. */
+function recHTML(t, other){   // the record; and under it the streak, on both sides if either has one, so the two scores stay level
+  const r = String((t && t.record) || "").trim(); if(!r || r === "0-0") return "";
+  const sk = x => { const s = x && x.streak; return s && s.n >= 2 ? (s.t === "W" ? "won " : "lost ")+s.n+" in a row" : ""; }, mine = sk(t), both = mine || sk(other);
+  return `<span class="gzRec">${esc(r)}${both ? `<i>${esc(mine) || "&nbsp;"}</i>` : ""}</span>`;
+}
+function topScore(c){          // his score is the highest of every matchup in the league this week
+  if(!c.has || !(+c.mePts > 0) || !(c.others && c.others.length)) return false;
+  return +c.oppPts <= +c.mePts && c.others.every(g=>+g.L.pts <= +c.mePts && +g.R.pts <= +c.mePts);
+}
+function decidedSay(c){        // "Decided after the 8:15 PM game tonight", from the last kickoff either side is still waiting on
+  if(!c.has || c.final) return "";
+  const kicks = KICKOFFS[c.wk] || {}; let last = 0, any = false;
+  [c.meT, c.opT].forEach(t=>((t && t.starters) || []).forEach(p=>{ if(p.empty || !p.teamAbbr) return; const st = c.sm[p.teamAbbr]; if(st && st !== "post"){ any = true; if(kicks[p.teamAbbr] > last) last = kicks[p.teamAbbr]; } }));
+  if(!any) return "";
+  if(!last || last <= Date.now()) return "Decided when the live games end";
+  const d = new Date(last), t = d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}), same = d.toDateString() === new Date().toDateString();
+  return "Decided after the "+t+" game "+(same ? (d.getHours() >= 17 ? "tonight" : "today") : "on "+d.toLocaleDateString([], {weekday:"long"}));
+}
+function tileInfo(c){
+  const wk = c.wk ? (c.reg && c.wk > c.reg ? "Playoffs · Week "+c.wk : "Week "+c.wk) : "", upd = LAST_UPD ? "updated "+LAST_UPD : "";
+  const top = [wk, upd].filter(Boolean).join(" · "), crown = topScore(c) ? `<span class="tlCrown">👑 Top score in the league ${c.final ? "this week" : "so far"}</span>` : "", dec = decidedSay(c);
+  return `<span class="tlTxt">${top ? `<span class="tlWk">${esc(top)}</span>` : ""}${crown}${dec ? `<span class="tlDec">${esc(dec)}</span>` : ""}</span>`;
+}
+function shareBtnHTML(c){ return `<button type="button" class="shBtn" data-share="${esc(c.key)}" aria-label="Send my score to the league" title="Send my score to the league">💬</button>`; }
 function poHTML(c){
   const o = c.po;
-  const shareBtn = `<button type="button" class="shBtn" data-share="${esc(c.key)}" aria-label="Send my score to the league" title="Send my score to the league">💬</button>`;
-  if(!o) return `<div class="poRow solo">${shareBtn}</div>`;
   const open = PO_OPEN.has(c.key);
+  if(!o) return "";
   const chip = ord(o.rank)+" of "+o.n+(o.tag==="in" ? " · in the playoff places" : o.tag==="out" ? " · outside the playoff places" : "");
   const rows = o.rows.map((r,i)=>(o.P && r.rank === o.P + 1 && o.P < o.n ? `<div class="poCut"><span>PLAYOFF LINE</span></div>` : "") + `<div class="poR${r.me?" me":""}"><i>${r.rank}</i><b>${esc(r.label)}</b><em>${esc(r.rec)}</em></div>`).join("");
-  return `<div class="poRow"><button type="button" class="poChip ${o.tag}" data-po="${esc(c.key)}" aria-expanded="${open}">🏆 ${esc(chip)} <i>${open ? "▴" : "▾"}</i></button>${shareBtn}</div>
+  return `<div class="poRow"><button type="button" class="poChip ${o.tag}" data-po="${esc(c.key)}" aria-expanded="${open}">🏆 ${esc(chip)} <i>${open ? "▴" : "▾"}</i></button></div>
     <div class="poLadder" data-for="${esc(c.key)}"${open?"":" hidden"}><p>${esc(o.say)}</p>${rows}</div>`;
 }
 function mineGame(c){
@@ -3669,7 +3703,7 @@ function bridgeBody(gm){
     // you only have one guy playing, but I have two." A bare "left" lumped the two together. Back to
     // the v4.54 wording: who is on the field now (green), and who is still to play.
     const under = gm.final || !(S.proj>0) ? "" : "proj "+tk1(S.proj);
-    return `<span class="gzSide${S.me?" me":""}"><span class="gzWho${namesMode()==="team" ? "" : " two"}">${whoHTML(S, gm.mine ? 14 : 13, lead ? "w" : (gm.L.pts !== gm.R.pts ? "l" : ""))}</span><b class="gzNum${lead?" lead":""}">${n1(S.pts)}</b>${under ? `<span class="brProj">${under}</span>` : ""}${leftWords(S.k, gm.final)}</span>`;
+    return `<span class="gzSide${S.me?" me":""}"><span class="gzWho${namesMode()==="team" ? "" : " two"}">${whoHTML(S, gm.mine ? 14 : 13, lead ? "w" : (gm.L.pts !== gm.R.pts ? "l" : ""))}</span>${recHTML(S.t, S === gm.L ? gm.R.t : gm.L.t)}<b class="gzNum${lead?" lead":""}">${n1(S.pts)}</b>${under ? `<span class="brProj">${under}</span>` : ""}${leftWords(S.k, gm.final)}</span>`;
   };
   const star = (S, hotName) => {
     if(S.t && S.t.noPlayerPts) return `<span></span>`;
@@ -3729,7 +3763,7 @@ function gaugeBody(gm){
   const showProj = !gm.final && (gm.L.proj > 0 || gm.R.proj > 0);
   const delta = (S, mineSide) => (S.d ? `<em class="${(S.d>0) === mineSide ? "g" : "b"}">${S.d>0?"+":"−"}${tk1(Math.abs(S.d))}</em>` : "");
   const side = (S, lead, left) => `<span class="gzSide${S.me?" me":""}">${S.t && S.t.logo ? `<img class="gzLogo" src="${esc(S.t.logo)}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="gzLogo"></span>`}
-      <span class="gzWho${namesMode()==="team" ? "" : " two"}">${whoHTML(S, gm.mine ? 14 : 13, lead ? "w" : (gm.L.pts !== gm.R.pts ? "l" : ""))}${gm.mine ? delta(S, left) : ""}</span><b class="gzNum${lead?" lead":""}">${n1(S.pts)}</b>${showProj ? `<span class="gzProj">proj ${S.proj>0 ? tk1(S.proj) : "–"}</span>` : ""}${leftWords(S.k, gm.final)}</span>`;
+      <span class="gzWho${namesMode()==="team" ? "" : " two"}">${whoHTML(S, gm.mine ? 14 : 13, lead ? "w" : (gm.L.pts !== gm.R.pts ? "l" : ""))}${gm.mine ? delta(S, left) : ""}</span>${recHTML(S.t, S === gm.L ? gm.R.t : gm.L.t)}<b class="gzNum${lead?" lead":""}">${n1(S.pts)}</b>${showProj ? `<span class="gzProj">proj ${S.proj>0 ? tk1(S.proj) : "–"}</span>` : ""}${leftWords(S.k, gm.final)}</span>`;
   const ghost = (gm.mine && gm.was!=null && gm.odds!=null && Math.abs(gm.was - gm.odds) >= 0.02) ? (()=>{ const [gx, gy] = needleXY(gm.was); return `<line class="gGhost" x1="60" y1="58" x2="${gx.toFixed(1)}" y2="${gy.toFixed(1)}"/>`; })() : "";
   return `<span class="gzBody">${side(gm.L, diff>0, true)}
       <span class="gzMid${off?" off":""}"><svg viewBox="0 0 120 66" aria-hidden="true">
@@ -3775,7 +3809,7 @@ function blockHTML(c, slim){
   const one = (gm, k, copy) => `<button type="button" class="lgS${k===0?" mine":""}" data-grp="${c.i}" data-k="${k}" data-open="${k===0 && c.needs ? 1 : 0}"${copy ? ' tabindex="-1" aria-hidden="true"' : ` aria-label="${esc(c.name)}: ${esc(say(gm))}"`}>${body(gm)}</button>`;
   const slides = (loop ? one(games[games.length-1], games.length-1, true) : "") + games.map((gm,k)=>one(gm, k, false)).join("") + (loop ? one(games[0], 0, true) : "");
   const pg = games.length > 1 ? `<div class="lgPg" aria-hidden="true">${games.map((g,k)=>`<i${k===0?' class="on"':""}></i>`).join("")}</div>` : "";
-  return `<div class="sbRow${slim?"":" gz"}" data-grp="${c.i}" data-key="${esc(c.key)}"><div class="sbHead">${name}${light}</div>${tick}<div class="lgSlides"${loop ? ' data-loop="1"' : ""}>${slides}</div>${pg}${!slim ? poHTML(c) : ""}${!slim && c.final && bridgeOn() ? `<div class="brNext"><button type="button" data-br="asst" data-grp="${c.i}">🧢 Next week's lineup</button><button type="button" data-br="waiver" data-grp="${c.i}">Waivers</button></div>` : ""}</div>`;
+  return `<div class="sbRow${slim?"":" gz"}" data-grp="${c.i}" data-key="${esc(c.key)}"><div class="sbHead">${name}${light}</div>${tick}<div class="lgSlides"${loop ? ' data-loop="1"' : ""}>${slides}</div>${pg}${!slim ? `<div class="tlRow">${tileInfo(c)}${shareBtnHTML(c)}</div>` + poHTML(c) : ""}${!slim && c.final && bridgeOn() ? `<div class="brNext"><button type="button" data-br="asst" data-grp="${c.i}">🧢 Next week's lineup</button><button type="button" data-br="waiver" data-grp="${c.i}">Waivers</button></div>` : ""}</div>`;
 }
 /* ------------------------------ who is still to play ------------------------------
    Jerry, 30 Nov, of the room under two tiles: "anything else to put there." The count is on the
@@ -3866,7 +3900,7 @@ function renderDash(results, statusByWeek, boards){
     const r = x.r, has = !!(r && r.me && r.opp && !r.bye);
     const sm = (r && statusByWeek && statusByWeek[r.wk]) || {};
     const bd = boards && boards[leagueKey(x.cfg)];
-    return { i, key:leagueKey(x.cfg)+":"+(x.cfg.teamId!=null ? x.cfg.teamId : i), wk:(r && r.wk) || 0, sm,
+    return { i, key:leagueKey(x.cfg)+":"+(x.cfg.teamId!=null ? x.cfg.teamId : i), wk:(r && r.wk) || 0, sm, reg:(bd && +bd.regWeeks) || 0,
       po: (has && bd) ? playoffInfo(bd, r.me && r.me.name, r.wk) : null,
       others: (has && bd && bd.games) ? bd.games.filter(g=>g && g.home && g.away && !isMyGame(g, x.cfg)).map(g=>otherGame(g, sm, (r && r.wk) || 0)) : [], err:!!x.err, why:whyErr(x.err), has, bye:!!(r && r.bye), name:(r&&r.leagueName) || x.cfg.leagueName || "League", team:(r&&r.me&&r.me.name)||"",
       meT: has ? r.me : null, opT: has ? r.opp : null, meC: has ? starterCounts(r.me.starters||[], sm) : null, opC: has ? starterCounts(r.opp.starters||[], sm) : null,
