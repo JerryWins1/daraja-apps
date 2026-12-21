@@ -1857,3 +1857,14 @@ A chat on Jerry's Mac ran `test/CHROME-TEST.md` in Chrome and stopped at step 7 
 The house chat found that "What is this?" (a line off a bank statement) and the setup chat's typed questions passed
 `agreed` outright. Both now read `db.guide.aiOk`, like every other ask, so the words are shown first until the person has said yes.
 Walk 56/0.
+
+## v27.3 · 21 Dec — receipts
+
+Jerry, 21 Dec (relayed from My Business Organizer, after a SimplyWise ad): "on the personal finance, we don't have a receipt
+recorder in it, do we?" — and he tapped "All of it".
+- **Every payment's own screen** (tap a line, or a sort card) has "🧾 Add a photo of the receipt". The camera opens; the photo is
+  shrunk to 1400 px and kept in this browser (IndexedDB, separate for Practice and Ours). Nothing is sent, and it isn't in the backup.
+- **The receipt screen:** Return by and Warranty until (both optional) at the top, the photo, Take it again, Remove.
+- **Heads-ups:** a week before a return date, a month before a warranty ends, with "🧾 See the receipt".
+- Tested: snap (a made photo), save a return date four days out, the heads-up shows, the photo survives a reload; walk 56/0.
+- Tester script v19.6 adds step s72.
