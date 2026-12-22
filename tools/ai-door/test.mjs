@@ -499,5 +499,56 @@ console.log('\n=== an installed app, which is not a web page ===');
   }
 }
 
+console.log('\n=== the atomic daily counter (Durable Object) ===');
+{
+  const { DoorCounter } = await import('./worker.js');
+  /* A fake namespace. The platform runs a Durable Object one request at a time; the fake does the
+     same with a queue, and gives storage real async gaps so an unguarded read-then-write WOULD lose counts. */
+  const fakeNs = () => {
+    const store = new Map(); let q = Promise.resolve();
+    const state = { storage: { get: async k => { await null; return store.get(k); }, put: async (k, v) => { await null; store.set(k, v); } } };
+    const obj = new DoorCounter(state);
+    return { idFromName: n => n, get: () => ({ fetch: (u, init) => { const r = q.then(() => obj.fetch(new Request(u, init))); q = r.catch(() => {}); return r; } }), store };
+  };
+  stubAnthropic(() => ({ status: 200, json: { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] } }));
+  const day = new Date().toISOString().slice(0, 10);
+
+  /* the burst the review reproduced: with KV alone fifty at once counted as 1 */
+  const kvOnly = env();
+  await Promise.all(Array.from({ length: 50 }, () => call({ prompt: 'hi' }, kvOnly)));
+  const kvCount = await kvOnly.DOOR_COUNT.get('d:' + day + ':unknown');
+  ck('(for the record) KV alone loses counts in a burst', Number(kvCount) < 50, String(kvCount));
+
+  const ns = fakeNs();
+  const e = env({ DOOR_COUNTER: ns });
+  const rs = await Promise.all(Array.from({ length: 250 }, () => call({ prompt: 'hi' }, e)));
+  const ok = rs.filter(r => r.status === 200).length, no = rs.filter(r => r.status === 429).length;
+  ck('250 asks at once: exactly 200 get through', ok === 200, ok + ' passed');
+  ck('and the other 50 are told that is all for today', no === 50 && /all the asks for today/.test(rs.find(r => r.status === 429).j.error), no + ' refused');
+  ck('the stored count is exactly 200', ns.store.get('s').n['d:' + day + ':unknown'] === 200, JSON.stringify(ns.store.get('s').n));
+  ck('refused asks did not add to the ceiling', ns.store.get('s').n['t:' + day] === 200, JSON.stringify(ns.store.get('s').n['t:' + day]));
+
+  /* the ceiling over everybody: all-or-nothing, so a refused household ask spends nothing anywhere */
+  const ns2 = fakeNs(); const e2 = env({ DOOR_COUNTER: ns2 });
+  await ns2.get().fetch('https://counter/take', { method: 'POST', body: JSON.stringify({ day, checks: [['t:' + day, 1e9]] }) });
+  const st = ns2.store.get('s'); st.n['t:' + day] = DAILY_TOTAL_FOR_TEST; ns2.store.set('s', st);
+  const r1 = await call({ prompt: 'hi' }, e2);
+  ck('at the everybody ceiling the wording is the resting one', r1.status === 429 && /resting for today/.test(r1.j.error), JSON.stringify(r1));
+  ck('and it spent nothing from this family', !(ns2.store.get('s').n['d:' + day + ':unknown']), JSON.stringify(ns2.store.get('s').n));
+
+  /* a new day starts clean */
+  const ns3 = fakeNs(); const e3 = env({ DOOR_COUNTER: ns3 });
+  ns3.store.set('s', { day: '2000-01-01', n: { 'd:2000-01-01:unknown': 200 } });
+  const r3 = await call({ prompt: 'hi' }, e3);
+  ck('yesterday\'s counts do not carry over', r3.status === 200 && ns3.store.get('s').day === day && Object.keys(ns3.store.get('s').n).length === 2, JSON.stringify(ns3.store.get('s')));
+
+  /* a counter that errors must never take the door down: it falls back to KV */
+  const broken = { idFromName: () => 'x', get: () => ({ fetch: async () => { throw new Error('down'); } }) };
+  const r4 = await call({ prompt: 'hi' }, env({ DOOR_COUNTER: broken }));
+  ck('a broken counter falls back to the old one and the ask still works', r4.status === 200, JSON.stringify(r4));
+  const r5 = await call({ prompt: 'hi' }, env({ DOOR_COUNTER: broken, DOOR_COUNT: undefined }));
+  ck('and with nothing else bound the cap is simply off, as before', r5.status === 200, JSON.stringify(r5));
+}
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

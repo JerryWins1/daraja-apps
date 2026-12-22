@@ -3368,7 +3368,18 @@
     function nudge(){ var u = upcoming(14)[0]; if(!u) return '';
       return u.name + '’s birthday is ' + (u.days === 0 ? 'today' : u.days === 1 ? 'tomorrow' : 'in ' + u.days + ' days') + '.'; }
     function count(){ var c = get(); return c ? (c.people || []).filter(function(p){ return !p.private; }).length : 0; }
-    return { get:get, summary:summary, upcoming:upcoming, nudge:nudge, count:count, url:URL };
+    /* people() and me() let another app fill in a name, a phone or an email the
+       person already typed in My Circle, instead of asking for it again. They
+       read the device and nothing leaves it. Anyone marked private is left out,
+       and phone and email are deliberately NOT in summary(), so they are never
+       part of what an AI is told. */
+    function people(){
+      var c = get(); if(!c) return [];
+      return (c.people || []).filter(function(p){ return p && p.name && !p.private; })
+        .map(function(p){ return { id:p.id || '', name:p.name || '', rel:p.rel || '', phone:p.phone || '', email:p.email || '' }; });
+    }
+    function me(){ var c = get(), m = (c && c.me) || {}; return { name:m.name || '', town:m.town || '' }; }
+    return { get:get, summary:summary, upcoming:upcoming, nudge:nudge, count:count, people:people, me:me, url:URL };
   })();
   function circleOn(){ try{ return localStorage.getItem('dj_circle_include') !== '0'; }catch(e){ return true; } }
   function withCircle(o, prompt){ var ctx = (o.circle === false) ? '' : djCircle.summary(); return (ctx && circleOn()) ? ctx + '\n\n' + prompt : prompt; }

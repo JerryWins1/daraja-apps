@@ -124,3 +124,51 @@ this chat.)
    above is a real, visible element on `circle/?tour=1`; this is what proves it.
 4. Tester coverage, including the `explain` track and `shop/kenya/circle.json`, is the
    **Daraja · tester pack** chat's — https://claude.ai/code/session_01EPPiddho9jmdtB6N6bkQbf
+
+---
+
+## 21 December 2026 — a phone and an email on each person
+
+My Circle v2.6 adds an optional **Phone** and an optional **Email** to each person, folded
+into a closed drawer headed **More about `<name>`**, below "Anything worth remembering".
+The front of the person form is unchanged. Two new read helpers, `djCircle.people()` and
+`djCircle.me()`, let the other Daraja apps fill in a name, a phone or an email the person
+already typed here instead of asking for it again.
+
+**Neither field is in `djCircle.summary()`**, so a phone number is never part of what an AI
+is told — and anyone marked private never comes back from `people()` at all.
+
+### What that means for the catalogue entry (`shop/apps_data.js`, key `circle`)
+
+Three things, none of them urgent, all of them the store chat's to make:
+
+1. **`price:'$9'` is out of date.** CLAUDE.md's "What's true now" (3 Dec) says the apps are
+   given free with a donation to Loving InDeed, and this app's own `firsttime` track already
+   says *"My Circle is free. A donation is optional."* The field contradicts the video.
+
+2. **One line to add to `train`,** after the "tick private" step:
+
+   ```
+   {t:"There is a More about drawer on each person, for a phone number or an email. Fill it in and your other Daraja apps stop asking you for it. Like everything here it stays on this phone, and it is never part of what an AI is told.", point:"#people"},
+   ```
+
+3. **One line to add to `extra.firsttime`,** after the "anyone you mark private" step:
+
+   ```
+   {t:'A phone number or an email you put in here is for your own apps to fill in for you. It is never in those words. Read the box and you will not find it.', point:"#preview"},
+   ```
+
+Nothing already recorded is now **false**, so no track has to be re-recorded on account of this
+change alone. All three are overdue a sitting anyway — they were recorded against the cream look,
+before the setup chat and before the cockpit — and videos are on hold under §8 of
+`docs/app-design.md`, so these are scripts, not recordings.
+
+### Test steps
+
+My Circle still has no tester script (`shop/kenya/circle.json` does not exist). When the
+**Daraja · tester pack** chat writes one — https://claude.ai/code/session_01EPPiddho9jmdtB6N6bkQbf —
+these two steps belong in it:
+
+- Open a person, tap **More about `<name>`**, put a phone number in, tap Save, close the app and
+  open it again. The number is still there.
+- Go to **What an AI would read** and read the box. No phone number and no email address is in it.

@@ -1,4 +1,5 @@
-/* Daraja Store — one shared catalog. v3.9 · 2026-12-10 (Daraja Home's three videos rewritten from scratch: the front door was rebuilt into a simple My apps list in v2.0 (4 Dec) and its videos still described the old shelves-and-frame page — every step targeted #host, #nav, #frameOut, #shelfView .grid and h2.shelf and called showShelf(), openApp() and closeApp(), none of which exist on home/index.html any more, so all three failed every visual check. The new scripts walk the real page: header, h1, #note, #list, .empty, .app, a.btn, #putBtn and .foot, seeding and emptying the list with parent.tourSet('dj_myapps', …) + draw() so the empty state and a filled list can both be shown. Overview 13 lines, setup 9, Explain it to me 17. The free-and-gift line also added to the four tools left silent in v3.8 — Feedback Studio (all three), Daraja HQ (Explain it to me), Zuri Ops (both) and the tester kickoff — and to the Business Manager Kenya explainer, so all 42 apps and tools with videos now say the apps are free. 11 re-recorded by name. 151 recorded and current, 0 out of date.)
+/* Daraja Store — one shared catalog. v4.0 · 2026-12-19 (One Thing's three videos show its new parts — routine colours and the step dots, Talk it out, My journey — re-recorded in Jerry's voice)
+  v3.9 · 2026-12-10 (Daraja Home's three videos rewritten from scratch: the front door was rebuilt into a simple My apps list in v2.0 (4 Dec) and its videos still described the old shelves-and-frame page — every step targeted #host, #nav, #frameOut, #shelfView .grid and h2.shelf and called showShelf(), openApp() and closeApp(), none of which exist on home/index.html any more, so all three failed every visual check. The new scripts walk the real page: header, h1, #note, #list, .empty, .app, a.btn, #putBtn and .foot, seeding and emptying the list with parent.tourSet('dj_myapps', …) + draw() so the empty state and a filled list can both be shown. Overview 13 lines, setup 9, Explain it to me 17. The free-and-gift line also added to the four tools left silent in v3.8 — Feedback Studio (all three), Daraja HQ (Explain it to me), Zuri Ops (both) and the tester kickoff — and to the Business Manager Kenya explainer, so all 42 apps and tools with videos now say the apps are free. 11 re-recorded by name. 151 recorded and current, 0 out of date.)
   v3.8 · 2026-12-10 (every customer app's videos now say the app is free: the free-and-gift line added to Business Manager, Duka, FlipKit and Quick Quote (2-minute and Explain it to me), On Guard (2-minute) and My Circle (Explain it to me); the tester welcome video no longer says apps get "good enough to sell". All 12 re-recorded by name; Daraja Home's "Explain it to me" recorded for the first time.)
   Daraja Store — one shared catalog. v3.7 · 2026-11-26 (store wording: the toolkit bundle card no longer names a price; the donate-mode note says it is approved)
    v3.5 · 2026-11-21 (Jerry: every video says the app is AI-powered — one line added to 103 videos, tied to what that app's ✨ button really does; not on My Safety Plan, The Clubhouse or Daraja HQ, where the house hides the AI. Spliced in his voice: shop/voicemaker.py --splice)
@@ -751,7 +752,6 @@ const APPS = {
       {
         "t": "Every app you help get right is free for everyone who uses it, and the gifts people send help a student in Kenya stay in school. That is what the testing is for. Not for us — for them."
       },
-      "And Daraja apps are AI-powered: nearly every one has a sparkle button in the corner that asks an AI about the screen, to help people manage their day and do their work better.",
       {
         "t": "That is all. Thank you for October. We will see what you find this time."
       }
@@ -795,7 +795,6 @@ const APPS = {
    {t:'New apps turn up as they are built. Nothing to update, nothing to reinstall.', point:"#list"},
    {t:'It works with no signal. Once an app has loaded, it keeps working on a train, in a basement, or out where the bars run out.', js:"try{window.scrollTo(0,document.body.scrollHeight);}catch(e){}", point:".foot"},
    {t:'Nothing is sent anywhere. No account to make, no password, no ads. What each app knows stays on your phone.', point:".foot"},
-   'Daraja is AI-powered too: when you are not sure, tap the sparkle button in the corner, and ask it a question about the screen you are on.',
    {t:'Every app in Daraja is free. If one helps you, a gift to Loving InDeed is welcome, and never required.', point:".foot"},
    {t:'That is the front door. Put it on your home screen, and everything else is one tap away.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"header"}
   ]} },
@@ -810,7 +809,6 @@ const APPS = {
    {t:'The first time, the list is empty. That is right — it fills itself.', js:"try{parent.tourSet('dj_myapps','{}');draw();}catch(e){}", point:".empty"},
    {t:'Tap see all the apps to go to the store, and open anything you like the look of.', point:"a.btn"},
    {t:'Come back to Daraja and the apps you opened are waiting here, newest first. Nothing to add by hand.', js:"try{parent.tourSet('dj_myapps',JSON.stringify({'ourtable':{t:4,m:'',n:'Our Table'},'thekey':{t:3,m:'',n:'The Key'},'ahead-of-it':{t:2,m:'',n:'Ahead of It'},'ff':{t:1,m:'',n:'My Scores'}}));draw();}catch(e){}", point:"#list"},
-   'Daraja is AI-powered too: when you are not sure, tap the sparkle button in the corner, and ask it a question about the screen you are on.',
    {t:'That is the whole setup. New apps appear on their own, so there is nothing to come back and do.', js:"try{window.scrollTo(0,document.body.scrollHeight);}catch(e){}", point:".foot"}
   ],
   lines:[
@@ -824,7 +822,6 @@ const APPS = {
    {t:'And this one puts Daraja on your phone as a picture. You do that once.', js:"try{document.getElementById('putBtn').hidden=false;}catch(e){}", point:"#putBtn"},
    {t:'New apps turn up here as they are built. Nothing to update, nothing to reinstall.', point:"#list"},
    {t:'It works with no signal, and nothing is sent anywhere — no account, no password, no ads.', js:"try{window.scrollTo(0,document.body.scrollHeight);}catch(e){}", point:".foot"},
-   'Daraja is AI-powered too: when you are not sure, tap the sparkle button in the corner, and ask it a question about the screen you are on.',
    {t:'Every app in Daraja is free. If one helps you, a gift to Loving InDeed is welcome, and never required.', point:".foot"},
    {t:'That is the front door. One picture on your phone, and everything else is one tap away.', js:"try{window.scrollTo(0,0);}catch(e){}", point:"header"}
   ]
@@ -984,7 +981,6 @@ const APPS = {
     {"t": "How to start: open it, and tap Start my own month. Type what comes in, then give each jar its amount until the line turns green.", "point": "#startOwn", "js": "try{videoReady();}catch(e){} try{db=null;render();window.scrollTo(0,0);}catch(e){}"},
     {"t": "Everything stays on this phone. There is no account, no bank login, and nothing to sign up for.", "js": "try{videoReady();}catch(e){}"},
     {"t": "The question mark button at the top right of the Daraja bar has the tour and help, any time."},
-    "Jar by Jar is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains your jars in plain words and the next thing to do, so your family's month stays on plan.",
     {"t": "Jar by Jar is free, and any donation helps orphans and students in Kenya, through Loving InDeed. Enjoy your month."}]} },
   train:[
    {"t": "Setting up Jar by Jar takes about ten minutes, once, at the kitchen table. Step one: open it and tap Start my own month.", "point": "#startOwn", "js": "try{videoReady();}catch(e){} try{db=null;render();window.scrollTo(0,0);}catch(e){}"},
@@ -997,7 +993,6 @@ const APPS = {
    {"t": "Step eight: if a jar runs over, tap Cover it, and a jar with room makes up the difference.", "point": "#coverBtn", "js": "try{videoReady();}catch(e){} try{if(db&&db.ex&&jar('j8')&&!window.__jbjPizza){window.__jbjPizza=1;db.outs.push({id:uid(),d:today(),amt:40,jar:'j8',note:'Pizza after the game'});save();render();}if(db&&db.ex&&jar('j8')&&leftIn('j8')<0)overSheet('j8');}catch(e){}"},
    {"t": "Step nine: once a week, tap Talk it over and send it to your husband or wife.", "point": "#talkNote", "js": "try{videoReady();}catch(e){} try{openTalk();}catch(e){}"},
    {"t": "Step ten: on the first of the month, tap Start next month. Your plan carries over.", "point": "#sheetIn .b.primary", "js": "try{videoReady();}catch(e){} try{openNewMonth();}catch(e){}"},
-   "Jar by Jar is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains your jars in plain words and the next thing to do, so your family's month stays on plan.",
    {"t": "You will know you are set when the line is green and every jar shows what is left. The question mark button has the tour again, any time.", "point": "#placeLine", "js": "try{videoReady();}catch(e){}"}],
   lines:[
    {"t": "This is Jar by Jar. A family budget in jars, on your phone.", "js": "try{videoReady();}catch(e){}"},
@@ -1012,7 +1007,6 @@ const APPS = {
    {"t": "Talk it over makes a plain summary to send to your husband or wife, or print for the fridge. Nothing is sent unless you send it.", "point": "#talkNote", "js": "try{videoReady();}catch(e){} try{openTalk();}catch(e){}"},
    {"t": "Giving this year adds up everything from the Give jar, month by month. Handy at tax time.", "point": "#sheetIn .display", "js": "try{videoReady();}catch(e){} try{openGiving();}catch(e){}"},
    {"t": "It works in dollars, shillings, pounds or euros. There is no account and no bank login. Everything stays on this phone.", "point": "#curSel", "js": "try{videoReady();}catch(e){} try{openSettings();}catch(e){}"},
-   "Jar by Jar is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains your jars in plain words and the next thing to do, so your family's month stays on plan.",
    {"t": "Jar by Jar is free, and any donation helps orphans and students in Kenya, through Loving InDeed. Try it: look around the example family, then start your own month.", "point": "#ownBtn", "js": "try{videoReady();}catch(e){}"}],
   name:'Jar by Jar', em:'🫙', sub:"plan the month’s money in jars", fresh:true, cat:'home', price:'$19', testing:true,
   tag:"Give first, then put every dollar of the month into a jar: food, gas, fun. Tap a jar when you spend, and you always know what is left.",
@@ -1049,7 +1043,6 @@ const APPS = {
     {"t": "How to start: tap Start my own trip. Give the trip a name, write who is coming, pick the money, and tap Start the trip.", "point": "#ntName", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){} try{EX=true;db=blank();render();openNewTrip();}catch(e){}"},
     {"t": "Everything stays on this phone. There is no account, and nothing to sign up for.", "point": "#ver", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){}"},
     {"t": "Save a copy keeps a backup of your trips, and the question mark button at the top right of the Daraja bar has help any time.", "point": "#djBackup"},
-    "Trip Tab is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen in plain words, so your group's trip stays about the trip, not the money.",
     {"t": "Trip Tab is free. If it helps your group, a gift to Loving InDeed helps orphans and students in Kenya. Enjoy the trip.", "point": ".give"}]} },
   train:[
    {"t": "Setting up Trip Tab takes about two minutes, before the trip. Step one: open it, tap Start my own trip, and give the trip a name.", "point": "#ntName", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){} try{EX=true;db=blank();render();openNewTrip();}catch(e){}"},
@@ -1062,7 +1055,6 @@ const APPS = {
    {"t": "Step eight: at the end of the trip, tap Settle up.", "point": "#pays", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){} try{openSettle();}catch(e){}"},
    {"t": "Step nine: send it to the group, and tap Paid as each payment is made.", "point": "[data-paid=\"0\"]"},
    {"t": "Step ten: when everyone is square, tap Finish this trip. It is kept with your finished trips.", "point": ".tools button[onclick=\"finishTrip()\"]", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){}"},
-   "Trip Tab is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen in plain words, so your group's trip stays about the trip, not the money.",
    {"t": "You will know you are done when every name says all square, and nobody owes anything.", "point": ".square", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){} try{var t=trip();settle(t).forEach(function(p){t.paid.push({id:uid(),from:p.from,to:p.to,amt:p.amt,d:today()});});render();}catch(e){}"}],
   lines:[
    {"t": "This is Trip Tab. One phone keeps the tab for a trip with friends or family.", "point": "#tripName", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){}"},
@@ -1076,7 +1068,6 @@ const APPS = {
    {"t": "Then send the settle-up to the group, by text or on WhatsApp.", "point": "#waBtn"},
    {"t": "It works in dollars, Kenya shillings, pounds or euros.", "point": "#tpCur", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){} try{openTrip();}catch(e){}"},
    {"t": "There is no account, and nobody else has to download anything. Everything stays on this phone.", "point": "#ver", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){}"},
-   "Trip Tab is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen in plain words, so your group's trip stays about the trip, not the money.",
    {"t": "Trip Tab is free, and a gift to Loving InDeed helps orphans and students in Kenya. Try it: look around the example trip, then start your own.", "point": "#ownBtn", "js": "try{if(!EX||!trip()){EX=true;db=exampleDB();}closeSheet();render();window.scrollTo(0,0);}catch(e){}"}],
   name:'Trip Tab', em:'🧾', sub:"who paid for what on a trip", fresh:true, cat:'home', price:'', testing:true,
   tag:"On a trip with family or friends, write down who paid for what. At the end it tells each person what they owe. Only one phone needs it.",
@@ -1127,7 +1118,6 @@ const APPS = {
     "And every send now offers a text message or WhatsApp. Pick whichever the people you are asking actually use.",
     "The question mark button at the top right of the Daraja bar has the tour and help, any time.",
    "Also new: Send the summary can hand you a link instead. Anyone who taps it sees the whole list — who is coming, who cannot, and what each one is bringing — with nothing to tap and nothing to join. It is a photograph of the answers, not a live window, and the page says so, so nobody is misled.",
-    "Who's Coming is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI writes your question nicely for the group, so planning your family's day takes one message, not twenty.",
     "And any donation helps orphans and students in Kenya, through Loving InDeed. Happy asking."]} },
   train:[
    {"t": "Setting up Who's Coming takes about five minutes. Here is how.", "js": "try{(window.__tv||[]).forEach(clearTimeout);window.__tv=[];['djMenu','djHello','djDockSheet','djMoreSheet'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove();});closeSheet();window.WC_PRACTICE=true;db=wcPracticeData();go('ask');$('newAsk').style.display='none';$('newAskBtn').style.display='';render();window.scrollTo(0,0);}catch(e){}"},
@@ -1157,7 +1147,6 @@ const APPS = {
    "Every send has two buttons now: a text message, or WhatsApp. The app writes the words either way, and you press send.",
    "It works for a family Sunday lunch, a church work day, a team choosing a practice night, or anyone who organizes people.",
    "Or tap A link they can open. One link shows the whole list to anybody, read only, with no app and no account — and it carries a way through to the rest of the Daraja apps.",
-   "Who's Coming is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI writes your question nicely for the group, so planning your family's day takes one message, not twenty.",
    "No ads, no account, and everything stays on your phone. Who's Coming is free, and any donation helps orphans and students in Kenya, through Loving InDeed. Try it below: make a group and ask your first question."],
   name:'Who’s Coming', em:'🙋', sub:"ask who is coming", fresh:true, cat:'home', also:['church'],  price:'Free', testing:true,
   tag:"Ask the family one question, such as “Sunday lunch at 1?” Each person taps yes, no or maybe, and you see every answer on one screen. Nobody has to sign up.",
@@ -1177,22 +1166,26 @@ const APPS = {
     {"t": "Look switches between a light look and a dark one. Aa Size makes the words bigger.", "point": "#r7Pills"},
     {"t": "The big card is the Now card. Tap Start, and everything else hides until the timer ends. Tap Done when you finish. You get a star, and the next thing comes up.", "point": "#nowCard"},
     "Starting is the hard part? Tap Just 5 min.",
+    {"t": "When the Now card is a step of a routine, a line of dots under it shows where you are: done steps ticked, this one ringed, the rest faint.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{go('today');if(!document.querySelector('#nowCard .rtPath')){loadRoutine('morning');go('today');var k=Object.keys(localStorage).filter(function(x){return x.indexOf('now_next_v1_')===0;})[0];var d=k&&JSON.parse(localStorage.getItem(k));var t=d&&d.tasks.filter(function(x){return x.rt&&!x.done;})[0];if(t)makeNow(t.id);}window.scrollTo(0,0);setTimeout(function(){var r=document.querySelector('#nowCard .rtPath');if(r)r.scrollIntoView({block:'center'});},300);}catch(e){}", "point": "#nowCard .rtPath"},
     {"t": "Below is Today's list. Type one small step in the box, choose the minutes, and tap Add. Or tap the microphone and say it.", "point": "#newTask"},
-    "Keep tasks small: put shoes on, not get ready. A job of an hour or more? The app offers to split it into pieces you can begin.",
+    {"t": "Too much in your head to type? Tap Talk it out. Tap the circle and say everything. On an iPhone, tap the microphone on your keyboard. Then tap Make my list, and tick what to keep.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{go('today');nnTalk.open();}catch(e){}", "point": "#nnTalkOrb"},
+    {"t": "Keep tasks small: put shoes on, not get ready. A job of an hour or more? The app offers to split it into pieces you can begin.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{go('today');var n=document.getElementById('newTask');if(n)n.scrollIntoView({block:'center'});}catch(e){}", "point": "#newTask"},
     "The circle on the left ticks a task done. Tap the words of a task to bring it up to Now, or to see its buttons.",
     {"t": "At the bottom are four tabs: Now, Routines and regulars, Brain dump, and Wins.", "js": "try{var n=document.querySelector('nav');if(n){n.style.transform='translateY(-230px)';n.style.zIndex='500';}}catch(e){}", "point": "#n-routines"},
     {"t": "Routines and regulars asks one question: what do you want to set up?", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('routines');window.scrollTo(0,0)}catch(e){}", "point": "#djAsk"},
     {"t": "A routine is a set of steps, like Morning or Bedtime. Tap one, and its steps land on Today, in order.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('routines');djRoutineStep('routine');var d=document.querySelector('[data-dj-pane=\"routine\"] details');if(d)d.open=true;}catch(e){}", "point": "#v-routines .routine"},
+    {"t": "Each routine has its own colour: Morning orange, the next green, then blue and purple, so you can find yours at a glance.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{go('routines');djRoutineStep('routine');var d=document.querySelector('[data-dj-pane=\"routine\"] details');if(d)d.open=true;}catch(e){}", "point": "#v-routines .routine"},
     {"t": "A regular repeats, like taking out the trash every Thursday. Type it, choose the days, and tap Save regular. It appears on its day by itself.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('routines');djRoutineStep('regular');var d=document.querySelector('[data-dj-pane=\"regular\"] details');if(d)d.open=true;}catch(e){}", "point": "#rgText"},
     {"t": "Something coming up is one thing on one date, like a dentist visit. Tap Put it on that day, and it lands on Today that morning.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('routines');djRoutineStep('upcoming');var d=document.querySelector('[data-dj-pane=\"upcoming\"] details');if(d)d.open=true;}catch(e){}", "point": "#upText"},
     {"t": "The Brain dump parks thoughts so they stop spinning. Type or talk, then tap Park it here. Later, one tap makes a thought a task.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('dump');window.scrollTo(0,0)}catch(e){}", "point": "#dumpBox"},
     {"t": "Wins is the trophy room: what you finished today, your streak, and the week, day by day. Add more people, and a friendly family race begins.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('wins');window.scrollTo(0,0)}catch(e){}", "point": "#v-wins .wins"},
-    {"t": "Further down are coins and rewards, decided together, and My buddy, who cheers for you.", "point": ".bankcard"},
+    {"t": "Under the dials on the Now screen is My journey. Every thing you finish is one stepping stone on a winding trail, with a flag every ten and a new land every thirty.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{go('today');window.scrollTo(0,0);nnJourney.open();}catch(e){}", "point": "#nnHelp svg"},
+    {"t": "Further down are coins and rewards, decided together, and My buddy, who cheers for you.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{go('wins');setTimeout(function(){var b=document.querySelector('.bankcard');if(b)b.scrollIntoView({block:'center'});},300);}catch(e){}", "point": ".bankcard"},
     {"t": "The round calendar button opens Our Week. Type the family's week, tap Spread the week for me, then Send to everyone's lists.", "js": "try{go('today');var b=document.getElementById('wkBtn');if(b)b.click();}catch(e){}", "point": "#wkText"},
     {"t": "To start: add yourself, load one routine, and add one small thing. Then tap Start on the Now card, and finish it. That is your first two minutes.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('today');window.scrollTo(0,0)}catch(e){}", "point": "#nowCard"},
     "Everything stays on this phone. No account, no ads, and it works with no signal.",
     "One Thing is free. If it helps you, you can give a suggested donation of four ninety-nine to Loving Indeed, a charity. It is optional.",
-    "One Thing is AI-powered: when you ask, its AI can break your one thing into three small pieces, or pull the tasks out of a message, so your day gets started instead of stuck.",
+    "One Thing is AI-powered: when you ask, its AI can break your one thing into three small pieces, or pull the tasks out of a message or out of what you say, so your day gets started instead of stuck.",
     {"t": "The round question mark button at the top right of the Daraja bar has the tour, help and settings, any time.", "point": "#djDockToggle"}]} },
   train:[
    {"t": "Let's set up One Thing. Five minutes, then it runs your mornings.", "keep": ".modewrap.show"},
@@ -1200,28 +1193,34 @@ const APPS = {
    {"t": "Step two: answer the short set-up questions, or skip them. Then add a task: type one small thing in the box, pick the minutes, and tap Add.", "js": "try{var mw=document.getElementById('modewrap');if(mw)mw.classList.remove('show');}catch(e){} try{var s=JSON.parse(localStorage.getItem('nn_level_v1')||'{}');s.level=3;s.auto=false;s.intro=1;s.nudge=false;parent.tourSet&&parent.tourSet('nn_level_v1',JSON.stringify(s));}catch(e){} try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('today');window.scrollTo(0,0)}catch(e){}", "point": "#v-today .add"},
    {"t": "Step three: the Now card shows one thing, with a timer. Tap Start, do it, then tap Done, and enjoy the party. That is the whole engine.", "point": "#nowCard"},
    {"t": "Step four: routines. Open Routines and regulars, tap A routine, and pick Morning, Homework or Bedtime. All its steps land on Today, in order.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('routines');djRoutineStep('routine');var d=document.querySelector('[data-dj-pane=\"routine\"] details');if(d)d.open=true;}catch(e){}", "point": "#v-routines .routine"},
+   {"t": "Each routine has its own colour. Once one is loaded, a line of dots on the Now card shows which step you are on.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{go('today');if(!document.querySelector('#nowCard .rtPath')){loadRoutine('morning');go('today');var k=Object.keys(localStorage).filter(function(x){return x.indexOf('now_next_v1_')===0;})[0];var d=k&&JSON.parse(localStorage.getItem(k));var t=d&&d.tasks.filter(function(x){return x.rt&&!x.done;})[0];if(t)makeNow(t.id);}window.scrollTo(0,0);setTimeout(function(){var r=document.querySelector('#nowCard .rtPath');if(r)r.scrollIntoView({block:'center'});},300);}catch(e){}", "point": "#nowCard .rtPath"},
    {"t": "Step five: things that repeat. Tap Something that repeats, type it, choose the days, and tap Save regular. From then on it shows up on its day by itself.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('routines');djRoutineStep('regular');var d=document.querySelector('[data-dj-pane=\"regular\"] details');if(d)d.open=true;}catch(e){}", "point": "#rgText"},
    {"t": "Step six: tap the round calendar button to plan the whole week. Type things like doctor Tuesday — it picks the day itself. Tap Spread the week for me, then Send to everyone's lists.", "js": "try{go('today');var b=document.getElementById('wkBtn');if(b)b.click();}catch(e){}", "point": "#wkText"},
-   {"t": "Step seven: make it yours. Look switches between a light look and a dark one. Aa Size makes the words bigger.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('today');window.scrollTo(0,0)}catch(e){}", "point": "#r7Pills"},
+   {"t": "Too much in your head? Tap Talk it out, tap the circle, and say it all. On an iPhone, use the microphone on your keyboard. Then tap Make my list.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{go('today');nnTalk.open();}catch(e){}", "point": "#nnTalkOrb"},
+   {"t": "Step seven: make it yours. Look switches between a light look and a dark one. Aa Size makes the words bigger.", "js": "try{var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('today');window.scrollTo(0,0)}catch(e){}", "point": "#r7Pills"},
    {"t": "Don't worry about learning it all. The first time you open a new part, a little card explains it, and Read it to me says it out loud. Tap Got it and it never bothers you again.", "keep": "#r7Tip.show", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('today');window.scrollTo(0,0)}catch(e){};try{var t=document.getElementById('r7Tip');if(t&&t.innerHTML)t.classList.add('show');}catch(e){}"},
    {"t": "Last: peek at Wins now and then. Stars, streaks, coins and the family race live there.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('wins');window.scrollTo(0,0)}catch(e){}", "point": "#v-wins .wins"},
-   "One Thing is AI-powered: when you ask, its AI can break your one thing into three small pieces, or pull the tasks out of a message, so your day gets started instead of stuck.",
-   {"t": "You'll know it's set up right when the Now card shows one thing with a timer, and somebody taps Done and gets the party.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('today');window.scrollTo(0,0)}catch(e){}", "point": "#nowCard"}],
+   {"t": "And tap My journey, under the dials, to see your trail: every thing you finish is one more stepping stone.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{go('today');window.scrollTo(0,0);nnJourney.open();}catch(e){}", "point": "#nnHelp svg"},
+   "One Thing is AI-powered: when you ask, its AI can break your one thing into three small pieces, or pull the tasks out of a message or out of what you say, so your day gets started instead of stuck.",
+   {"t": "You'll know it's set up right when the Now card shows one thing with a timer, and somebody taps Done and gets the party.", "js": "try{var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('today');window.scrollTo(0,0)}catch(e){}", "point": "#nowCard"}],
   lines:[
    {"t": "This is One Thing. It is for anyone whose brain runs faster than their day — a child, a grown-up, either.", "js": "try{var s=JSON.parse(localStorage.getItem('nn_level_v1')||'{}');s.level=3;s.auto=false;s.intro=1;s.nudge=false;parent.tourSet&&parent.tourSet('nn_level_v1',JSON.stringify(s));}catch(e){} try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('today');window.scrollTo(0,0)}catch(e){}"},
    "It answers a very particular ache: knowing exactly what needs doing, and still not being able to begin.",
    {"t": "Here is the whole idea. The screen shows one thing. Not the long list, just the one thing to do now.", "point": "#nowCard"},
    "A timer keeps that one thing short, and when it is done the app makes a small fuss of you — high fives, coins, and a family board if you want one.",
    {"t": "Mornings, homework and bedtime run on routines you load with one tap, and regulars show up on their day by themselves.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('routines');djRoutineStep('routine');var d=document.querySelector('[data-dj-pane=\"routine\"] details');if(d)d.open=true;}catch(e){}", "point": "#v-routines .routine"},
+   {"t": "Each routine has its own colour, and while you work through one, a line of dots on the Now card shows which step you are on, so you can see the end.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{go('today');if(!document.querySelector('#nowCard .rtPath')){loadRoutine('morning');go('today');var k=Object.keys(localStorage).filter(function(x){return x.indexOf('now_next_v1_')===0;})[0];var d=k&&JSON.parse(localStorage.getItem(k));var t=d&&d.tasks.filter(function(x){return x.rt&&!x.done;})[0];if(t)makeNow(t.id);}window.scrollTo(0,0);setTimeout(function(){var r=document.querySelector('#nowCard .rtPath');if(r)r.scrollIntoView({block:'center'});},300);}catch(e){}", "point": "#nowCard .rtPath"},
    "That is the part parents notice. It shows a child what is ahead, so they start on their own — which builds their confidence, and quietly builds trust between you.",
    {"t": "Everyone in the house gets their own list, their own coins and their own cheering buddy, all on one phone.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('today');window.scrollTo(0,0)}catch(e){}", "point": "#whoami"},
    {"t": "Big jobs get broken into pieces you can actually start: a two-hour garage becomes five small wins.", "point": "#newTask"},
    {"t": "The week planner lets you empty your head — laundry, appointments, visits — and spreads it over sensible days with one tap.", "js": "try{go('today');var b=document.getElementById('wkBtn');if(b)b.click();}catch(e){}", "point": "#wkText"},
    {"t": "It notices things too. Four days in a row, do not break the chain. Two more and it is your best day yet. A helper on your shoulder, never a boss.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('wins');window.scrollTo(0,0)}catch(e){}", "point": "#winWeek"},
-   {"t": "You can make it yours: a light look or a dark one, and bigger words when you want them.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('today');window.scrollTo(0,0)}catch(e){}", "point": "#r7Pills"},
+   {"t": "And every thing you finish becomes a stepping stone on My journey: a winding trail with a flag every ten, and a new land every thirty.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{go('today');window.scrollTo(0,0);nnJourney.open();}catch(e){}", "point": "#nnHelp svg"},
+   {"t": "Too much in your head? Tap Talk it out and just say it all. Your words turn into a short list, and you keep what you want.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{go('today');nnTalk.open();}catch(e){}", "point": "#nnTalkOrb"},
+   {"t": "You can make it yours: a light look or a dark one, and bigger words when you want them.", "js": "try{var h=document.getElementById('nnHelp');if(h)h.remove();}catch(e){} try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('today');window.scrollTo(0,0)}catch(e){}", "point": "#r7Pills"},
    {"t": "Once a week it can also go looking for gentle things to do near you — the open gym, the beginner chess night. It uses a grown-up's A.I. to find them. No feed, no pressure.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('wins');window.scrollTo(0,0)}catch(e){};setTimeout(function(){try{var h=document.getElementById('hzCard');if(h)h.scrollIntoView({block:'center'})}catch(e){}},300)", "point": "#hzCard"},
    {"t": "Every new part of it explains itself the first time you touch it, in plain words, out loud if you like.", "js": "try{var o=document.getElementById('wkOv');if(o)o.style.display='none';var n=document.querySelector('nav');if(n)n.style.transform='';}catch(e){} try{go('today');window.scrollTo(0,0)}catch(e){}"},
-   "One Thing is AI-powered: when you ask, its AI can break your one thing into three small pieces, or pull the tasks out of a message, so your day gets started instead of stuck.",
+   "One Thing is AI-powered: when you ask, its AI can break your one thing into three small pieces, or pull the tasks out of a message or out of what you say, so your day gets started instead of stuck.",
    "It is free. No account, no ads, it works with no signal, and your list stays on your phone. Get the whole thing right now with the button below."],
   name:'One Thing', em:'🧭', sub:"one thing at a time", fresh:true, cat:'ownday', price:'$4.99', testing:true,
   tag:"Put your whole list in. It shows you one step at a time, so a busy day feels smaller. Good for children and for grown-ups.",
@@ -1249,12 +1248,12 @@ const APPS = {
     {"t": "Near the top is the money strip. Put amounts on your bills, and it adds up what is due this month, and what is paid.", "point": "#ahMoney"},
     {"t": "The Year tab shows twelve months on one page. Print the year map for the fridge, or add every date to your phone's calendar in one go.", "point": "nav button[data-v='year']", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('year');window.scrollTo(0,0)}catch(e){}"},
     {"t": "The Library has eighty-five ready-made items across the four lists: taxes, renewals and pets for a household, inspections and the van for a church, the 990 and the board for a nonprofit, and the annual meeting, the dues and the reserve study for a neighborhood.", "point": "#lib .card", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('lib');window.scrollTo(0,0)}catch(e){}"},
+    {"t": "Below the library is Something I bought. Put in a washer or a phone, say how long you have to take it back and how long the warranty lasts, and it works out both dates and puts them on your list. It tells you before you lose the right to return it, and before the warranty runs out.", "point": "#buyCard", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('lib');window.scrollTo(0,0)}catch(e){}"},
     {"t": "The Hand-off tab is the list someone else would need if you were ever not around. Copy it into a note or an email, or print it. It is the page to print when a trustee or a treasurer hands over.", "point": "#v-more .card", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('more');window.scrollTo(0,0)}catch(e){}"},
     {"t": "Further down the same tab you can turn a second list on at any time. Turning one on adds its ready-made items beside the ones you already have, and nothing you ticked is ever removed.", "point": "#modeSet"},
     {"t": "Here is how to start. Tap Quick setup, tick three real things that are actually yours, and save. Then look at the Next page. That is your first two minutes.", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('next');window.scrollTo(0,0)}catch(e){}"},
     "Everything stays on this phone. There is no account and no bank login, and nothing is sent anywhere.",
     "Ahead of It is free, and nothing renews. If it helps you, you can give a suggested donation of nineteen dollars to Loving Indeed, a charity. It is optional.",
-    "Ahead of It is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the one thing to do next, so nothing in your day sneaks up on you.",
     {"t": "The round question mark button at the top right of the Daraja bar has the tour, help and settings, any time.", "point": "#djDockToggle"}]} },
   train:[
    {"t": "Setting up Ahead of It takes about five minutes, once. Then nothing catches you off guard again.", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('next');window.scrollTo(0,0)}catch(e){}"},
@@ -1268,7 +1267,6 @@ const APPS = {
    {"t": "Step eight: put amounts on your bills, and the money strip at the top adds up what is due this month and what is paid.", "point": "#ahMoney"},
    {"t": "Step nine: on the Year tab, print the year map, or tap Put every date in my calendar.", "point": "nav button[data-v='year']", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('year');window.scrollTo(0,0)}catch(e){}"},
    {"t": "Step ten: fill in the Hand-off. Copy it into a note or an email for the person who would take over, or print it. And save a copy of everything now and then.", "point": "#v-more .card", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('more');window.scrollTo(0,0)}catch(e){}"},
-   "Ahead of It is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the one thing to do next, so nothing in your day sneaks up on you.",
    {"t": "You'll know you're set when the Next page shows your real dates, in order, and nothing on it surprises you.", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('next');window.scrollTo(0,0)}catch(e){}"}],
   lines:[
    {"t": "This is Ahead of It — for whoever carries the household, the church building, or the small nonprofit.", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('next');window.scrollTo(0,0)}catch(e){}"},
@@ -1281,7 +1279,6 @@ const APPS = {
    "And it can add every date to your phone's calendar in one go, so they sit right beside the rest of your week.",
    {"t": "And there is a hand-off list, so nothing lives in only one person's head any more — print it when a trustee or a treasurer hands over.", "point": "#v-more .card", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('more');window.scrollTo(0,0)}catch(e){}"},
    {"t": "Nothing catches you off guard. No late fees, no lapsed insurance, no failed inspection, no 'I thought you renewed it.'", "js": "try{var o=document.getElementById('qsOv');if(o&&o.offsetWidth){var b=[].find.call(o.querySelectorAll('button'),function(x){return /Close/.test(x.textContent)});if(b)b.click();else o.style.display='none';}}catch(e){} try{go('next');window.scrollTo(0,0)}catch(e){}"},
-   "Ahead of It is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the one thing to do next, so nothing in your day sneaks up on you.",
    "It is free. No account, no cloud, no bank login, ever. Get it below — put three real dates of your own in and see how it feels."],
   name:'Ahead of It', em:'🧾', sub:"remember your bills and dates", fresh:true, cat:'home', price:'$19', testing:true,
   tag:"Write down each bill, renewal and tax date once. This app shows you what is due in the next 30 days, so nothing is late.",
@@ -1327,7 +1324,6 @@ const APPS = {
    {t:"Step three: set priorities and due dates so the important things float to the top.", point:"#filters"},
    {t:"Step four: every morning, open the board and just go down the list. Add anything new in one tap.", point:"#grid"},
    {t:"Step five: when a step gets done, write the next one right away. Projects never stall when the next step is always written. That's the whole secret.", point:"#grid"},
-   "Next Step Board is AI-powered: when you want help, tap the sparkle button in the corner, and an AI finds your most stuck project and writes its real next step, so your work keeps moving.",
    {t:"You'll know it's working when every project on the board has a next step written. No blanks — blanks are where projects go to sleep.", point:"#count"}],
   lines:[
    {t:"This is Next Step Board — for anyone juggling more than three projects.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#boardName"},
@@ -1338,7 +1334,6 @@ const APPS = {
    {t:"Sit down with your coffee, open the board, and go down the list — business person or household manager, it's the same relief.", point:"#grid"},
    {t:"The benefit: nothing stalls, nothing gets forgotten, and you always know what to do next.", point:"#count"},
    "It is free. No account, and it works offline.",
-   "Next Step Board is AI-powered: when you want help, tap the sparkle button in the corner, and an AI finds your most stuck project and writes its real next step, so your work keeps moving.",
    {t:"Try it below — put your three real projects in and watch your morning get simpler.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#grid"}]},
  breakeven: {
   extra:{ firsttime:{title:"Explain it to me", sub:"About four minutes, for a first-timer: what it is for, who it helps, and every main screen. Sound on.", lines:[
@@ -1367,7 +1362,6 @@ const APPS = {
     "Then try a slightly higher price in the table and see what it does. That is how you pick a price on purpose instead of by guess.",
     {"t": "Your numbers stay only on this phone. There is no account, and nothing is sent anywhere. To clear them, tap Start fresh at the very bottom. It asks you twice first."},
     "Break-Even is free.",
-    "Break-Even is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains your numbers in plain words, so you can price your work with confidence.",
     {"t": "And the question mark button at the top right of the Daraja bar has the tour and help any time you need them.", "point": "#djDockToggle", "js": "try{ window.scrollTo(0,0); }catch(e){}"}]} },
   name:'Break-Even', em:'🧮', sub:"find the right price", cat:'free', price:'Free', testing:false,
   tag:"Type in what a thing costs you to make and what you sell it for. It shows how many you must sell before you start to make money.",
@@ -1378,7 +1372,6 @@ const APPS = {
    {t:"Step two: what does each one cost you — supplies, fees, shipping? Then your monthly fixed costs: rent, table fees, software.", point:"#c"},
    {t:"Step three: read the answer. It shows the exact sale where you cross into profit.", point:"#units"},
    {t:"Step four: change the price and look at the table — it shows what ten or twenty percent either way does to the sales you need. That's how you pick a price on purpose instead of by guess.", point:"#tbl"},
-   "Break-Even is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains your numbers in plain words, so you can price your work with confidence.",
    {t:"You'll know it worked when you can say out loud: 'I make money on number twelve.' That sentence is the whole product.", point:"#units"}],
   lines:[
    {t:"This is Break-Even — free, for anyone selling anything.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#p"},
@@ -1387,7 +1380,6 @@ const APPS = {
    {t:"Change the price, and the table shows what ten or twenty percent either way would do. Suddenly pricing isn't a guess.", point:"#tbl"},
    {t:"The benefit: you stop selling at a loss without knowing it. Every craft-fair table and side hustle needs this once.", point:"#units"},
    "It's completely free — our gift, and a taste of how we build.",
-   "Break-Even is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains your numbers in plain words, so you can price your work with confidence.",
    {t:"Try it below with your real numbers. It takes two minutes to know the truth.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#p"}]},
  safety: {
   extra:{ firsttime:{title:"Explain it to me", sub:"About four minutes, for a first-timer: what it is for, who it helps, and every main screen. Sound on.", lines:[
@@ -1560,7 +1552,6 @@ const APPS = {
    {"t": "And at the back: The Key, one page that tells the family where the pictures and accounts live, never the passwords. So nothing is lost.", "point": "#keyText"},
    {"t": "It all becomes a real book you can print at home. Cover, chapters, photos, their exact words.", "point": "#bookPage .cover", "js": "try{ CUR=null; openBook(); window.scrollTo(0,0); }catch(e){}"},
    {"t": "The app is free. Print the book at home, or save it as a P D F to share. A bound copy you can order is on its way. Either way, it's the gift nobody ever forgets getting.", "point": "#bookBar button[onclick=\"window.print()\"]"},
-   "In My Own Words is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI suggests the next question to ask, so each visit with your family brings a story worth keeping.",
    {"t": "Try it below. Ask someone you love one question tonight.", "js": "try{ CUR=null; goHome(); window.scrollTo(0,0); }catch(e){}"}],
   name:'In My Own Words', em:'📖', sub:"a loved one’s stories, in a book", cat:'later', price:'Free', testing:true,
   tag:"Ask a parent or grandparent the questions, and save their answers and photos. Print the book at home or save it to keep.",
@@ -1620,7 +1611,6 @@ const APPS = {
    {"t": "Five more lessons follow: Spot the fake, where you practice telling scam messages from real ones. Then Ask it better, Trust but check, Let it write with you, and A I in your pocket.", "point": "#fakeBox", "js": "try{ if(!window.__acSave){ window.__acSave=save; save=function(){}; } try{ voiceOn=false; }catch(e){} if(window.speechSynthesis) speechSynthesis.cancel(); lesson=2; go(3); window.scrollTo(0,0); }catch(e){}"},
    {"t": "Finish all six and you get a diploma with your name on it, ready to print. Send a picture to the grandkids. Frame it.", "point": ".lcard.grad", "js": "try{ if(!window.__acSave){ window.__acSave=save; save=function(){}; } try{ voiceOn=false; }catch(e){} if(window.speechSynthesis) speechSynthesis.cancel(); home(); window.scrollTo(0,0); }catch(e){}"},
    "The whole course is free, all six lessons, and it's a beautiful gift for a parent or grandparent.",
-   "Daraja Academy is AI-powered too: when you are ready, tap the sparkle button in the corner and ask a real AI your own question, so you learn by doing, a little each day.",
    "Try lesson one below. It only takes ten minutes to feel ten years younger."],
   name:'Daraja Academy', em:'🎓', sub:"learn to use AI, step by step", cat:'later', price:'Lesson 1 free · course $19', testing:true,
   tag:"Six short lessons that show a grandparent how to ask an AI helper a question. Big print, one step at a time, and it can read to you.",
@@ -1695,7 +1685,6 @@ const APPS = {
    {t:"Step two: mark what goes in EVERY box — soap, toothbrush, washcloth — with the 'every box' toggle.", point:"#listBox"},
    {t:"Step three: read the dashboard: READY TO BUILD tells you how many complete boxes you can make, and what you're short on.", point:"#canN"},
    {t:"Step four: as you pack, count down. When it says you're short on washcloths — that's your shopping list.", point:"#listFill"},
-   "OCC Box Counter is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains your counts and the next thing to do, so your ministry packs more boxes with less guessing.",
    {t:"You'll know it's working when the dashboard says READY TO BUILD and a number. That number is the whole answer.", point:"#canN"}],
   lines:[
    {t:"This is the Box Counter — free, for shoebox-packing teams.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#canN"},
@@ -1703,7 +1692,6 @@ const APPS = {
    {t:"How it works: count your items with big plus and minus buttons. Mark what goes in every box.", point:"#listBox"},
    {t:"The dashboard answers the only question that matters: 'READY TO BUILD: this many boxes' — and exactly what you're short on.", point:"#canN"},
    {t:"Made for shoebox packing parties, church tables, and garage inventories.", point:"#listFill"},
-   "OCC Box Counter is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains your counts and the next thing to do, so your ministry packs more boxes with less guessing.",
    {t:"It's free. Try it below — your next packing day will thank you.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#canN"}]},
  zuri: {
   name:'Zuri Ops', em:'📡', sub:'run the field team', cat:'off', off:'private — the tool for running the ISP in Maai Mahiu, not for sale', price:'Ask us', testing:false,
@@ -1714,7 +1702,6 @@ const APPS = {
    {t:"Morning: open the app, confirm your float — the cash you're starting with.", js:"try{go('today');}catch(e){}", point:"#kBank"},
    {t:"During the day: log each expense and payment as it happens. It works with no signal; everything waits.", js:"try{go('bills');}catch(e){}"},
    {t:"It learns your habits and warns you before the float runs out.", js:"try{go('today');}catch(e){}", point:"#alerts"},
-   "Zuri Ops is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so your field team gets more done at work.",
    'Every Daraja app is free to the people who use it, and a gift to Loving InDeed is welcome, and never required.',
    {t:"Friday: the Friday Report builds itself — and when the phone finds internet, everything syncs to the HQ dashboard on its own.", js:"try{go('report');}catch(e){}"}],
   lines:[
@@ -1723,7 +1710,6 @@ const APPS = {
    {t:"It learns your habits, forecasts when the float runs out, and syncs to a headquarters dashboard whenever it finds internet.", js:"try{go('report');}catch(e){}"},
    {t:"Built for teams that work where the signal doesn't — everything works offline first.", js:"try{go('bills');}catch(e){}"},
    "If you run a small field team anywhere in the world, this pattern fits you too. Ask us.",
-   "Zuri Ops is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so your field team gets more done at work.",
    'Every Daraja app is free to the people who use it, and a gift to Loving InDeed is welcome, and never required.',
    {t:"Try the demo below and see a day in the field.", js:"try{go('today');}catch(e){}"}]},
  compass: {
@@ -1757,7 +1743,6 @@ const APPS = {
     {"t": "The printer button at the top prints the screen you are on, handy for your five-year picture or your path.", "point": "header button", js:"try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){}"},
     {"t": "Everything saves on this phone as you go. There is no account, and nothing is sent anywhere.", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){}"},
     {"t": "Daraja Compass is free.", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){}"},
-    "Daraja Compass is AI-powered too: only if you ask, the sparkle button in the corner lets an AI explain the screen and your next step in plain words, so your plan fits your real day.",
     {"t": "And the question mark button at the top right of the Daraja bar has the tour and help any time you need them.", "point": "#djDockToggle", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){} try{ if(window.__cv){ db.view=window.__cv.v; db.qi=window.__cv.qi; render(); window.scrollTo(0,0); } }catch(e){}"}]} },
   train:[
    {"t": "Using Daraja Compass. Give it a quiet ten minutes.", "point": "#main .go", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){} try{ if(!document.getElementById('vidHide')){ var s=document.createElement('style'); s.id='vidHide'; s.textContent='#djTip,#djStart{display:none!important}'; document.head.appendChild(s); } if(!window.__cv) window.__cv={v:db.view,qi:db.qi}; }catch(e){} try{ db.view='hello'; render(); setTimeout(function(){ if(document.activeElement && document.activeElement!==document.body) document.activeElement.blur(); },150); window.scrollTo(0,0); }catch(e){}"},
@@ -1769,7 +1754,6 @@ const APPS = {
    {"t": "Step five: on each line of your path, write what has to be true by then. The last line, This month, is one small step with a date.", "point": "#main .card", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){} try{ if(!document.getElementById('vidHide')){ var s=document.createElement('style'); s.id='vidHide'; s.textContent='#djTip,#djStart{display:none!important}'; document.head.appendChild(s); } if(!window.__cv) window.__cv={v:db.view,qi:db.qi}; }catch(e){} try{ db.view='goals'; render(); setTimeout(function(){ if(document.activeElement && document.activeElement!==document.body) document.activeElement.blur(); },150); window.scrollTo(0,0); }catch(e){}"},
    {"t": "Step six: tap Save my path, my Compass. Your Compass home shows Goals met, and your steps for this month.", "point": "#main .card .big", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){} try{ if(!document.getElementById('vidHide')){ var s=document.createElement('style'); s.id='vidHide'; s.textContent='#djTip,#djStart{display:none!important}'; document.head.appendChild(s); } if(!window.__cv) window.__cv={v:db.view,qi:db.qi}; }catch(e){} try{ db.view='home'; render(); setTimeout(function(){ if(document.activeElement && document.activeElement!==document.body) document.activeElement.blur(); },150); window.scrollTo(0,0); }catch(e){}"},
    {"t": "Step seven: when you do a step, tap its box. It turns green and adds a star. Every twenty-eight days, do the monthly check-in.", "point": "#main .card:nth-of-type(2)", js:"try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){}"},
-   "Daraja Compass is AI-powered too: only if you ask, the sparkle button in the corner lets an AI explain the screen and your next step in plain words, so your plan fits your real day.",
    {"t": "You will know it worked when you can say out loud the one thing you are doing this month. Come back in a season and see what moved.", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){} try{ if(window.__cv){ db.view=window.__cv.v; db.qi=window.__cv.qi; render(); window.scrollTo(0,0); } }catch(e){}"}],
   lines:[
    {"t": "This is Daraja Compass. It is free, and it is for a young person starting out, or anyone starting again.", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){}"},
@@ -1783,7 +1767,6 @@ const APPS = {
    {"t": "There is money math too: what your picture needs each month. And the printer button prints your picture or your path, to keep on the wall.", "point": "header button", js:"try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){}"},
    {"t": "A Bible verse at the start keeps it grounded.", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){}"},
    {"t": "It takes about ten minutes. Everything stays on your phone. No account, and nothing is sent anywhere.", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){}"},
-   "Daraja Compass is AI-powered too: only if you ask, the sparkle button in the corner lets an AI explain the screen and your next step in plain words, so your plan fits your real day.",
    {"t": "It is free. Give it a quiet ten minutes, and see your next five years on one page.", "js": "try{if(typeof place==='function'&&!place())setPlace('ke');}catch(e){} try{ if(window.__cv){ db.view=window.__cv.v; db.qi=window.__cv.qi; render(); window.scrollTo(0,0); } }catch(e){}"}],
   name:'Daraja Compass', em:'🗺️', sub:"plan your next five years", fresh:true, cat:'free', also:['kenya'],  price:'Free', testing:true,
   tag:"For a young person starting out. It asks plain questions about school, work, family and money, and puts your plan on one page. Written with Kenyan students in mind.",
@@ -1908,7 +1891,6 @@ const APPS = {
    {"t": "Step five: the mailbox. Open Mailbox in Setup and follow its five short steps, or the mailbox setup page that walks you through them. Paste the link and tap Connect. That one link is what you text the group. Their phones connect on their own.", "js": "try{ go('setup'); }catch(e){}"},
    {"t": "Step six: race weekend. On Home, each player taps two drivers before the deadline, or plays a wild card. Anyone late gets auto-drafted. Results arrive by themselves after the race.", "js": "try{go('home')}catch(e){}", "point": "nav.tabs button[data-tab='home']"},
    {"t": "Step seven: if something needs fixing, the commissioner can enter picks for anyone from Home, add a missed weekend under Backfill picks in Setup, or adjust a score from that race's breakdown in Standings. Every change shows its work.", "point": "nav.tabs button[data-tab='standings']", "js": "try{ go('standings'); }catch(e){}"},
-   "Pit Wall is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI looks at the drives you have left and suggests who to pick, so race weekend takes less homework.",
    "You'll know it's set up right when Home shows the next race, your drivers, and the deadline, and the Standings match the last post your commissioner made by hand."],
   lines:[
    {"t": "This is Pit Wall, for the friend group that has run its own fantasy racing league by group text for years.", "js": "try{ go('home'); }catch(e){}"},
@@ -1925,7 +1907,6 @@ const APPS = {
    {"t": "And it bends to your rules. The commissioner sets the players, drivers, drives, wild cards, deadline and every point value, and can fix picks or points for anyone.", "point": "nav.tabs button[data-tab='setup']", "js": "try{ go('setup'); }catch(e){}"},
    {"t": "Once a year there is a draft room: draw the snake order, and everyone picks a driver in turn until the teams are full. The finished draft becomes the season's rosters.", "point": "#view .card h2", "js": "try{ go('draft'); }catch(e){}"},
    {"t": "No accounts, no ads. One shared mailbox your league owns, and the same link on every phone. This preview is a test drive, so you can act as any of the five players.", "js": "try{ go('home'); }catch(e){}"},
-   "Pit Wall is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI looks at the drives you have left and suggests who to pick, so race weekend takes less homework.",
    "Pit Wall is free for your league. Try it below, and tell us honestly whether your league would use it."],
   name:'Pit Wall', em:'🏁', sub:"run your racing league", cat:'off', off:'personal — Jerry’s own racing league, not for sale', price:'$9 per season you play — nothing renews', testing:true, video:true,
   tag:"For friends who play a fantasy racing league. It keeps the picks, the deadlines, the scores and the standings for every race.",
@@ -1969,7 +1950,6 @@ const APPS = {
     "Your first few minutes: act as one player, read the weekend card, then tap Start my own league in Setup when ready.",
     "Privacy: no account and no ads. Your league lives on this device until your group connects its own free Google mailbox, so the data stays with your league.",
     "Pit Wall is free. Nothing renews.",
-    "Pit Wall is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI looks at the drives you have left and suggests who to pick, so race weekend takes less homework.",
     {"t": "And the question mark button at the top right of the Daraja bar has the tour, bigger text and help, any time.", "point": "#djDockToggle", "js": "try{ go('home'); }catch(e){}"}]},
    join:{ title:'You got the link — how to join (2 minutes)', sub:'For the rest of the group: what the text does, and the one thing you have to do. Sound on.',
     lines:[
@@ -1986,7 +1966,6 @@ const APPS = {
      {t:"On race day the Live tab is a running scoreboard: where everyone's drivers are right now, and what the league table would look like if the race stopped this second.", js:"try{go('live')}catch(e){}", point:"nav.tabs button[data-tab='live']"},
      {t:"And the trash talk gets its own room, because it was always the best part.", js:"try{go('paddock')}catch(e){}", point:"nav.tabs button[data-tab='paddock']"},
      {t:"Last thing, and it is worth doing now: add it to your home screen so it opens like a normal app. On an iPhone, tap the share button at the bottom of the browser, scroll down, and tap Add to Home Screen. On Android it is the three dots, then Install or Add to Home screen.", js:"try{go('home')}catch(e){}"},
-     "Pit Wall is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI looks at the drives you have left and suggests who to pick, so race weekend takes less homework.",
      "That is everything. Tap your name, set a PIN, pick two drivers before Friday night. If you want the full rules written out, there is a rulebook link under the video."
     ]},
    draft:{ title:'How the draft works (90 seconds)', sub:'The once-a-year event, start to finish. Sound on.',
@@ -2001,7 +1980,6 @@ const APPS = {
      "If someone is stuck on a golf course, the commissioner can pick for them, and can undo the last pick if a finger slipped.",
      "After the twentieth pick, the draft closes itself and writes everyone's four drivers into the rosters, each with a full allowance of drives.",
      "One tap copies the finished driver list for the group text, like hamilton twelve of twelve, and the season is ready to run.",
-     "Pit Wall is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI looks at the drives you have left and suggests who to pick, so race weekend takes less homework.",
      "That is the whole draft. Fifteen minutes by text used to be an hour. Now it is a board everyone can see."
     ]}
   },
@@ -2023,8 +2001,8 @@ const APPS = {
     {"t": "Your team on the left, your opponent on the right: score, projection and record. The chips count players playing now, finished, or still waiting.", "point": "#cards .slides > .slide:nth-child(2) .vs"},
     {"t": "Underneath: whether you're ahead or behind, by how much, and your odds of winning.", "point": "#cards .slides > .slide:nth-child(2) .foot"},
     {"t": "A red warning means one of your starters is out and his game starts soon. Time to swap him.", "point": "#cards .slides > .slide:nth-child(2) .kickAlert"},
-    {"t": "Tap either side to open that team's roster, bench underneath. Green is playing now, yellow not started, grey finished, purple a bye.", "point": "#cards .slides > .slide:nth-child(2) .rlegend", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); } __ffOpen('roster'); }catch(e){}"},
-    {"t": "A hurt player has a tag: O for out, Q for questionable. Tap his row to read the latest injury news.", "point": "#cards .slides > .slide:nth-child(2) .rrow.tappable"},
+    {"t": "Tap either side to open that team's roster, bench underneath. Green is playing now, yellow not started, grey finished, purple a bye.", "point": "#cards .slides > .slide:nth-child(2) .roster:not([hidden]) .rgrp", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); } __ffOpen('roster'); }catch(e){}"},
+    {"t": "A hurt player has a tag: O for out, Q for questionable. Tap his row to read the latest injury news.", "point": "#cards .slides > .slide:nth-child(2) .roster:not([hidden]) .rrow.tappable"},
     {"t": "Show Assistant Manager spots trouble for you. Lineup suggestions find a bench player projected to beat a starter.", "point": "#cards .slides > .slide:nth-child(2) .assistant .infoHead", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); } __ffOpen('am'); }catch(e){}"},
     {"t": "Check available players finds the best free agents for a hurt or bye-week starter, and bye weeks shows who is off this week and next.", "point": "#cards .slides > .slide:nth-child(2) .waiverToggle"},
     {"t": "Or type something plain in the Ask box, like replace my quarterback.", "point": "#cards .slides > .slide:nth-child(2) .askRow"},
@@ -2032,11 +2010,10 @@ const APPS = {
     {"t": "Swipe the card sideways for the other games in your league...", "point": "#cards .slides", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); } __ffAt(2); }catch(e){}"},
     {"t": "...then the standings and the latest pickups and trades. It loops back to your game.", "point": "#cards .slides", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); } __ffAt(3); }catch(e){}"},
     {"t": "Update scores sits at the bottom of the screen. Tap it any time for the newest numbers.", "point": "#update", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); }  }catch(e){}"},
-    {"t": "Below your cards: See real NFL scores shows every real game this week, and League manager tools tracks dues, contacts, group messages and a weekly recap.", "point": "#mgrBtn"},
+    {"t": "Below your cards: See real NFL scores shows every real game this week. And League tools is for whoever runs the league. It tracks who has paid, sends group messages, works out the year-end payouts, and writes a year-end email. It never moves money.", "point": "#mgrBtn"},
     "Your first two minutes: open your team on ESPN or Sleeper, copy the link, paste it here, tap Find my league, and tap your team. Done.",
     "Privacy: no account and no sign-up. Your teams are kept on this phone, and scores come straight from ESPN or Sleeper. Kickoff alerts, if you turn them on, go through a small Daraja relay.",
     "My Scores is free.",
-    "My Scores is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so the whole family keeps up without the fuss.",
     {"t": "And the question mark button in the corner has the tour, bigger text and help, any time."}]} },
   train:[
    {"t": "Let's get My Scores loaded. Two minutes, then it's yours for the season.", "point": "#wStep1", "js": "try{ show('wizard'); window.scrollTo(0,0); }catch(e){}"},
@@ -2047,12 +2024,11 @@ const APPS = {
    "Step three: managing more than one team? Tap plus Add another team and do it again. Add a second team from the same league and it asks whether that's really a second team, so it never mixes them up.",
    {"t": "Once you're set up, it opens straight to your scores. Tap the big Update scores button any time for the latest.", "point": "#update", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); }  }catch(e){}"},
    {"t": "Swipe your card sideways to browse the league's other matchups, then the standings. Swipe past the end and it loops back to your game.", "point": "#cards .slides", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); } __ffAt(2); }catch(e){}"},
-   {"t": "Tap either team's score to open the roster. Green is playing now, yellow not started, grey finished, purple a bye week. Tap a hurt player's row for the injury news.", "point": "#cards .slides > .slide:nth-child(2) .rlegend", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); } __ffOpen('roster'); }catch(e){}"},
+   {"t": "Tap either team's score to open the roster. Green is playing now, yellow not started, grey finished, purple a bye week. Tap a hurt player's row for the injury news.", "point": "#cards .slides > .slide:nth-child(2) .roster:not([hidden]) .rgrp", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); } __ffOpen('roster'); }catch(e){}"},
    {"t": "Step four: tap Show Assistant Manager. Lineup suggestions compare your bench to your starters, and bye weeks cover this week and next.", "point": "#cards .slides > .slide:nth-child(2) .assistant .infoHead", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); } __ffOpen('am'); }catch(e){}"},
    {"t": "Check available players finds the best free agents for anyone hurt or on a bye, ranked by how widely they're owned.", "point": "#cards .slides > .slide:nth-child(2) .waiverToggle"},
    {"t": "Or type a plain question in the Ask box, like better defense, and it finds real available options.", "point": "#cards .slides > .slide:nth-child(2) .askRow"},
    {"t": "For ESPN teams, kickoff alerts tell your phone when a starter is out and his game is about to start. On iPhone, open My Scores from the Daraja icon on your Home Screen first.", "point": "#cards .slides > .slide:nth-child(2) .pushBox"},
-   "My Scores is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so the whole family keeps up without the fuss.",
    {"t": "That's the whole thing: one button to update, a swipe to browse, and Assistant Manager for everything else. Enjoy the season.", "point": "#update", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); }  }catch(e){}"}],
   lines:[
    {"t": "This is My Scores: one screen for every fantasy football team you follow, however many you've got.", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); }  }catch(e){}"},
@@ -2062,12 +2038,11 @@ const APPS = {
    {"t": "One big Update scores button gets every team's score right now, yours and whoever you're playing.", "point": "#update", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); }  }catch(e){}"},
    {"t": "Swipe your own card sideways to see every other matchup in the league, then the standings. It loops right back around.", "point": "#cards .slides", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); } __ffAt(2); }catch(e){}"},
    {"t": "Tap either team's score to open the whole roster: starters, then bench, with a colored dot for who's playing right now.", "point": "#cards .slides > .slide:nth-child(2) .roster:not([hidden])", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); } __ffOpen('roster'); }catch(e){}"},
-   {"t": "Tap a hurt player and you get the real news behind it, not just a one-letter tag.", "point": "#cards .slides > .slide:nth-child(2) .rrow.tappable"},
+   {"t": "Tap a hurt player and you get the real news behind it, not just a one-letter tag.", "point": "#cards .slides > .slide:nth-child(2) .roster:not([hidden]) .rrow.tappable"},
    {"t": "The Assistant Manager button is the team-management side: lineup suggestions, real waiver-wire replacements, and who's on bye this week and next.", "point": "#cards .slides > .slide:nth-child(2) .assistant .infoHead", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); } __ffOpen('am'); }catch(e){}"},
    {"t": "You can even type a plain question, like 'suggest a defensive replacement', and it goes and finds one.", "point": "#cards .slides > .slide:nth-child(2) .askRow"},
-   {"t": "Run the league? League manager tools keep track of who has paid, everyone's phone and email, one-tap group messages, and a weekly recap.", "point": "#mgrBtn", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); }  }catch(e){}"},
+   {"t": "Run the league? League tools keep track of who has paid, everyone's phone and email, one-tap group messages and a weekly recap. They work out the year-end payouts and write a year-end email. And they never move money.", "point": "#mgrBtn", "js": "try{ if(!window.__ffEx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__ffEx')>=0){ eval(d.go); return true; } return false; }); } else { __ffEx(); __ffAt(1); window.scrollTo(0,0); }  }catch(e){}"},
    {"t": "And when you just want the real games, See real NFL scores shows every game this week.", "point": "#nflBtn"},
-   "My Scores is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so the whole family keeps up without the fuss.",
    {"t": "It's free, it's yours, and it works for however many teams your whole family plays. Try it below."}],
   name:'My Scores', em:'🏈', sub:"all your fantasy football scores", fresh:true, cat:'off', off:'personal — Jerry’s own fantasy scoreboard, not for sale', price:'Free', testing:false, video:true,
   tag:"Every fantasy football team you follow, yours and your opponent’s, on one screen. Tap Update to see the newest scores. Works with ESPN, Sleeper and Fantrax.",
@@ -2093,7 +2068,6 @@ const APPS = {
    {t:"You do not need a website. Plenty of churches have none, and this works exactly the same. Church HQ is where your information lives.", js:"try{go('home');}catch(e){}"},
    {t:"It publishes through a free mailbox on your own Google account — a five minute setup, once, that belongs to you. No account with us, and the mailbox stays yours.", js:"try{go('publish');}catch(e){}"},
    {t:"And if the person who set it up ever leaves, the passphrase hands the whole thing to the next person in about a minute.", js:"try{go('publish');}catch(e){}"},
-   "Church HQ is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so your ministry spends less time on the phone.",
    {t:"It is free, for the church that would rather not phone anybody. Try it below.", js:"try{go('home');}catch(e){}"}]},
  /* ── CHURCH & NONPROFIT SHELF (renders as its own shelf on the store, and on the dedicated church page) ── */
  church: {
@@ -2195,7 +2169,6 @@ const APPS = {
     "Privacy: everything stays on this phone. There is no account, and nothing is sent unless you send the message yourself.",
     "Serve Board is free. A donation is optional.",
    "New in November: once somebody is in, there is a WhatsApp button beside the text one — and it is there even for a person with no phone number saved, because no number goes into the link.",
-    "Serve Board is AI-powered: when you want help, tap the sparkle button in the corner, and an AI suggests a fair rotation for the next four Sundays, so your ministry shares the load.",
     {"t": "And the question mark button at the top right of the Daraja bar has the tour and help, any time you need them.", "point": "#djDockToggle"}]} },
   train:[
    {"t": "This is the training for Serve Board: how to set it up and fill your first month.", "js": "try{ var o=document.getElementById('svOv'); if(o) o.remove(); window.scrollTo(0,0); }catch(e){}", "point": "header"},
@@ -2211,7 +2184,6 @@ const APPS = {
    {"t": "Step six: tap Add a Sunday for more weeks. Sundays that have passed fold away by themselves.", "js": "try{ window.scrollTo(0,0); }catch(e){}", "point": "button[onclick=\"addWeek()\"]"},
    {"t": "Step seven: tap Print for a clean paper copy for the bulletin board, without the buttons.", "point": "button[onclick=\"window.print()\"]"},
    {"t": "Start fresh clears every name off the board, after asking first. Your people and jobs are kept.", "point": "button[onclick=\"resetAll()\"]"},
-   "Serve Board is AI-powered: when you want help, tap the sparkle button in the corner, and an AI suggests a fair rotation for the next four Sundays, so your ministry shares the load.",
    {"t": "And the question mark button has help, a backup copy, and the tour, any time.", "point": "#djDockToggle"}],
   lines:[
    {"t": "This is Serve Board, the end of the Sunday-morning scramble.", "js": "try{ var o=document.getElementById('svOv'); if(o) o.remove(); window.scrollTo(0,0); }catch(e){}", "point": "header"},
@@ -2225,7 +2197,6 @@ const APPS = {
    {"t": "And when it is set, print it for the bulletin board, because some of your best volunteers do not do phones, and that is fine.", "js": "try{ var o=document.getElementById('svOv'); if(o) o.remove(); window.scrollTo(0,0); }catch(e){}", "point": "button[onclick=\"window.print()\"]"},
    "It lives on your phone, and keeps working without a signal. No account, nothing for your volunteers to sign up for, and no ads.",
    "New in November: the is-in box offers WhatsApp as well as a text message, so you can send somebody their Sunday in the chat they already use.",
-   "Serve Board is AI-powered: when you want help, tap the sparkle button in the corner, and an AI suggests a fair rotation for the next four Sundays, so your ministry shares the load.",
    "It is free, for every ministry team you have. Get it below."],
   name:'Serve Board', em:'🙋', sub:"who is serving this month", cat:'church', also:['work'],  price:'$19 one-time', testing:true, video:true,
   tag:"A month of volunteers on one page: who greets, who teaches, who brings the coffee. Everyone can see their own Sundays.",
@@ -2258,7 +2229,6 @@ const APPS = {
     "Privacy: your counts stay on this phone. There is no account, and nothing is sent anywhere unless you send the message yourself.",
     "The Shoebox Counter is free. A donation is optional.",
    "New in November: the still-needed message can go out on WhatsApp as well as by text or email — and WhatsApp is the only one of the three that reaches the whole church group at once.",
-    "Shoebox Counter is AI-powered: when you want help, tap the sparkle button in the corner, and an AI looks at what you are short of and suggests what to buy first, so your ministry stretches every dollar.",
     {"t": "And the question mark button at the top right of the Daraja bar has the tour and help, any time you need them.", "point": "#djDockToggle"}]} },
   train:[
    {"t": "This is the training for the Shoebox Counter: how to set up a drive and count what comes in.", "js": "try{ if(!document.getElementById('vidNoTip')){ var st=document.createElement('style'); st.id='vidNoTip'; st.textContent='#djTip{display:none !important}'; document.head.appendChild(st); } }catch(e){} try{ qaClose(); }catch(e){} try{ if(document.getElementById('sheet').classList.contains('show')) closeSheet(); }catch(e){} try{ var p=document.getElementById('occPreview'); if(p) p.classList.remove('show'); window.scrollTo(0,0); }catch(e){}", "point": "header h1"},
@@ -2273,7 +2243,6 @@ const APPS = {
    {"t": "Step seven: before Sunday, tap Send the group what we still need. The message is written for you. Change any words, then tap Text it, Email it, or Copy.", "js": "try{ if(!document.getElementById('vidNoTip')){ var st=document.createElement('style'); st.id='vidNoTip'; st.textContent='#djTip{display:none !important}'; document.head.appendChild(st); } }catch(e){} try{ window.scrollTo(0,0); }catch(e){}", "point": "#occShareBtn"},
    {"t": "Tap What is not allowed any more to check the banned list before you ask. Soap and toothpaste are on it now.", "point": ".occNo"},
    {"t": "Next year, tap start a new drive at the bottom. Every count goes back to zero, and your item list stays.", "point": ".foot button"},
-   "Shoebox Counter is AI-powered: when you want help, tap the sparkle button in the corner, and an AI looks at what you are short of and suggests what to buy first, so your ministry stretches every dollar.",
    {"t": "And the question mark button has help, a backup copy, and the tour, any time.", "point": "#djDockToggle"}],
   lines:[
    {"t": "This is the Shoebox Counter, built for shoebox season, and just as good for a food drive or a coat drive.", "js": "try{ if(!document.getElementById('vidNoTip')){ var st=document.createElement('style'); st.id='vidNoTip'; st.textContent='#djTip{display:none !important}'; document.head.appendChild(st); } }catch(e){} try{ qaClose(); }catch(e){} try{ if(document.getElementById('sheet').classList.contains('show')) closeSheet(); }catch(e){} try{ var p=document.getElementById('occPreview'); if(p) p.classList.remove('show'); window.scrollTo(0,0); }catch(e){}", "point": "header h1"},
@@ -2288,7 +2257,6 @@ const APPS = {
    {"t": "It even adds up the shipping donation for your goal, and counts the days to drop-off week.", "js": "try{ if(!document.getElementById('vidNoTip')){ var st=document.createElement('style'); st.id='vidNoTip'; st.textContent='#djTip{display:none !important}'; document.head.appendChild(st); } }catch(e){} try{ var p=document.getElementById('occPreview'); if(p) p.classList.remove('show'); }catch(e){}", "point": ".occFactRow"},
    "Your counts stay on this phone. No account, nothing to sign up for, and it keeps working without a signal in the church basement.",
    "New in November: the row under the message reads Text it, WhatsApp, Email it, Copy. Tap WhatsApp and pick the group.",
-   "Shoebox Counter is AI-powered: when you want help, tap the sparkle button in the corner, and an AI looks at what you are short of and suggests what to buy first, so your ministry stretches every dollar.",
    "It is free, for every drive you will ever run. Get it below."],
   name:'Shoebox Counter', em:'📦', sub:'how many full boxes can we pack?', cat:'off', off: 'on hold, Jerry 23 Nov 2026 (was on the church shelf)', showName:'Shoebox Counter', price:'$19 one-time', testing:true, video:true,
   tag:'Count what’s been donated and it tells you how many complete boxes or kits you can make right now, and what to ask for on Sunday. Works for food and coat drives too.',
@@ -2372,7 +2340,6 @@ const APPS = {
     "For the league director: you fill in the teams, games, practices, and gym once, in one short block of the app's file. After each game day, you update the wins and losses.",
     "Nothing is collected from families. There are no accounts, no group texts, and no ads to your parents. The schedule still reads without a connection.",
     "GameDay is free, for every season of your league.",
-    "GameDay is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen in plain words, so busy families find answers fast and your ministry fields fewer calls.",
     {"t": "And the round question mark button has text size, the tour, and help, any time.", "point": "#djDockToggle"}]} },
   train:[
    "Here is how families and the league director use GameDay, one step at a time.",
@@ -2384,7 +2351,6 @@ const APPS = {
    {"t": "Step six: the gym card has the address, which door to use, and what to bring.", "point": "#main h2:nth-of-type(4) + .card"},
    {"t": "Need bigger words? Tap the round question mark button, then Text size.", "point": "#djDockToggle"},
    "For the league director: fill in the teams, games, practices, and gym once, in one short block of the app's file. After each game day, update the wins and losses.",
-   "GameDay is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen in plain words, so busy families find answers fast and your ministry fields fewer calls.",
    "To cancel games, type one line in the alert spot of that block. Once the page is updated, the red banner appears for every family who opens it. Clear the line, and the banner is gone."],
   lines:[
    "This is GameDay, for the church basketball league, and every gym ministry like it.",
@@ -2398,7 +2364,6 @@ const APPS = {
    "Open it before you drive. If there is no red banner, you are playing. That one banner replaces the whole phone tree, forty calls nobody has to make.",
    "The league director sets it up once at the start of the season, and updates the scores after each game day.",
    {"t": "Families never sign up and never type anything. No accounts, no group texts, and no ads to your parents.", "js": "try{ var b=document.getElementById('banner'); if(b && b.getAttribute('data-djx')){ b.textContent=''; b.classList.remove('show'); b.removeAttribute('data-djx'); } }catch(e){}"},
-   "GameDay is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen in plain words, so busy families find answers fast and your ministry fields fewer calls.",
    "It is free, for every season. Get it below."],
   name:'GameDay', em:'🏀', sub:"the church league schedule", cat:'church', price:'$29 one-time', video:true,
   tag:"Every team’s games, times and gym on one page that parents can open. No more phone calls to ask when the game is.",
@@ -2429,7 +2394,6 @@ const APPS = {
     "When you change something, like a new plumber or a new alarm company, open the app, fix the line, and print it again.",
     "Privacy: everything stays only on this phone. There is no account, and nothing is sent to anyone.",
     "The Key, church edition is free. A donation is optional.",
-    "The Key is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI suggests what churches often forget to write down, without ever seeing your notes, so your ministry never hangs on one memory.",
     {"t": "And the question mark button at the top right of the Daraja bar has the tour and help, any time you need them.", "point": "#djDockToggle"}]} },
   train:[
    {"t": "This is the training for The Key, church edition: how to fill it in, print it, and keep it current.", "js": "try{ window.scrollTo(0,0); }catch(e){}", "point": "#top"},
@@ -2443,7 +2407,6 @@ const APPS = {
    {"t": "Step eight: watch the bar at the top. It counts the sections you have started, and a gold started mark appears beside each one. There is no Save button. It saves as you type.", "js": "try{ window.scrollTo(0,0); }catch(e){}", "point": "#djKeyMeter"},
    {"t": "Step nine: tap Print my Key. Your phone's print screen opens. Pick a printer, or save it as a PDF. Print two copies.", "point": "button[onclick=\"printKey()\"]"},
    {"t": "Start over empties all five boxes, after asking first. Only tap it if you really mean it.", "point": "button[onclick=\"clearAll()\"]"},
-   "The Key is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI suggests what churches often forget to write down, without ever seeing your notes, so your ministry never hangs on one memory.",
    {"t": "Step ten: once a year, open the app, change what has changed, and print it again. The question mark button has help, a backup copy, and the tour, any time.", "point": "#djDockToggle"}],
   lines:[
    {"t": "This is The Key, church edition: the page you hope you never need, and one day really will.", "js": "try{ window.scrollTo(0,0); }catch(e){}", "point": "#top"},
@@ -2457,7 +2420,6 @@ const APPS = {
    {"t": "There is no Save button. Every word saves on this phone as you type, and this bar fills up as you go.", "js": "try{ window.scrollTo(0,0); }catch(e){}", "point": "#djKeyMeter"},
    {"t": "Then tap Print my Key. One clean page with today's date. Print two: one for the office cabinet, and one for the person you trust most.", "point": "button[onclick=\"printKey()\"]"},
    {"t": "It lives only on your own phone. Nothing is sent anywhere, there is no account to make, and it keeps working without a signal.", "point": ".safety"},
-   "The Key is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI suggests what churches often forget to write down, without ever seeing your notes, so your ministry never hangs on one memory.",
    "It is free, and the building stops depending on any one memory. Get it below."],
   name:'The Key · Church Edition', em:'🔑', sub:"where everything in the church building is", cat:'church', price:'$19 one-time', video:true,
   tag:"Write down the water shut-off, the alarm, who has keys and who to call. Print it on one page for the next person who looks after the building.",
@@ -2490,7 +2452,6 @@ const APPS = {
     "No account is needed, and donor names stay on your own device. It works without a connection, too.",
     "One honest note, printed right in the app: this is not tax advice. When in doubt, ask your accountant.",
     "Receipt Maker is free. A donation is optional.",
-    "Receipt Maker is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI writes a warm thank-you note for the gift on screen, so your ministry thanks every giver well.",
     {"t": "And the round question mark button has the tour and help, any time.", "point": "#djDockToggle"}]} },
   train:[
    "Here is how to set up Receipt Maker and make your first letters. Everything happens on one page, from top to bottom.",
@@ -2502,7 +2463,6 @@ const APPS = {
    {"t": "Step four: check the two tick boxes. Leave No goods or services ticked unless donors got something back, like a dinner. Tick We are a church if you are one.", "point": "#noGoods", "js": "try{ if(document.getElementById('pasteWrap').style.display!=='none') togglePaste(); }catch(e){}"},
    {"t": "Step five: tap Make the letters. You get one letter for each gift, and a note naming any row it skipped, and why.", "point": "button[onclick=\"makeLetters()\"]"},
    "Step six: tap any letter to add a personal line. Then tap Print them all, and each letter prints on its own page, ready to sign.",
-   "Receipt Maker is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI writes a warm thank-you note for the gift on screen, so your ministry thanks every giver well.",
    {"t": "Your organization and gift rows stay saved on this device, and the letters are made fresh with one tap. To clear everything, use Start fresh at the very bottom.", "point": "footer"}],
   name:'Receipt Maker', em:'💌', sub:"thank-you letters for donors", cat:'church', also:['work'],  price:'$19 one-time', testing:true, video:true,
   tag:"For a small charity or church. Type in each gift, and it writes the year-end letter every donor needs for their taxes.",
@@ -2512,7 +2472,6 @@ const APPS = {
    {t:"Donors need proper acknowledgment letters, with the exact IRS language, or their deduction is at risk — and your credibility with it.", point:"#noGoods"},
    {t:"Paste your donor list. Receipt Maker builds a proper letter for each one — right language, right layout, one page each.", point:"#pasteBtn"},
    {t:"Print the whole stack, sign, stamp, done. January in ten minutes instead of a lost weekend.", point:"#giftRows"},
-   "Receipt Maker is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI writes a warm thank-you note for the gift on screen, so your ministry thanks every giver well.",
    {t:"It is free. Your treasurer will hug you. Get it below.", js:"try{window.scrollTo(0,0);}catch(e){}", point:"#orgName"}]},
  circle: {
   name:'My Circle', em:'👪', sub:'what your AI knows about you', cat:'home', price:'$9', testing:true, fresh:true, video:true,
@@ -2633,7 +2592,6 @@ const APPS = {
     "Your first two minutes: tap Say hello, give it a name, pick a voice, and tell it your name. You can stop there; it keeps everything.",
     {"t": "Privacy: everything you tell Rafiki stays on this phone. No account, no password, and nothing you tell it is sent anywhere. Only the weather uses the internet, and only if you say yes.", "point": "#hello .v", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('hello'); window.scrollTo(0,0); }catch(e){}"},
     "Rafiki is free. A donation is optional.",
-    "Rafiki is AI-powered: when you want more than a chat, tap the sparkle button in the corner to ask Rafiki something bigger, and a real AI answers like a kind friend, so your day feels less alone.",
     {"t": "And the question mark button at the top right of the Daraja bar has the tour, bigger text and help, any time.", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('menu'); window.scrollTo(0,0); }catch(e){}"}]} },
   train:[
    {"t": "Here is how to get started with Rafiki. It takes about five minutes, and you can stop whenever you like.", "point": "#hello button[onclick=\"begin()\"]", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('hello'); window.scrollTo(0,0); }catch(e){}"},
@@ -2648,7 +2606,6 @@ const APPS = {
    {"t": "Tap Read me my list to hear what is waiting. Each thing has a done button. Tap it when you have finished.", "point": "#rfxList", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('list'); window.scrollTo(0,0); }catch(e){}"},
    {"t": "To add something, tap Put something on my list, or just say it in your own words, like remind me to call Aaron on Sunday.", "point": "#rfxGot", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('remember'); window.scrollTo(0,0); }catch(e){}"},
    {"t": "Along the top: voice changes the voice, the speaker turns talking off and on, Aa makes the words bigger, and the brush starts over. It always asks first.", "point": "header .pills", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('menu'); window.scrollTo(0,0); }catch(e){}"},
-   "Rafiki is AI-powered: when you want more than a chat, tap the sparkle button in the corner to ask Rafiki something bigger, and a real AI answers like a kind friend, so your day feels less alone.",
    {"t": "You will know it is working when you come back tomorrow and it greets you by name. The question mark button has the tour and help any time.", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('menu'); window.scrollTo(0,0); }catch(e){}"}],
   lines:[
    {"t": "This is Rafiki, and it is not a to-do list. It is company.", "point": "#hello button[onclick=\"begin()\"]", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('hello'); window.scrollTo(0,0); }catch(e){}"},
@@ -2661,7 +2618,6 @@ const APPS = {
    {"t": "Ask for a joke and you get a good clean one. Tell it you feel low, and it stays with you, and offers a real person to talk to.", "point": "#rfxJoke", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('joke'); window.scrollTo(0,0); }catch(e){}"},
    {"t": "Everything you tell it stays on your own phone. No account, nothing you tell it sent anywhere, nobody reading it. That is not a footnote. For a lot of people it is the whole reason they will answer honestly.", "point": "#hello .v", "js": "try{ if(!window.__rfx){ (window.DJ_TOUR&&DJ_TOUR.demo||[]).some(function(d){ if(d.go && d.go.indexOf('window.__rfx = function')===0){ eval(d.go); return true; } return false; }); } window.__rfx && __rfx('hello'); window.scrollTo(0,0); }catch(e){}"},
    "It is free, which is rather less than one afternoon of company usually costs.",
-   "Rafiki is AI-powered: when you want more than a chat, tap the sparkle button in the corner to ask Rafiki something bigger, and a real AI answers like a kind friend, so your day feels less alone.",
    "If you know somebody who lives alone, this is the one to show them. Try it below."],
   name:'Rafiki', em:'💛', sub:'a friend who knows your family', cat:'off', off: 'on hold, Jerry 23 Nov 2026 (was on the later shelf)', price:'$19 one-time', testing:true, fresh:true, video:true,
   tag:'For anybody who lives alone — a friend that learns your family, remembers what you tell it, and speaks first. Why not just ChatGPT? Rafiki says good morning by name, and nothing you tell it leaves your phone.',
@@ -2759,7 +2715,6 @@ const APPS = {
     {"t": "Money out: rent, KPLC tokens, transport. Paste the M-Pesa message and it fills in by itself.", "js": "try{closeSheet();}catch(e){} try{go('money','out');window.scrollTo(0,0);}catch(e){}", "point": "#oMsg"},
     {"t": "Bills: rent, wages and internet each month. Paying a bill also records it as money out.", "js": "try{closeSheet();}catch(e){} try{go('money','bills');window.scrollTo(0,0);}catch(e){}", "point": "#billList"},
     {"t": "The report writes itself: sales, profit, money out, the cash count, deni, low stock and offers. Copy it to WhatsApp.", "js": "try{closeSheet();}catch(e){} try{go('money','report');window.scrollTo(0,0);}catch(e){}", "point": "#repText"},
-    "Duka is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so less time goes on the books and more on your work.",
     "Duka is free. A donation is optional.",
    {"t": "That is Duka: sell, keep stock, count the cash, remember who owes, and bring customers back. Asante for watching.", "js": "try{closeSheet();}catch(e){} try{go('today');window.scrollTo(0,0);}catch(e){}"}
   ]} },
@@ -2779,7 +2734,6 @@ const APPS = {
     {"t": "Offers: write one message, and send it to the right customers, with their name in it. Only people who said yes get offers.", "js": "try{closeSheet();}catch(e){} try{go('offers');window.scrollTo(0,0);}catch(e){}", "point": "#offerNew"},
     {"t": "Every evening, count the cash. Duka tells you if the drawer is short.", "js": "try{closeSheet();}catch(e){} try{go('money','cash');window.scrollTo(0,0);}catch(e){}", "point": "#countCard"},
     {"t": "Money out, bills and the M-Pesa paste keep every shilling recorded.", "js": "try{closeSheet();}catch(e){} try{go('money','out');window.scrollTo(0,0);}catch(e){}", "point": "#oMsg"},
-    "Duka is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so less time goes on the books and more on your work.",
     "Duka is free. If it helps your shop, a gift to Loving InDeed is welcome, and never required.",
    {"t": "And the weekly report writes itself. Copy it to WhatsApp. That's Duka.", "js": "try{closeSheet();}catch(e){} try{go('money','report');window.scrollTo(0,0);}catch(e){}", "point": "#repText"}
   ],
@@ -2805,7 +2759,6 @@ const APPS = {
     {"t": "Every evening: Money, Cash, count the cash. If it is short, check today's sales and money out.", "js": "try{closeSheet();}catch(e){} try{go('money','cash');window.scrollTo(0,0);}catch(e){}", "point": "#cSaveBtn"},
     {"t": "Every Friday: Money, Report, Copy for WhatsApp.", "js": "try{closeSheet();}catch(e){} try{go('money','report');window.scrollTo(0,0);}catch(e){}", "point": "#repCopy"},
     {"t": "Once a week: Money, Settings, Download backup, and send it to yourself. Everything lives on this phone.", "js": "try{closeSheet();}catch(e){} try{go('money','settings');window.scrollTo(0,0);}catch(e){}", "point": "#bkDown"},
-    "Duka is AI-powered too: when you want help, tap the sparkle button in the corner, and an AI explains the screen and the next thing to do, so less time goes on the books and more on your work.",
     {"t": "That is the whole routine. Karibu to Duka.", "js": "try{closeSheet();}catch(e){} try{go('today');window.scrollTo(0,0);}catch(e){}"}
   ]
  },

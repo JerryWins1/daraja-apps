@@ -108,7 +108,7 @@
 <meta name="description" content="A life-mapping interview — talk your way to what matters — Daraja Studio. Works on any phone, nothing to sign up for.">
 </head>
 <body>
-<div id="dsSplash" style="position:fixed;inset:0;z-index:9999;background:#f6f1e7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .45s;color:#2b2620;font-family:-apple-system,sans-serif"><div style="font-size:62px">🧭</div><div style="font-size:28px;font-weight:800">Compass</div><div style="font-size:13px;color:#8a8272;font-weight:700">v1.15 · 2026-12-03</div><div style="font-size:11px;color:#b8ab94;font-weight:700">daraja studio</div></div><script>setTimeout(function(){var s=document.getElementById("dsSplash");if(s){s.style.opacity="0";setTimeout(function(){s.remove();},500);}},1300);</script>
+<div id="dsSplash" style="position:fixed;inset:0;z-index:9999;background:#f6f1e7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .45s;color:#2b2620;font-family:-apple-system,sans-serif"><div style="font-size:62px">🧭</div><div style="font-size:28px;font-weight:800">Compass</div><div style="font-size:13px;color:#8a8272;font-weight:700">v1.17 · 2026-12-20</div><div style="font-size:11px;color:#b8ab94;font-weight:700">daraja studio</div></div><script>setTimeout(function(){var s=document.getElementById("dsSplash");if(s){s.style.opacity="0";setTimeout(function(){s.remove();},500);}},1300);</script>
 
 <header><h1>🧭 Daraja Compass <small>your life, mapped by you</small></h1><button onclick="window.print()" style="font:inherit;font-size:13px;font-weight:700;border:1px solid var(--lineS);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer" aria-label="Print" title="Print">🖨</button><button type="button" id="cpWhereBtn" onclick="openWhere()" style="font:inherit;font-size:17px;border:1px solid var(--lineS);background:var(--surface);color:var(--ink);border-radius:10px;min-width:44px;min-height:44px;padding:6px 10px;margin-left:6px;cursor:pointer" aria-label="Where you are — change" title="Where you are — change">📍</button></header>
 <div id="cpIntro" style="max-width:640px;margin:0 auto;padding:12px 14px 0">
@@ -177,7 +177,18 @@ function place(){ try{ const p=localStorage.getItem(PLACE_KEY); return /^(ke|us|
 function isKE(){ const p=place(); return !p || p==='ke'; }   /* not answered yet (only during the tour): Kenya, where the testers are */
 const PLACE_NAME={ke:'Kenya',us:'USA',other:'Somewhere else'};
 let whereOpen=false;
+/* 20 Dec (Jerry: "fix the Kenya-for-everyone videos"). The store videos each called
+   setPlace('ke') on every line — 52 of them — so watching one picked a country for the viewer.
+   They only did it to get past this card: render() returns the "Where are you?" card and nothing
+   else while no country is chosen, so a video driving the app painted every screen underneath it.
+   Measured first: no video ever shows money, because they open questions 1, 3, 9 and 15 and the
+   money one is 8, so no viewer was ever actually shown shillings — the setPlace calls bought
+   nothing on screen and cost the viewer a country they never chose.
+   Nothing driving this app from outside should meet the card at all. Embedded in a frame — the
+   store's player, the Test Desk, "try it right here" — the question is never asked, and the 📍
+   button at the top still changes it. The app asks only when someone has it open on their own. */
 function needPlace(){ if(place()) return false; if(document.getElementById('djTour')) return false;
+ try{ if(window.top!==window.self) return false; }catch(e){ return false; }
  try{ if(localStorage.getItem('dj_tour_compass')) return true; }catch(e){} return !!window.__cpGateOK; }
 /* the kept tour example (Amina) shows her money in the person's own money */
 const EXM=[['Saving KES 1,000 every week','Saving $25 every week'],['KES 40,000','$4,000'],['KES 30,000','$3,000'],['KES 20,000','$2,000'],['First shillings earned','First dollars earned']];
@@ -316,7 +327,20 @@ window.dictate=()=>{ const R=window.SpeechRecognition||window.webkitSpeechRecogn
  if(!R){ cpNote('Voice typing is not available in this browser. Tap the box and use the 🎤 on your keyboard instead — or open this page in Safari.'); return; }
  if(window.__cpStop){ window.__cpStop(); return; }
  cpNoteClear();
- let base=(el.value||'').trim(), r=null, hush=null, stop=0, heard=0, bad='';
+ /* 17 Dec. Jerry, Chrome on his Mac, question 4: the repeats were BACK —
+      "I'm gonna go I'm gonna go Charlie I'm gonna go Charlie who ..."
+    v1.13 cured appending WITHIN a session, but the restart loop it added recreated the symptom
+    ACROSS sessions, and that is the half he was hitting. Chrome ends a session at every pause and
+    this code then read the box back into `base`. A phrase still being spoken is in that box as an
+    INTERIM result, which Chrome has not committed to — it throws it away and recognises the same
+    words again in the next session, a little longer. So the un-finalised phrase was banked as if
+    it were typed, and the re-recognised one was added after it, every pause:
+      "I'm gonna go" -> + "I'm gonna go Charlie" -> + "I'm gonna go Charlie who"
+    which is his box exactly. Only FINAL results cross a session boundary now. `base` is the text
+    that was in the box before he tapped and never changes; `locked` is what the engine has
+    committed to; interim words are shown but never banked. */
+ const join=(...xs)=>xs.map(x=>String(x||'').trim()).filter(Boolean).join(' ');
+ let base=(el.value||'').trim(), r=null, hush=null, stop=0, heard=0, bad='', locked='', sessFin='';
  const keep=()=>{ try{ const q=Q[db.qi]; if(q){ db.a[q.k]=(el.value||'').trim(); save(); } }catch(e){} };
  const done=()=>{ clearTimeout(hush); window.__cpStop=null; mic.textContent='🎤';
   mic.style.background='var(--s2)'; keep();
@@ -331,11 +355,16 @@ window.dictate=()=>{ const R=window.SpeechRecognition||window.webkitSpeechRecogn
  const quiet=()=>{ clearTimeout(hush); hush=setTimeout(()=>{ stop=1; try{ r&&r.stop(); }catch(e){} },4000); };
  window.__cpStop=()=>{ stop=1; clearTimeout(hush); try{ r&&r.stop(); }catch(e){} };
  const go=()=>{ r=new R(); r.lang='en-US'; r.interimResults=true; r.continuous=true;
-  r.onresult=e=>{ let t=''; for(let i=0;i<e.results.length;i++) t+=e.results[i][0].transcript;
-   if(t.trim()){ heard=1; cpNoteClear(); }
-   el.value=(base?base+' ':'')+t; keep(); quiet(); };
+  r.onresult=e=>{ let fin='', int='';
+   for(let i=0;i<e.results.length;i++){ const seg=e.results[i][0].transcript;
+    if(e.results[i].isFinal) fin+=' '+seg; else int+=' '+seg; }
+   sessFin=fin;
+   if(join(fin,int)){ heard=1; cpNoteClear(); }
+   el.value=join(base,locked,fin,int); keep(); quiet(); };
   r.onerror=e=>{ const k=e&&e.error; if(k!=='no-speech'&&k!=='aborted'){ bad=k||'error'; stop=1; } };
-  r.onend=()=>{ if(stop){ done(); return; } base=(el.value||'').trim(); try{ go(); }catch(err){ done(); } };
+  r.onend=()=>{ if(stop){ done(); return; }
+   locked=join(locked,sessFin); sessFin='';   /* only what the engine committed to crosses over */
+   try{ go(); }catch(err){ done(); } };
   try{ r.start(); }catch(e){ bad='start'; stop=1;
    cpNote('Voice typing could not start in this browser. Tap the box and use the 🎤 on your keyboard instead.'); done(); } };
  mic.textContent='👂'; mic.style.background='var(--gold-soft)'; quiet(); go(); };
@@ -832,7 +861,7 @@ setTimeout(()=>{ window.__cpGateOK=true; if(needPlace()) render(); },2600);
 }catch(e){} })();
 </script>
 
-<p class="foot" style="text-align:center;font-size:13px;opacity:.7;padding:18px 12px 26px;font-family:-apple-system,system-ui,sans-serif">Daraja Compass v1.15 · 2026-12-03 · Daraja Studio</p>
+<p class="foot" style="text-align:center;font-size:13px;opacity:.7;padding:18px 12px 26px;font-family:-apple-system,system-ui,sans-serif">Daraja Compass v1.17 · 2026-12-20 · Daraja Studio</p>
 <script id="dj-stamp-v2">
 /* One version, shown twice. Apps carried a splash stamp (which ship.py bumped) and a footer stamp
    (which it could not see, because of tags inside). Testers read the footer, so the footer is now
