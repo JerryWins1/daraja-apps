@@ -168,6 +168,8 @@ async function loadApp(){
   try{
     say('pubMsg','Loading…',1);
     const d=await gh(); SHA=d.sha; SRC=b64d(d.content);
+    /* events already removed on this page stay removed after a second Load */
+    removedEvents.forEach(raw=>{ SRC=SRC.split(raw+',\n').join('').split(raw+',').join('').split(raw).join(''); });
     parseArr('MESSAGES'); const ev=parseArr('EVENTS');
     renderEvents(ev[1]);
     say('pubMsg','✓ Loaded. Add things above, then Publish.',1);
@@ -196,14 +198,14 @@ function extras(){ const out=[]; let cur=null;
 function addSermon(){
   const id=ytId($('yt').value); if(!id){ say('serMsg','That YouTube link doesn\'t look right.'); return; }
   if(!$('date').value||!$('title').value||!$('who').value){ say('serMsg','Date, title and speaker are needed.'); return; }
-  pendingSermons.push(` {id:"${id}",date:"${$('date').value}",series:"${($('series').value||'Standalone').replace(/"/g,'')}",title:"${$('title').value.replace(/"/g,'')}",ref:"${$('ref').value.replace(/"/g,'')}",who:"${$('who').value.replace(/"/g,'')}"${extras()}},`);
+  pendingSermons.push(` {id:"${id}",date:"${$('date').value}",series:"${($('series').value||'Standalone').replace(/[\\"\r\n]+/g,' ')}",title:"${$('title').value.replace(/[\\"\r\n]+/g,' ')}",ref:"${$('ref').value.replace(/[\\"\r\n]+/g,' ')}",who:"${$('who').value.replace(/[\\"\r\n]+/g,' ')}"${extras()}},`);
   say('serMsg','✓ Queued: '+$('title').value+' — now tap Publish below.',1);
   ['yt','title','ref','outline','verses'].forEach(k=>$(k).value='');
 }
 
 function addEvent(){
   if(!$('evD').value||!$('evTitle').value){ say('evMsg','Date and event name are needed.'); return; }
-  pendingEvents.push(` {d:"${$('evD').value}",t:"${$('evT').value.replace(/"/g,'')}",title:"${$('evTitle').value.replace(/"/g,'')}",sub:"${$('evSub').value.replace(/"/g,'')}",cat:"${$('evCat').value}",url:"https://immanuelhome.org/events"},`);
+  pendingEvents.push(` {d:"${$('evD').value}",t:"${$('evT').value.replace(/[\\"\r\n]+/g,' ')}",title:"${$('evTitle').value.replace(/[\\"\r\n]+/g,' ')}",sub:"${$('evSub').value.replace(/[\\"\r\n]+/g,' ')}",cat:"${$('evCat').value}",url:"https://immanuelhome.org/events"},`);
   say('evMsg','✓ Queued: '+$('evTitle').value+' — now tap Publish below.',1);
   ['evT','evTitle','evSub'].forEach(k=>$(k).value='');
 }
@@ -214,10 +216,12 @@ async function publish(){
   try{
     say('pubMsg','Publishing…',1);
     if(pendingSermons.length){
-      SRC=SRC.replace('const MESSAGES = [\n','const MESSAGES = [\n'+pendingSermons.join('\n')+'\n');
+      const addM='const MESSAGES = [\n'+pendingSermons.join('\n')+'\n';
+      SRC=SRC.replace('const MESSAGES = [\n',()=>addM);  /* a function, so $' $& $$ in a title are text, not patterns */
     }
     if(pendingEvents.length){
-      SRC=SRC.replace('const EVENTS = [\n','const EVENTS = [\n'+pendingEvents.join('\n')+'\n');
+      const addE='const EVENTS = [\n'+pendingEvents.join('\n')+'\n';
+      SRC=SRC.replace('const EVENTS = [\n',()=>addE);
     }
     await gh('PUT',{message:'weekly update',content:b64e(SRC),sha:SHA});
     pendingSermons=[]; pendingEvents=[]; removedEvents=[];
