@@ -2347,7 +2347,12 @@ function csvRows(t){
 function anyDate(s){
   s = String(s || '').trim(); var m;
   if((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]);
-  if((m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/))){ var y = +m[3]; if(y < 100) y += 2000; return y + '-' + pad(+m[1]) + '-' + pad(+m[2]); }
+  if((m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/))){ var y = +m[3]; if(y < 100) y += 2000;
+    /* Kenya writes day/month/year; the US month/day/year. A "month" over 12 can only be the day, so swap rather than save a date no report will find. */
+    var mo = KE ? +m[2] : +m[1], dy = KE ? +m[1] : +m[2];
+    if(mo > 12 && dy <= 12){ var sw = mo; mo = dy; dy = sw; }
+    if(mo < 1 || mo > 12 || dy < 1 || dy > 31) return '';
+    return y + '-' + pad(mo) + '-' + pad(dy); }
   var d = new Date(s); return isNaN(d) ? '' : ymd(d);
 }
 function parseImport(text){
@@ -2640,7 +2645,8 @@ function parseRows(text){
     /* a name line: words, no price */
     if(/[A-Za-z]{2}/.test(l) && !MONEY.test(l)) name = l.replace(/\s{2,}/g, ' '); else name = '';
   }
-  if(!out.total && out.sub) out.total = r2(out.sub + out.tax);
+  /* Kenya: the prices on a slip already include VAT, so the TOTAL line is what was paid — the VAT is not added on top. */
+  if(!out.total && out.sub) out.total = KE ? out.sub : r2(out.sub + out.tax);
   return out;
 }
 function parseReceipt(text){
@@ -2658,10 +2664,11 @@ function parseReceipt(text){
   for(var A = 0; A < vals.length && !(tot && tax); A++) for(var B = A + 1; B < vals.length; B++) for(var C = B + 1; C < vals.length; C++){
     if(Math.abs(r2(vals[B] + vals[C]) - vals[A]) < 0.011 && vals[C] < vals[B] * 0.2){ if(!tot || tot === vals[B]) tot = vals[A]; if(!tax) tax = vals[C]; A = vals.length; break; } }
   if(tot) items = items.filter(function(x){ var sub = r2(tot - tax); return !(Math.abs(x.amount - tot) < 0.011 || Math.abs(x.amount - tax) < 0.011 && tax || Math.abs(x.amount - sub) < 0.011 && items.length > 1); });
+  var vatIn = 0; if(KE){ vatIn = tax; tax = 0; }   /* Kenya: VAT is inside the prices; it is not extra money on top of them */
   var gap = tot ? r2(tot - tax - items.reduce(function(x, y){ return x + y.amount; }, 0)) : 0;
   /* still short of what the slip says was paid: show the difference as its own line to fix, rather than a wrong total */
   if(gap > 0.009 && items.length) items.push({ name:'❓ A line I couldn’t read — check the receipt', amount:gap });
-  return { vendor:a.vendor, date:a.date, tax:tax, total:tot, items:items };
+  return { vendor:a.vendor, date:a.date, tax:tax, vatIncluded:vatIn, total:tot, items:items };
 }
 function parseReceiptLines(text){
   var out = { vendor:'', date:'', tax:0, total:0, items:[] }, t = String(text || '');
