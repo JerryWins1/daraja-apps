@@ -327,9 +327,13 @@ or a screenshot, say so plainly, explain the real risk without drama, and walk h
 Outbound network is heavily restricted. Blocked: every ESPN and Yahoo host; `api.jolpi.ca` (Pit
 Wall's calendar); and `script.google.com`, where every mailbox lives. So:
 
-- **Pit Wall's two videos cannot pass `shop/checkvideos.js` from a cloud chat, ever:** the app sits
-  on "Loading the 2026 calendar…", so `pitwall-overview` steps 3 and 6 and `pitwall-firsttime` steps
-  10, 14 and 15 fail. That is the container, not the app. Treat those five as expected failures.
+- **Pit Wall's videos cannot pass `shop/checkvideos.js` from a cloud chat, ever:** the app sits on
+  "Loading the 2026 calendar…", so every step that points at something the calendar builds —
+  `.weekend`, `#view .tablewrap`, `.aiBtn`, the Test drive button — finds nothing. That is the
+  container, not the app; on a phone they all resolve. Treat them as expected failures, and do not
+  go hunting. (This used to name the exact steps — "overview 3 and 6, firsttime 10, 14 and 15" —
+  which went stale the moment a line was added to a script. Judge it by the selector, not the
+  number: if the failing selector is one the calendar builds, it is this.)
 - **The two script CDNs are blocked, so an on-phone reader cannot be tested here.**
 Measured 29 November: `cdnjs.cloudflare.com` and `cdn.jsdelivr.net` both refuse the
 connection outright. That is where pdf.js and Tesseract are fetched from, so any app

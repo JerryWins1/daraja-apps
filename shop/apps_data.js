@@ -1891,6 +1891,7 @@ const APPS = {
    {"t": "Step five: the mailbox. Open Mailbox in Setup and follow its five short steps, or the mailbox setup page that walks you through them. Paste the link and tap Connect. That one link is what you text the group. Their phones connect on their own.", "js": "try{ go('setup'); }catch(e){}"},
    {"t": "Step six: race weekend. On Home, each player taps two drivers before the deadline, or plays a wild card. Anyone late gets auto-drafted. Results arrive by themselves after the race.", "js": "try{go('home')}catch(e){}", "point": "nav.tabs button[data-tab='home']"},
    {"t": "Step seven: if something needs fixing, the commissioner can enter picks for anyone from Home, add a missed weekend under Backfill picks in Setup, or adjust a score from that race's breakdown in Standings. Every change shows its work.", "point": "nav.tabs button[data-tab='standings']", "js": "try{ go('standings'); }catch(e){}"},
+   {"t": "Pit Wall is AI-powered too. On Usage, tap Copy a briefing for my AI, then paste it into Claude or ChatGPT and it works out which drivers to save for which races. Nothing leaves the app until you paste it.", "js": "try{go('usage')}catch(e){}", "point": ".aiBtn"},
    "You'll know it's set up right when Home shows the next race, your drivers, and the deadline, and the Standings match the last post your commissioner made by hand."],
   lines:[
    {"t": "This is Pit Wall, for the friend group that has run its own fantasy racing league by group text for years.", "js": "try{ go('home'); }catch(e){}"},
@@ -1907,6 +1908,7 @@ const APPS = {
    {"t": "And it bends to your rules. The commissioner sets the players, drivers, drives, wild cards, deadline and every point value, and can fix picks or points for anyone.", "point": "nav.tabs button[data-tab='setup']", "js": "try{ go('setup'); }catch(e){}"},
    {"t": "Once a year there is a draft room: draw the snake order, and everyone picks a driver in turn until the teams are full. The finished draft becomes the season's rosters.", "point": "#view .card h2", "js": "try{ go('draft'); }catch(e){}"},
    {"t": "No accounts, no ads. One shared mailbox your league owns, and the same link on every phone. This preview is a test drive, so you can act as any of the five players.", "js": "try{ go('home'); }catch(e){}"},
+   {"t": "Pit Wall is AI-powered too. On Usage, tap Copy a briefing for my AI, then paste it into Claude or ChatGPT and it works out which drivers to save for which races. Nothing leaves the app until you paste it.", "js": "try{go('usage')}catch(e){}", "point": ".aiBtn"},
    "Pit Wall is free for your league. Try it below, and tell us honestly whether your league would use it."],
   name:'Pit Wall', em:'🏁', sub:"run your racing league", cat:'off', off:'personal — Jerry’s own racing league, not for sale', price:'$9 per season you play — nothing renews', testing:true, video:true,
   tag:"For friends who play a fantasy racing league. It keeps the picks, the deadlines, the scores and the standings for every race.",
@@ -1944,6 +1946,7 @@ const APPS = {
     {"t": "Races is the whole season calendar: each race, its pick deadline, and whether it is open, scored or canceled.", "point": "#view .race-list", "js": "try{ go('races'); }catch(e){}"},
     {"t": "On race day, once your league's mailbox is connected, the Live tab shows the running order and what everyone would score if the race ended now.", "point": "#view button[onclick^='fetchLive']", "js": "try{ go('live'); }catch(e){}"},
     {"t": "The Paddock is the group chat for trash talk. It was always the best part.", "point": "#chatBox", "js": "try{ go('paddock'); }catch(e){}"},
+    {"t": "Pit Wall is AI-powered too. On Usage, tap Copy a briefing for my AI, then paste it into Claude or ChatGPT and it works out which drivers to save for which races. Nothing leaves the app until you paste it.", "point": ".aiBtn", "js": "try{ go('usage'); }catch(e){}"},
     {"t": "Setup is the commissioner's room. In the pretend league, Start my own league comes first: it asks your league's name and your first name, and the pretend league goes away.", "point": "#view button[onclick='ownLeague()']", "js": "try{ go('setup'); }catch(e){}"},
     {"t": "Below that: the shared mailbox, the season, scoring, the draft room, rosters, a starting point if you join mid-season, and players.", "point": "#view details"},
     {"t": "Once a year the draft room builds every team: draw a snake order, and everyone picks drivers in turn until the rosters are full.", "point": "#view .card h2", "js": "try{ go('draft'); }catch(e){}"},
