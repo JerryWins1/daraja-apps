@@ -25,7 +25,7 @@ already read PHASE and had no gold line; only its note needed the trim.
 | `shop/policies.html` | refunds within 30 days; "your membership covers every update" | a donations paragraph: who receives (Loving InDeed, Inc.), that gifts are optional, and the refund route for a donation, which is the charity's, not Daraja's (CPA to confirm the wording) |
 | `shop/index.html` `<meta>` description and share text | "pay once, own forever… every purchase" | static tags cannot follow PHASE; rewrite on flip day |
 | `shop/index.html` header line | "Our profits keep students in Kenya in school" | Jerry's call: does it still hold while apps are free? |
-| `shop/index.html` template and book cards (`kind:'download'`) | "will be $12 · Ask Jerry for a copy" | decide: free too, or keep as they are (they are not apps) |
+| `shop/index.html` template and book cards (`kind:'download'`) | "will be $12 · Ask Jerry for a copy" | **DONE 22 Dec 2026.** Jerry chose by tap: *"Yes, free too"*. All eight now read `price:'Free'` in `apps_data.js`. The rebuilt `shop/index.html` does not list them, so no card needed changing. |
 | `shop/index.html` Made-in-Kenya shelf line | "priced here — in shillings" | Duka has no price yet; drop "priced" or leave |
 | The `VS` rival-price lines on store cards | already say "This: free." in donate mode | nothing |
 

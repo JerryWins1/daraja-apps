@@ -1838,7 +1838,7 @@ const APPS = {
       and the Nourish Line, with the prices from their own listings. ── */
  tplcashflow: {
   name:'Cash Flow Tracker', em:'📈', sub:'know what is coming, and when', cat:'work',
-  price:'$12', kind:'download', file:'Excel · Google Sheets · Numbers',
+  price:'Free', kind:'download', file:'Excel · Google Sheets · Numbers',
   tag:'Twelve months of money in and money out, adding itself up — with a break-even line so you know the number you have to hit',
   inside:['12-month cash flow — income, fixed costs and variable costs, totalled by month and by year',
    'Running cash balance — each month’s ending cash rolls into the next, so you can watch your runway',
@@ -1847,19 +1847,19 @@ const APPS = {
    'Start Here guide — set up in under five minutes: blue cells you type in, black cells work themselves out']},
  tplinvoice: {
   name:'Invoice &amp; Estimate Pack', em:'💵', sub:'send it, and get paid', cat:'work',
-  price:'$9', kind:'download', file:'Excel or Google Sheets + email scripts',
+  price:'Free', kind:'download', file:'Excel or Google Sheets + email scripts',
   tag:'A clean invoice, a matching estimate with deposit terms, a log that tracks who owes you what, and five chase-up emails already written'},
  tplcontent: {
   name:'Content &amp; Social Planner', em:'📅', sub:'a month of posts, planned', cat:'work',
-  price:'$14', kind:'download', file:'Excel or Google Sheets',
+  price:'Free', kind:'download', file:'Excel or Google Sheets',
   tag:'Plan a month of posts in one sitting instead of panicking every morning'},
  tplsop: {
   name:'SOP Template Library', em:'📚', sub:'how we do things here', cat:'work',
-  price:'$22', kind:'download', file:'Word + Excel',
+  price:'Free', kind:'download', file:'Word + Excel',
   tag:'Write down how the work is actually done, so the job can be handed over without it living in one person\u2019s head'},
  tplonboard: {
   name:'Client Onboarding Kit', em:'🤝', sub:'start every job the same way', cat:'work',
-  price:'$18', kind:'download', file:'ZIP — a PDF, four editable documents and a spreadsheet',
+  price:'Free', kind:'download', file:'ZIP — a PDF, four editable documents and a spreadsheet',
   tag:'The whole first fortnight with a new client: what to send, what to ask, what to say, and where to track it — so nobody ever starts from a blank page',
   inside:['Start Here guide (PDF) — the order to use everything in',
    'Client intake form — 18 questions that become your project brief, and your cover when the scope is questioned later',
@@ -1869,15 +1869,15 @@ const APPS = {
    'Project tracker (spreadsheet) — every client, milestone and unpaid balance on one screen, with status dropdowns and balances that add themselves']},
  tplbundle: {
   name:'The Whole Toolkit', em:'🧰', sub:'all five, together', cat:'work',
-  price:'$49 (worth $75)', kind:'download', file:'everything above',
+  price:'Free', kind:'download', file:'everything above',
   tag:'All five business kits in one download'},
  nourishdairy: {
   name:'Dairy-Free Family Dinners', em:'🥗', sub:'a fortnight of real dinners', cat:'home',
-  price:'$12', kind:'download', file:'PDF \u2014 print or keep on your phone',
+  price:'Free', kind:'download', file:'PDF \u2014 print or keep on your phone',
   tag:'Two weeks of dinners the whole family eats, with the shopping list written for you \u2014 no dairy, no fuss, no separate meal for one child'},
  nourishpeanut: {
   name:'Peanut-Free Family Kitchen', em:'🥪', sub:'safe food, without the fear', cat:'home',
-  price:'$12', kind:'download', file:'PDF \u2014 print or keep on your phone',
+  price:'Free', kind:'download', file:'PDF \u2014 print or keep on your phone',
   tag:'How to feed a peanut-allergic child without living in fear of the kitchen \u2014 meals, label-reading, and what to tell school and grandparents'},
 
  /* ── FOR FANS & LEAGUES ── */
