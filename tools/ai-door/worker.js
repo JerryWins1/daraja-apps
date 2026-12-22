@@ -154,6 +154,53 @@ const WEB_TOOL = {
   allowed_callers: ['direct'],
 };
 
+/* THE ATOMIC COUNTER. take() asks for one slot on each of several counters at once and
+ * either gets all of them or none. With the DOOR_COUNTER binding that is one Durable Object
+ * (below), which handles one request at a time, so fifty asks arriving in the same moment
+ * are counted one after another and the cap holds. Without the binding it falls back to the
+ * old KV read-then-write, which is NARROW but not closed under a burst — so the door works
+ * before the binding exists and the cap is only as strong as what is bound. */
+async function take(env, day, checks) {
+  if (env.DOOR_COUNTER) {
+    try {
+      const stub = env.DOOR_COUNTER.get(env.DOOR_COUNTER.idFromName('door'));
+      const r = await stub.fetch('https://counter/take', { method: 'POST', body: JSON.stringify({ day, checks }) });
+      const j = await r.json();
+      if (j && typeof j.ok === 'boolean') return j;
+    } catch { /* fall through to the KV counter rather than take the door down */ }
+    if (!env.DOOR_COUNT) return { ok: true };   /* no counter at all: the cap is off, as it was before it existed */
+  }
+  for (const [k, limit] of checks) {
+    const used = parseInt(await env.DOOR_COUNT.get(k) || '0', 10);
+    if (used >= limit) return { ok: false, failed: k };
+  }
+  for (const [k] of checks) {
+    const used = parseInt(await env.DOOR_COUNT.get(k) || '0', 10);
+    await env.DOOR_COUNT.put(k, String(used + 1), { expirationTtl: 172800 });
+  }
+  return { ok: true };
+}
+
+/* The Durable Object. ONE instance counts for the whole door (named 'door'). It keeps today's
+ * counts under one key and throws yesterday's away the first time it sees a new day. At most
+ * 1,000 asks a day are ever let through, so at most about that many keys — small. */
+export class DoorCounter {
+  constructor(state) { this.state = state; }
+  async fetch(request) {
+    let b;
+    try { b = await request.json(); } catch { return new Response('{"ok":false,"failed":"bad"}', { status: 400 }); }
+    let st = await this.state.storage.get('s');
+    if (!st || st.day !== b.day) st = { day: b.day, n: {} };
+    /* no await between here and the put, so nothing else can run in the middle */
+    for (const [k, limit] of b.checks) {
+      if ((st.n[k] || 0) >= limit) return new Response(JSON.stringify({ ok: false, failed: k }));
+    }
+    for (const [k] of b.checks) st.n[k] = (st.n[k] || 0) + 1;
+    await this.state.storage.put('s', st);
+    return new Response('{"ok":true}');
+  }
+}
+
 const cors = (origin) => ({
   /* An installed app sends no Origin and does not care what comes back, but an empty
      header is not a thing worth putting on the wire. */
@@ -272,20 +319,17 @@ export default {
     const day = new Date().toISOString().slice(0, 10);
     const key = `d:${day}:${who}`;
     const allKey = `t:${day}`;
-    if (env.DOOR_COUNT) {
-      const used = parseInt(await env.DOOR_COUNT.get(key) || '0', 10);
-      if (used >= DAILY_PER_HOUSEHOLD) {
+    if (env.DOOR_COUNTER || env.DOOR_COUNT) {
+      /* One atomic step: look at both counts and add to both, or refuse and add to neither. */
+      const t = await take(env, day, [[key, DAILY_PER_HOUSEHOLD], [allKey, DAILY_TOTAL]]);
+      if (!t.ok) {
+        if (t.failed === allKey) {
+          /* the ceiling over everybody. Its own wording, because it is not this family's
+             fault and "you have used yours up" would be a lie. */
+          return say({ error: 'the assistant is resting for today — it starts again tomorrow' }, 429, origin);
+        }
         return say({ error: 'that is all the asks for today — it starts again tomorrow' }, 429, origin);
       }
-      /* and the ceiling over everybody. Its own wording, because it is not this family's
-         fault and "you have used yours up" would be a lie. */
-      const all = parseInt(await env.DOOR_COUNT.get(allKey) || '0', 10);
-      if (all >= DAILY_TOTAL) {
-        return say({ error: 'the assistant is resting for today — it starts again tomorrow' }, 429, origin);
-      }
-      /* Count before asking, so a burst cannot slip through while we wait. */
-      await env.DOOR_COUNT.put(key, String(used + 1), { expirationTtl: 172800 });
-      await env.DOOR_COUNT.put(allKey, String(all + 1), { expirationTtl: 172800 });
     }
 
     /* Should this one search? An ask that cannot search is not refused — it is answered
@@ -293,15 +337,11 @@ export default {
        and an answer without a lookup is better than no answer at all. */
     let web = false;
     if (body.web === true && WEB_SEARCH_ON) {
-      if (!env.DOOR_COUNT) {
+      if (!(env.DOOR_COUNTER || env.DOOR_COUNT)) {
         web = true;                      /* no counter bound: the cap is simply off, as the daily cap is */
       } else {
-        const wkey = `w:${day}:${who}`;
-        const usedWeb = parseInt(await env.DOOR_COUNT.get(wkey) || '0', 10);
-        if (usedWeb < DAILY_SEARCHES_PER_HOUSEHOLD) {
-          web = true;
-          await env.DOOR_COUNT.put(wkey, String(usedWeb + 1), { expirationTtl: 172800 });
-        }
+        const t = await take(env, day, [[`w:${day}:${who}`, DAILY_SEARCHES_PER_HOUSEHOLD]]);
+        if (t.ok) web = true;
       }
     }
 
