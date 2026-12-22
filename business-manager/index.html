@@ -1027,6 +1027,8 @@ function talkAmb(t){ if(KE) return null; var m = String(t).match(/(?:^|[^\d$.,])
    “another one”, “a second / third / fourth one”, “the next one”, “the last one” — splits the same way as “another receipt” */
 var TALK_NEXT = /[,.;]?\s*\b(?:and\s+)?(?:(?:i\s+)?(?:have|got|had|there(?:s|’s|'s| is))\s+)?(?:another|one more|(?:a|the)\s+(?:second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|next|last|\d+(?:st|nd|rd|th))|second|third|fourth|fifth|next|last|\d+(?:st|nd|rd|th))\s+(receipt|quote|estimate|one)s?\b[,.:]?/i;   /* v2.3.5: the iPhone keyboard writes “a 2nd one” */
 function talkSplit(said){ var t = String(said || ''), m = t.match(TALK_NEXT); if(!m || !t.slice(0, m.index).trim()) return { first:t, rest:'', kind:'' };
+  /* “same pipe as the last one” points back at something; it does not start a new receipt. And nothing after it means nothing to start. */
+  if(/\b(?:as|like|than|from|with|of|to|in|on|at|for|after|before)\s*$/i.test(t.slice(0, m.index)) || !t.slice(m.index + m[0].length).trim()) return { first:t, rest:'', kind:'' };
   var k = /receipt/i.test(m[1]) ? 'receipt' : /quote|estimate/i.test(m[1]) ? 'quote' : (/\b(quotes?|estimates?|bids?)\b/i.test(t) && !/\b(receipts?|received)\b/i.test(t) ? 'quote' : 'receipt'); return { first:t.slice(0, m.index).trim(), rest:(k === 'receipt' ? 'Receipt ' : 'Quote ') + t.slice(m.index + m[0].length).trim(), kind:k }; }
 function talkAmount(t){ var m = String(t).replace(/(\d),(\d{3})/g, '$1$2').match(/(?:\$|kes\s*|ksh\s*)?(\d+(?:\.\d{1,2})?)(?:\s*(?:dollars?|bucks|shillings?|bob))?(?:\s*(?:and\s*)?(\d{1,2})\s*cents?)?/i);
   return m ? r2(+m[1] + (m[2] ? +m[2] / 100 : 0)) : 0; }
@@ -1047,17 +1049,29 @@ function talkPlan(said, force){
   var t = wordsToDigits(String(said || '').trim().replace(/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|several|some)\s+(receipts?|quotes?|estimates?)\b/gi, '$1').replace(/\b(?:one|1)\s+(?=(?:for|from|at)\b)/gi, '')), w = talkWords(t); if(!t) return { kind:force || '' };
   var kind = force || ((/^\s*(receipt|spent|bought|paid|expense)\b/.test(w) || /\b(receipts?|received)\b/.test(w)) ? 'receipt' : /^\s*(quote|estimate|price|bid)\b/.test(w) ? 'quote' : '');
   if(kind === 'receipt'){
-    var c = talkCust(t), j = custJob(c), amt = talkAmount(/\$\s*\d/.test(t) ? t.slice(t.search(/\$\s*\d/)) : t.replace(/^\D*?(?=\$|\d)/, ''));   /* a $ amount wins over any other number said */
-    var amb = /\$\s*\d/.test(t) ? null : talkAmb(t.replace(/^\D*?(?=\$|\d)/, ''));
-    var dl = t.match(/\$\s*\d[\d,]*(?:\.\d{1,2})?/g) || [];
-    return { kind:'receipt', multi:dl.length > 1 ? dl.slice(0, 3).join(' and ') : '', amount:amt, amb:amb && amb[1] === amt ? amb : null, store:talkStore(t), jobId:j ? j.id : '', who:c ? c.name : '' };
+    var c = talkCust(t), j = custJob(c), tt = t.replace(/(\d),(\d{3})/g, '$1$2');
+    /* An amount said with its money word wins: “$84”, “84 dollars”, “KES 400”. Two of those is two amounts, and the box stays shut until one is picked. */
+    var MK = /(?:\$\s*|kes\s*|ksh\s*)\d+(?:\.\d{1,2})?|\b\d+(?:\.\d{1,2})?\s*(?:dollars?|bucks|shillings?|bob)\b/gi, mk = tt.match(MK) || [], amt, amb = null, multi = '';
+    if(mk.length){ amt = talkAmount(tt.slice(tt.search(MK))); if(mk.length > 1) multi = mk.slice(0, 3).join(' and '); }
+    else {
+      /* No money word. Counts, street and floor numbers (“2 boxes”, “1st Street”) are not amounts, so more than one bare number is a question, not a guess. */
+      var bare = tt.replace(/\b\d+(?:st|nd|rd|th)\b/gi, ' ').match(/\d+(?:\.\d{1,2})?/g) || [];
+      amt = talkAmount(tt.replace(/^\D*?(?=\$|\d)/, ''));
+      /* “twenty-nine ninety-five” arrives as “29 95”: dollars and cents, or just 29? */
+      var pr = !KE && bare.length === 2 && /^\d{1,3}$/.test(bare[0]) && /^\d{2}$/.test(bare[1]) && tt.match(/(?:^|\D)(\d{1,3})\s(\d{2})(?!\d)(?!\s*(?:dollars?|bucks|cents?|%|percent))/);
+      if(pr){ amt = +bare[0]; amb = [r2(+bare[0] + +bare[1] / 100), +bare[0]]; }
+      else if(bare.length > 1) multi = bare.slice(0, 3).join(' and ');
+      else amb = talkAmb(tt.replace(/^\D*?(?=\$|\d)/, ''));
+    }
+    return { kind:'receipt', multi:multi, amount:amt, amb:amb && amb[1] === amt ? amb : null, store:talkStore(t), jobId:j ? j.id : '', who:c ? c.name : '' };
   }
   if(kind === 'quote'){
     var c2 = talkCust(t), rest = t.replace(/^\s*(quote|estimate|price|bid)\s*(for|up)?\s*/i, ''), name = '', work = rest;
-    var m = rest.match(/^([^:,.]{2,40})[:,.]\s*(.+)$/);
+    rest = rest.replace(/^[,:.\s]+/, '');   /* “Quote, Chris: paint the deck” */
+    var m = rest.match(/^((?:(?:mr|mrs|ms|dr)\.?\s+)?[^:,.]{2,40})[:,.]\s*(.+)$/i);   /* “Mr. Davis, two outlets” keeps its title */
     if(m){ name = m[1].replace(/^the\s+/i, '').trim(); work = m[2].trim(); }
     if(c2) name = c2.name;
-    else if(name) name = name.replace(/\b\w/g, function(x){ return x.toUpperCase(); }).replace(/^(\w+?)s$/, '$1');
+    else if(name) name = name.replace(/\b\w/g, function(x){ return x.toUpperCase(); });   /* a name keeps its last letter: “Jesus”, “Williams” */
     return { kind:'quote', custId:c2 ? c2.id : '', name:name, work:work };
   }
   return { kind:'' };
@@ -1433,7 +1447,8 @@ VIEWS.editjob = function(){
   return h;
 };
 function saveEditJob(id){
-  var j = job(id); j.customerId = $('jc').value; j.title = $('jt').value.trim() || j.title; j.desc = $('jd').value.trim();
+  var j = job(id), oldC = j.customerId; j.customerId = $('jc').value; if(oldC !== j.customerId) S.invoices.forEach(function(v){ if(v.jobId === j.id && v.customerId === oldC) v.customerId = j.customerId; });   /* its invoices belong to the corrected customer too */
+  j.title = $('jt').value.trim() || j.title; j.desc = $('jd').value.trim();
   if($('jb')) j.bring = $('jb').value.trim();
   if($('jp')) j.price = num($('jp').value);
   if($('jdt')){ j.date = $('jdt').value; j.time = $('jtm').value; }
@@ -1928,7 +1943,10 @@ function savePayment(id){
   if(invBal(v) <= 0.004){ var c = cust(v.customerId); setTimeout(function(){ if(confirm('Paid in full! 🎉 Send ' + first(c.name) + ' a thank-you' + (S.biz.reviewLink ? ' and ask for a review' : '') + '?')) compose({ c:c, jobId:v.jobId, kind:'thanks', redo:{ f:'message', a:[c.id] }, label:'Thank-you', text:tpl('thanks', { c:c }) }); }, 250); }
 }
 function delPayment(id, i){ if(!confirm('Remove this payment?')) return; var v = inv(id); v.payments.splice(i, 1); var j = job(v.jobId); if(j && j.status === 'closed') j.status = 'done'; save(); render(); }
-function delInvoice(id){ var v = inv(id); if(v.payments.length && !confirm('This invoice has payments recorded. Delete it and its payments?')) return; if(!v.payments.length && !confirm('Delete invoice #' + v.num + '?')) return; S.invoices = S.invoices.filter(function(x){ return x.id !== id; }); save(); if(v.jobId) go('job/' + v.jobId); else go('money'); }
+function delInvoice(id){ var v = inv(id); if(v.payments.length && !confirm('This invoice has payments recorded. Delete it and its payments?')) return; if(!v.payments.length && !confirm('Delete invoice #' + v.num + '?')) return; S.invoices = S.invoices.filter(function(x){ return x.id !== id; });
+  /* a later invoice that said “Less: already billed (#2001…)” must stop subtracting what is no longer billed */
+  S.invoices.forEach(function(w){ if(w.jobId !== v.jobId || !w.credits) return; w.credits = w.credits.map(function(c){ var m = /^Less: already billed \((.*)\)$/.exec(c.name || ''); if(!m) return c; var nums = m[1].split(/,\s*/), keep = nums.filter(function(n){ return n !== '#' + v.num; }); if(keep.length === nums.length) return c; if(!keep.length) return null; var amt = r2(keep.reduce(function(a, n){ var o = S.invoices.filter(function(x){ return '#' + x.num === n; })[0]; return a + (o ? invSub(o) + r2(invSub(o) * num(o.taxRate) / 100) - invCredits(o) : 0); }, 0)); return amt > 0 ? { name:'Less: already billed (' + keep.join(', ') + ')', amount:amt } : null; }).filter(Boolean); });
+  save(); if(v.jobId) go('job/' + v.jobId); else go('money'); }
 
 /* ── money ── */
 function period(p){
@@ -2743,7 +2761,7 @@ function receiptReview(){
 }
 function rcSet(k, v){ RC[k] = (k === 'tax' || k === 'markup') ? num(v) : v; if(k === 'tax' || k === 'markup') render(); }
 function rcMost(v){ RC.most = v; render(); }
-function rcLine(i, k, v){ RC.lines[i][k] = k === 'amount' ? num(v) : v; if(k === 'amount'){ var l = RC.lines[i]; if(l.to === 'split') l.split[1].amt = r2(num(l.amount) - num(l.split[0].amt)); render(); } }
+function rcLine(i, k, v){ RC.lines[i][k] = k === 'amount' ? num(v) : v; if(k === 'amount'){ var l = RC.lines[i]; if(l.to === 'split'){ var rest = r2(num(l.amount) - num(l.split[0].amt)); if(rest > 0.004) l.split[1].amt = rest; else { l.split[0].amt = r2(num(l.amount) / 2); l.split[1].amt = r2(num(l.amount) - l.split[0].amt); toast('That went under the first part, so I split it half and half. Change it if you like.'); } } render(); } }
 function rcDel(i){ RC.lines.splice(i, 1); render(); }
 function rcAdd(){ RC.lines.push({ name:'', amount:0, to:'' }); render(); var ins = document.querySelectorAll('#main input.grow'); if(ins.length) ins[ins.length - 1].focus(); }
 function rcBill(id, v){ RC.bill[id] = v; }
@@ -2966,7 +2984,9 @@ function guessTodoCat(x){ return (KE ? /tax|kra|vat|paye|etims|itax|nssf|shif|ho
 function doneTodo(id){
   var t = todos().filter(function(x){ return x.id === id; })[0]; if(!t) return;
   if(t.repeat && t.repeat !== 'none' && t.due){
+    if(!t.anchor) t.anchor = +String(t.due).slice(8, 10) || 0;   /* the day it was first due: a 31st stays a 31st after February */
     var n = nextDue(t.due, t.repeat), guard = 0; while(n <= today() && guard++ < 60) n = nextDue(n, t.repeat);
+    if(t.anchor && /^\d{4}-\d\d-\d\d$/.test(n) && /^(monthly|quarterly|yearly|\d)/.test(t.repeat)){ var ym = n.slice(0, 8), last = new Date(+n.slice(0, 4), +n.slice(5, 7), 0).getDate(); n = ym + pad(Math.min(t.anchor, last)); }
     t.lastDone = today(); t.due = n; toast('Done. Next one: ' + fd(n));
   } else { t.done = true; t.doneAt = today(); toast('Done ✓'); }
   save(); render();
@@ -3908,7 +3928,7 @@ function aiRequest(j, note, three){
   var Qd = S.quote, names = j.tiers ? j.tiers.map(function(t){ return t.name; }) : Qd.names, c = cust(j.customerId);
   var row = function(i){ return '- ' + i.name + ' × ' + num(i.qty) + ' @ ' + cur(num(i.price)); };
   var list = S.prices.filter(function(p){ return p.name; }).map(function(p){ return '- ' + p.name + ': ' + cur(num(p.price)); }).join('\n');
-  var cur = j.items.filter(function(l){ return !l.receiptId; }).length ? '\n\nCURRENT DRAFT (improve it):\n' + (j.tiers ? j.tiers.map(function(t, k){ return t.name + ':\n' + tierItems(j, k).map(row).join('\n'); }).join('\n') : j.items.map(row).join('\n')) : '';
+  var draftTxt = j.items.filter(function(l){ return !l.receiptId; }).length ? '\n\nCURRENT DRAFT (improve it):\n' + (j.tiers ? j.tiers.map(function(t, k){ return t.name + ':\n' + tierItems(j, k).map(row).join('\n'); }).join('\n') : j.items.map(row).join('\n')) : '';
   var ask = three ? '\n\nGIVE THREE OPTIONS the customer can choose from, cheapest first, named ' + names.join(' / ') + ' (for example: repair / replace / replace plus extras). Each option is a complete list with its own lines.'
     + (Qd.betterAdds ? ' The owner adds to the middle option: ' + Qd.betterAdds.replace(/\n/g, '; ') + '.' : '') + (Qd.bestAdds ? ' The owner adds to the top option: ' + Qd.bestAdds.replace(/\n/g, '; ') + '.' : '') : '';
   var shape = three ? '{"options":[{"name":' + JSON.stringify(names[0]) + ',"items":[{"name":"...","qty":1,"price":0}]},{"name":' + JSON.stringify(names[1]) + ',"items":[...]},{"name":' + JSON.stringify(names[2]) + ',"items":[...]}],"note":"one short sentence"}'
@@ -3916,7 +3936,7 @@ function aiRequest(j, note, three){
   var never = Qd.never.map(function(v){ return ({ brands:'brand names', warranties:'warranties', guesses:'guessed prices or quantities' })[v]; }).filter(Boolean).concat(Qd.neverOther ? [Qd.neverOther] : []).join(', ') || 'nothing special';
   return 'You are writing a ' + (TRADES[S.biz.trade] || TRADES.other).name.toLowerCase() + ' estimate for a small business. Use ONLY the information below.\n\nBUSINESS PROFILE:\n' + profileLines()
     + '\n\nPRICE LIST (use these exact names and prices whenever an item matches):\n' + (list || '(none yet)')
-    + '\n\nJOB' + (c.id ? ' for ' + c.name : '') + ':\n' + j.title + (j.desc ? '\n' + j.desc : '') + cur + (note ? '\n\nCHANGE THIS TIME: ' + note : '') + ask
+    + '\n\nJOB' + (c.id ? ' for ' + c.name : '') + ':\n' + j.title + (j.desc ? '\n' + j.desc : '') + draftTxt + (note ? '\n\nCHANGE THIS TIME: ' + note : '') + ask
     + '\n\nRULES: follow the profile (trip charge, add-ons, bundled or itemized, tone). Never include: ' + never + '. The note must be ONE short sentence.'
     + '\n\nReply with ONLY this JSON, nothing else:\n' + shape;
 }
