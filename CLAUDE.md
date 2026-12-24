@@ -52,6 +52,11 @@ Seven hard rules. Check the reply against them before sending it.
    procedure."* A step that ends in typed instructions has broken this rule, even when the step
    itself was perfect. Before sending a step, read its last line.
 
+   **Ask in plain human words, never in our own shorthand.** "Clear the card", "merge the PR",
+   "bump the entry" mean nothing to him. Say the thing itself: "take the finished item off your
+   list". Jerry, 24 December, shown "clear the My Money Helper videos card": *"what does this
+   mean"*, then *"let's use human phrases when you ask those things."*
+
 4. **Say what was done, not how it was done.** The reasoning belongs in the commit
    message and the pull request, where he can go and read it if he wants it. A reply
    is for what changed and what he has to decide.
