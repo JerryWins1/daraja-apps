@@ -20,7 +20,19 @@ SITE = 'https://jerrywins1.github.io/daraja-apps/'
 NOT_FOR_SALE = {'hq', 'tester', 'hello'}          # Daraja HQ, the tester kickoff and greeting: not store apps
 # The house hides the AI buttons on these on purpose (crisisPage, kidsPage), so their videos
 # must NOT claim AI — control/overnight-2026-11-21-videos.md. The check does not apply to them.
-NO_AI = {'safety', 'churchclubhouse'}
+#
+# 25 Dec 2026, Jerry: exempt advent, churchhq and duka too. These three are not hidden by the
+# house -- they simply HAVE no AI, and each says so in its own file, which is why they were
+# measured rather than guessed at before being added here:
+#   advent   -- no AI anywhere in the page, and the house's own AI is off (DJ_MINE = false)
+#   churchhq -- its own comment reads "THIS APP HAS NO AI OF ITS OWN"
+#   duka     -- a "Tell the AI" feature is BUILT AND SWITCHED OFF (AI_SALE_ON = false), and the
+#               file says "Duka has no AI buttons of its own"
+# They are here so that the check keeps meaning something. The alternative was a sentence in
+# twelve videos telling a buyer to use an AI that is not in the app, which is the fault this
+# whole round of work existed to undo.
+# If any of the three gains real AI, take it out of this set and write it a true line.
+NO_AI = {'safety', 'churchclubhouse', 'advent', 'churchhq', 'duka'}
 SCRIPT_OF = {'businessmanager': 'bizmgr', 'quickquote': 'bizmgr'}   # store key -> testers/scripts name
 
 
