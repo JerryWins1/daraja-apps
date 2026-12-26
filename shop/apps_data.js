@@ -1,4 +1,5 @@
-/* Daraja Store — one shared catalog. v4.0 · 2026-12-19 (One Thing's three videos show its new parts — routine colours and the step dots, Talk it out, My journey — re-recorded in Jerry's voice)
+/* Daraja Store — one shared catalog. v4.1 · 2026-12-25 (Daraja HQ's “Explain it to me” rewritten for HQ v1.67 — four group buttons with sub-tabs under them — 22 lines, recorded whole in Jerry's voice; it was the older computer voice)
+  v4.0 · 2026-12-19 (One Thing's three videos show its new parts — routine colours and the step dots, Talk it out, My journey — re-recorded in Jerry's voice)
   v3.9 · 2026-12-10 (Daraja Home's three videos rewritten from scratch: the front door was rebuilt into a simple My apps list in v2.0 (4 Dec) and its videos still described the old shelves-and-frame page — every step targeted #host, #nav, #frameOut, #shelfView .grid and h2.shelf and called showShelf(), openApp() and closeApp(), none of which exist on home/index.html any more, so all three failed every visual check. The new scripts walk the real page: header, h1, #note, #list, .empty, .app, a.btn, #putBtn and .foot, seeding and emptying the list with parent.tourSet('dj_myapps', …) + draw() so the empty state and a filled list can both be shown. Overview 13 lines, setup 9, Explain it to me 17. The free-and-gift line also added to the four tools left silent in v3.8 — Feedback Studio (all three), Daraja HQ (Explain it to me), Zuri Ops (both) and the tester kickoff — and to the Business Manager Kenya explainer, so all 42 apps and tools with videos now say the apps are free. 11 re-recorded by name. 151 recorded and current, 0 out of date.)
   v3.8 · 2026-12-10 (every customer app's videos now say the app is free: the free-and-gift line added to Business Manager, Duka, FlipKit and Quick Quote (2-minute and Explain it to me), On Guard (2-minute) and My Circle (Explain it to me); the tester welcome video no longer says apps get "good enough to sell". All 12 re-recorded by name; Daraja Home's "Explain it to me" recorded for the first time.)
   Daraja Store — one shared catalog. v3.7 · 2026-11-26 (store wording: the toolkit bundle card no longer names a price; the donate-mode note says it is approved)
@@ -79,7 +80,7 @@ function djDonateHref(key){
 
 /* The catalogue's own version, in code rather than only in the comment at the top, so a page can
    show which copy of the store it is holding. Bump it with the header above, same string. */
-const STORE_V = 'v3.17 · 2026-12-06';
+const STORE_V = 'v4.1 · 2026-12-25';
 
 /* ══ ON SALE, ONE APP AT A TIME ══ 3 Nov 2026. PHASE above is all-or-nothing: flipping it
    to 'live' puts prices on all 29 cards and strands every app without a buy link on
@@ -188,106 +189,116 @@ const APPS = {
    "extra": {
      "firsttime": {
        "title": "Explain it to me",
-       "sub": "About three minutes: what each tab is for, and which one to open when. Sound on.",
+       "sub": "About two and a half minutes: the four big buttons, and what each tab under them is for. Sound on.",
        "lines": [
          {
-           "t": "Hello Jerry. This is a short walk through Daraja HQ — the one page that holds everything, so you never have to remember where anything is.",
+           "t": "Hi Jerry. This is Daraja HQ, the one page that holds everything. Here’s how to find your way around it.",
            "js": "try{window.scrollTo(0,0);}catch(e){} try{show('today');}catch(e){}"
          },
          {
-           "t": "You do not need to remember its address. On the Mac it is the Daraja HQ app in your Dock, and on your phone it is one tap from Jerry’s List."
+           "t": "There are four big buttons across the top: Today, Chats and Apps, Videos, and More. When you tap one, its own smaller buttons show up underneath.",
+           "point": "#groups",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('today');}catch(e){}"
          },
          {
-           "t": "Across the top is a row of tabs. Each one answers a different question. There are more than fit on a phone, so you can slide that row sideways with your finger.",
-           "point": "#tabs",
-           "js": "try{window.scrollTo(0,0);}catch(e){}"
+           "t": "If something looks old, tap the round arrow up here. It gets the newest copy of the page.",
+           "point": "#reload",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('today');}catch(e){}"
          },
          {
-           "t": "Start with Apps. This is the tab that tells you what is waiting on you.",
-           "point": "#tabs button[data-t=\"apps\"]",
-           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('apps');}catch(e){}"
+           "t": "Start with Today. At the top are two shortcuts, one to your list and one to Sales. Under them is Needs You Now. That’s what is waiting for you.",
+           "point": "#t-today a.card",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('today');}catch(e){}"
          },
          {
-           "t": "Every app we have is listed here with the one chat that looks after it. The ones needing you come first, and each says in plain words what it is waiting for."
+           "t": "When you’ve dealt with one, tap Handled, and it gets out of your way.",
+           "point": "#nowList",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('today');}catch(e){}"
          },
          {
-           "t": "Tap a chat’s name and that conversation opens. You never have to work out which chat to go back to."
-         },
-         {
-           "t": "Next, Where.",
-           "point": "#tabs button[data-t=\"where\"]",
-           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('where');}catch(e){}"
-         },
-         {
-           "t": "This is everything you own, in one list. Pages, apps, chats, and the things that only live on your Mac."
-         },
-         {
-           "t": "At the top is Start here — the handful you open most. Jerry’s List, this page, Ready to Sell, and the Control Room, which tells you whether the robots are still running."
-         },
-         {
-           "t": "Under that are your chats, now gathered into eight folders — one for each shelf of the store. The folder tells you which chat looks after which apps, and one app only ever has one chat, so two of them can never make the same change twice."
-         },
-         {
-           "t": "And if you cannot find something, type part of its name in this box. It searches the whole page.",
-           "point": "#whereQ"
-         },
-         {
-           "t": "Now Videos.",
-           "point": "#tabs button[data-t=\"videos\"]",
-           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('videos');}catch(e){}"
-         },
-         {
-           "t": "All thirty-eight apps have at least one narrated video now, and every one of them is in this list."
-         },
-         {
-           "t": "There are three kinds. Explain it to me tells you what an app is for. Watch it work drives the real app while it talks. And Train me stops and waits for you to do each step yourself."
-         },
-         {
-           "t": "This is the tab to use when you have forgotten how something works. It is quicker than asking me, and it will not get tired of the question."
-         },
-         {
-           "t": "Beside it is Make a video, which is new today. That one is for asking for a video rather than watching one.",
-           "point": "#tabs button[data-t=\"makevid\"]",
-           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('makevid');}catch(e){}"
-         },
-         {
-           "t": "It works out which apps are still missing which kind of video, every time you open it. Tap an app’s name and the exact words to ask for it are copied — then paste them into that app’s chat."
-         },
-         {
-           "t": "Jerry’s List is a tab here too.",
-           "point": "#tabs button[data-t=\"list\"]",
+           "t": "Jerry’s List is your one to-do list. At the top is Do First, your own short list. Tick what’s done, or add something new. Below it, tap any line to see the steps, the links, and the words to send.",
+           "point": "#shortTop",
            "js": "try{window.scrollTo(0,0);}catch(e){} try{show('list');}catch(e){}"
          },
          {
-           "t": "That is your to-do list, and this is now the only copy of it. It used to sit in your Claude sidebar as well, the two drifted apart, and we retired that one. This is the list."
+           "t": "Tick a line when it’s done. That tick stays on this device only.",
+           "point": "#listFull input[type=\"checkbox\"]",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('list');}catch(e){}"
          },
          {
-           "t": "And next to it, Jotter — also new today.",
-           "point": "#tabs button[data-t=\"jot\"]",
+           "t": "The Jotter is for a stray thought. Type it, tap Jot it down, and it’s saved. Nothing happens to it until you ask.",
+           "point": "#jotWhat",
            "js": "try{window.scrollTo(0,0);}catch(e){} try{show('jot');}catch(e){}"
          },
          {
-           "t": "This is for the stray thought. Something you want to ask about, or check out, but not this minute. Type it in, tap Jot it down, and it is kept for you — on the phone and on the Mac both, not just on the one you typed it on.",
-           "point": "#jotWhat"
+           "t": "Talk is for when you’d rather say it. Tap the microphone, say what you want, tap it again to stop, then tap Send to Claude. Then say “hand-offs” in any Claude chat on the Mac.",
+           "point": "#tkMic",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('talk');}catch(e){}"
          },
          {
-           "t": "Nothing happens to a note until you ask. I can read them, but a note there is a reminder for you, not an instruction to me."
-         },
-         {
-           "t": "Chats shows the conversations that are going on, and Today shows what has happened lately.",
-           "point": "#tabs button[data-t=\"chats\"]",
+           "t": "Chats shows your conversations and what they’re waiting on. To bring it up to date, say “update my board” in any Claude chat.",
+           "point": "#chList",
            "js": "try{window.scrollTo(0,0);}catch(e){} try{show('chats');}catch(e){}"
          },
          {
-           "t": "So: five questions, five tabs. What is waiting on me — Apps. Where is that thing — Where. How does this work — Videos. What should I do next — Jerry’s List. And what was that thought I had — Jotter.",
+           "t": "Apps lists every app, and each one has one chat that looks after it. The ones waiting on you come first. Tap Open the chat to go straight there.",
+           "point": "#appsBody .card",
            "js": "try{window.scrollTo(0,0);}catch(e){} try{show('apps');}catch(e){}"
          },
          {
-           "t": "There are two more videos about this page, and they are in the Videos tab under Daraja HQ. One is how the apps get made and looked after. The other goes through every rule we work by, so you know what is in there."
+           "t": "Where is for finding things. Tap a name to open it, or type part of its name to search.",
+           "point": "#whereQ",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('where');}catch(e){}"
          },
-         'Every Daraja app is free to the people who use it, and a gift to Loving InDeed is welcome, and never required.',
          {
-           "t": "If you ever feel lost, open Daraja HQ and start at Apps. Everything else is one tap from here. That is the whole page — there is nothing else to learn."
+           "t": "Test scripts are the numbered steps your testers follow. When a tester says something didn’t work, their words show up here.",
+           "point": "#tsHQ .card",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('scripts');}catch(e){}"
+         },
+         {
+           "t": "Every video is in this one list. Explain It To Me tells you what an app is for. Watch It Work shows you where the buttons are. Train Me stops and waits while you do each step.",
+           "point": "#vidHQ",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('videos');}catch(e){}"
+         },
+         {
+           "t": "Make a Video shows which videos are still missing, and how to ask for one.",
+           "point": "#mkvHQ .card",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('makevid');}catch(e){}"
+         },
+         {
+           "t": "Under More, Sales shows gifts to Loving InDeed, which apps people use, and who asked for news.",
+           "point": "#salesFull .card",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('sales');}catch(e){}"
+         },
+         {
+           "t": "Business is the store, testing, and Zuri at a glance.",
+           "point": "#tiles",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('business');}catch(e){}"
+         },
+         {
+           "t": "Personal holds your own things.",
+           "point": "#pcards",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('personal');}catch(e){}"
+         },
+         {
+           "t": "People is everyone who has written in. You can add a person or message a group.",
+           "point": "#t-people button.chip.main",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('people');}catch(e){}"
+         },
+         {
+           "t": "The Stack is every question and change people send, in three steps: New, Being Fixed, and Fixed. When one is fixed, tap Tell Them.",
+           "point": "#stackList",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('stack');}catch(e){}"
+         },
+         {
+           "t": "History is what people wrote, what you sent, and what got fixed.",
+           "point": "#hFilter",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('history');}catch(e){}"
+         },
+         {
+           "t": "That’s all of it. If you ever feel lost, tap Today and start there.",
+           "point": "#groups button[data-g=\"today\"]",
+           "js": "try{window.scrollTo(0,0);}catch(e){} try{show('today');}catch(e){}"
          }
        ]
      },
