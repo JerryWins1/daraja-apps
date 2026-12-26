@@ -3,6 +3,7 @@
 Notes for Claude sessions working in this repo.
 
 ## When the owner has to do something (26 Dec 2026, every chat)
+**Top priority: if you can do it, do it.** Before giving the owner any step, try every way you have (tools, connectors, browser). Where it needs an OK, say what you are about to do and ask once. A step goes to the owner only when it truly needs them (password or code, money, their own voice or phone, a decision), and you say which.
 1. **Show the whole list, then one screen at a time.** Say how many there are. Things done on the same screen come together. Next screen only after an answer.
 2. **Steps first, then the link, then something to click.** Say what to do before any link; open it beside the chat when you can; exact button names; always give the link. Every answer is a tappable choice, your pick first; never make them type. Least typing, clicking and flipping between screens.
 
