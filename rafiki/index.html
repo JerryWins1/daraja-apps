@@ -164,7 +164,7 @@
     <div class="pills"><button aria-label="choose my voice" onclick="R.voice()" title="choose my voice">🗣 voice</button><button aria-label="sound on or off" onclick="R.mute()" id="muteB" title="sound on or off">🔊 on</button><button onclick="R.aa()">Aa</button><button aria-label="start over" onclick="R.reset()" title="start over" style="border-color:rgba(255,140,110,.55)">🧹 start over</button></div>
   </header>
   <div id="chat"></div>
-  <div class="foot">Rafiki v1.21 · 2026-12-03 · by Daraja Studio · your friend lives only on this device — no account, nothing you tell it is sent anywhere unless you tap Ask (the weather, only if you say yes, uses your rough location)<!-- 7 Oct deep check --><br>
+  <div class="foot">Rafiki v1.22 · 2026-12-27 · by Daraja Studio · your friend lives only on this device — no account, nothing you tell it is sent anywhere unless you tap Ask (the weather, only if you say yes, uses your rough location)<!-- 7 Oct deep check --><br>
   a friend on your shoulder, not a doctor — for heavy times, real people help most 💛</div>
 </div>
 
@@ -1132,7 +1132,7 @@ function crisis(){
   setTimeout(function(){ ask(understand, 'I’m still here…', [
     ['📞 Call 988', function(){ location.href='tel:988'; }],
     ['💬 Text 988', function(){ location.href='sms:988'; }],
-    ['Call someone I love', function(){ bubAI('Yes. Pick the person who would want to know — that’s most people who love you. I’ll be right here when you’re done.'); offerMenu(); }]]); }, 700);
+    ['Call someone I love', callLoved]]); }, 700);
 }
 
 /* ── 7 Oct deep check: heavy feelings. Checked right after CRISIS and before jokes, weather,
@@ -1156,10 +1156,51 @@ function heavy(t){
     ['I’m okay — thanks', function(){ bubAI('Okay. I’m here whenever you want me — day or night.'); offerMenu(); }]
   ]); }, 900);
 }
+/* 27 Dec 2026: "Call someone I love" gave no way to call. It now keeps one number on this phone and puts a real Call button up,
+   and 988 stays one tap away the whole time. */
+function dial(h){ location.href=h; }
+function lovedMenu(){
+  var L=S.loved, chips=[];
+  if(L&&L.num) chips.push(['\u{1F4DE} Call '+L.name, function(){ dial('tel:'+L.num); setTimeout(lovedMenu,400); }, 'hot']);
+  if(navigator.contacts&&navigator.contacts.select) chips.push(['\u{1F4D2} Pick from my contacts', pickLoved]);
+  chips.push([L&&L.num?'Change who that is':'Type their number', askLoved]);
+  chips.push(['\u{1F4DE} Call 988', function(){ dial('tel:988'); setTimeout(lovedMenu,400); }]);
+  chips.push(['\u{1F4AC} Text 988', function(){ dial('sms:988'); setTimeout(lovedMenu,400); }]);
+  chips.push(['I’m okay for now', function(){ bubAI('Okay. I’m here whenever you want me — and 988 answers day and night.'); offerMenu(); }]);
+  ask(lovedTyped, 'type here…', chips);
+}
+function lovedTyped(t){
+  if(CRISIS.test(String(t).toLowerCase())) return crisis();
+  if(String(t).replace(/\D/g,'').length>=7) return saveLoved(t);
+  understand(t);
+}
+function askLoved(){
+  bubAI('Type their name and number, like: Sarah 555 123 4567');
+  ask(function(t){
+    if(CRISIS.test(String(t).toLowerCase())) return crisis();
+    if(String(t).replace(/\D/g,'').length>=3) return saveLoved(t);
+    bubAI('I didn’t catch a number there. You can also open your Phone and tap their name.'); lovedMenu();
+  }, 'Sarah 555 123 4567');
+}
+function saveLoved(t){
+  var m=String(t).match(/\+?\(?\d[\d\s().\-]*/); if(!m) return lovedMenu();
+  var num=(m[0].charAt(0)==='+'?'+':'')+m[0].replace(/\D/g,'');
+  var name=String(t).replace(m[0],' ').replace(/\b(ext|extension)\b.*$/i,'').replace(/[,:;\-]+/g,' ').replace(/\s+/g,' ').trim()||'them';
+  S.loved={name:name,num:num}; save(S);
+  bubAI('Got it. Tap the button to call '+esc(name)+'. I’ll be right here when you’re done. 💛'); lovedMenu();
+}
+function pickLoved(){
+  navigator.contacts.select(['name','tel'],{multiple:false}).then(function(c){
+    var x=c&&c[0], tel=x&&x.tel&&x.tel[0];
+    if(!tel) return lovedMenu();
+    saveLoved(((x.name&&x.name[0])||'')+' '+tel);
+  }).catch(function(){ lovedMenu(); });
+}
 function callLoved(){
   var kids=String(S.p.kids||'').split(/,\s*/).filter(Boolean);
-  bubAI((kids.length? 'How about '+esc(kids.slice(0,3).join(' or '))+'? ' : 'Who would be glad to hear from you? ')+'Pick up the phone and just say you wanted to hear their voice — that’s plenty. I’ll be right here when you’re done. 💛');
-  offerMenu();
+  if(S.loved&&S.loved.num) bubAI('Yes. Tap to call '+esc(S.loved.name)+' — just say you wanted to hear their voice.');
+  else bubAI((kids.length? 'How about '+esc(kids.slice(0,3).join(' or '))+'? ' : 'Think of someone who would be glad to hear from you. ')+'Open your Phone and tap their name — or give me their number once and I’ll keep a button for it.');
+  lovedMenu();
 }
 window.callLoved=callLoved;
 
