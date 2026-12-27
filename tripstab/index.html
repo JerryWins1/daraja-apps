@@ -310,10 +310,14 @@ function saveTrip(){ var t = trip(), keep = [], stuck = [];
     if(id){ var p = person(t, id); if(v){ p.name = v; keep.push(p); } else if(involved(t, id)){ keep.push(p); stuck.push(p.name); } }
     else if(v) keep.push({ id:uid(), name:v }); });
   if(keep.length < 2){ toast('A trip needs at least two people.'); return; }
+  /* Someone who joins partway through was not there for the costs already logged as “Everyone, equally”. Pin those to the people who were,
+     or the newcomer is quietly charged a share of every one and everyone's balance shifts. */
+  var oldIds = t.people.map(function(p){ return p.id; }), joined = keep.some(function(p){ return oldIds.indexOf(p.id) < 0; });
+  if(joined) t.exps.forEach(function(x){ if(x.type !== 'some' && x.type !== 'custom'){ x.type = 'some'; x.among = oldIds.filter(function(id){ return keep.some(function(p){ return p.id === id; }); }); } });
   t.people = keep; t.name = document.getElementById('tpName').value.trim() || t.name; t.cur = document.getElementById('tpCur').value;
   [].forEach.call(document.querySelectorAll('[data-w]'), function(e){ var p = person(t, e.getAttribute('data-w')); if(p && p.id === e.getAttribute('data-w')){ var w = +e.value; if(w > 0 && w !== 1) p.w = w; else delete p.w; } });
   t.exps.forEach(function(x){ if(x.type === 'some') x.among = x.among.filter(function(id){ return keep.some(function(p){ return p.id === id; }); }); });
-  save(); closeSheet(); render(); toast(stuck.length ? listWords(stuck) + ' stayed — they have costs on this trip.' : 'Saved');
+  save(); closeSheet(); render(); toast(stuck.length ? listWords(stuck) + ' stayed — they have costs on this trip.' : joined ? 'Saved. Costs already logged stay with the people who were there.' : 'Saved');
 }
 function openTrips(){ openSheet(tripsHTML(false) + '<div class="row" style="margin-top:12px"><button class="b ghost" onclick="closeSheet()">Close</button></div>', { k:'trips', fn:openTrips }); }
 function pickTrip(id){ if(EX && !db.trips.some(function(t){ return t.id === id; })) return; db.open = id; save(); closeSheet(); render(); window.scrollTo(0,0); }
