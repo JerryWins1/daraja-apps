@@ -233,7 +233,11 @@ async function proxy(request, url, env, origin) {
   // A 401 here means the access token aged out. Name it plainly so the page knows to
   // call /refresh and retry, rather than dumping the user back into a login loop.
   if (res.status === 401) return json({ error: "token_expired" }, 401, env, origin);
-  if (!res.ok) return json({ error: "yahoo_http_" + res.status }, res.status, env, origin);
+  if (!res.ok) {
+    /* Yahoo answers a throttle with status 999, which is not a status a Response may carry — passing it on throws. Say it plainly instead. */
+    if (res.status === 999 || res.status === 429) return json({ error: "yahoo_busy" }, 429, env, origin);
+    return json({ error: "yahoo_http_" + res.status }, res.status >= 400 && res.status <= 599 ? res.status : 502, env, origin);
+  }
 
   return new Response(text, {
     status: 200,

@@ -89,7 +89,9 @@ async function freshAccessToken() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ refresh_token: t.refresh_token })
   });
-  if (!res.ok) { yahooSignOut(); throw new Error("NOTCONNECTED"); }
+  /* Only a refused token means the sign-in is really gone. A short Yahoo or Cloudflare outage must not sign the person out. */
+  if (res.status === 401 || res.status === 400) { yahooSignOut(); throw new Error("NOTCONNECTED"); }
+  if (!res.ok) throw new Error("YAHOO_UNAVAILABLE");
   const next = await res.json();
   saveTokens(next);
   return next.access_token;
