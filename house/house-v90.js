@@ -301,6 +301,8 @@
   window.addEventListener('error', function(e){
     if(e && e.target && e.target !== window && e.target.tagName) return; /* a missing image is not a crash */
     if(swNoise(e && e.message)) return;
+    /* Chrome's “ResizeObserver loop…” is a harmless layout notice, and “Script error.” with no detail comes from another site's script — neither is this app breaking */
+    if(/ResizeObserver loop|^Script error\.?$/i.test(String(e && e.message || ''))) return;
     net(e && e.message);
   });
   window.addEventListener('unhandledrejection', function(e){
@@ -4434,13 +4436,15 @@
       var mon = /^\d/.test(m[1]) ? TELL_MON.indexOf(m[2]) : TELL_MON.indexOf(m[1]);
       var day = /^\d/.test(m[1]) ? +m[1] : +m[2];
       d = new Date(n.getFullYear(), mon, day, 12); if(d < n) d.setFullYear(d.getFullYear()+1);
-      if(day >= 1 && day <= 31) return { date:djYMD(d), words:m[0] }; }
+      if(day >= 1 && day <= 31 && d.getDate() === day && d.getMonth() === mon) return { date:djYMD(d), words:m[0] }; }   /* “31 April” is no date: JavaScript would roll it into May */
     if((m = t.match(/\b(?:on )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/))){
       d = new Date(m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : n.getFullYear(), +m[1]-1, +m[2], 12);
       if(!m[3] && d < n) d.setFullYear(d.getFullYear()+1);
-      if(+m[1] <= 12 && +m[2] <= 31) return { date:djYMD(d), words:m[0] }; }
+      if(+m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && d.getDate() === +m[2] && d.getMonth() === +m[1]-1) return { date:djYMD(d), words:m[0] }; }
     if((m = t.match(/\b(?:on )?the (\d{1,2})(?:st|nd|rd|th)\b/))){
-      d = new Date(n.getFullYear(), n.getMonth(), +m[1], 12); if(d < n) d.setMonth(d.getMonth()+1);
+      var cap = function(y, mo){ return Math.min(+m[1], new Date(y, mo + 1, 0).getDate()); };   /* “the 31st” in a 30-day month means its last day, not the next month's 1st */
+      d = new Date(n.getFullYear(), n.getMonth(), cap(n.getFullYear(), n.getMonth()), 12);
+      if(d < n){ var nm = new Date(n.getFullYear(), n.getMonth() + 1, 1, 12); d = new Date(nm.getFullYear(), nm.getMonth(), cap(nm.getFullYear(), nm.getMonth()), 12); }
       return { date:djYMD(d), words:m[0] }; }
     if((m = t.match(/\bnext week\b/))){ d = new Date(n); d.setDate(d.getDate()+7); return { date:djYMD(d), words:m[0] }; }
     return null;
