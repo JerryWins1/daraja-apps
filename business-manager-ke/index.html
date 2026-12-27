@@ -1842,8 +1842,23 @@ function delCrew(i){ if(!confirm('Remove ' + (S.crew[i].name || 'this person') +
 function addCrew(){ S.crew.push({ id:uid(), name:'', rate:'' }); save(); render(); }
 function setChan(c){ S.msg.channel = c; save(); render(); }
 function saveMsg(){ S.biz.reviewLink = $('rL').value.trim(); save(); toast('Saved'); go('more'); }
-function backup(){ download('business-manager-backup-' + today() + '.json', JSON.stringify(S, null, 1), 'application/json'); S.lastBackup = today(); save(); }
-function restore(inp){ var f = inp.files && inp.files[0]; if(!f) return; var r = new FileReader(); r.onload = function(){ try{ var d = JSON.parse(r.result); if(!d || !d.v || !d.biz) throw 0; if(!confirm('Replace everything on this phone with the backup from ' + (d.lastBackup || 'that file') + '?')) return; localStorage.setItem(KEY, JSON.stringify(d)); S = load(); preview = false; go('home'); toast('Restored'); }catch(e){ alert('That doesn’t look like a Business Manager backup.'); } }; r.readAsText(f); }
+/* The photos (receipts, jobs, imported quotes) live in the bizmgr_files store, not in S, so a backup that wrote only S lost every photo with the phone.
+   The backup now carries them as data URLs under "files", and restore puts them back. Older backups have no "files" and restore exactly as before. */
+function blobToURL(b){ return new Promise(function(res){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = function(){ res(null); }; r.readAsDataURL(b); }); }
+function urlToBlob(u){ try{ var m = /^data:([^;,]*)(;base64)?,(.*)$/.exec(u); if(!m) return null; var bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]), a = new Uint8Array(bin.length); for(var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type:m[1] || 'application/octet-stream' }); }catch(e){ return null; } }
+async function allFiles(){ var db = await fdb(); return new Promise(function(res){ var out = {}, tx = db.transaction('f'), q = tx.objectStore('f').openCursor(); q.onsuccess = function(){ var c = q.result; if(c){ out[c.key] = c.value; c.continue(); } else res(out); }; q.onerror = function(){ res(out); }; }); }
+async function backup(){
+  var files = {}, lost = 0;
+  try{ var raw = await allFiles(), ids = Object.keys(raw); for(var k = 0; k < ids.length; k++){ var u = raw[ids[k]] instanceof Blob ? await blobToURL(raw[ids[k]]) : null; if(u) files[ids[k]] = u; else lost++; } }catch(e){ lost = -1; }
+  S.lastBackup = today(); save();
+  var out = Object.assign({}, S, { files:files });
+  download('business-manager-backup-' + today() + '.json', JSON.stringify(out, null, 1), 'application/json');
+  var n = Object.keys(files).length;
+  toast(lost ? 'Backed up your records' + (n ? ' and ' + n + ' photos' : '') + '. Some photos could not be read, so they are not in the file.' : 'Backed up your records' + (n ? ' and ' + n + ' photo' + (n === 1 ? '' : 's') : '') + '.'); }
+function restore(inp){ var f = inp.files && inp.files[0]; if(!f) return; var r = new FileReader(); r.onload = async function(){ try{ var d = JSON.parse(r.result); if(!d || !d.v || !d.biz) throw 0; if(!confirm('Replace everything on this phone with the backup from ' + (d.lastBackup || 'that file') + '?')) return;
+  var files = d.files; delete d.files; var put = 0;
+  if(files && typeof files === 'object'){ try{ var db = await fdb(); await new Promise(function(res){ var tx = db.transaction('f', 'readwrite'), st = tx.objectStore('f'); st.clear(); Object.keys(files).forEach(function(id){ var b = urlToBlob(files[id]); if(b){ st.put(b, id); put++; } }); tx.oncomplete = res; tx.onerror = res; tx.onabort = res; }); }catch(e){} }
+  localStorage.setItem(KEY, JSON.stringify(d)); S = load(); preview = false; go('home'); toast('Restored' + (put ? ' with ' + put + ' photo' + (put === 1 ? '' : 's') : '')); }catch(e){ alert('That doesn’t look like a My Business Organizer backup.'); } }; r.readAsText(f); }
 function wipe(){ if(!confirm('Erase all your customers, jobs, invoices and expenses on this phone?')) return; if(!confirm('Last check — this can’t be undone. Erase everything?')) return; try{ localStorage.removeItem(KEY); localStorage.removeItem(KEY + '_setupdraft'); indexedDB.deleteDatabase('bizmgr_files'); }catch(e){} S = null; preview = false; go('welcome'); }
 
 /* ── the setup interview ── */
