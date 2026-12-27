@@ -116,14 +116,16 @@ const S = [
 ];
 const $ = x=>document.getElementById(x);
 let i=-1, playing=false, paused=false, soundOn=true;
+let gen = 0;   /* which line is current: a line cut short by Start over, or finished while paused, must not move the next one on */
 function speak(text, cb){
-  if(!soundOn || !window.speechSynthesis){ setTimeout(cb, Math.max(2400, text.length*55)); return; }
+  const my = ++gen;
+  if(!soundOn || !window.speechSynthesis){ const go=()=>{ if(my!==gen) return; if(paused){ setTimeout(go, 500); return; } cb(); }; setTimeout(go, Math.max(2400, text.length*55)); return; }
   const u = new SpeechSynthesisUtterance(text);
   u.rate=.97;
   const vs = speechSynthesis.getVoices();
   const v = vs.find(v=>/Samantha|Google US English|en-US/i.test(v.name+v.lang));
   if(v) u.voice=v;
-  let done=false; const fin=()=>{ if(!done){done=true; cb();} };
+  let done=false; const fin=()=>{ if(done || my!==gen) return; if(paused){ setTimeout(fin, 500); return; } done=true; cb(); };
   u.onend=fin; u.onerror=fin;
   speechSynthesis.speak(u);
   setTimeout(fin, 1200 + text.length*90);
@@ -152,6 +154,7 @@ function end(){
   $('ov').style.display='flex';
 }
 function restart(){
+  gen++;
   if(window.speechSynthesis) speechSynthesis.cancel();
   playing=false; $('bigPlay').style.display='flex'; $('endBtns').style.display='none';
   $('ov').querySelector('h2').textContent='How testing works';
@@ -164,7 +167,6 @@ function togglePause(){
   paused=!paused;
   $('pBtn').textContent = paused?'▶ Resume':'⏸ Pause';
   if(window.speechSynthesis){ paused?speechSynthesis.pause():speechSynthesis.resume(); }
-  if(!paused && !(window.speechSynthesis&&speechSynthesis.speaking)) next();
 }
 function toggleSound(){
   soundOn=!soundOn;
