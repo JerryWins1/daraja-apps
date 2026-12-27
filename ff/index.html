@@ -1028,7 +1028,7 @@
   <button class="link block" id="cancelWizard" type="button">Cancel</button>
 </div>
 
-<div class="stamp"><small id="stamp">v4.100 · 2026-12-21</small></div>
+<div class="stamp"><small id="stamp">v4.101 · 2026-12-27</small></div>
 
 <script>
 /* =========================================================================
@@ -1106,8 +1106,8 @@ function starterCounts(starters, statusMap){
   const out = {live:0, done:0, wait:0, bye:0, empty:0, total:starters.length};
   starters.forEach(s=>{
     if(s.empty){ out.empty++; return; }   /* 7 Oct deep check: an empty slot is not a bye */
-    const st = s.teamAbbr ? statusMap[s.teamAbbr] : null;
-    if(!st) out.bye++; else if(st==="in") out.live++; else if(st==="post") out.done++; else out.wait++;
+    const st = playerStatus(s.teamAbbr, statusMap);
+    if(st==="bye") out.bye++; else if(st==="live") out.live++; else if(st==="done") out.done++; else out.wait++;
   });
   return out;
 }
@@ -1136,7 +1136,8 @@ async function espnProTeamAbbrs(){
       if(bye) byes[t.abbrev] = bye;
     });
   }catch(e){}
-  ESPN_PROTEAMS = map; ESPN_BYES = byes; return map;
+  if(Object.keys(map).length){ ESPN_PROTEAMS = map; ESPN_BYES = byes; }
+  return map;
 }
 // abbr -> the week that team sits out, as read above. Empty until the call above has run once.
 function espnByeWeeks(){ return ESPN_BYES || {}; }
@@ -1345,6 +1346,7 @@ async function sleeperState(){
 }
 // One roster's full summary — same shape as espnSideSummary — used by BOTH getMatchup() and
 // getLeagueScoreboard() so every screen shows the same information about a team.
+const nflAbbr = a => a==="WAS" ? "WSH" : (a==="(N/A)" ? "" : a);   // other sites -> the ESPN scoreboard's spelling
 function sleeperSideSummary(m, byRoster, byUser, players){
   if(!m) return null;
   const r = byRoster[m.roster_id]||{}; const u = byUser[r.owner_id]||{};
@@ -1355,7 +1357,7 @@ function sleeperSideSummary(m, byRoster, byUser, players){
   const starters = (m.starters||[]).map(pid=>{
     if(!pid || String(pid)==="0") return { name:"⚠️ Empty slot", pos:"", pts:0, teamAbbr:null, empty:true };   /* 7 Oct deep check */
     const pl = players[pid]||{};
-    return { name: pl.name||pid, pos: pl.pos||"", pts: pp[pid]||0, teamAbbr: pl.team };
+    return { name: pl.name||pid, pos: pl.pos||"", pts: pp[pid]||0, teamAbbr: nflAbbr(pl.team) || null };
   });
   const sk = /^(\d+)([WL])$/.exec(String((r.metadata && r.metadata.streak) || "")), streak = sk && +sk[1] >= 2 ? {t:sk[2], n:+sk[1]} : null;   // Sleeper keeps it as "3W" on the roster
   return { id:m.roster_id, name, owner:u.display_name||"", logo:avatar, streak,
@@ -1445,15 +1447,18 @@ const SLEEPER = {
     const byUser = {}; (users||[]).forEach(u=>byUser[u.user_id]=u);
     const byRoster = {}; (rosters||[]).forEach(r=>byRoster[r.roster_id]=r);
     const wk = state.display_week || state.week;
+    // a team that arrived by a shared link has no league name saved
+    let leagueName = pick.leagueName;
+    if(!leagueName){ try{ leagueName = (await (await fetch(SLEEPER_API+"/league/"+pick.leagueId, {cache:"no-store"})).json()).name; }catch(e){} leagueName = leagueName || "Sleeper league"; }
     const mres = await fetch(SLEEPER_API+"/league/"+pick.leagueId+"/matchups/"+wk+"?_="+Date.now(), {cache:"no-store"});
     const matchups = await mres.json();
     const mine = (matchups||[]).find(m=>m.roster_id===pick.teamId);
-    if(!mine) return { leagueName:pick.leagueName, wk, bye:true, me:rosterSide(byRoster[pick.teamId], byUser) };
+    if(!mine) return { leagueName, wk, bye:true, me:rosterSide(byRoster[pick.teamId], byUser) };
     const opp = (matchups||[]).find(m=>m.matchup_id===mine.matchup_id && m.roster_id!==pick.teamId);
     const meSide = sleeperSideSummary(mine, byRoster, byUser, players);
     const oppSide = sleeperSideSummary(opp, byRoster, byUser, players);
     return {
-      leagueName: pick.leagueName, wk, final:false,
+      leagueName, wk, final:false,
       me: meSide, opp: oppSide || {name:"Bye", logo:"", record:"", pts:0, proj:0, starters:[]},
       started: (meSide.pts>0) || (oppSide && oppSide.pts>0)
     };
@@ -1489,7 +1494,7 @@ const SLEEPER = {
 function rosterSide(r, byUser){
   if(!r) return {name:"Team", logo:"", record:"", pts:0, proj:0, starters:[]};
   const u = byUser[r.owner_id]||{};
-  return { name:(u.display_name)||"Team", logo:"", record:"", pts:0, proj:0, starters:[] };
+  return { name:(u.metadata && u.metadata.team_name) || u.display_name || "Team", logo:"", record:"", pts:0, proj:0, starters:[] };
 }
 
 /* --------------------------- Fantrax adapter --------------------------- */
@@ -1519,7 +1524,7 @@ function fxPlayer(item, players){
   const p = players[item.id] || players[item.id+"#1090"] || [], pos = p[2] || item.position || "";
   const dst = pos==="DST" || pos==="Tm";
   const raw = String(p[0]||""), name = dst ? ((String(p[3]||"").split(" ").pop()||p[1]||"Team")+" D/ST") : (raw.indexOf(",")>0 ? raw.split(",").slice(1).join(" ").trim()+" "+raw.split(",")[0].trim() : raw || "Player");
-  const ab = p[1]==="WAS" ? "WSH" : (p[1]==="(N/A)" ? "" : p[1]);
+  const ab = nflAbbr(p[1]);
   return { name, pos: dst ? "D/ST" : pos, slot:item.position||pos, pts:0, projPts:0, noPts:true, teamAbbr: ab || null };
 }
 // The NFL week by the calendar, turning over on Tuesday: Week 1's Tuesday is the day after Labor Day.
@@ -1619,8 +1624,10 @@ function detectAdapter(url){
 
 /* ============================== picks store ============================== */
 const KEY2 = "myscores.picks.v2";
+// ESPN and Sleeper team numbers must be numbers; before v4.101 a tapped Sleeper team was saved as text.
+function fixPick(p){ if(p && (p.platform==="sleeper" || p.platform==="espn") && /^\d+$/.test(String(p.teamId))) p.teamId = +p.teamId; return p; }
 function loadPicks(){
-  try{ const v2 = JSON.parse(localStorage.getItem(KEY2)||"null"); if(v2) return v2; }catch(e){}
+  try{ const v2 = JSON.parse(localStorage.getItem(KEY2)||"null"); if(v2) return v2.map(fixPick); }catch(e){}
   // migrate the old ESPN-only format from v1.1
   try{
     const v1 = JSON.parse(localStorage.getItem("myscores.picks")||"null");
@@ -1641,10 +1648,38 @@ let PICKS = loadPicks();
 (function importHash(){
   const m = /[#&]t=([^&]+)/.exec(location.hash||"");
   if(!m) return;
-  const parsed = decodeURIComponent(m[1]).split(",").map(p=>p.split(":")).filter(p=>p.length===3)
-    .map(p=>({platform:p[0], leagueId: p[0]==="espn"?+p[1]:p[1], teamId: p[0]==="fantrax"?p[2]:+p[2]}));
-  if(parsed.length){ PICKS = parsed; savePicks(PICKS); }
   history.replaceState(null, "", location.pathname + location.search);
+  let raw = m[1]; try{ raw = decodeURIComponent(raw); }catch(e){ return; }
+  const same = (a,b)=> a.platform===b.platform && String(a.leagueId)===String(b.leagueId) && String(a.teamId)===String(b.teamId);
+  const linked = [];
+  raw.split(",").forEach(part=>{
+    const q = /^(espn|sleeper|fantrax):([A-Za-z0-9_-]{1,40}):([A-Za-z0-9_-]{1,40})$/.exec(part.trim()); if(!q) return;
+    const platform = q[1], num = platform!=="fantrax";
+    if(num && !(/^\d+$/.test(q[2]) && /^\d+$/.test(q[3]))) return;
+    const p = {platform, leagueId: platform==="espn"?+q[2]:q[2], teamId: num?+q[3]:q[3]};
+    if(!linked.some(x=>same(x,p))) linked.push(p);
+  });
+  if(!linked.length) return;
+  if(!PICKS.length){ PICKS = linked; savePicks(PICKS); return; }
+  const fresh = linked.filter(p=>!PICKS.some(x=>same(x,p)));
+  if(!fresh.length) return;   // every team in the link is already here
+  const teams = n => n+" team"+(n===1?"":"s");
+  const box = document.createElement("div");
+  box.id = "linkAsk"; box.setAttribute("role","dialog"); box.setAttribute("aria-modal","true");
+  box.style.cssText = "position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto";
+  box.innerHTML = `<div style="background:#fff;color:#1b1b1f;border-radius:16px;padding:20px;width:100%;max-width:340px;margin:auto;text-align:center">
+    <h2 style="margin:0 0 8px;font-size:1.2rem">This link has ${teams(fresh.length)} you don't have</h2>
+    <p style="margin:0 0 6px">You have ${teams(PICKS.length)} saved now. What should happen?</p>
+    ${[["add","Add to my teams","#1f6feb","#fff"],["keep","Keep mine as they are","#e9e9ee","#1b1b1f"],["replace","Replace my teams with the link's","#fff","#b3261e"]]
+      .map(c=>`<button type="button" data-do="${c[0]}" style="display:block;width:100%;margin-top:10px;padding:14px;border-radius:12px;border:1px solid #c9c9d1;font:inherit;font-weight:600;background:${c[2]};color:${c[3]}">${c[1]}</button>`).join("")}
+  </div>`;
+  box.addEventListener("click", e=>{
+    const b = e.target.closest("button[data-do]"); if(!b) return;
+    if(b.dataset.do==="keep"){ box.remove(); return; }
+    PICKS = b.dataset.do==="add" ? PICKS.concat(fresh) : linked.map(p=>PICKS.find(x=>same(x,p)) || p);
+    savePicks(PICKS); location.reload();
+  });
+  document.body.appendChild(box);
 })();
 
 /* ================================ render ================================ */
@@ -1684,6 +1719,8 @@ let TRADE_CTX = [];   // one entry per card: what the trade finder needs, reset 
 let ROSTER_SEQ = 0;   // reset each update() — gives every side's hidden roster panel a unique id
 function nextRosterId(){ return "ros"+(ROSTER_SEQ++); }
 function playerStatus(teamAbbr, statusMap){
+  // no scoreboard at all (the fetch failed) says nothing about byes: never call everyone a bye
+  if(teamAbbr && !Object.keys(statusMap||{}).length) return "wait";
   const st = teamAbbr ? statusMap[teamAbbr] : null;
   if(!st) return "bye"; if(st==="in") return "live"; if(st==="post") return "done"; return "wait";
 }
@@ -1726,7 +1763,7 @@ function rosterRowsHTML(starters, statusMap, bench){
     const st = stOf(s);
     const hasInjury = !!(s.injury && s.injury!=="ACTIVE");
     const injTag = hasInjury ? `<span class="rtag warn">${esc(INJ_ABBR[s.injury]||s.injury)}</span>` : "";
-    const byeTag = (st==="bye" && !s.empty) ? `<span class="rtag">BYE</span>` : "";
+    const byeTag = (st==="bye" && !s.empty) ? `<span class="rtag">${s.teamAbbr ? "BYE" : "NO TEAM"}</span>` : "";
     // Hurt players are tappable — the injury tag alone doesn't say WHY or what to expect, so tapping
     // the row lazy-loads the real news/injury write-up (ESPN's own player-news feed). Everyone else's
     // row is plain — nothing to tap into for a player who's just... playing.
@@ -1927,7 +1964,7 @@ function waiverTrouble(side, statusMap){
     if(s.injury && s.injury!=="ACTIVE") return true;
     return playerStatus(s.teamAbbr, statusMap)==="bye";
   }).map(s=>({ name:s.name, pos:s.pos,
-    reason: (s.injury && s.injury!=="ACTIVE") ? (INJ_ABBR[s.injury]||s.injury) : "BYE" }));
+    reason: (s.injury && s.injury!=="ACTIVE") ? (INJ_ABBR[s.injury]||s.injury) : (s.teamAbbr ? "BYE" : "no NFL team") }));
 }
 // The full league player pool, fetched once per league and cached — this is what makes real waiver
 // suggestions possible. ESPN's anonymous API ignores any server-side filter (tested twice: a
@@ -2779,7 +2816,7 @@ function matchHTML(cfg, r, statusMap){
   const one = (p, key) => {
     if(!p || p.empty || !p.name) return { btn:`<span class="mxP"><span>empty</span></span>`, det:"" };
     const st = playerStatus(p.teamAbbr, statusMap), inj = p.injury && p.injury!=="ACTIVE" ? (INJ_ABBR[p.injury]||p.injury) : "";
-    const val = st==="wait" ? `<b class="t">${esc(whenAt(kick[p.teamAbbr]))}</b>` : st==="bye" ? `<b class="t">bye</b>` : p.noPts ? `<b class="t">${st==="live" ? "playing" : "done"}</b>` : `<b>${p1(p.pts)}</b>`;
+    const val = st==="wait" ? `<b class="t">${esc(whenAt(kick[p.teamAbbr]))}</b>` : st==="bye" ? `<b class="t">${p.teamAbbr ? "bye" : "no team"}</b>` : p.noPts ? `<b class="t">${st==="live" ? "playing" : "done"}</b>` : `<b>${p1(p.pts)}</b>`;
     const k = lg+":"+key, open = MX_OPEN.has(k), g = gi[p.teamAbbr];
     const game = st==="live" && g && g.us!=null ? `${p.teamAbbr} ${g.us}, ${g.opp} ${g.them}${g.detail ? " · "+g.detail : ""}` : st==="live" ? "playing now" : st==="done" ? "game over" : st==="bye" ? "not playing this week" : "kicks off "+whenAt(kick[p.teamAbbr]).replace("\n"," ");
     // v4.86, the news bubble. Jerry, 20 Dec: "if I have a player and his score is really low and something
@@ -4802,7 +4839,8 @@ $("mgrView").addEventListener("click", async e=>{
   }
   if(el.id==="mgrRestoreBtn"){ $("mgrRestoreBox").hidden = !$("mgrRestoreBox").hidden; return; }
   if(el.id==="mgrRestoreGo"){
-    try{ const o = JSON.parse($("mgrRestore").value); if(!o || typeof o!=="object" || Array.isArray(o)) throw new Error("bad"); MGR.data = o; mgrSave(); mgrRender(); }
+    try{ const o = JSON.parse($("mgrRestore").value); if(!o || typeof o!=="object" || Array.isArray(o)) throw new Error("bad"); if(Object.keys(MGR.data||{}).length && !confirm("Replace the league records on this phone with this backup?")) return;
+      MGR.data = o; mgrSave(); mgrRender(); }
     catch(err){ MGR.note = "That doesn't look like a backup. Copy it again and paste the whole thing."; mgrRender(); }
     return;
   }
@@ -5069,7 +5107,7 @@ $("findteams").addEventListener("click", e=>{
   const grid = $("findteams");
   const platform = grid.dataset.platform;
   const leagueId = platform==="espn" ? +grid.dataset.league : grid.dataset.league;
-  const teamId = platform==="espn" ? +b.dataset.t : b.dataset.t;
+  const teamId = platform==="fantrax" ? b.dataset.t : +b.dataset.t;
   const leagueName = grid.dataset.leagueName, teamName = b.textContent;
   proposeAdd(platform, leagueId, teamId, leagueName, teamName);
 });
