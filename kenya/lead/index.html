@@ -18,6 +18,8 @@
      Nobody types a tester's numbers in. They come from the reports the testers' own
      app files.
    · What has been paid — Supabase, tables daraja_payment / daraja_topup.
+   · One-off amounts and money Jerry has sent — Supabase, tables daraja_owed / daraja_floats (read with the key in the link; they were
+     owed.json and floats.json in this public repo until 27 Dec 2026).
    · Messages to a team — daraja_notice here, carried onto the testers' own page by the
      scheduled runs. The testers' page never touches Supabase: the key here reads every
      payment row, and that page is public.
@@ -252,7 +254,7 @@ try {
 if (qs.get('who') || qs.get('k') || qs.get('s')) { try { history.replaceState(null,'',location.pathname); } catch(e){} }
 var TALLY = TKEY ? (TALLYBASE + '?key=' + encodeURIComponent(TKEY)) : '';
 
-var TEAM = null, TEAMNO = null, CFG = null, RATES = null, BANDS = null, EXTRA = [];
+var TEAM = null, TEAMNO = null, CFG = null, RATES = null, BANDS = null, EXTRA = [], MONEYERR = false;
 var TALLYDATA = null, PAYS = [], TOPS = [], NOTES = [], PEOPLE = [], FLOATS = [];
 
 /* ---------- days, Kenya time (UTC+3, no daylight saving) ---------- */
@@ -390,6 +392,11 @@ function sbGet(table, query){
   if (!SBK) return Promise.resolve([]);
   return getJSON(SB + '/' + table + '?' + query, { headers:{ apikey:SBK, Authorization:'Bearer '+SBK } });
 }
+/* rows Jerry writes (one-offs, money sent). A failed read is NOT an empty list: it must show, or totals go quietly short. */
+function moneyRows(table){
+  if (!SBK) return Promise.reject(new Error('no key'));
+  return getJSON(SB + '/' + table + '?select=*', { headers:{ apikey:SBK, Authorization:'Bearer '+SBK } });
+}
 /* ---- the way a message reaches the team: the testers' own mailbox, no key ---- */
 var MAILBOX = '';
 function mailbox(){
@@ -443,7 +450,7 @@ function draw(){
     owed += E[k].owed; paid += E[k].paid;
     var d = daysSince(E[k].last); if (d === null || d >= 7) quiet++;
   });
-  /* Money in comes from floats.json, written only when Jerry says he has sent it.
+  /* Money in comes from daraja_floats, written only when Jerry says he has sent it.
      daraja_topup is read as well, so a row written there is never silently ignored. */
   var topped = TOPS.reduce(function(s,r){ return s + (Number(r.amount_kes)||0); }, 0)
              + FLOATS.reduce(function(s,r){ return s + (Number(r.kes)||0); }, 0);
@@ -551,6 +558,7 @@ function draw(){
         '. Not counted, and nobody is being paid for them. Tell Jerry.' : '')
     : (TALLY ? 'The testers’ numbers could not be read just now, so everything above is zero. Payments are still safe to record — try again later, and tell Jerry if it stays like this.'
              : 'This link is missing its second half, so no tester numbers can be read. Ask Jerry to send you the full link again. Payments you record are still safe.');
+  if (MONEYERR) $('freshness').innerHTML += '<br><b>The one-off amounts and the money Jerry sent could not be loaded, so the totals above may be short. Do not rely on them. Tell Jerry.</b>';
 }
 
 /* ---------- the buttons that write ---------- */
@@ -625,16 +633,18 @@ Promise.all([ getJSON('teams.json?cb='+Date.now()), getJSON('rates.json?cb='+Dat
 .then(function(r){
   CFG = r[0]; RATES = r[1]; BANDS = r[2];
   getJSON('standing.json?cb='+Date.now()).then(drawStanding).catch(function(){});
-  getJSON('owed.json?cb='+Date.now())
-    .then(function(d){ if (!TEAM) return;
-      EXTRA = ((d&&d.items)||[]).filter(function(x){ return Number(x.team) === TEAMNO; })
+  /* 27 Dec 2026: one-off amounts and money sent used to be owed.json and floats.json in this public repo, which
+     published names and shillings. They are database rows now, read with the key that rides in the manager's link. */
+  moneyRows('daraja_owed')
+    .then(function(rows){ if (!TEAM) return;
+      EXTRA = rows.filter(function(x){ return Number(x.team) === TEAMNO; })
         .map(function(x){ return { who: whoIs(x.name), kes: Number(x.kes)||0, what: String(x.what||'One-off') }; })
         .filter(function(x){ return x.who; });
       draw(); })
-    .catch(function(){});
-  getJSON('floats.json?cb='+Date.now())
-    .then(function(d){ if (!TEAM) return; FLOATS = ((d&&d.sent)||[]).filter(function(r){ return Number(r.team) === TEAMNO; }); draw(); })
-    .catch(function(){});
+    .catch(function(){ MONEYERR = true; draw(); });
+  moneyRows('daraja_floats')
+    .then(function(rows){ if (!TEAM) return; FLOATS = rows.filter(function(r){ return Number(r.team) === TEAMNO; }); draw(); })
+    .catch(function(){ MONEYERR = true; draw(); });
   Object.keys(CFG.teams).forEach(function(n){ if (CFG.teams[n].token === WHO) { TEAM = CFG.teams[n]; TEAMNO = Number(n); } });
   if (!TEAM) { $('gate').hidden = false; $('hSub').textContent = 'This link is not complete.'; return null; }
 

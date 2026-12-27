@@ -94,7 +94,7 @@ Both teams at once: every tester's apps, problems, earned and owed, who has gone
 quiet, what each manager has been sent against what reached the testers, and what
 each manager has told their team. It writes nothing.
 
-**Money Jerry sends — `kenya/lead/floats.json`**
+**Money Jerry sends — database table `daraja_floats`** (one-offs: table `daraja_owed`). Both moved out of the public repo on 27 Dec 2026; the pages read them with the key in the manager's link. Only Jerry writes them, in the Supabase dashboard.
 
 Money going out is written by the managers, on their own page. Money coming in is
 written only here, when Jerry says he has sent it. They are kept in different places
