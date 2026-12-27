@@ -266,11 +266,25 @@ window.savePlan=()=>{ collect(); save();
   else toast('Saved — it\'s yours'); };
 
 // ---- plan (read) ----
+/* 27 Dec 2026: the Call button dialled wrong numbers ('555-0142 ext 3' dialled 55501423; words made a button that dialled nothing). */
+function dialFor(c){
+  let raw=String(c.num||'').trim(); if(!raw) raw=String(c.name||'');
+  const wantsText=/\btext\b/i.test(raw);
+  const keys={A:2,B:2,C:2,D:3,E:3,F:3,G:4,H:4,I:4,J:5,K:5,L:5,M:6,N:6,O:6,P:7,Q:7,R:7,S:7,T:8,U:8,V:8,W:9,X:9,Y:9,Z:9};
+  raw=raw.replace(/\b(1[-. ]?)?(8(?:00|33|44|55|66|77|88))[-. ]?([A-Z0-9][A-Z0-9\-]{5,})\b/g,(m,one,area,rest)=>(one||'')+area+rest.replace(/[A-Z]/g,l=>keys[l]));
+  const m=raw.match(/\+?\(?\d[\d\s().\-\u2010-\u2015]*/); if(!m) return null;
+  let main=m[0].replace(/\D/g,''); if(main.length<3) return null;
+  if(m[0].charAt(0)==='+') main='+'+main;
+  const x=raw.slice(m.index+m[0].length).match(/^\s*[,;]?\s*(?:ext\.?|extension|x|#)\s*(\d+)/i);
+  return wantsText ? {href:'sms:'+main,label:'Text'} : {href:'tel:'+main+(x?','+x[1]:''),label:'Call'};
+}
+function contactRow(c){ const d=dialFor(c);
+  return `<div class="contact"><span>${esc(c.name)}${c.num?`<br><small>${esc(c.num)}</small>`:''}</span>${d?`<a href="${d.href}">${d.label}</a>`:''}</div>`; }
 function renderPlan(){
   const has=STEPS.some(s=>s.k!=='pros'&&(Array.isArray(plan[s.k])?plan[s.k].length:plan[s.k]));   /* the built-in 988 entry doesn't count */
   if(!has){ $('planBody').innerHTML=`<div class="card"><h3>Welcome.</h3><p class="help">A safety plan is a short list, written on a calmer day, of what helps you get through a hard moment — your signs, your coping tools, your people, your reasons. Keeping it here means it's always in your pocket.</p><button class="btn calm" onclick="tab('edit')">Build my plan (10 minutes)</button><button class="btn ghost" onclick="tab('now')">I need help right now</button></div>`; return; }
   const list=(k)=> (plan[k]&&plan[k].length)?`<ul>${plan[k].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<div class="empty">nothing here yet</div>`;
-  const contacts=(k)=> (plan[k]&&plan[k].length)?plan[k].map(c=>`<div class="contact"><span>${esc(c.name)}</span>${c.num?`<a href="tel:${esc(c.num.replace(/[^\d+]/g,''))}">Call</a>`:''}</div>`).join(''):`<div class="empty">nothing here yet</div>`;
+  const contacts=(k)=> (plan[k]&&plan[k].length)?plan[k].map(contactRow).join(''):`<div class="empty">nothing here yet</div>`;
   $('planBody').innerHTML=`${plan.hope?`<div class="hope">❤️ ${esc(plan.hope)}</div>`:''}
     <p class="sub">Read it top to bottom. Start with the first step that fits right now.</p>
     <div class="card">
@@ -309,7 +323,7 @@ function renderNow(){
   $('nowHope').innerHTML = plan.hope?`<div class="hope">❤️ ${esc(plan.hope)}</div>`:`<p class="help">Your plan doesn't have this yet. <button class="addrow" onclick="tab('edit');setTimeout(function(){var c=document.querySelector('#steps .card:last-child');if(c)c.scrollIntoView({block:'center'});},60)">Add my reason</button></p>`;
   $('nowCope').innerHTML = (plan.cope&&plan.cope.length)?`<ul>${plan.cope.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p class="help">Try: a glass of cold water · step outside for two minutes · the breathing circle above.</p>`;
   const ppl=[...(plan.people||[]),...(plan.pros||[])];
-  $('nowPeople').innerHTML = ppl.length?ppl.map(c=>`<div class="contact"><span>${esc(c.name)}</span>${c.num?`<a href="tel:${esc(c.num.replace(/[^\d+]/g,''))}">Call</a>`:''}</div>`).join(''):`<div class="contact"><span>988 Suicide & Crisis Lifeline</span><a href="tel:988">Call</a></div>`;
+  $('nowPeople').innerHTML = ppl.length?ppl.map(contactRow).join(''):`<div class="contact"><span>988 Suicide & Crisis Lifeline</span><a href="tel:988">Call</a></div>`;
 }
 window.checkin=v=>{ const today=djYMD(); plan.checkins=(plan.checkins||[]).filter(c=>c.d!==today); plan.checkins.push({d:today,v}); plan.checkins=plan.checkins.slice(-60); save(); renderNow(); };
 let bt=null; window.breathe=()=>{ const c=$('circle'), b=$('breatheBtn'); if(bt){ clearInterval(bt); bt=null; c.className='circle'; c.textContent='ready'; b.textContent='Start 1 minute'; return; } b.textContent='Stop'; let phase=0, n=0; const run=()=>{ phase=1-phase; c.className='circle '+(phase?'in':'out'); c.textContent=phase?'breathe in':'breathe out'; if(++n>=16){ /* 7 Oct deep check: 16 phases, so it ends on an out-breath */ clearInterval(bt); bt=null; b.textContent='Start 1 minute'; setTimeout(()=>{ c.className='circle'; c.textContent='well done'; },4000); } }; run(); bt=setInterval(run,4000); };
