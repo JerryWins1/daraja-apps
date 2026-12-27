@@ -272,7 +272,7 @@
 
   var toldOnce = false;
   function djSaveFailed(err){
-    if(toldOnce) return; toldOnce = true;
+    if(toldOnce) return; toldOnce = true; setTimeout(function(){ toldOnce = false; }, 60000);   /* if saving keeps failing, tell them again a minute later rather than once per page load */
     var full = err && (err.name === 'QuotaExceededError' ||
                err.code === 22 || err.code === 1014);
     djBanner(
@@ -1052,7 +1052,7 @@
   }
   function simpleSheet(){
     var old = document.getElementById('djDockSheet'); if(old){ djHouseClose(); return; }
-    if(DJ_MARK < 0) DJ_MARK = DJ_BACK.length;
+    if(DJ_MARK < 0 || !djHouseSheet()) DJ_MARK = DJ_BACK.length;   /* no house sheet open now: mark afresh, or a sheet that was cancelled leaves a stale mark that later wipes the app's own Back trail */
     djHistOn();
     var w = document.createElement('div'); w.id = 'djDockSheet'; w.setAttribute('role','dialog'); w.setAttribute('aria-label','Help');
     w.style.cssText = 'position:fixed;inset:0;z-index:2147482400;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 -apple-system,system-ui,sans-serif';
@@ -1183,11 +1183,11 @@
   function dockSheet(){
     if(DJ_SIMPLE){ simpleSheet(); return; }
     var old = document.getElementById('djDockSheet'); if(old){ djHouseClose(); return; }
-    if(DJ_MARK < 0) DJ_MARK = DJ_BACK.length;   /* everything from here up is the house's own */
+    if(DJ_MARK < 0 || !djHouseSheet()) DJ_MARK = DJ_BACK.length;   /* no house sheet open now: mark afresh, or a sheet that was cancelled leaves a stale mark that later wipes the app's own Back trail */   /* everything from here up is the house's own */
     djHistOn();
     var w = document.createElement('div'); w.id = 'djDockSheet'; w.setAttribute('role','dialog'); w.setAttribute('aria-label','Help and settings');
-    if(crisisPage()){ try{ var cb = document.getElementById('crisis'); if(cb){ cb.style.setProperty('z-index','2147483647','important'); w.style.setProperty('padding-bottom','104px','important'); } }catch(e){} }   /* v63: the 988 bar is never covered by the ? sheet */
     w.style.cssText = 'position:fixed;inset:0;z-index:2147482400;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 -apple-system,system-ui,sans-serif';
+    if(crisisPage()){ try{ var cb = document.getElementById('crisis'); if(cb){ cb.style.setProperty('z-index','2147483647','important'); w.style.setProperty('padding-bottom','104px','important'); } }catch(e){} }   /* v63: the 988 bar is never covered by the ? sheet */   /* after cssText, which would otherwise wipe this padding and leave the last rows under the 988 bar */
     var box = document.createElement('div');
     /* 29 Nov, §1.2: a box standing on its own. #825 put the edge on helpSheet()'s box
        instead — that is the Help row's own sheet. THIS one is dockSheet(), what the ❓
@@ -1537,7 +1537,7 @@
      shows the three taps, with a real arrow to where the Share button lives. */
   /* v66: Chrome on Android offers its install prompt once it decides the page can be installed; keep it for our own button. */
   window.addEventListener('beforeinstallprompt', function(e){ try{ e.preventDefault(); window.__djBIP = e; var is = document.getElementById('djInstall'); if(is && is.__up){ is.__up(); return; } if(!document.getElementById('djA2HS')) setTimeout(homeScreenGuide, 800); }catch(err){} });
-  window.addEventListener('appinstalled', function(){ try{ localStorage.setItem('dj_a2hs_' + DJ_HOME_SLUG, 'done'); var c = document.getElementById('djA2HS'); if(c) c.remove(); var i = document.getElementById('djInstall'); if(i){ DJ_HOLD = 0; i.remove(); } }catch(err){} });
+  window.addEventListener('appinstalled', function(){ try{ localStorage.setItem('dj_a2hs_' + DJ_HOME_SLUG, 'done'); var c = document.getElementById('djA2HS'); if(c) c.remove(); var i = document.getElementById('djInstall'); if(i){ DJ_HOLD = 0; i.remove(); var go = djGoParam(); if(go){ setTimeout(function(){ try{ location.replace(go); }catch(e){ location.href = go; } }, 250); } /* installed from the browser's own menu: carry on to the app they came for, as the card's own buttons do */ } }catch(err){} });
   /* 21 Nov, Jerry through the front door: "We also need a way to show them how to put the app on
      the shortcut… for the app." The card above still appears on its own, once, on a second visit;
      this is the way to ask for it deliberately, any time. Not offered where there is nothing to
@@ -2583,9 +2583,8 @@
      A first `input` event, once, rather than looking at field values: an app that prefills a box
      would otherwise look busy from the first millisecond and never be offered anything. */
   var DJ_TYPED = 0;
-  try{ document.addEventListener('input', function(){ DJ_TYPED = 1; }, { capture: true, once: true }); }catch(e){
-    try{ document.addEventListener('input', function(){ DJ_TYPED = 1; }, true); }catch(e2){}
-  }
+  /* Only a person's own typing counts: an app that fills a field itself dispatches input events from a script (isTrusted false), which used to switch the offer off on a first visit. */
+  try{ var djTypedOn = function(ev){ if(ev && ev.isTrusted === false) return; DJ_TYPED = 1; document.removeEventListener('input', djTypedOn, true); }; document.addEventListener('input', djTypedOn, true); }catch(e){}
   /* The same test twice would drift, and the greeting needs it as much as the offer does:
      without it the two both wake when the tour closes and the greeting wins by a few hundred
      milliseconds, which is the covered-greeting fault for the third time in two days. */
@@ -2979,7 +2978,7 @@
        drop shadow this already had rather than replacing it — box-shadow takes a list, and
        overwriting it would have quietly taken the sheet's lift off the page. */
     box.style.cssText = 'background:#FFFDF8;color:#1F2622;width:100%;max-width:560px;max-height:62%;overflow:auto;border-radius:20px 20px 16px 16px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));font:16px/1.45 -apple-system,system-ui,sans-serif;box-shadow:var(--glAI,0 0 0 3px #F2B25B), 0 -10px 40px rgba(0,0,0,.35)';
-    if(!old && !document.getElementById('djDockSheet')){ if(DJ_MARK < 0) DJ_MARK = DJ_BACK.length; }
+    if(!old && !document.getElementById('djDockSheet')){ if(DJ_MARK < 0 || !djHouseSheet()) DJ_MARK = DJ_BACK.length;   /* no house sheet open now: mark afresh, or a sheet that was cancelled leaves a stale mark that later wipes the app's own Back trail */ }
     djHistOn();
     box.innerHTML = djBackBtn() + html; w.appendChild(box);
     var djbb = box.querySelector('.djBackB'); if(djbb) djbb.onclick = function(){ djBackGo(); };
@@ -3120,7 +3119,7 @@
      So I can't give them to you. But maybe you can record them somewhere." So they are kept here —
      the last 25, per app, in this browser — and the ? menu reads them back with a Copy button.
      Nothing leaves the phone: it is localStorage, and only a tap on Copy puts it anywhere. */
-  var PROB_KEY = 'dj_problems';
+  var PROB_KEY = 'dj_problems:' + ((location.pathname.split('/').filter(Boolean)[1]) || 'home');   /* one log per app: the key is shared by every app on this address, so a bare 'dj_problems' mixed them all */
   function djProblems(){ try{ return JSON.parse(localStorage.getItem(PROB_KEY) || '[]') || []; }catch(e){ return []; } }
   function djNote(msg){
     try{
@@ -3755,7 +3754,7 @@
   function smSecs(s){ s = Math.max(5, Math.round(s || 0)); return s < 90 ? ('about ' + (Math.round(s / 5) * 5 || 5) + ' seconds') : ('about ' + Math.round(s / 60) + ' minute' + (Math.round(s / 60) === 1 ? '' : 's')); }
   function smSheet(pick, direct){
     if(document.getElementById('djShowSheet')) return;
-    if(DJ_MARK < 0) DJ_MARK = DJ_BACK.length;
+    if(DJ_MARK < 0 || !djHouseSheet()) DJ_MARK = DJ_BACK.length;   /* no house sheet open now: mark afresh, or a sheet that was cancelled leaves a stale mark that later wipes the app's own Back trail */
     djHistOn();
     var w = document.createElement('div'); w.id = 'djShowSheet'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Show me how it works');
     w.style.cssText = 'position:fixed;inset:0;z-index:2147482600;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;font:16px/1.4 -apple-system,system-ui,sans-serif';
