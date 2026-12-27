@@ -1,9 +1,10 @@
-import json,os,subprocess,urllib.request,wave,textwrap,sys
+import hashlib,json,os,subprocess,urllib.request,wave,textwrap,sys
 from PIL import Image,ImageDraw,ImageFont
 D=os.environ.get('WHY_DIR','/tmp/whybuy')
 SH='/home/user/daraja-apps/shop/shots/'; F='/usr/share/fonts/opentype/inter/'
 def voice(tag,i,text,prev,nxt):
-  out=f'{D}/{tag}_a{i:02d}.wav'
+  # keyed by the words as well as the slide, so a reworded line is recorded again instead of the old sentence being reused
+  out=f'{D}/{tag}_a{i:02d}_{hashlib.sha1(text.encode()).hexdigest()[:8]}.wav'
   if os.path.exists(out): return out
   req={'text':text,'model_id':'eleven_multilingual_v2','voice_settings':{'speed':1.0,'stability':0.6,'similarity_boost':0.6,'style':0.0,'use_speaker_boost':False}}
   if prev: req['previous_text']=prev

@@ -88,8 +88,13 @@ textarea{width:100%;min-height:70px;border-radius:10px;border:1px solid var(--li
     return mailbox().then(function(u){
       var chain=Promise.resolve();
       q.forEach(function(b){ chain=chain.then(function(){
-        return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)}).then(function(){
-          jset(OUTK, jget(OUTK,[]).filter(function(x){ return JSON.stringify(x)!==JSON.stringify(b); }));
+        return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b)}).then(function(r){
+          /* fetch resolves on a 500 too, and a busy mailbox answers {ok:false}. Only take it off the outbox once it was really received. */
+          if (!r.ok) throw new Error('http ' + r.status);
+          return r.json().catch(function(){ return null; }).then(function(j){
+            if (j && j.ok === false && /busy|try again/i.test(String(j.error || ''))) throw new Error('busy');
+            jset(OUTK, jget(OUTK,[]).filter(function(x){ return JSON.stringify(x)!==JSON.stringify(b); }));
+          });
         });
       }); });
       return chain;
