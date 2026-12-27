@@ -83,6 +83,11 @@ function doPost(e) {
       if (st) return out_({ ok: true, state: publicState_(st) });         // already seeded: hand back the truth
       if (!body.seedState || !body.seedState.players) return out_({ ok: false, error: 'Nothing to seed' });
       st = body.seedState; st.league = st.league || {}; delete st.league.mailboxUrl;
+      /* Seeding happens from the commissioner's own device, with their PIN. Take that PIN now, so nobody else can reach the commissioner's seat first
+         (a player without a PIN used to be claimable by whoever sent the first request). Any PINs inside the seed are dropped. */
+      (st.players || []).forEach(function (p) { delete p.pin; });
+      var seeder = findPlayer_(st, body.player), sp = String(body.pin || '');
+      if (seeder && /^\d{4,6}$/.test(sp)) seeder.pin = sp;
       save_(key, st); return out_({ ok: true, state: publicState_(st) });
     }
     if (!st) return out_({ ok: false, error: 'Mailbox is empty. Connect from the commissioner\'s device first.' });

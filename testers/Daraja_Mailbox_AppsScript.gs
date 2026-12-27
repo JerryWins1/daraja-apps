@@ -22,7 +22,11 @@ var MAX_POSTS = 500;
 function doGet(e) {
   var st = load_();
   var pub = { ok: true, posts: st.posts, tried: st.tried, at: new Date().toISOString(), subs: (st.subs || []).length };
-  if (e && e.parameter && e.parameter.jerry === '1') { pub.helps = st.helps || []; pub.subsList = st.subs || []; }   /* the Control Center asks with ?jerry=1 */
+  /* The help questions (names, contact, text) and the whole subscriber list are private. They used to come back to anyone who added ?jerry=1 to the address,
+     and the address is public. Now they come back only with the owner's key, which is saved in the script's own Script Properties as OWNER_KEY
+     (Project Settings → Script Properties) and never written in this file. No key saved means nobody can read them through the address. */
+  var ownerKey = PropertiesService.getScriptProperties().getProperty('OWNER_KEY');
+  if (ownerKey && e && e.parameter && String(e.parameter.key || '') === ownerKey) { pub.helps = st.helps || []; pub.subsList = st.subs || []; }
   return out_(pub);
 }
 function doPost(e) {
